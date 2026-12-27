@@ -235,4 +235,4 @@ def test_missing_capacity_probe_serializes_preflight(monkeypatch):
         raise OSError("probe unavailable")
 
     monkeypatch.setattr(admission, "temperature", unavailable)
-    assert sp.worker_limit(cores=10, ram_gb=64) == 1
+    assert sp.worker_limit(cores=10, ram_gb=64) == min(sp.WORKERS, 2)   # G19.300: a failed read narrows the pool, never waives a check

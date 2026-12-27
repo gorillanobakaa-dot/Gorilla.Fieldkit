@@ -309,6 +309,14 @@ class GH:
             return "none", f"CI unreadable (gh): {str(exc)[:160]}"
         return ci_verdict(checks, sha, workflows=workflows, slug=self.slug)
 
+    def finished_checks(self, sha):
+        """G19.278: how many check runs of `sha` have finished: the progress of a queued run. None = unreadable."""
+        try:
+            return sum(1 for c in self._ci_pages(f"commits/{sha}/check-runs?per_page=100", "check_runs")
+                       if c.get("completed_at"))
+        except (RuntimeError, ValueError):
+            return None
+
     def ci_started_after(self, sha, since):
         """True when a CI run for exactly `sha` started after ISO time `since` (main's head commit date): that run
         merged the then-current main, so it tested this combination. Unreadable -> False (fail closed)."""
@@ -1109,20 +1117,21 @@ NO_CI_GRACE_S = 600
 HELD_LOOK_S = 300           # a wait looks for a held job at most this often (two reads of GitHub)
 
 
-def _held_look(gh, head, said, look_at, state, clock):
+def _held_look(say, look_at, live, clock):
     """-> when to look next; at most every HELD_LOOK_S, and only on the real gh once the wait has begun."""
-    shared, waited = state
-    if shared is None or not waited or clock() < look_at:
+    if not live or clock() < look_at:
         return look_at
-    _say_held(gh, head, said)
+    say()
     return clock() + HELD_LOOK_S
 
 
-def _say_held(gh, head, said):
-    """G19.230: print the line of each job that turned HELD, once (fieldkit gh why); a look never ends the wait."""
+def _say_held(gh, said, head="", run_id=None):
+    """G19.230: print the line of each job that turned HELD, once (fieldkit gh why), for a commit or for one run; a
+    look never ends the wait."""
     try:
         from ..github import ghcore, why
-        for line in why.held_lines(ghcore.reader(), gh.slug, head, said, root=gh.repo):
+        ask, what = (why.held_in_run, run_id) if run_id else (why.held_lines, head)
+        for line in ask(ghcore.reader(), gh.slug, what, said, root=gh.repo):
             print(line, file=sys.stderr)
     except Exception:  # noqa: BLE001
         pass
@@ -1139,8 +1148,8 @@ def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
     shared = gh.board if hasattr(gh, "board") and getattr(gh, "run", None) is fkproc.run else None
     said, look_at = set(), start + HELD_LOOK_S
     while True:
-        look_at = _held_look(gh, head, said, look_at, (shared, waited), clock)     # G19.230
         if shared is not None and waited:
+            look_at = _held_look(lambda: _say_held(gh, said, head=head), look_at, True, clock)     # G19.230
             from . import ciwatch
             if ciwatch.pr_hint(shared(), n, head) == "pending":
                 if end - clock() <= 0:
@@ -1627,12 +1636,14 @@ def latest_run_id(gh, workflow):
 def wait_run(gh, run_id, max_wait_s=3600, sleep=time.sleep, clock=time.monotonic):
     """`ship ci-wait --run ID`: wait until the workflow run has completed (any ref, dispatched or pushed). ok only on
     conclusion success; on failure the failed job is named. Long horizon: only the waiter gives up (max_wait_s,
-    state pending); the run is never cancelled or re-run."""
+    state pending); the run is never cancelled or re-run. A job that turns HELD is said once (G19.230)."""
     end = clock() + max_wait_s
+    said, look_at, live = set(), clock() + HELD_LOOK_S, getattr(gh, "run", None) is fkproc.run
     while True:
         d = gh._json("run", "view", str(run_id), "-R", gh.slug, "--json", "status,conclusion,url,workflowName,headSha,jobs") or {}
         if d.get("status") == "completed" or clock() >= end:
             break
+        look_at = _held_look(lambda: _say_held(gh, said, run_id=run_id), look_at, live, clock)
         sleep(max(0, min(RUN_POLL_S, end - clock())))
     out = {"ok": False, "state": "pending", "pr": f"run {run_id}", "branch": d.get("workflowName", ""),
            "head": d.get("headSha", ""), "run": run_id, "url": d.get("url", ""), "log": []}

@@ -185,10 +185,11 @@ def accept(req, mpath, lock, cap=3600, popen=fkproc.Popen):
                accepted=time.strftime("%Y-%m-%d %H:%M:%S"))
     _job_path(jid).write_text(json.dumps(job, indent=1, ensure_ascii=False), encoding="utf-8")
     lock.parent.mkdir(parents=True, exist_ok=True)
-    lock.write_text(f"{jid} {time.strftime('%Y-%m-%d %H:%M:%S')}\n", encoding="utf-8")
-    popen([sys.executable, "-P", "-m", "fieldkit", "orchestrate", "work", jid], env=link.link_env(),
+    jobs.write_lock(lock, jid)
+    proc = popen([sys.executable, "-P", "-m", "fieldkit", "orchestrate", "work", jid], env=link.link_env(),
           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
           **({"creationflags": fkproc.BACKGROUND} if sys.platform == "win32" else {"start_new_session": True}))
+    jobs.stamp_lock(lock, jid, proc)
     return {"ok": True, "started": jid}
 
 
