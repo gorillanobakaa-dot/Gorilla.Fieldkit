@@ -2036,3 +2036,8 @@ rules:
     cost: "2026-12-27 02:07-02:15: the gate that refuses a row number another open pull request adds (G19.219) merged with a test of its helper only. The gate never said which branch asked, so ten minutes later it refused the second push of pull request 3463 for the row that pull request itself adds. Every branch that adds a row would have been refused on its second push."
     do: "A new push gate has one test that calls the gate function itself (the one preflight.yaml names) with what GitHub answers for a branch that already has an open pull request. planrows.place_gate leaves out the pull request of the branch that asks (_own_branch)."
     proof: "tests/test_planrows_duplicates.py"
+  - id: loop.a-wait-for-a-merge-wakes-at-the-merge
+    dont: "Wait on a train pull request with `ci-wait PR --merge` and expect a wake at the merge: it ends when the tests are green."
+    cost: "2026-12-27 02:36: the wait ended in two seconds with exit 0 while the pull request was open; two changes waited for that merge and the session looked again by hand, because the router refuses a hand-made wait."
+    do: "Run `fieldkit ship ci-wait PR --merged` in the background: it returns when the pull request reads MERGED or CLOSED. The router's refusal names it. Cookbook: repair-round."
+    proof: "tests/test_autopilot_toolrouter.py"
