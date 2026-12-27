@@ -96,7 +96,7 @@ def test_a_file_over_the_limit_is_found_before_it_is_installed(data):
 
 
 def test_every_agent_file_leaves_room_for_a_local_block(data):
-    """G11.45: core + tail + blocks fit with LOCAL_RESERVE free, so an install with ~/.fieldkit/rules-local.md stays under 8192."""
+    """G11.45: core + tail + blocks fit with LOCAL_RESERVE free, so an install with ~/.fieldkit/rules-local.md stays under 8320."""
     assert L.LOCAL_RESERVE >= 334
     assert not [f for f in L.lint(data, ROOT) if f["kind"] == "budget" and f["rule"].startswith("FILE ")]
     data["tails"]["gemini"] += "\n" + "y" * (L.FILE_LIMIT - len(L.assembled(data, "gemini").encode("utf-8")) - 10)
@@ -105,7 +105,7 @@ def test_every_agent_file_leaves_room_for_a_local_block(data):
 
 
 def test_every_agent_file_fits_with_the_local_reserve():
-    # G11.45: installed files carried a ~340-byte local-rules block the lint never counted, so they went over 8192
+    # G11.45: installed files carried a ~340-byte local-rules block the lint never counted, so they went over 8320
     data = L.load()
     for agent in L.AGENTS:
         assert len(L.assembled(data, agent).encode("utf-8")) + L.LOCAL_RESERVE <= L.FILE_LIMIT, agent

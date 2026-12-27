@@ -15,6 +15,43 @@ def _free_port():
         return s.getsockname()[1]
 
 
+class _Started(list):
+    """The servers serve() made. `ready` is set when serve() has handed them over: only then can they be stopped."""
+
+    def __init__(self):
+        super().__init__()
+        self.ready = threading.Event()
+
+    def extend(self, items):
+        super().extend(items)
+        self.ready.set()
+
+
+def _start_room(d, port, serve=server.serve, srvs=None):
+    """-> (thread, servers) once serve() handed its servers over. The port answers a connect before that moment
+    (2026-12-26: a quick test ended first, found no server to stop and left the thread running)."""
+    srvs = _Started() if srvs is None else srvs
+
+    def run():
+        try:
+            serve(d, port, started=srvs)
+        finally:
+            srvs.ready.set()                                 # serve() ended early (a taken port): nobody waits for nothing
+
+    t = threading.Thread(target=run, daemon=True)
+    t.start()
+    srvs.ready.wait()
+    return t, srvs
+
+
+def _stop_room(t, srvs):
+    """Stop exactly the room this test started and wait until its thread has ended. No time limit lets the test go on
+    while the thread lives: a thread that never ends is the stall guard's to name."""
+    for s in srvs:
+        s.shutdown()
+    t.join()
+
+
 @pytest.fixture
 def room(tmp_path, monkeypatch):
     port = _free_port()
@@ -23,18 +60,32 @@ def room(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_HUB_ADDR", f"127.0.0.1:{port}")
     monkeypatch.setenv("FIELDKIT_HUB_STATE", str(tmp_path / "state"))
     monkeypatch.setattr(client, "_zero_station", lambda: "claude:zzzz0000@L15")
-    srvs = []
-    t = threading.Thread(target=server.serve, args=(d, port), kwargs={"started": srvs}, daemon=True)
-    t.start()
-    for _ in range(50):
-        if client.up():
-            break
-        time.sleep(0.05)
-    assert client.up()
+    t, srvs = _start_room(d, port)
+    assert len(srvs) == 1 and client.up()
     yield d
-    for s in srvs:                                           # stop exactly the room this test started
-        s.shutdown()
-    t.join(5)
+    _stop_room(t, srvs)
+
+
+def test_a_room_whose_test_ends_at_once_is_still_stopped(tmp_path):
+    """The handover comes late, as on a busy test machine: only after the starter began to wait for it."""
+    waiting = threading.Event()
+
+    class Watched(threading.Event):
+        def wait(self, timeout=None):
+            waiting.set()
+            return super().wait(timeout)
+
+    srvs = _Started()
+    srvs.ready = Watched()
+
+    def late_serve(d, port, started=None):
+        waiting.wait()
+        server.serve(d, port, started=started)
+
+    t, srvs = _start_room(tmp_path / "hubdir", _free_port(), serve=late_serve, srvs=srvs)
+    assert len(srvs) == 1
+    _stop_room(t, srvs)
+    assert not t.is_alive()
 
 
 def test_the_key_is_made_on_first_use_and_kept(tmp_path):

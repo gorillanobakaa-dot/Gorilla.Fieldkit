@@ -382,3 +382,13 @@ def test_the_line_reaches_the_owner_inbox_not_only_the_agents_ledger(tmp_path, m
     seat_notes(20)
     assert len(ul.escalate_seat(NOW)) == 1
     assert [i["title"] for i in inbox.items("open")] == [ul.SEAT_TITLE]
+
+
+def test_a_broadcast_row_of_the_zero_role_is_never_retired_by_the_proof(monkeypatch):
+    from fieldkit.peers import unread_ledger as ul
+    from fieldkit.zero import net
+    monkeypatch.setattr(net, "load_stations", lambda: {})
+    row = {"state": ul.OPEN, "owner": ul.ZERO, "broadcast": True}
+    assert not ul.to_the_seat(row, "")                 # the case: not a note to the seat, so only the owner test keeps it
+    d = {"notes": {"a": row}}
+    assert ul._retire_gone(d, 5.0, proof=lambda *a: True) == 0 and row["state"] == ul.OPEN

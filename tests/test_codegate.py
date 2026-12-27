@@ -103,3 +103,54 @@ def test_a_merge_batch_is_never_judged_only_a_jobs_own_push(tmp_path):
     assert "function f" in codegate.gate(repo)
     _git(repo, "checkout", "-qb", "night/batch-20261223-2014")
     assert codegate.gate(repo) is None
+
+
+def _proven(tmp_path, **changed):
+    import yaml
+    row = {"folder": "fieldkit/big/", "from": "a tool", "clean": "c", "sane": "s", "working": "w", "other_way": "o",
+           "approved": "inbox 1", "shorten": "G1"}
+    row.update(changed)
+    f = tmp_path / "proven.yaml"
+    f.write_text(yaml.safe_dump({"proven": [row]}), encoding="utf-8")
+    return codegate.proven_folders(f)
+
+
+def test_a_proven_tool_moved_in_whole_is_not_judged_for_length(tmp_path):
+    proven = _proven(tmp_path)
+    assert proven == ("fieldkit/big/",)
+    assert codegate.review("fieldkit/big/a.py", None, _branchy(40), proven) == []
+    assert codegate.review("fieldkit/other/a.py", None, _branchy(40), proven)        # not listed: the rule stays on
+    assert codegate.review("fieldkit/big/a.py", None, _branchy(40))                  # no list: the rule stays on
+
+
+def test_proven_code_may_not_grow_after_it_arrived(tmp_path):
+    assert codegate.review("fieldkit/big/a.py", _branchy(40), _branchy(41), _proven(tmp_path))
+
+
+def test_a_half_filled_entry_is_no_entry(tmp_path):
+    assert _proven(tmp_path, working="") == ()
+    assert _proven(tmp_path, approved=None) == ()
+    assert _proven(tmp_path, folder="fieldkit/big") == ()
+    assert codegate.proven_folders(tmp_path / "no-such-file.yaml") == ()
+
+
+def test_the_gate_reads_the_list_of_the_checkout_it_judges(tmp_path):
+    import yaml
+    row = {"folder": "fieldkit/big/", "from": "a tool", "clean": "c", "sane": "s", "working": "w", "other_way": "o",
+           "approved": "inbox 1", "shorten": "G1"}
+    repo = _repo(tmp_path, {"fieldkit/a.py": "X = 1\n"})
+    _write(repo, {"fieldkit/big/a.py": _branchy(40), "fieldkit/new/a.py": _branchy(40),
+                  "fieldkit/method/codegate_proven.yaml": yaml.safe_dump({"proven": [row]})})
+    _commit(repo)
+    found = codegate.check(repo, "main")
+    assert len(found) == 1 and "fieldkit/new/a.py" in found[0]
+
+
+def test_the_shipped_list_is_complete_and_names_real_folders():
+    import re
+    import yaml
+    rows = yaml.safe_load(codegate.PROVEN.read_text(encoding="utf-8"))["proven"]
+    assert rows and len(codegate.proven_folders()) == len(rows)
+    for r in rows:
+        assert (codegate.PROVEN.parents[2] / r["folder"]).is_dir(), r["folder"]
+        assert re.fullmatch(r"inbox \d+", r["approved"]) and re.fullmatch(r"[A-Z]\d+\.\d+", r["shorten"])

@@ -12,7 +12,7 @@ Each extra rule costs money on every call and can slow every job.
   work go one at a time without a real reason (a dated incident), stops a background job from finishing its own
   work, or counts failures that were not the job's fault;
 - **duplicates**: two rules about the same thing;
-- **too big**: a rule over 1000 bytes, or a helper's rules file over 8192 bytes;
+- **too big**: a rule over 1000 bytes, or a helper's rules file over 8320 bytes;
 - **in the wrong place**: text only the coordinating session (Zero) needs, put where everyone reads it;
 - **contradictions**: one rule says "do not ask", another asks you;
 - **no enforcer** (a warning): a rule no tool or test makes true; it should be enforced or deleted.

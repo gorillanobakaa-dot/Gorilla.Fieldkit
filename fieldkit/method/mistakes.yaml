@@ -467,3 +467,21 @@ entries:
     - fieldkit
     ships_in: ''
     status: open
+  - id: tool.a-tool-run-by-a-gate-asks-for-admin-rights
+    seen:
+    - '2026-12-26 20:26 to 20:43, the send-off check of the cleaner short names started the cleaner for real; each start asked Windows for administrator rights and the owner saw the prompt until Zero stopped it (plan row G19.202)'
+    what_happened: The send-off check started the cleaner with no switch; the cleaner called try_elevate on every start, so Windows showed an administrator prompt again and again to the owner.
+    cost: about 17 minutes of repeated prompts on the owner's screen in round two, one stopped job, and a second round to repair it
+    rule_that_existed: 'rules/CORE.md WORK UNATTENDED and the VISION test for unclear orders: no approvals, an unclear order does no harm'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'fieldkit/aiclean/mapper.py may_ask_admin: asking for administrator rights happens only when a person at a real terminal types --elevate, and never under CI, pytest or the sweep mark (G19.202 part one)'
+      hook: 'to build (row G19.202): the tool router refuses a program run by a gate that can raise an administrator prompt'
+      fail_fast: 'to build (row G19.202): a push gate that lists every place in the package that can raise an administrator prompt and fails on any not behind may_ask_admin'
+      ci_test: 'tests/test_aiclean_no_admin_prompt.py: a start without the switch never reaches try_elevate, and with a CI, pytest or sweep mark Windows is never called'
+      mutation: 'to build (row G19.202): one mutation that removes the may_ask_admin door'
+      signature: 'n/a: this is not a CI failure'
+    every_project:
+    - fieldkit
+    ships_in: ''
+    status: open

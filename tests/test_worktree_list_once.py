@@ -48,3 +48,14 @@ def test_a_runner_handed_in_always_asks_and_a_failure_is_not_kept(tmp_path, monk
     assert len(calls) == 2
     rc, _ = worktrees.worktree_list(tmp_path / "nowhere")
     assert rc != 0 and not worktrees._LISTS
+
+
+def test_a_failed_answer_of_a_readable_repository_is_asked_again(tmp_path, monkeypatch):
+    main = _repo(tmp_path)                                    # the folders are readable, so a signature exists
+    assert worktrees._list_sign(main) is not None
+    answers = [(1, "fatal: boom"), (0, "worktree x\n")]
+    calls = []
+    monkeypatch.setattr(worktrees, "_git", lambda *a, **k: calls.append(a) or answers[len(calls) - 1])
+    worktrees._LISTS.clear()
+    assert worktrees.worktree_list(main)[0] == 1 and not worktrees._LISTS
+    assert worktrees.worktree_list(main) == (0, "worktree x\n") and len(calls) == 2

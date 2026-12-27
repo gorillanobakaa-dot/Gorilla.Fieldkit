@@ -142,6 +142,12 @@ rows:
     order: 6
     mechanism: Windows screen capture (PrintWindow) in place of gnome-screenshot
 items:
+  module:fieldkit/aiclean/cleaner.py:
+    reason: the registry backup and delete exist on Windows only; on Linux the cleaner moves files to the Trash and has no registry
+    status: NATIVE-ONLY
+  module:fieldkit/aiclean/forensic.py:
+    reason: the Store (MSIX) package list exists on Windows only; Linux has snap and flatpak, which the cleaner reads elsewhere
+    status: NATIVE-ONLY
   module:fieldkit/method/restrace.py:
     reason: counts Windows desktop-heap objects (USER/GDI) and the system handle table, the suspected cause of the frozen Windows shards (0xC0000142); Linux has no
       desktop heap and its shards do not freeze
