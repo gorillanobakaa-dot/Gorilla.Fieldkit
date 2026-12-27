@@ -2431,6 +2431,11 @@ rules:
     cost: "2026-12-27 whole-code audit W14, W41: a refused build was lost; a person had to notice and start it again."
     do: "A refused build writes a hold record (command, folder, why) and says 'held: starts when the heat governor is up'; buildguard.ready() lists the holds whose cause has passed. The refusal itself stays."
     proof: "tests/test_buildguard.py"
+  - id: message.a-plain-word-form-passes
+    dont: "Accept only the short form of a word a report must name (PR, #N) and fail a line that says the plain words."
+    cost: "2026-12-27 (G19.309, audit W152): a report line 'no pull request yet' failed the hidden-session check, because it wanted PR, /pull/N or #N. The FAIL line did not list the accepted forms, so two extra rounds were lost."
+    do: "sitrep/hidden.py PR_WORDS accepts 'pull request' in any case; the FAIL line names every accepted form (PR_FORMS)."
+    proof: "tests/test_sitrep_hidden.py"
   - id: message.the-woken-mark-comes-after-the-send
     dont: "Mark a note woken before the cap, the rate limit or the cost guard decide, skip every note older than a day for ever, or read a failed scan as nothing waiting."
     cost: "2026-12-27 whole-code audit W159, W163, W164, W165: a note held back in one pass was never offered again; a failed scan wrote no line."
