@@ -104,3 +104,31 @@ def test_the_201st_open_pull_request_is_read_and_a_full_list_is_not_trusted():
         return run
     assert planrows.open_pr_rows(".", gh(201))["G9.201"] == [201]
     assert planrows.open_pr_rows(".", gh(planrows.PR_LIMIT + 1)) is None    # cut list: NOT CHECKED
+
+
+def test_a_request_with_this_branchs_own_content_is_not_a_second_writer(tmp_path):
+    prs = {"G19.205": [41], "G19.206": [41]}
+    rows = ["docs/plan/rows/G19.205.md", "docs/plan/rows/G19.206.md"]
+    assert planrows.clash_gate(tmp_path, rows, prs, same=lambda rel, n: rel.endswith("205.md"))
+    assert "G19.205" not in planrows.clash_gate(tmp_path, rows, prs, same=lambda rel, n: rel.endswith("205.md"))
+    assert planrows.clash_gate(tmp_path, rows, prs, same=lambda rel, n: True) is None
+    assert "G19.205" in planrows.clash_gate(tmp_path, rows, prs, same=lambda rel, n: False)
+
+
+def test_same_writer_compares_content_with_the_branchs_own_commits(tmp_path):
+    def fake(cmd, **kw):
+        class R: returncode = 0; stdout = ""
+        r = R()
+        a = cmd[3:]
+        if a[0] == "log":
+            r.stdout = "c1\nc2\n"
+        elif a[0] == "rev-parse":
+            r.stdout = "blobB\n" if a[1] in ("FETCH_HEAD:x.md", "c2:x.md") else "blobA\n"
+        return r
+    assert planrows.same_writer(tmp_path, "x.md", 7, run=fake) is True
+    def other(cmd, **kw):
+        r = fake(cmd)
+        if cmd[3] == "rev-parse" and cmd[4] == "FETCH_HEAD:x.md":
+            r.stdout = "blobZ\n"
+        return r
+    assert planrows.same_writer(tmp_path, "x.md", 7, run=other) is False
