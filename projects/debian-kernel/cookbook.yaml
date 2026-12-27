@@ -66,7 +66,10 @@ procedures:
       - {id: I1, does: "Install the packages of the new kernel next to the one that works now.", say: {es: "Instala los paquetes del kernel nuevo junto al que funciona ahora.", it: "Installa i pacchetti del nuovo kernel accanto a quello che funziona ora.", pt: "Instale os pacotes do kernel novo ao lado do que funciona agora.", ro: "Instalează pachetele noului kernel lângă cel care merge acum."}, run: "sudo dpkg -i {debs}",
          check: "test -e /boot/vmlinuz-{kver}", systems: [linux], next: I2, enforced_by: [gap:G15.4]}
       - {id: I2, does: "Restart into the new kernel and confirm it is the one running.", say: {es: "Reinicia con el kernel nuevo y confirma que es el que corre.", it: "Riavvia con il nuovo kernel e conferma che è quello in esecuzione.", pt: "Reinicie com o kernel novo e confirme que é o que está rodando.", ro: "Repornește cu noul kernel și confirmă că acela rulează."}, run: "sudo systemctl reboot",
-         check: "test \"$(uname -r)\" = {kver}", systems: [linux], next: null, enforced_by: [gap:G15.4]}
+         check: "test \"$(uname -r)\" = {kver}", systems: [linux], next: I3, enforced_by: [gap:G15.4]}
+      - {id: I3, does: "Write the install page for the new kernel (nothing is published): compose it, then check it.", say: {es: "Escribe la página de instalación del kernel nuevo (no se publica nada): compónla y compruébala.", it: "Scrivi la pagina di installazione del nuovo kernel (non si pubblica nulla): componila e controllala.", pt: "Escreva a página de instalação do kernel novo (nada é publicado): componha e verifique.", ro: "Scrie pagina de instalare a kernelului nou (nu se publică nimic): compune-o și verific-o."},
+         run: "fieldkit release-page compose --opening docs/opening.md --layman docs/FOR-EVERYONE.md --developer docs/FOR-DEVELOPERS.md --out docs/page.md",
+         check: "fieldkit release-page check docs/page.md", systems: [linux], next: null, enforced_by: [gate:release-gate]}
 
   - id: roll-back
     title: "Go back to the kernel that worked"

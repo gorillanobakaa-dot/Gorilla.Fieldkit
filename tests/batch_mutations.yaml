@@ -338,6 +338,11 @@
   why: the journal writes its own `at`, so the wait's start must have another name or the train crashes
 - file: fieldkit/method/batch.py
   swap:
+  - '             if x.get("kind") == "company-wait" and x.get("pr") == pr and "seen" in x]'
+  - '             if x.get("kind") == "company-wait" and "seen" in x]'
+  why: each pull request has its own first sight
+- file: fieldkit/method/batch.py
+  swap:
   - '    return dict(m, frozen_ref=built, collected_head=m.get("head"), head=built) if built else m'
   - '    return m'
   why: a commit that came after collect is left out and its pull request is closed as merged

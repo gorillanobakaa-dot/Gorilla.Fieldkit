@@ -4858,6 +4858,30 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghnow.py"]
   notes: "Owner 2026-12-12 (fk gh, also fk ci now). Read-only: never cancels, re-runs or kills; a waiting job is shown as waiting. Two runs calls per repo (in progress, queued) plus the jobs of those runs, one GraphQL query for all open pull requests, 4 readers at below-normal priority, a 30 s cache, a stop with one plain line when the rate limit is low. Runner limits are data with ONE source (fieldkit/github/limits.yaml, `fk gh limits`). The ETA is an estimate from the durations of jobs seen finishing. Also one section of `fieldkit sitrep gather`. Rationale: fieldkit/desk/rationale/gh.yaml."
 
+- id: why-held
+  doors:
+    tui_why: "it prints one line per unfinished job and exits; a screen would add nothing a person cannot read from the printed page"
+  aliases: []
+  title: "Why a job on GitHub has not ended: one line per unfinished job (WAITING, RUNNING, HELD or GONE), the step, the age, the siblings' times, the bound passed and the clock time it ends by itself; read-only, never cancels"
+  harness: github
+  entry: [python, -m, fieldkit, gh, why]
+  path: ${FIELDKIT}/fieldkit/github/why.py
+  inputs:
+    - {name: target, flag: null, type: str, required: true, help: "a run id or a pull request number"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "the checkout folder or OWNER/NAME (default: this folder)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the verdicts as data"}
+  effects: [network]
+  safety: safe
+  output: own
+  exits: {0: "nothing is held", 1: "NOT CHECKED: GitHub could not be read", 2: "bad usage", 3: "a job is HELD"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  person:
+    holds: ["the number of the run or of the pull request", "one word per job: WAITING, RUNNING, HELD or GONE"]
+    twice: "a second run reads GitHub again and prints the same line, so pressing twice is safe and changes nothing"
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gh_why.py"]
+  notes: "G19.230 (2026-12-27): shard 6 of run 52077295182 ran 89 minutes while its siblings took 2 to 14 and no command said why. Two reads of GitHub for a run (its jobs, the annotations of its running jobs); the merge train and ship ci-wait print the same HELD line once per job."
+
 - id: kpi
   doors:
     tui_why: "it prints the nine numbers once and exits, and a program reads them back; nothing on it is picked"
