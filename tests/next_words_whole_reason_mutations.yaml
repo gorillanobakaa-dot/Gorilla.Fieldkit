@@ -1,0 +1,17 @@
+# The reason a job cannot start is shown whole: every rule must be CAUGHT when broken:
+#   fieldkit mutate --plan tests/next_words_whole_reason_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_next_words_whole_reason.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '        return f"cannot start now: {whole}"'
+  - '        return f"cannot start now: {whole[:110]}"'
+  why: the reason is said whole, with the command at its end
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '        whole = " ".join(str(why or "").split())'
+  - '        whole = str(why or "")'
+  why: a reason of several lines stays one line
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '        whole = " ".join(str(why or "").split())'
+  - '        whole = " ".join(str(why).split())'
+  why: no reason at all is an empty reason, never the word None

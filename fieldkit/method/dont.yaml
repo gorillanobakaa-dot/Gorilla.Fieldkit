@@ -2056,3 +2056,8 @@ rules:
     cost: "2026-12-27 02:36: the wait ended in two seconds with exit 0 while the pull request was open; two changes waited for that merge and the session looked again by hand, because the router refuses a hand-made wait."
     do: "Run `fieldkit ship ci-wait PR --merged` in the background: it returns when the pull request reads MERGED or CLOSED. The router's refusal names it. Cookbook: repair-round."
     proof: "tests/test_autopilot_toolrouter.py"
+  - id: loop.a-reason-is-shown-whole
+    dont: "Cut a reason at a fixed number of characters before it is shown, as `why[:110]` did in slotfill.next_words."
+    cost: "2026-12-27 (sabotage audit, repair order of 11:10): the line for a free place said why no job starts, cut at 110 characters. routing.admit ends its reasons with the command to run (`fieldkit task watch ID`, `fieldkit route choose --mode multi`); with six running jobs the cut fell inside the list of job ids, and with a spent window it fell before 'raise window.usd_limit in routing.yaml'. The person and the model read half a sentence and nothing to do."
+    do: "Show a reason whole. To keep it on one line, join its lines (`' '.join(text.split())`); never slice it. A place with a real size limit names its budget and says what it left out (hook.a-shown-note-has-a-budget-per-section). Cookbook: half-a-reason."
+    proof: "tests/test_next_words_whole_reason.py"

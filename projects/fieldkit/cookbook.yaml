@@ -556,3 +556,11 @@ procedures:
       next: null
       enforced_by:
       - gate:release-gate
+
+  - id: half-a-reason
+    title: "A free place says why no job starts, but the sentence stops half-way: read the whole reason"
+    steps:
+      - {id: W1, does: "Ask for the line about the places and read the reason after the words cannot start now to its end, where the command to run stands.", say: {es: "Pide la línea sobre los puestos y lee el motivo tras las palabras cannot start now hasta el final, donde está la orden que hay que ejecutar.", it: "Chiedi la riga sui posti e leggi il motivo dopo le parole cannot start now fino alla fine, dove sta il comando da eseguire.", pt: "Peça a linha sobre os lugares e leia o motivo depois das palavras cannot start now até ao fim, onde está o comando a executar.", ro: "Cere rândul despre locuri și citește motivul de după cuvintele cannot start now până la capăt, unde stă comanda de rulat."},
+         run: "fieldkit task slots", check: "fieldkit task slots", systems: [linux, windows, macos], next: W2, enforced_by: [ci:test_next_words_whole_reason.py]}
+      - {id: W2, does: "Read the limits the reason names, the jobs at once and the spending window, in the routing table itself.", say: {es: "Lee los límites que nombra el motivo, los trabajos a la vez y la ventana de gasto, en la propia tabla de rutas.", it: "Leggi i limiti nominati dal motivo, i lavori insieme e la finestra di spesa, nella tabella di instradamento stessa.", pt: "Leia os limites que o motivo nomeia, os trabalhos em simultâneo e a janela de gastos, na própria tabela de rotas.", ro: "Citește limitele numite de motiv, lucrările deodată și fereastra de cheltuieli, chiar în tabelul de rute."},
+         run: "fieldkit route show", check: "fieldkit route show", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_next_words_whole_reason.py]}
