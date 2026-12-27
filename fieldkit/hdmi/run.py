@@ -57,6 +57,9 @@ def run(command, extra=(), path=None, runner=fkproc.run, admin=None):
     if not Path(argv[1]).is_file():
         raise FileNotFoundError(f"{argv[1]} is not here: fieldkit gather --only hdmi-harness")
     if elevate and not (w11.is_admin() if admin is None else admin):
+        from fieldkit.core.adminask import may_ask_admin, refusal
+        if not may_ask_admin():
+            return 4, refusal("hdmi " + command, "fieldkit hdmi " + command)
         fd, out = tempfile.mkstemp(prefix="fieldkit-hdmi-", suffix=".txt")
         os.close(fd)
         try:

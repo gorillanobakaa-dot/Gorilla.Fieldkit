@@ -17,7 +17,9 @@ the owner is not a monkey waiting for a banana. The only thing an AI session can
    - log everything (`Start-Transcript`) and end with one clear marker line, e.g. `=== FINAL VERDICT: PASS`.
    Parse it before handing it over:
    `powershell -NoProfile -Command "[System.Management.Automation.Language.Parser]::ParseFile(...)"`.
-3. `python elevate.py run SCRIPT.ps1`: the UAC prompt appears on the laptop screen. Tell the owner in ONE line:
+3. `python elevate.py run SCRIPT.ps1`: an AI session has no terminal, so the door (fieldkit.core.adminask) asks NOBODY, prints the
+   command for the owner's own terminal and exits 4. Queue it: `fieldkit inbox add TITLE WHY "python elevate.py run SCRIPT.ps1" --kind hardline`.
+   At a real terminal the UAC prompt appears on the laptop screen. Tell the owner in ONE line:
    "a UAC prompt is on the laptop: click Yes when you pass". Nothing else to type.
 4. Wait in the background (a background shell loop or `elevate.py wait LOG --marker ...`), carry on with other work,
    then report the verdict from the log.

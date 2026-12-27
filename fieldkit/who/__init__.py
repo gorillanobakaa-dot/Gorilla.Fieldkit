@@ -168,11 +168,11 @@ def _started_in(a) -> int:
 
 
 def _asked_admin(a) -> int:
-    """who asked-admin: exit 0 answered, 3 no source had a record."""
+    """who asked-admin: exit 0 records were read (with or without a match), 3 nothing was read at all (not checked)."""
     from . import askedadmin
     r = askedadmin.asked(minutes=max(1, a.minutes))
     _print(r, a.json, askedadmin.say)
-    return 0 if r["source"] != "auditd" or r["total"] else 3
+    return 3 if askedadmin.nothing_read(r) else 0
 
 
 def _startup(a) -> int:

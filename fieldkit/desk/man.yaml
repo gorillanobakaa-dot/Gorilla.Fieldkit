@@ -922,7 +922,7 @@ pages:
       out: 'asked-admin = which program asked Windows for administrator rights, who started it, and with which command line
         (full command: fieldkit who asked-admin)'
     errors:
-    - when: it says no source had a record
+    - when: it says NOT CHECKED (exit 3)
       next: fk who-tools (Sysmon) or fieldkit power audit (the Security record); then ask again
     - when: it names a Fieldkit file
       next: put that file behind fieldkit.core.adminask.may_ask_admin and list it in fieldkit/method/admin_prompts.yaml

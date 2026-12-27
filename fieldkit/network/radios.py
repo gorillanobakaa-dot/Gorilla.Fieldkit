@@ -1029,7 +1029,7 @@ def _elevated_windows_switch(plans: dict[str, list[str]], on: bool) -> tuple[int
     from fieldkit.core.adminask import shell_runas
     rc = shell_runas("powershell.exe", ps_arg)
     if rc <= 32:
-        return 2, f"UAC prompt declined or failed (code {rc})"
+        return 2, ("nobody was asked (no person at a terminal): run this in your own terminal" if rc == 5 else f"UAC prompt declined or failed (code {rc})")
     deadline = time.time() + 60
     while time.time() < deadline:
         if log.is_file():

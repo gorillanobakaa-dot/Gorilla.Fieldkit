@@ -1,6 +1,7 @@
 """Windows ownership recovery for a selected file, directory, or drive."""
 import argparse
 import csv
+import os
 import re
 import stat
 import subprocess
@@ -100,9 +101,9 @@ def _native():
             local_free(sd)
 
     def elevate(exe, arguments, *, show=False):
-        from fieldkit.core.adminask import may_ask_admin
+        from fieldkit.core.adminask import may_ask_admin, refusal
         if not may_ask_admin():
-            raise OSError("no person at a terminal: administrator rights are not asked for")
+            raise OSError(refusal("Take Ownership", "python -m fieldkit.desk.ownership take PATH"))
         request = Execute()
         request.cbSize = C.sizeof(request)
         request.fMask = 0x40 | 0x100 | 0x400  # NOCLOSEPROCESS | NOASYNC | FLAG_NO_UI
@@ -264,6 +265,8 @@ def main(argv=None):
     elev.add_argument("--drive", action="append", default=[])
     sub.add_parser("install-explorer", help="register the current user's Take Ownership Explorer action")
     args = parser.parse_args(argv)
+    if getattr(args, "explorer", False):
+        os.environ["FIELDKIT_PERSON_CLICK"] = "1"  # the right-click is a person asking (core/adminask.py)
     if sys.platform != "win32":
         print("Take Ownership is available on Windows.")
         return 2

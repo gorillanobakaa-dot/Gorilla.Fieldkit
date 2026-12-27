@@ -7,14 +7,14 @@ places:
   fieldkit/aiclean/mapper.py: {door: "mapper.may_ask_admin (no terminal, CI, pytest or sweep mark = no prompt)"}
   fieldkit/capture/profiles.py: {door: "may_ask_admin"}
   fieldkit/desk/ownership.py: {door: "may_ask_admin"}
-  fieldkit/hdmi/run.py: {door: text}
-  fieldkit/kits/elevate.py: {door: "may_ask_admin"}
+  fieldkit/hdmi/run.py: {door: "may_ask_admin"}
+  fieldkit/kits/elevate.py: {door: "may_ask_admin", text_functions: [launch_command]}
   fieldkit/laptop/cpu.py: {door: "may_ask_admin"}
   fieldkit/power/audit.py: {door: text}
   fieldkit/psua/desktop_launcher.py: {door: text}
   fieldkit/review.py: {door: text}
   fieldkit/review_view.py: {door: text}
-  fieldkit/who/setup.py: {door: text}
-  fieldkit/win11/run.py: {door: "may_ask_admin"}
+  fieldkit/who/setup.py: {door: "may_ask_admin", text_functions: [script]}
+  fieldkit/win11/run.py: {door: "may_ask_admin", text_functions: [elevated_wrapper]}
   fieldkit/who/askedadmin.py: {door: text}
   fieldkit/core/adminask.py: {door: "may_ask_admin"}

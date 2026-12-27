@@ -840,7 +840,7 @@ def steer_route(iface: str, mode: str = "demote", metric: int | None = None, app
         from fieldkit.core.adminask import shell_runas
         rc = shell_runas("powershell.exe", f'-NoProfile -Command "{ps_cmd}"')
         if rc <= 32:
-            return {"ok": False, "exit": 2, "verdict": f"UAC declined or failed (code {rc}); nothing changed"}
+            return {"ok": False, "exit": 2, "verdict": ("nobody was asked (no person at a terminal); nothing changed: run this in your own terminal" if rc == 5 else f"UAC declined or failed (code {rc}); nothing changed")}
         return {"ok": False, "exit": 3, "status": "pending", "verdict": f"ASKED, NOT CHECKED: {desc}. The window with your yes does it; "
                 f"look with: fieldkit network routes (undo: fieldkit network restore-route {json.dumps(hit.alias)})"}
 

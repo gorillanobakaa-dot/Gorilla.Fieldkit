@@ -4648,7 +4648,7 @@ tools:
   safety: safe
   output: own
   cost: quick
-  exits: {3: "no source had a record of program starts"}
+  exits: {3: "NOT CHECKED: no program-start record was read and our own door wrote none (0 = records were read, with or without a match)"}
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_adminprompts.py"]
   e2e: {linux: e2e-who-asked-admin-linux, windows: e2e-who-asked-admin-windows}
@@ -4656,7 +4656,7 @@ tools:
   person:
     holds: ["a prompt keeps appearing", "how many minutes back to look"]
     twice: "the second run reads the same stretch again and changes nothing"
-  notes: "Born 2026-12-27 (G19.202): the cleaner's send-off check raised the administrator prompt for 9 minutes and nothing named who asked. Reads the same records as who storm (Sysmon event 1, Security 4688, auditd) and keeps starts whose command line has -Verb RunAs, runas, --elevated or an elevation context. The doors that stop the asking are fieldkit.core.adminask.may_ask_admin and the list fieldkit/method/admin_prompts.yaml, checked by the push gate admin-prompts. Cookbook procedure administrator-prompt-keeps-coming. NOT verified: a live Windows record."
+  notes: "Born 2026-12-27 (G19.202): the cleaner's send-off check raised the administrator prompt for 9 minutes and nothing named who asked. Reads the same records as who storm (Sysmon event 1, Security 4688, auditd) and keeps starts whose command line has -Verb RunAs, runas, --elevated or an elevation context. The doors that stop the asking are fieldkit.core.adminask.may_ask_admin and the list fieldkit/method/admin_prompts.yaml, checked by the push gate admin-prompts. Cookbook procedure administrator-prompt-keeps-coming. Answers: CERTAIN = a prompt our own door allowed (state/admin-asks.jsonl) or a start whose command line asks; LIKELY = the start just before a consent.exe start (a guess). Cannot name: a prompt raised by another program through ShellExecute with no record and no Sysmon/4688 history, or a declined prompt of a program we do not own. NOT verified: a live Windows record."
 
 - id: who-license
   title: "The Sysinternals license - shows whether it is accepted and by whom; accept and undo work only under the mandate line"

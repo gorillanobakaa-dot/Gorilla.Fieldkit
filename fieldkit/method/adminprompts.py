@@ -3,6 +3,7 @@
 `fieldkit/method/admin_prompts.yaml` lists the files; a new file with a ShellExecute runas call or a RunAs verb, or a listed
 file that lost it, is a finding. Run: python -m fieldkit.method.adminprompts
 """
+import ast
 import re
 import sys
 from pathlib import Path
@@ -10,7 +11,7 @@ from pathlib import Path
 from fieldkit.core.settings import load_yaml
 
 DOORS = re.compile(r"may_ask_admin|shell_runas")
-PATTERN = re.compile(r"""["']runas["']|-Verb\s+RunAs""")
+PATTERN = re.compile(r"""["']runas["']|-Verb\s+RunAs|\belevated_wrapper\(""")
 
 
 def found(root):
@@ -33,15 +34,45 @@ def _text(root, name):
         return None
 
 
+def _functions(tree):
+    """[(first line, last line, name, calls the door)] for every function of the file."""
+    out = []
+    for n in ast.walk(tree):
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            door = any(isinstance(c, ast.Call) and DOORS.search(ast.unparse(c.func)) for c in ast.walk(n))
+            out.append((n.lineno, n.end_lineno, n.name, door))
+    return out
+
+
+def _bare_functions(text, skip):
+    """Functions that hold a prompt call and never reach the door, unless named in `text_functions` (only text)."""
+    try:
+        funcs = _functions(ast.parse(text))
+    except SyntaxError:
+        return []
+    bare = set()
+    for i, line in enumerate(text.splitlines(), 1):
+        if not PATTERN.search(line) or line.lstrip().startswith(("def ", "#")):
+            continue
+        around = [f for f in funcs if f[0] <= i <= f[1]]
+        if around and not any(f[3] for f in around) and not any(f[2] in skip for f in around):
+            bare.add(min(around, key=lambda f: f[1] - f[0])[2])
+    return sorted(bare)
+
+
 def _door_lines(root, places):
-    """What is wrong with the doors the list names: none, or a claimed door the file never calls."""
+    """What is wrong with the doors the list names: none, a claimed door never called, or a function with a prompt and no door."""
     out = []
     for f, row in sorted(places.items()):
-        door, text = str((row or {}).get("door", "none")), _text(root, f)
+        row = row or {}
+        door, text = str(row.get("door", "none")), _text(root, f)
         if door == "none":
             out.append("%s can raise an administrator prompt and has no door: call may_ask_admin() first, or say door: text if it only holds text" % f)
         elif door != "text" and text is not None and not DOORS.search(text):
             out.append("%s lists door %r but the file never calls may_ask_admin" % (f, door))
+        elif door != "text" and text is not None:
+            out += ["%s: function %s starts an administrator prompt and never calls may_ask_admin (or list it under text_functions)" % (f, n)
+                    for n in _bare_functions(text, set(row.get("text_functions") or ()))]
     return out
 
 

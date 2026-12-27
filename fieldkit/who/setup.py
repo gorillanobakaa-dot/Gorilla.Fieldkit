@@ -89,6 +89,11 @@ def run_cmd(write=False, start=False, undo=False, wait=120.0, base=None, run=fkp
         return res, (0 if p["ok"] else 3)
     d = state_dir(base)
     d.mkdir(parents=True, exist_ok=True)
+    if start:
+        from fieldkit.core.adminask import may_ask_admin, refusal
+        if not may_ask_admin():
+            res.update(status="refused", next=refusal("who setup", "fieldkit who setup --start"))
+            return res, 3
     result = d / "security-log-result.json"
     if result.exists():
         result.unlink()

@@ -137,7 +137,7 @@ def start_tool(tool, run=fkproc.run, wait=15, sleep=time.sleep):
     if tool_running(tool, run):
         return True
     from fieldkit.core.adminask import may_ask_admin
-    if run is fkproc.run and not may_ask_admin():
+    if not may_ask_admin():
         return False
     folder = str(Path(tool).parent)
     q = lambda s: "'" + str(s).replace("'", "''") + "'"
@@ -213,7 +213,8 @@ def check(fix=False, platform=None, run=fkproc.run, sleep=time.sleep, tool=None,
         v = verdict(mhz, base, running, ratio)
         if v == "throttled" and fix:
             before = mhz
-            if tool:
+            from fieldkit.core.adminask import may_ask_admin
+            if tool and may_ask_admin(record=False):   # never stop the tool when it could not be started again
                 stop_tool(tool, run)
                 if start_tool(tool, run, wait=10, sleep=sleep):
                     st["actions"].append("restarted the unlock tool")
@@ -285,6 +286,10 @@ def install(remove=False, run=fkproc.run, platform=None):
     script = Path(tempfile.mkdtemp()) / "cpu-guard-task.ps1"
     script.write_text(task_script(sys.executable, settings.ROOT, remove), encoding="utf-8")
     out = script.with_suffix(".log")
+    from fieldkit.core.adminask import may_ask_admin
+    if not may_ask_admin():
+        return {"ok": False, "status": "refused", "exit": 0, "task": None,
+                "next": "no person at a terminal, so no administrator prompt: in your own terminal run: fieldkit laptop cpu install"}
     r = run(elevated_wrapper(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)], str(out)),
             capture_output=True, text=True)
     state = status(run, platform)["logon_task"]

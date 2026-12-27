@@ -23,6 +23,8 @@ def relaunch_elevated(argv, gui=False, cwd=None):
     """Re-run this program elevated (console, or windowless for GUI commands). UAC
     prompts here if Windows is configured to prompt. True if the process started."""
     from fieldkit.core.adminask import shell_runas
+    if gui:
+        os.environ["FIELDKIT_PERSON_CLICK"] = "1"  # the Connect shortcut is a person asking (core/adminask.py)
     exe = sys.executable
     base = os.path.dirname(exe)
     exe = os.path.join(base, "pythonw.exe" if gui else "python.exe")
