@@ -2311,3 +2311,8 @@ rules:
     cost: "2026-12-27 audit W150: `ship batch status` showed LOST #3470 and #3370 and nothing brought them back; lost_heads was called by the status print alone."
     do: "The keeper's daily rule (rule_lost_prs) writes one repair row per lost pull request and a `lost-handled` journal line, so it is started once."
     proof: "tests/test_g19_295_lost_handled.py"
+  - id: ci.a-measurement-step-never-fails-the-job-and-a-comment-matches-its-number
+    dont: "Say a CI reader never fails a job and let a missing gh or a timeout raise out of it; or write a comment that promises headroom the number does not hold."
+    cost: "2026-12-27 audit (W130, W133): `.github/ci_rate.py` raised on a timeout though its docstring says it never fails; ci.yaml promised 15 percent headroom beside reserve 0."
+    do: "Guard the call (OSError, SubprocessError, ValueError) and print `budget unreadable`; write in the comment where the headroom really is. Still open from the audit: W131 snapshot steps, W132 covered merge SHAs, W136 job limits with a source."
+    proof: "tests/test_g19_304_ci_files.py"
