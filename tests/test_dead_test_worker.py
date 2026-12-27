@@ -64,9 +64,11 @@ def test_the_test_part_says_no_new_line_and_asks_to_be_stopped_with_the_proof(mo
 
 def test_a_container_run_is_stopped_on_the_callers_proof_and_says_it():
     started = time.monotonic()
-    r = contain.run([sys.executable, "-c", "import time; time.sleep(300)"], deadline_s=120, stop=lambda: "the proof")
+    # the child ends by itself after 20 s: with the proof ignored (the proof row) this test fails in 20 s, not at a
+    # 120 s deadline beside the proof runner's own limit (2026-12-27, proofs run 52096267314: the row was REFUSED)
+    r = contain.run([sys.executable, "-c", "import time; time.sleep(20)"], deadline_s=60, stop=lambda: "the proof")
     assert (r.status, r.rc) == ("stalled", 124) and r.why.startswith("the proof: the container was stopped")
-    assert time.monotonic() - started < 60
+    assert time.monotonic() - started < 15
     assert contain.run([sys.executable, "-c", "print(1)"], deadline_s=120, stop=lambda: "").status == "ok"
 
 

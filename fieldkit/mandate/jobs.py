@@ -24,6 +24,7 @@ with `peers link put` by its digest, and fieldkit/orchestrate_work.py runs a Fie
 OpenCode brief on a copy of it; the artefacts go back by put, their sha256 in the signed result (`artefacts`).
 """
 import json
+import os
 import re
 import subprocess
 from fieldkit import proc as fkproc
@@ -251,11 +252,47 @@ def _lock():
     return _link().home() / "job.lock"
 
 
+def write_lock(lock, jid, pid=None):
+    """The lock names the process that holds it (its PID and start time), like core/checkout_hold. First the
+    listener's own PID is written; stamp_lock puts the worker's in once it is started."""
+    import json
+    from ..core import checkout_hold as H
+    pid = int(pid or os.getpid())
+    Path(lock).write_text(json.dumps({"id": jid, "pid": pid, "born": H._born(pid),
+                                      "since": time.strftime("%Y-%m-%d %H:%M:%S")}) + "\n", encoding="utf-8")
+
+
+def stamp_lock(lock, jid, proc):
+    """After the worker started: the lock names the worker's process (a stand-in with no int pid changes nothing)."""
+    pid = getattr(proc, "pid", None)
+    if isinstance(pid, int) and pid > 0:
+        write_lock(lock, jid, pid)
+
+
 def busy(lock, cap):
+    """True while the process named in the lock lives. Age alone never frees and never keeps a lock: a dead holder's
+    lock is freed on proof; a lock that cannot be read is busy. Only an old-format lock (no PID) is judged by age."""
+    import json
+    from ..core import checkout_hold as H
+    lock = Path(lock)
     try:
-        return time.time() - Path(lock).stat().st_mtime < cap + 60
-    except OSError:
+        text = lock.read_text(encoding="utf-8")
+    except FileNotFoundError:
         return False
+    except OSError:
+        return True
+    try:
+        rec = json.loads(text)
+        pid = rec["pid"]
+    except (ValueError, KeyError, TypeError):
+        try:
+            return time.time() - lock.stat().st_mtime < cap + 60
+        except OSError:
+            return True
+    if H._alive(pid, rec.get("born"), rec.get("since")):
+        return True
+    event("lock-freed", lock=str(lock), pid=pid, why="the process that held it is gone")
+    return False
 
 
 def _refuse(req, why, inbox_add=None):
@@ -302,11 +339,12 @@ def handle_job(req, popen=fkproc.Popen, repos=None, lock=None, find_mandate=None
     if busy(lk, cap):
         return {"ok": False, "error": "a job is running here already: one at a time"}
     lk.parent.mkdir(parents=True, exist_ok=True)
-    lk.write_text(f"{jid} {time.strftime('%Y-%m-%d %H:%M:%S')}\n", encoding="utf-8")
-    popen([sys.executable, "-m", "fieldkit", "mandate", "job", "run", jid, str(path), commit, str(mpath),
+    write_lock(lk, jid)
+    proc = popen([sys.executable, "-m", "fieldkit", "mandate", "job", "run", jid, str(path), commit, str(mpath),
            "--lock", str(lk)],
           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
           **({"creationflags": fkproc.BACKGROUND} if sys.platform == "win32" else {"start_new_session": True}))
+    stamp_lock(lk, jid, proc)
     return {"ok": True, "started": jid}
 
 

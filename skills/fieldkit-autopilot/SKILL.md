@@ -114,7 +114,7 @@ goes to files, never pipes. On the deadline the whole tree stops, orphans includ
   temporary builds, probe output - with `fieldkit size recycle PATH ...` (`--whole-folder` when the whole folder is
   this job's), check that each one arrived in the Recycle Bin, and report it in ONE line (what, how many GB). Never
   touched: the owner's own files and originals, other sessions' work, release artifacts, evidence a PLAN row cites,
-  and branches or tags on GitHub. Not sure a thing is yours? It is not: leave it and name it in the report.
+  and branches or tags on GitHub. Not sure a thing is yours? It is not: leave it, and let the program decide whose it is (`fieldkit size find`, `fieldkit gaps`); an item no check can place becomes a keeper finding (`fk gh-findings`), never a line in a report nobody reads.
 - Pushing under the owner-wide mandate (owner, 2026-10-26): the ONE door is `fieldkit ship push` (a feat/ fix/
   release- night/ branch), `fieldkit ship push --tag vX` (a new tag) and `fieldkit ship gh-release vX -- ARGS`; the
   hard lines open exactly these, the repository's pre-push hook asks `fieldkit mandate gate`, and the tool router

@@ -6,7 +6,7 @@ batch:
   # of them and the mandate is the owner's, so the batch branch lives under night/.
   branch: "night/batch-{stamp}"        # {stamp} = YYYYMMDD-HHMM (UTC)
   max: 1000                            # PRs joined into one batch (collect --max overrides); what CI can test sets
-                                       # the real size, not a small cautious number (owner, 2026-12-14)
+                                       # the real size, not a small cautious number (owner, 2026-12-14). G19.251: right; a queue, not a drop: PRs past it wait for the next batch. The same 1000 is the `gh pr list --limit` in batch.py batch_prs
   # THE TRAIN (owner, 2026-12-14): in these repositories `ship push --auto` labels the PR instead of switching
   # auto-merge on, and the keeper's batch_join rule merges the waiting PRs together. Add a repository here to
   # give it the train; "*" = every repository; [] = off everywhere (each PR merges alone, as before).
@@ -15,7 +15,7 @@ batch:
     direct_after_min: 45               # G18.83: `ci-wait --merge` leaves a labelled green PR to the train; asked again after this many minutes green it merges the PR alone (one batch took 35 min on 2026-12-23, unprofiled). Remove the key: every PR merges alone again
     repos: [gorillanobakaa-dot/Gorilla.Fieldkit]
   fresh_rule: matters                  # G12.5: always | behind | meet | matters: a lone green PR is tested again on the newest main when main moved where it matters
-  company_min: 10                      # minutes a lone PR waits for company before its own fresh run
+  company_min: 10                      # minutes a lone PR waits for company before its own fresh run. G19.251: NOT measured (a wait, never a drop: the PR is tested alone after it); no new number picked
   need_checks: [windows, ubuntu]       # a member is taken only when each of these is green at its current head
   # A conflict only in these paths is regenerated and the merge goes on. Any other conflict leaves the PR out of
   # this batch (journaled with the files); a model never hand-resolves a batch.

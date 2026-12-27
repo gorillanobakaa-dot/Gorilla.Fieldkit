@@ -346,11 +346,32 @@ def next_free(root, taken=()):
     return f"G{top[1]}.{top[3] + 1}" if top else "G19.1"
 
 
-def clash_gate(root, mine, prs, own=None):
-    """-> a refusal when a NEW row id of this branch is also added by another open pull request, else None."""
-    mine_new = {Path(f).stem for f in mine}
-    clash = {i: [n for n in nums if n != own] for i, nums in (prs or {}).items() if i in mine_new}
-    clash = {i: n for i, n in clash.items() if n}
+def same_writer(root, rel, number, base="main", run=fkproc.run):
+    """-> True when open pull request `number` holds this row file with content this branch itself committed (the merge
+    train took an earlier commit of the branch, or the branch stands on that request: G19.289). Unreadable -> False."""
+    root = Path(root)
+    rc, _ = _git(root, "fetch", "-q", "origin", f"pull/{number}/head", run=run)
+    if rc:
+        return False
+    rc, theirs = _git(root, "rev-parse", f"FETCH_HEAD:{rel}", run=run)
+    rc2, commits = _git(root, "log", "--format=%H", f"origin/{base}..HEAD", "--", rel, run=run)
+    if rc or rc2:
+        return False
+    return any(_git(root, "rev-parse", f"{c}:{rel}", run=run) == (0, theirs) for c in commits.split())
+
+
+def _clashes(mine, prs, own, same):
+    """-> {row id: [other request numbers]} for new ids of this branch that another request adds with other content."""
+    mine_new = {Path(f).stem: f for f in mine}
+    same = same or (lambda rel, n: False)
+    out = {i: [n for n in nums if n != own and not same(mine_new[i], n)] for i, nums in (prs or {}).items() if i in mine_new}
+    return {i: n for i, n in out.items() if n}
+
+
+def clash_gate(root, mine, prs, own=None, same=None):
+    """-> a refusal when a NEW row id of this branch is also added by another open pull request with other content, else
+    None. `same(rel, number)` says that request holds this branch's own content (G19.289)."""
+    clash = _clashes(mine, prs, own, same)
     if not clash:
         return None
     free = next_free(root, taken=(prs or {}))
@@ -371,7 +392,8 @@ def place_gate(root, base="main", run=fkproc.run):
     rc, added = _git(Path(root), "diff", "--name-only", "--no-renames", "--diff-filter=A", f"origin/{base}...HEAD", "--",
                      FOLDER, DONE_FOLDER, run=run)
     if not rc and added.split():
-        refusal = clash_gate(root, added.split(), open_pr_rows(root, run, but=_own_branch(root, run)))
+        refusal = clash_gate(root, added.split(), open_pr_rows(root, run, but=_own_branch(root, run)),
+                             same=lambda rel, n: same_writer(root, rel, n, base, run))
         if refusal:
             return refusal
     bad = misplaced(out.split(), root)

@@ -8,6 +8,14 @@ from fieldkit.aiclean import cleaner as C
 from fieldkit.aiclean import mapper as M
 
 
+import fieldkit.core.adminask as _aa  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _not_elevated(monkeypatch):
+    monkeypatch.setattr(_aa, "is_elevated", lambda: False)
+
+
 def test_mapper_start_without_the_switch_never_reaches_try_elevate(monkeypatch):
     monkeypatch.setattr(M, "is_admin", lambda: False)
     asked = []

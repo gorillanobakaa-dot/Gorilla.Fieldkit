@@ -21,7 +21,7 @@ from fieldkit.core.settings import load_yaml
 DATA = Path(__file__).with_name("findings.yaml")
 STATUSES = ("open", "rule", "tool", "verified", "kept")
 KINDS = ("github", "limit", "timer", "rule", "setting", "tool", "repeat", "idle")
-MAX_ASKED = 3                      # at most this many owner questions open at once (G15.46)
+MAX_ASKED = 3                      # at most this many owner questions open at once (G15.46). G19.251: right; a queue, the rest wait unasked (Cowan 2001: at most 4 things in mind); not measured
 OVERDUE_H = 24
 
 
@@ -318,6 +318,15 @@ def verb_main(argv, now=None, path=DATA, reg=None, add_item=None):
     return 0
 
 
+def _keeper_alarm():
+    """-> the keeper's standing alarms (empty slots, GitHub unreadable), '' when none."""
+    try:
+        from fieldkit.lifecycle import keeper
+        return "\nALARM: ".join(x for x in (keeper.slots_alarm_text(), keeper.gh_blind_text()) if x)
+    except Exception:  # noqa: BLE001 - the alarm files are optional
+        return ""
+
+
 def main(argv=None, now=None, path=DATA):
     import argparse
     ap = argparse.ArgumentParser(prog="fieldkit gh findings", description="findings not yet verified; exit 3 when one "
@@ -355,13 +364,7 @@ def main(argv=None, now=None, path=DATA):
         for r in shown:
             print(f"  {r['id']:4} {r['status']:8} {r['what']}" + (f"  ({r['by']})" if r.get("by") else ""))
         print("NEXT: " + ("turn the oldest open one into a rule or tool" if late else "fk gh speed"))
-    alarm = ""
-    if path == DATA:
-        try:
-            from fieldkit.lifecycle import keeper
-            alarm = keeper.slots_alarm_text()
-        except Exception:  # noqa: BLE001 - the alarm file is optional
-            alarm = ""
+    alarm = _keeper_alarm() if path == DATA else ""
     if alarm and not a.json:
         print(f"ALARM: {alarm}")
     return 3 if (late or alarm) else 0

@@ -1,4 +1,5 @@
 """Lessons-loop G11.23 c and d: one shared CI board per computer; a red main stops the line."""
+import types
 import pytest
 
 from fieldkit.core import oslock
@@ -122,6 +123,15 @@ def test_a_red_main_warns_and_never_refuses_and_tells_zero_once():
     assert cw.main_red_gate(".", board_fn=unknown, branch_fn=lambda r: "g/x", tell=told.append) is None
 
 
+def test_g19_291_a_failed_board_read_says_main_is_unknown():
+    """W124: a failed read of the board printed nothing, so a red main dropped out of the warning."""
+    def down():
+        raise OSError("no answer")
+    said = []
+    assert cw.main_red_gate(".", board_fn=down, branch_fn=lambda r: "g/x", tell=lambda *a: None, say=said.append) is None
+    assert said and "main state unknown" in said[0] and "NOT CHECKED" in said[0]
+
+
 def test_a_red_only_in_a_main_only_job_never_stops_the_line():
     """2026-12-10: `durations` (push to main only, records timings) hit the hourly GitHub limit; main went 'red' and
     the gate refused every branch, though no branch could inherit it."""
@@ -144,7 +154,7 @@ def test_main_state_keeps_the_red_run_ids_for_the_job_names():
 
 def test_zero_is_told_once_per_red_commit(monkeypatch):
     sent = []
-    monkeypatch.setattr(cw.fkproc, "run", lambda argv, **k: sent.append(argv))
+    monkeypatch.setattr(cw.fkproc, "run", lambda argv, **k: sent.append(argv) or types.SimpleNamespace(returncode=0))
     assert cw._tell_zero("abc123def456", ["tests"], ".")
     assert not cw._tell_zero("abc123def456", ["tests"], ".")
     assert len(sent) == 1 and "zero" in sent[0] and "send" in sent[0]
@@ -231,3 +241,14 @@ def test_a_main_run_replaced_by_a_newer_merge_is_not_red():
     main = cw.fetch("acme/App", run)["main"]
     assert (main["state"], main["failed"], main["failed_jobs"], main["run_ids"]) == \
         ("red", ["tests"], ["shard (ubuntu-latest, 2)"], [7]), main
+
+
+def test_a_failed_send_to_zero_leaves_no_mark_so_the_next_check_tries_again(monkeypatch):
+    """G19.296: the mark was written before the send; a failed send was never repeated."""
+    sent = []
+    code = [1]
+    monkeypatch.setattr(cw.fkproc, "run", lambda argv, **k: sent.append(argv) or types.SimpleNamespace(returncode=code[0]))
+    assert not cw._tell_zero("fail00000000x", ["tests"], ".")
+    code[0] = 0
+    assert cw._tell_zero("fail00000000x", ["tests"], ".")
+    assert len(sent) == 2

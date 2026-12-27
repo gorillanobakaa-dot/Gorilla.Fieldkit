@@ -562,6 +562,19 @@ def test_a_refused_start_does_not_use_a_try(env):
     assert "F4" not in (keeper.load_state().get("rows") or {})
 
 
+def test_a_start_refused_for_heat_is_tried_at_the_next_pass_and_marks_no_row(env):
+    """2026-12-27 11:29: the computer read 86 °C during one pass. Thirteen rows were marked refused, which is a wait of
+    one hour; eleven minutes later it was 63 °C, seven of eight job places stood free and nothing started. Heat is the
+    computer's state, not a fault of the row."""
+    from fieldkit.lifecycle import routing
+
+    def hot(brief, **kw):
+        raise routing.ModeRefused("Job row F4 waits: the computer is hot (86 °C). It starts when it cools.")
+    env.start = hot
+    keeper.tick(env, CFG, NOW)
+    assert "refused" not in ((keeper.load_state().get("rows") or {}).get("F4") or {})
+
+
 def test_the_state_file_is_written_whole_or_not_at_all(env):
     keeper.save_state({"rows": {"F4": {"tries": 1}}})
     d = keeper._state_path().parent
@@ -578,8 +591,11 @@ def test_the_keeper_timer_never_stops_a_pass_on_time():
     # limit of its own still gets the old default
     assert "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>" in schedule.task_xml(r"C:\py\python.exe", r"C:\fk", user="u")
     assert "TimeoutStartSec=infinity" in schedule.systemd_units("/usr/bin/python3", "/opt/fk")[0]
-    assert "<ExecutionTimeLimit>PT5M</ExecutionTimeLimit>" in schedule.task_xml(
+    # G19.277: no default limit at all; only a job that names one gets it
+    assert "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>" in schedule.task_xml(
         r"C:\py\python.exe", r"C:\fk", user="u", job={k: v for k, v in schedule.NET.items() if k != "limit"})
+    assert "<ExecutionTimeLimit>PT5M</ExecutionTimeLimit>" in schedule.task_xml(
+        r"C:\py\python.exe", r"C:\fk", user="u", job={**schedule.NET, "limit": 5})
 
 
 def test_an_older_installed_timer_is_rewritten_by_an_update(tmp_path):
@@ -1518,7 +1534,17 @@ def test_a_row_whose_job_found_nothing_left_to_do_gets_no_second_paid_job(env):
     st = _run(env, rows, 60)
     st = _run(env, st["rows"], 360)
     assert not _f4(env)
-    assert len([w for w in env.woken if "row F4 gets no new job" in w]) == 1, "Zero is told once, with the job's words"
+    assert not [w for w in env.woken if "row F4 gets no new job" in w], "G19.232: no note to Zero is the release"
+
+
+def test_g19_232_nothing_left_closes_with_proof_and_gets_one_job_a_day_without(env):
+    assert "merge commit HASH on main" in slotfill.VERIFY_TEXT and "ROWS: ID=open:" in slotfill.VERIFY_TEXT
+    rows = _answered_once(env, "already fixed on main; no change needed")
+    st = _run(env, rows, 60)
+    assert not _f4(env), "inside the day the answer holds"
+    st["rows"]["F4"]["answered_at"] -= slotfill.AGAIN_AFTER_TRIES_S + 1
+    _run(env, st["rows"], 120)
+    assert _f4(env), "a day later the row gets one job with the verify sentence"
 
 
 def test_an_answered_row_whose_text_changed_is_new_work(env):
@@ -1542,3 +1568,13 @@ def test_a_master_plan_file_that_is_gone_is_said_even_when_rows_were_read(tmp_pa
     here.write_text("x", encoding="utf-8")
     assert slotfill.plan_problem(str(here), rows) == ""
     assert slotfill.plan_problem(str(here), []).startswith("no plan row could be read")
+
+
+def test_g19_241_a_green_run_or_a_commit_on_main_frees_the_row(env):
+    env.run_state = lambda n: {"52075470004": "success", "52075470005": "failure"}.get(n, "")
+    env.main_says = "yes"
+    assert slotfill.released(env, "F4", "waits for run 52075470004") == "run 52075470004 is green"
+    assert slotfill.released(env, "F4", "waits for run 52075470005") == "", "a red run keeps the row"
+    assert slotfill.released(env, "F4", "fixed in abcdef1") == "commit abcdef1 is on main"
+    env.main_says = "no"
+    assert slotfill.released(env, "F4", "fixed in abcdef1") == "", "not on main: the row waits"

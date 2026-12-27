@@ -318,7 +318,7 @@ def world(tmp_path, monkeypatch):
 
 def _tick(world, now, **kw):
     if not keeper.load_state()["done"]:                  # no day-old timer is due: the price table is another test's work
-        keeper.save_state({**keeper.load_state(), "done": {"price_check_at": now, "tidy_status_at": now}})
+        keeper.save_state({**keeper.load_state(), "place_day_at": now, "done": {"price_check_at": now, "tidy_status_at": now}})   # the day-old place count is another test's work
     world.starts.clear()
     world.parts.clear()
     r = keeper.tick(keeper.Ports(repo=str(world.tree)), now=now, **kw)

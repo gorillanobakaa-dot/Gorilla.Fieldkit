@@ -1493,3 +1493,21 @@ def test_status_says_how_old_the_run_words_are_and_the_minutes_left_now(monkeypa
     assert batch.company_left(".", now=1000.0 + 240) == {7: 6}
     out = batch.status_lines({"last": [], "run": {**run, "wrote": _t.time() - 300}, "company_left": {7: 6}})
     assert any("last written 5 min ago" in x for x in out) and "#7 waits 6 min more for company" in " ".join(out)
+
+
+def test_a_batch_merged_by_github_gets_its_merged_row(world):
+    """G19.294: auto-merge merged batch #7 after its run ended; no row said so, and an open one stays unwritten."""
+    repo = world["repo"]
+    batch.journal(repo, "built", branch="night/batch-a", head="h", members=[1, 2], left=[])
+    batch.journal(repo, "ci", pr=7, branch="night/batch-a", state="green")
+    batch.journal(repo, "built", branch="night/batch-b", head="h", members=[3], left=[])
+    batch.journal(repo, "ci", pr=8, branch="night/batch-b", state="green")
+
+    class GH:
+        def pr(self, n):
+            return {"state": "MERGED" if n == 7 else "OPEN"}
+
+    assert batch.note_merged(repo, GH()) == [7]
+    rows = [r for r in batch.read_journal(repo) if r["kind"] == "merged"]
+    assert [(r["pr"], r["members"]) for r in rows] == [(7, [1, 2])]
+    assert batch.note_merged(repo, GH()) == []          # written once

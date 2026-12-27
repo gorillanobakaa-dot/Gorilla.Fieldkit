@@ -178,3 +178,24 @@ def test_a_part_of_a_runs_jobs_is_never_given_as_all_of_them():
     assert ghcore.run_jobs(_Jobs(250, dead_page=2), "o/r", 1) is None
     gone = _Jobs(0, dead_page=1)
     assert ghcore.run_jobs(gone, "o/r", 1) is None and len(gone.asked) == 1
+
+
+def test_g19_307_a_login_error_writes_one_inbox_line_and_the_next_read_asks_again(tmp_path, monkeypatch):
+    import pytest
+
+    from fieldkit.autopilot import inbox
+    from fieldkit.github import ghcore
+
+    added = []
+    monkeypatch.setattr(inbox, "add", lambda *a, **k: added.append((a, k)) or {"n": 0})
+    monkeypatch.setattr(ghcore, "state_dir", lambda: tmp_path)
+
+    class Gh:
+        def json(self, *a):
+            return None, "HTTP 401: Bad credentials (https://api.github.com/rate_limit)"
+
+    for _ in range(2):
+        with pytest.raises(ghcore.Stop):
+            ghcore.rate(Gh())          # the reader still stops, and asks again each time
+    assert len(added) == 1, "one line for the same cause on the same day"
+    assert added[0][0][2] == "fieldkit ship doctor"

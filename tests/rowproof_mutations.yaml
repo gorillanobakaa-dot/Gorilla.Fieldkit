@@ -1,0 +1,52 @@
+# G19.232, the keeper's plan changes reach main and never against main's own word: every rule must be CAUGHT when broken:
+#   fieldkit mutate --plan tests/rowproof_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_rowproof.py
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'planrows.tidy(wt)'
+  - 'pass'
+  why: a DONE row is shipped in docs/plan/done, where the push gate wants it
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'return rowproof.left_partly(self.repo, row, sha)'
+  - 'return False'
+  why: the keeper's own port asks main about the row
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - 'm = rowproof.judged(p, row, _merged(p, n))'
+  - 'm = _merged(p, n)'
+  why: the rule reads the merged pull request against main's own word
+- file: fieldkit/lifecycle/rowproof.py
+  swap:
+  - '    if rc != 0 or not _partly(text):'
+  - '    if rc != 0:'
+  why: only a row main calls PARTLY is held back
+- file: fieldkit/lifecycle/rowproof.py
+  swap:
+  - 'return _blob(repo, run, f"{sha}^1", path) != _blob(repo, run, "origin/main", path)'
+  - 'return True'
+  why: a row that was PARTLY before the pull request and not written since is finished by it
+- file: fieldkit/lifecycle/rowproof.py
+  swap:
+  - '        return None'
+  - '        return False'
+  why: a merge this checkout does not have is not judged
+- file: fieldkit/lifecycle/rowproof.py
+  swap:
+  - '        return {}'
+  - '        return m'
+  why: a merge not here yet writes nothing and is asked again
+- file: fieldkit/lifecycle/rowproof.py
+  swap:
+  - 'return dict(m, text=(m.get("text") or "") + PARTLY_NOTE) if got else m'
+  - 'return m'
+  why: a row main still calls PARTLY is not shipped as DONE
+- file: fieldkit/lifecycle/flipship.py
+  swap:
+  - '        if (rows.get(row) or {}).get("job") in ("", None, old.get("job")):'
+  - '        if True:'
+  why: a refused shipment never puts an old record over a newer job
+- file: fieldkit/lifecycle/flipship.py
+  swap:
+  - 'in ("", None, old.get("job")):'
+  - 'in (old.get("job"),):'
+  why: a row whose job was cleared meanwhile gets its record back
