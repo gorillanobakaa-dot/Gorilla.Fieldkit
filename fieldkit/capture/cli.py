@@ -667,7 +667,7 @@ def main(argv=None):
         if a.action == "start" and not a.dispose and not (a.project and a.lesson):
             print("capture start: --project NAME and --lesson WHY are required", file=sys.stderr)
             return 2
-        return cleanslate.cmd(a)
+        return cleanslate.cmd_in_order(a)
     if a.action == "project":
         from . import projects
         return projects.cmd(a)
