@@ -145,3 +145,18 @@ def test_a_null_digest_is_checked_by_download_not_called_a_difference(env):
     rc = rp.send("v1-build2", runner=_null_digests(calls, files, env), popen=Popen(0), say=out.append, confirm=True,
                  owner=lambda: True, speak=lambda t: None)
     assert rc == 3 and not any(c[:3] == ["gh", "release", "edit"] for c in calls)
+
+
+def test_g19_337_the_success_line_does_not_say_verified_before_the_ci_run_is_read(env):
+    _prep(env, [], pushes=["windows-port", "windows-port:main"])
+    path = rp.plan_path("v1-build2")
+    plan = json.loads(path.read_text())
+    plan["ci"] = ["tests.yml"]
+    path.write_text(json.dumps(plan))
+    digests = {n: a["sha256"] for n, a in plan["assets"].items()}
+    out, spoken = [], []
+    rc = rp.send("v1-build2", runner=fake([], digests=digests), popen=Popen(0), say=out.append, confirm=True,
+                 owner=lambda: True, speak=spoken.append)
+    assert any("CI started by the release" in l for l in out)             # the case is there
+    assert rc == 0 and "RELEASE LIVE AND VERIFIED" not in out
+    assert any("CI not read" in l for l in out) and any("CI not read" in t for t in spoken)

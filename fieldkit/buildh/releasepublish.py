@@ -248,16 +248,17 @@ def send(tag, runner=fkproc.run, popen=fkproc.Popen, say=print, confirm=None, ow
         step(f"{plan['supersede']} marked superseded", s.returncode == 0, (s.stdout + s.stderr).strip()[-200:])
     for wf in plan.get("ci") or []:                              # CI the release starts: where to read its verdict
         say(f"  CI started by the release: gh run list -R {plan['gh_repo']} --workflow {wf} --limit 1")
-    return _end(steps, say, speak)
+    return _end(steps, say, speak, ci_unread=bool(plan.get("ci")))
 
 
-def _end(steps, say, speak=None):
+def _end(steps, say, speak=None, ci_unread=False):
     ok = all(o for _n, o in steps)
-    say("RELEASE LIVE AND VERIFIED" if ok else f"RELEASE STOPPED at: {next(n for n, o in steps if not o)} (nothing after it ran)")
+    done = "RELEASE LIVE AND VERIFIED" + (" (the files; CI not read)" if ci_unread else "")
+    say(done if ok else f"RELEASE STOPPED at: {next(n for n, o in steps if not o)} (nothing after it ran)")
     try:                                                         # spoken, so nobody has to watch the window
         from .herald import say as _herald
         _speak = speak or _herald
-        _speak("Release live and verified" if ok else "Release stopped. Look at the window.")
+        _speak(("Release live and verified, CI not read" if ci_unread else "Release live and verified") if ok else "Release stopped. Look at the window.")
     except Exception:
         pass
     return 0 if ok else 3
