@@ -2316,3 +2316,13 @@ rules:
     cost: "2026-12-27 audit (W130, W133): `.github/ci_rate.py` raised on a timeout though its docstring says it never fails; ci.yaml promised 15 percent headroom beside reserve 0."
     do: "Guard the call (OSError, SubprocessError, ValueError) and print `budget unreadable`; write in the comment where the headroom really is. Still open from the audit: W131 snapshot steps, W132 covered merge SHAs, W136 job limits with a source."
     proof: "tests/test_g19_304_ci_files.py"
+  - id: loop.a-count-is-not-a-reason-to-end-a-goal
+    dont: "End a goal as blocked on a count (three planner failures, two empty plans, 200 rounds)."
+    cost: "2026-12-27 whole-code audit W1, W3, W48: one passing planner error ended a months-long goal for good."
+    do: "A planner failure or an empty plan is a wait with a growing backoff; a goal is held only when a run of rounds changed nothing, and the status says so."
+    proof: "tests/test_goal_g19_261.py"
+  - id: tool.an-empty-answer-is-not-nothing-to-do
+    dont: "Return an empty string or None for a fault (a stamp whose folder is gone) that the caller reads as nothing to rebuild."
+    cost: "2026-12-27 whole-code audit W24, W65: the installed copy ran old code while every merge sat unused, and the doctor said nothing."
+    do: "Return the reason (the stamp names FOLDER, which is gone); the doctor shows a FAIL row and the update rebuilds from the folder that has the rules."
+    proof: "tests/test_editable.py"
