@@ -146,9 +146,9 @@ def admit(call, rec, state, now=None):
             if speed == "economy":
                 usd = float(rec.get("search_spent") or 0) + spent(call["transcript_path"])
                 if usd + RESERVE_USD * (running + 1) > JOB_USD:
-                    return f"the searches of this job cost ${usd:.2f} of ${JOB_USD:.2f}; no further one starts"
+                    return f"the searches of this job cost ${usd:.2f} of ${JOB_USD:.2f}; no further search starts in this job; search with the harness's own file search instead"
             held[call["tool_use_id"]] = now
             state.write_text(json.dumps(held), encoding="utf-8")
             return None
     except Exception as e:  # noqa: BLE001 - slots or bill unreadable: fail closed
-        return f"the running sub-agents or their cost could not be read ({type(e).__name__}: {str(e)[:80]})"
+        return f"the running sub-agents or their cost could not be read ({type(e).__name__}: {str(e)[:80]}); it is tried again on the next start, and nothing is deleted"

@@ -540,6 +540,7 @@ ci_steps:
 # (G19.159 part 2); `fk preflight-audit` fails (exit 3) on a file with neither a gate nor a reason here.
 file_only_reasons:
   test_g19_279_fallbacks.py: "reads four workflow and script files for the warning line text; the workflow-files gate already reads those files and the test runs in under a second in CI"
+  test_g19_329_cost_refusals.py: "reads three source files for the words of a refusal; a missing sentence misleads and stops nothing, and the test runs in under a second in CI"
   test_wakes_named.py: "reads keeper and wakes.yaml source files only; a new wake kind is added in the same change as the rule that sends it, and the test runs in under a second in CI"
   test_one_catalog_of_ai_folders.py: "compares the cleaner profiles with the AI catalog; both are edited rarely and the test runs in under a second in CI, a gate would repeat it"
   test_agents_reference.py: "reads docs/AGENTS-REFERENCE.md against rules/CORE.md; the rules-lint gate wakes on rules/* but does not read this document"

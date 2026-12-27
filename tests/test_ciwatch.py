@@ -1,4 +1,5 @@
 """Lessons-loop G11.23 c and d: one shared CI board per computer; a red main stops the line."""
+import types
 import pytest
 
 from fieldkit.core import oslock
@@ -144,7 +145,7 @@ def test_main_state_keeps_the_red_run_ids_for_the_job_names():
 
 def test_zero_is_told_once_per_red_commit(monkeypatch):
     sent = []
-    monkeypatch.setattr(cw.fkproc, "run", lambda argv, **k: sent.append(argv))
+    monkeypatch.setattr(cw.fkproc, "run", lambda argv, **k: sent.append(argv) or types.SimpleNamespace(returncode=0))
     assert cw._tell_zero("abc123def456", ["tests"], ".")
     assert not cw._tell_zero("abc123def456", ["tests"], ".")
     assert len(sent) == 1 and "zero" in sent[0] and "send" in sent[0]
@@ -231,3 +232,14 @@ def test_a_main_run_replaced_by_a_newer_merge_is_not_red():
     main = cw.fetch("acme/App", run)["main"]
     assert (main["state"], main["failed"], main["failed_jobs"], main["run_ids"]) == \
         ("red", ["tests"], ["shard (ubuntu-latest, 2)"], [7]), main
+
+
+def test_a_failed_send_to_zero_leaves_no_mark_so_the_next_check_tries_again(monkeypatch):
+    """G19.296: the mark was written before the send; a failed send was never repeated."""
+    sent = []
+    code = [1]
+    monkeypatch.setattr(cw.fkproc, "run", lambda argv, **k: sent.append(argv) or types.SimpleNamespace(returncode=code[0]))
+    assert not cw._tell_zero("fail00000000x", ["tests"], ".")
+    code[0] = 0
+    assert cw._tell_zero("fail00000000x", ["tests"], ".")
+    assert len(sent) == 2

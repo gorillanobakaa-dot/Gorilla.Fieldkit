@@ -566,7 +566,7 @@ def over(spend, now=None, pol=None):
         if len(past) >= int(c["velocity_min_days"]) and d >= float(c["velocity_min_usd"]):
             avg = sum(past) / len(past)
             if d > float(c["velocity_factor"]) * avg:
-                out.append(f"{prov}: ${d:.2f} today, over {c['velocity_factor']}x the ${avg:.2f} average day (velocity)")
+                out.append(f"{prov}: ${d:.2f} today, over {c['velocity_factor']}x the ${avg:.2f} average day (velocity); new jobs start again tomorrow, and only the owner changes the factor")
     return out
 
 
