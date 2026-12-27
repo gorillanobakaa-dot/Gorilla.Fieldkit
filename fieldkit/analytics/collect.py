@@ -77,13 +77,18 @@ def list_repos(client, owner):
     return sorted(out)
 
 
+_RUN_TEXT = {"workflow": "name", "branch": "head_branch", "sha": "head_sha", "event": "event",
+             "created": "created_at", "url": "html_url"}
+
+
+def _pr_of(r):
+    return ((r.get("pull_requests") or [{}])[0] or {}).get("number") or ""
+
+
 def _run_row(r, status_name):
-    return {"id": r["id"], "node_id": r.get("node_id", ""), "workflow": r.get("name") or "",
-            "branch": r.get("head_branch") or "", "sha": r.get("head_sha") or "",
-            "event": r.get("event") or "", "created": r.get("created_at") or "",
-            "attempt": r.get("run_attempt") or 1, "conclusion": r.get("conclusion") or status_name,
-            "pr": ((r.get("pull_requests") or [{}])[0] or {}).get("number") or "",
-            "url": r.get("html_url") or ""}
+    row = {k: r.get(v) or "" for k, v in _RUN_TEXT.items()}
+    return row | {"id": r["id"], "node_id": r.get("node_id", ""), "attempt": r.get("run_attempt") or 1,
+                  "conclusion": r.get("conclusion") or status_name, "pr": _pr_of(r)}
 
 
 def list_new_runs(client, repo, above, cut=None):
