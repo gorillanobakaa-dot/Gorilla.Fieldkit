@@ -270,7 +270,17 @@ def main(argv=None):
     elev.add_argument("--drive", action="append", default=[])
     sub.add_parser("install-explorer", help="register the current user's Take Ownership Explorer action")
     args = parser.parse_args(argv)
-    os.environ.update(_click(args))
+    click = _click(args)
+    before = {k: os.environ.get(k) for k in click}
+    os.environ.update(click)
+    try:
+        return _run(args)
+    finally:  # the click mark is for this request only
+        for k, v in before.items():
+            os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+
+
+def _run(args):
     if sys.platform != "win32":
         print("Take Ownership is available on Windows.")
         return 2
