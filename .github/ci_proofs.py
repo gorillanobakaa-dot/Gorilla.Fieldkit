@@ -311,9 +311,11 @@ def _join(a):
     results += lost(_load(Path(a.folder) / "picked.json") or [], results)       # the picked list comes with the results
     known, bad = join({k: v for k, v in _load(a.ledger).items() if (ROOT / k).is_file()}, results)
     _write(a.ledger, known)
-    print(f"PROOFS {len(results)} run: {len(results) - len(bad)} clean, {len(bad)} not")
+    rows = sum(len(r["lines"]) for r in bad)
+    print(f"PROOFS {len(results)} run: {len(results) - len(bad)} clean, {len(bad)} not; {rows} row(s) to repair")
     for r in sorted(bad, key=lambda r: (r["state"], r["plan"])):
-        print(f"::warning file={r['plan']}::{r['state']}: {' | '.join(r['lines'])[:900]}")
+        for line in r["lines"]:                      # one line a row: a joined, cut text hid the third survivor (G19.466)
+            print(f"::warning file={r['plan']}::{r['state']}: {line}")
     for r in (r for r in results if r.get("left")):
         print(f"::warning file={rule_of(r['plan'])[0]}::{r['plan']} left {len(r['left'])} program(s) running, stopped by "
               f"the run: {' | '.join(r['left'])[:700]}")

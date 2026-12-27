@@ -89,3 +89,34 @@ def test_a_resting_keeper_with_no_free_place_starts_nothing(monkeypatch, tmp_pat
     filled, _ = _resting(monkeypatch, tmp_path, Places(free=0))
     assert keeper.main(["tick", "--scheduled"]) == 0
     assert filled == []
+
+
+# ---------------------------------------------------------------- G19.462: starting jobs is no reason for the look to rest
+
+START = {"rule": "slot_fill", "key": "row:F4:1", "what": "free slot: started row F4 (Fieldkit): task T-20261227-181100-aaaaaa started", "ok": True}
+WOKE = {"rule": "slot_fill", "key": "idle", "what": "woke Zero: SLOTS IDLE (keeper): a job slot is free and nothing could be started", "ok": True}
+REFUSED = {"rule": "slot_fill", "key": "row:F4:1", "what": "free slot: task T-20261227-181100-aaaaaa started", "ok": False}
+
+
+def _look_did(monkeypatch, tmp_path, actions):
+    _, noted = _resting(monkeypatch, tmp_path, Places(free=7))
+    monkeypatch.setattr(keeper, "refill", lambda p, cfg, st, ctx: ctx["actions"].extend(actions))
+    assert keeper.main(["tick", "--scheduled"]) == 0
+    return noted
+
+
+def test_g19_462_a_look_that_started_jobs_is_billed_as_work_and_does_not_rest(monkeypatch, tmp_path):
+    """2026-12-27 18:11: five jobs started, 183 CPU-seconds, 25 minutes of rest, one of eight places worked."""
+    noted = _look_did(monkeypatch, tmp_path, [WOKE, START])
+    assert keeper.SLOT_START in noted and keeper.SLOT_LOOK not in noted, noted
+    assert keeper.TRAIN_LOOK in noted, "the other look keeps its own name"
+
+
+def test_g19_462_a_look_that_started_nothing_rests_for_what_it_cost(monkeypatch, tmp_path):
+    for actions in ([], [WOKE], [REFUSED]):
+        noted = _look_did(monkeypatch, tmp_path, actions)
+        assert keeper.SLOT_LOOK in noted and keeper.SLOT_START not in noted, (actions, noted)
+
+
+def test_g19_462_the_words_of_a_start_are_the_ones_the_starters_write():
+    assert keeper.started_a_job([WOKE, START]) and not keeper.started_a_job([WOKE]) and not keeper.started_a_job([REFUSED])

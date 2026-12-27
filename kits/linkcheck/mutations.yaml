@@ -73,7 +73,7 @@
   swap: ['    Path(near or MACHINES).mkdir(parents=True, exist_ok=True)', '    pass']
   why: a first calibration on a machine creates its folder (the real run failed without it)
 - file: fieldkit/core/calibrate.py
-  swap: ['    while idle is not None and idle > start_c and clock() - t_cool < COOL_MAX_S:', '    while False:']
+  swap: ['    while idle is not None and idle > start_c and clock() - t_flat < COOL_MAX_S:', '    while False:']
   why: the thermal load starts from the same cool point every time
 - file: fieldkit/core/calibrate.py
   swap: ['    if idle is not None and idle > start_c:', '    if False:']

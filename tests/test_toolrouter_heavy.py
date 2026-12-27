@@ -229,3 +229,28 @@ def test_a_real_run_inside_python_or_a_shell_is_still_heavy(cmd):
 ])
 def test_g17_107_pipe_and_heredoc_heavy_statements_are_not_prefixed(win, cmd):
     assert tr.guard_rewrite(cmd) is None
+
+
+def test_g19_258_unreadable_mode_is_default_not_a_stop(monkeypatch):
+    from fieldkit.autopilot import toolrouter
+    from fieldkit.lifecycle import sessionmode
+
+    def boom(call):
+        raise OSError("mode file locked")
+    monkeypatch.setattr(sessionmode, "spawn_refusal", boom)
+    explore = {"tool_name": "Agent", "tool_input": {"subagent_type": "Explore", "model": "haiku"}}
+    other = {"tool_name": "Agent", "tool_input": {"subagent_type": "general-purpose", "model": "sonnet"}}
+    assert toolrouter._mode_spawn(explore) is None
+    text = str(toolrouter._mode_spawn(other))
+    assert "default" in text and "--uses N" in text
+
+
+def test_g19_258_standing_worker_choice_passes_an_agent_call(monkeypatch):
+    from fieldkit.autopilot import toolrouter
+    from fieldkit.lifecycle import modelpolicy
+    monkeypatch.setattr(modelpolicy, "worker_choice", lambda: {"model": "claude-opus-5-5"})
+    monkeypatch.setattr(modelpolicy, "canonical", lambda m: "opus-5-5" if "opus" in str(m) else str(m))
+    ok = {"tool_name": "Agent", "tool_input": {"model": "opus", "prompt": "do it"}}
+    assert toolrouter._model_guard(ok) is None
+    monkeypatch.setattr(modelpolicy, "worker_choice", lambda: {"model": "claude-sonnet-5-5"})
+    assert toolrouter._model_guard(ok) == toolrouter.MODEL_WHY

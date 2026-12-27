@@ -51,11 +51,14 @@ jobs:
         run: |
           # G19.63: a failed lookup is retried twice before the fallback (all shards); an answer with no run is not retried
           run=""; ok=""
-          for try in 1 2 3; do
+          # G19.328: back off 5, 10, 20, 40... s until a 5-minute deadline, so a short API outage does not cost 16 shards
+          deadline=$((SECONDS+300)); wait=5
+          while :; do
             if out=$(gh api "repos/${{ github.repository }}/actions/workflows/tests.yml/runs?head_sha=${{ github.sha }}&event=push&status=success&per_page=5" --jq '[.workflow_runs[] | select(.head_branch=="main" and .conclusion=="success")][0].id // empty'); then run="$out"; ok=1; break; fi
-            sleep 5
+            [ $SECONDS -ge $deadline ] && break
+            sleep $wait; wait=$((wait*2)); [ $wait -gt 60 ] && wait=60
           done
-          if [ -z "$ok" ]; then echo "::warning::release: the green main run lookup failed 3 times; running the shards"; fi
+          if [ -z "$ok" ]; then echo "::warning::release: the green main run lookup failed until its 5-minute deadline; running the shards"; fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
           if [ -n "$run" ]; then echo "release: reused green main run $run for ${{ github.sha }}; 0 shards"; else echo "release: no green main run for ${{ github.sha }}; running the shards"; fi
 

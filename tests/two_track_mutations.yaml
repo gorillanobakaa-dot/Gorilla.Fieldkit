@@ -10,5 +10,5 @@
   swap: ['next: R1C, enforced_by: [gate:ship-push]', 'next: R2, enforced_by: [gate:ship-push]']
   why: the Gorilla OpenCode release composes the page before the built-in table is added
 - file: projects/debian-kernel/cookbook.yaml
-  swap: ['next: I3, enforced_by: [gap:G15.4]', 'next: null, enforced_by: [gap:G15.4]']
-  why: the debian-kernel install ends with the composed page
+  swap: ['fieldkit release-page compose --opening releases/notes/v{v}/opening.md', 'fieldkit release-page compose --opening docs/opening.md']
+  why: the debian-kernel page is composed from the per-version notes the page check accepts
