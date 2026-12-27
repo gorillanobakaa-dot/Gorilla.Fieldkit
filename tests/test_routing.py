@@ -154,6 +154,16 @@ def test_start_solo_refuses_a_second_job(tmp_path, monkeypatch):
         fake_start(tmp_path, EASY + " again", model="sonnet", again=True)
 
 
+def test_a_long_run_of_characters_is_read_once_not_once_per_character():
+    """G19.218, 2026-12-27: each character of a run was a new start, so 40,000 characters with no space held the thread
+    for about 39 s in one `re` call (test_slotfill.py::test_triage_never_chooses_fable: eight of them). Counted, not timed."""
+    assert routing.PATHISH.match("abc/file", 0) and routing.PATHISH.match("abc/file", 1) is None, "a start inside a run"
+    assert routing.PATHISH.match("x" * 255 + ".py") and routing.PATHISH.match("x" * 256 + ".py") is None, "no bound"
+    text = r"see docs/A.md, a\b\c.txt and run-me.py; ./x/y -z.sh a.py-b.py v1.2"
+    assert [m.group(0) for m in routing.PATHISH.finditer(text)] == [
+        "docs/A.md", r"a\b\c.txt", "run-me.py", "./x/y", "z.sh", "a.py", "-b.py"], "the same paths as before"
+
+
 def test_easy_words_lower_the_score():
     assert routing.assess("fix the typo")["score"] < routing.assess("fix the")["score"]
 
