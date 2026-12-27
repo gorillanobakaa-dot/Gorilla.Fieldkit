@@ -1197,3 +1197,11 @@ signatures:
   source: "main run 52087875470 on 2026-12-27 09:38, test (ubuntu-latest) and test (windows-latest): E2E: abandoned, L15 E2E: success"
   cause: "One end-to-end job was cancelled at 'Set up job' (GitHub could not get an action). No test ran in it and none failed; the two summary jobs failed only because of it, and every reader called main red while the next commit already had its own run."
   fix: "Nothing to repair in the code. fieldkit/github/replaced.py lets the newer run on the newer commit decide; with no newer run, start the run again (gh run rerun RUN --failed). A failed test or a job cut off in the middle of its work stays red."
+
+- id: ci-main-red-fix-jobs-spent
+  pattern: "fix jobs are spent; no single merge could be reverted"
+  whole_log: true
+  gate: tests/test_mainred_cancel_rest.py
+  source: "2026-12-27 audit W122: after the third fix job of one red streak of main nothing started and nothing was said"
+  cause: "mainred._again returned False at max_jobs and the keeper wrote no line, so a red main had no named actor."
+  fix: "mainred._say_cap_reached names the next actor once per streak; a revert of the one culprit is tried first by rule_main_revert."

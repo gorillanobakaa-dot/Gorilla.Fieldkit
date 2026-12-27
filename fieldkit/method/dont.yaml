@@ -2290,4 +2290,4 @@ rules:
     dont: "Stop at the cap of fix jobs for a red main and print nothing: main stays red with nobody repairing."
     cost: "2026-12-27 audit W122: after the third fix job of a streak `_again` returned False for good."
     do: "The cap stays a cost limit; when it is reached with main still red, mainred._say_cap_reached names the next actor once per streak (a revert is tried first by rule_main_revert)."
-    proof: "tests/test_mainred_cancel_rest.py::test_g19_291_a_red_main_past_its_fix_jobs_names_and_starts_the_next_actor"
+    proof: "tests/test_mainred_cancel_rest.py"
