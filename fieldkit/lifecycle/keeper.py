@@ -1361,6 +1361,31 @@ def rule_gaps(p, cfg, st, ctx):
                  "state/gaps/rows/ (fieldkit gaps rows --write makes them plan rows)")] if new else []
 
 
+def rule_place_day(p, cfg, st, ctx):
+    """G19.240: once a day the share of job places used over 24 h is kept (30 days); a low day with open rows gets one repair row."""
+    from . import routing, slotfill
+    now = ctx["now"]
+    if now - st.get("place_day_at", 0) < 24 * 3600:
+        return []
+    st["place_day_at"] = now
+    led = ctx["led"]
+    d = routing.load()
+    cap = int(d["parallel"][routing.choice(d)["mode"]])
+    held = [id(t) for t in routing.running(led)]
+    live = {i for i, t in led.items() if id(t) in held}
+    used, offered = place_use(led, now, cap, 24.0, live)
+    pct = round(100 * used / offered) if offered else 0
+    rows = len(slotfill.startable(p.plan_rows())) if getattr(p, "plan_rows", None) else 0
+    st["place_days"] = (st.get("place_days") or []) + [{"at": now, "pct": pct, "rows": rows}]
+    st["place_days"] = st["place_days"][-30:]
+    if pct >= PLACE_TARGET or not rows:
+        return []
+    why = slotfill.idle_reasons(p, st, ctx)
+    write_gap_row("G11.45-places-low", "OPEN (job places used below target, NOT started)",
+                  f"Job places used over 24 h: {pct} % (target {PLACE_TARGET} %) with {rows} open row(s). Reasons rows wait: {why}")
+    return [_act("place_day", f"place_day:{int(now // 86400)}", f"job places used {pct} % over 24 h with {rows} open row(s): repair row written")]
+
+
 def rule_half_written(p, cfg, st, ctx):
     """Once a day the temporary files of programs that died while writing are taken away (core/heldfile.py)."""
     fn, now = getattr(p, "half_written", None), ctx["now"]
@@ -2715,6 +2740,7 @@ RULES = {
     "settings_doctor": rule_settings_doctor,
     "gaps": rule_gaps,
     "half_written": rule_half_written,
+    "place_day": rule_place_day,
     "tidy": rule_tidy,
     "inbox_clean": rule_inbox_clean,
     "device_pending": rule_device_pending,
@@ -2776,6 +2802,32 @@ def slots_alarm_text():
         return ""
 
 
+ALARM_ACT_S = 3600      # one repeat of the empty-pool note (slotfill.REWAKE_MIN): said twice, nothing changed
+PLACE_TARGET = 80       # percent of job places used over 24 h
+
+
+def alarm_unacted(st, ctx):
+    """True when the alarm has stood ALARM_ACT_S with no job started. An acknowledgement is never read as an action."""
+    return ctx["now"] - st.get("slots_empty_since", ctx["now"]) >= ALARM_ACT_S
+
+
+def write_gap_row(name, state, text):
+    """One repair row in state/gaps/rows/ (the keeper reads it as an open row); never a second one of the same name."""
+    from .. import planrows
+    from ..core import heldfile, settings
+    f = settings.state_root() / "state" / "gaps" / "rows" / f"{name}.md"
+    if f.is_file():
+        return False
+    f.parent.mkdir(parents=True, exist_ok=True)
+    heldfile.write_text(f, planrows.render({"state": state, "plan": planrows.DEFAULT, "text": text}))
+    return True
+
+
+def write_unacted_row(line, now):
+    return write_gap_row("G11.45-slots-unacted", "OPEN (an empty-places alarm nobody acted on, NOT started)",
+                         f"{line}\n\nFind why no row can start and repair the cause. Done when a job starts.")
+
+
 def slots_alarm(p, cfg, st, ctx):
     """Keeper item 6: slots empty for over 10 minutes while startable rows or red/conflicting PRs exist is a finding that
     cannot be missed: a file `fk gh findings` exits 3 on, and a wake line first in Zero's hook file. The slot_fill and
@@ -2806,6 +2858,8 @@ def slots_alarm(p, cfg, st, ctx):
     with contextlib.suppress(OSError):
         alarm_file().write_text(json.dumps({"line": line, "since": since}), encoding="utf-8")
     ctx["wake"].insert(0, {"key": "slots-empty", "state": "STALLED", "line": line, "next": "fk queue; fk keeper tick"})
+    if alarm_unacted(st, ctx):
+        write_unacted_row(line, ctx["now"])
 
 
 SLOW_RULE_CPU_S = 1.0
