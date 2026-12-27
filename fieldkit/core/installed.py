@@ -740,6 +740,15 @@ def after_merge(repo, base=BRANCH):
         return f"installed copy sync: FAIL: {str(e)[:120]}"
 
 
+def _where_or_live(args):
+    if args.cmd == "live":
+        from . import livehere
+        return livehere.main(args.rest)
+    t = locate()
+    print(t or "NOT-FOUND")
+    return 0 if t else 3
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="fieldkit installed", description="The installed Fieldkit follows origin/main.",
                                 epilog=__doc__.split("Door statement")[0])
@@ -748,11 +757,11 @@ def main(argv=None):
         sub.add_parser(name,
             help={"check": "say whether the installed copy is behind main", "sync": "bring the installed copy up to main"}[name]).add_argument("--json", action="store_true")
     sub.add_parser("where", help="show which installed folder this command uses")
+    sub.add_parser("live", help="run a repair on this computer now, ahead of main: live WORK-FOLDER, live --list, live --off NAME",
+                   add_help=False).add_argument("rest", nargs=argparse.REMAINDER)
     args = p.parse_args(sys.argv[1:] if argv is None else argv)
-    if args.cmd == "where":
-        t = locate()
-        print(t or "NOT-FOUND")
-        return 0 if t else 3
+    if args.cmd in ("where", "live"):
+        return _where_or_live(args)
     if args.cmd == "sync":
         row = sync()
         print(json.dumps(row, indent=1) if args.json else sync_line(row))
