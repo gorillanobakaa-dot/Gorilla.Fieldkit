@@ -234,6 +234,48 @@ def note_push(repo, branch, began):
         f.write(json.dumps(row) + "\n")
 
 
+RETRY_AFTER_S = 300                                    # the next try of a send the network refused (the keeper's pass reads it)
+
+
+def note_retry(repo, kind, ref, head="", now=None, after=RETRY_AFTER_S):
+    """G19.273: a push or tag push the network refused 4 times is written down (kind, ref, head, time of the next
+    try) in the ship state, and the line says when. The record goes when the send succeeds (clear_retry)."""
+    from . import mergeproof
+    now = time.time() if now is None else now
+    path = mergeproof.state_dir(repo) / "retry.json"
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        rows = []
+    rows = [r for r in rows if (r.get("kind"), r.get("ref")) != (kind, ref)]
+    first = now
+    rows.append({"kind": kind, "ref": ref, "head": head or "", "next_at": now + after, "first_at": first})
+    path.write_text(json.dumps(rows), encoding="utf-8", newline="\n")
+    return f"tried again at {time.strftime('%H:%M', time.localtime(now + after))} by the keeper"
+
+
+def clear_retry(repo, kind, ref):
+    from . import mergeproof
+    path = mergeproof.state_dir(repo) / "retry.json"
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    path.write_text(json.dumps([r for r in rows if (r.get("kind"), r.get("ref")) != (kind, ref)]),
+                    encoding="utf-8", newline="\n")
+
+
+def due_retries(repo, now=None):
+    """The records whose time has come: what the keeper's pass runs again through the same gates."""
+    from . import mergeproof
+    now = time.time() if now is None else now
+    try:
+        rows = json.loads((mergeproof.state_dir(repo) / "retry.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [r for r in rows if float(r.get("next_at") or 0) <= now]
+
+
 def queue_push(repo=".", base="main", **kw):
     """The merge queue's push (batch, train, revert): the gates marked `at: push` are a session's own (G19.172)."""
     return push(repo, base, preflight=lambda r, b: _preflight(r, b, at="batch"), **kw)
@@ -278,6 +320,7 @@ def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, pre
         r = git(repo, "push", "-u", "origin", st["branch"], env=ship_env())
         if r.returncode == 0:
             note_push(repo, st["branch"], began)
+            clear_retry(repo, "branch", st["branch"])
             if verdict == "allow":
                 _mandate_log(mpath, "push", why, branch=st["branch"], commit=st.get("local"))
             return overlap_note(repo, base, pushed_report(repo, base, st, why if verdict == "allow" else ""))
@@ -287,7 +330,9 @@ def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, pre
                         next="the push was refused, not lost: fieldkit ship status says why")
         sleep(delay)                                   # network: 2, 4, 8, 16 s
         delay *= 2
-    return dict(st, ok=False, pushed=False, error=last[-300:], next="the network kept failing: try again later")
+    when = note_retry(repo, "branch", st["branch"], st.get("local"))
+    return dict(st, ok=False, pushed=False, error=last[-300:], retry=when,
+                next=f"the network kept failing: {when}")
 
 
 STRIKES_AT = 3                                         # STRIKES (rules/CORE.md; = strikes.LIMIT): own red commits per model
@@ -733,6 +778,7 @@ def push_tag(repo=".", tag="", tries=5, sleep=time.sleep, mandate=_mandate, guar
                                              env=ship_env()).stdout.strip()),
                             lambda: git(repo, "push", "origin", f"refs/tags/{tag}", env=ship_env()))
         if how == "adopted" or r.returncode == 0:
+            clear_retry(repo, "tag", tag)
             _mandate_log(mpath, "tag", why, tag=tag)
             return {"ok": True, "state": "tag-pushed", "tag": tag, "pushed": True, "mandate": why}
         last = (r.stderr or r.stdout).strip()
@@ -741,7 +787,8 @@ def push_tag(repo=".", tag="", tries=5, sleep=time.sleep, mandate=_mandate, guar
                     "next": f"nothing was forced; read the reason with: fieldkit ship status {tag}"}
         sleep(delay)
         delay *= 2
-    return {"ok": False, "state": "network", "tag": tag, "error": last[-300:], "next": "try again later"}
+    when = note_retry(repo, "tag", tag)
+    return {"ok": False, "state": "network", "tag": tag, "error": last[-300:], "retry": when, "next": when}
 
 
 def release_is_empty(repo, extra, tag=""):
