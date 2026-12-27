@@ -48,6 +48,14 @@ REFUSED_AGAIN_S = 3600       # a refused row waits an hour and is tried again: q
 OPEN_HEAD = re.compile(r"^#+\s*Open rows", re.I)
 
 
+PASS_ENDS = ("no free slot", "starts when it cools")   # a start not made for the computer's state (full room, heat): the pass ends, no row is marked
+
+
+def ends_pass(what):
+    """True when a start was not made because of the whole computer, not the row (2026-12-27: thirteen rows slept one hour for 86 °C)."""
+    return any(w in what for w in PASS_ENDS)
+
+
 def norm_queue(items):
     """The queue file is a list; an entry is a path (one per line) or {brief, on, title}. -> list of dicts."""
     out = []
@@ -120,11 +128,12 @@ def master_rows(text):
 
 def row_of_text(row_id, txt):
     """-> one row from the text of its docs/plan/rows/<ID>.md file."""
+    from .. import planrows
     m = re.match(r"---\s*\n(.*?)\n---\s*\n?(.*)", txt, re.S)
     head, body = (m.group(1), m.group(2)) if m else ("", txt)
     st = re.search(r"^state:\s*(.*)$", head, re.M)
     what = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
-    return {"row": row_id, "repo": "Fieldkit", "state": _word(st.group(1)) if st else "", "line": "", "what": what,
+    return {"row": row_id, "repo": "Fieldkit", "state": _word(planrows._unquoted(st.group(1).strip())) if st else "", "line": "", "what": what,
             "judged": judged(body)}
 
 
@@ -735,6 +744,35 @@ def continue_text(p, led, ids):
     return (CONTINUE_HEAD + "\n".join(lines) + "\n") if lines else "", open_prs
 
 
+SECOND_LOOK = """
+
+## Second look: an earlier job called this row blocked
+
+{lines}
+
+Nobody else reads a blocked row, so this job is its reader. Take the first step below that fits.
+
+1. Check the reason now. Read main, the pull request, the CI run and the inbox yourself. If it is no longer true,
+   do the row.
+2. The reason is true and the step is the owner's alone (a secret, a signature, money, a physical act, a hard line).
+   Look for the inbox item first (`fieldkit inbox list`). File one only when there is none. Then set the row's
+   `state:` line to `OWNER: <the step> (inbox N)` and ship that change.
+3. The reason is true and the row waits for another row, a pull request or a CI run. End your report with
+   `ROWS: {first}=blocked:<what you saw>, waits for pull request N` (or `waits for row ID`). The keeper reads that
+   number and starts this row again when it is merged or done.
+
+Never end with the earlier sentence alone. Say what you checked and what you saw.
+"""
+
+
+def second_look_text(led, ids):
+    """-> the brief section for rows whose newest ended job called them blocked: the reason, and the three ways out.
+    '' when no row of the job is such a row. The job that gets a parked row must be told it is the reader."""
+    said = [(row, ledger_look(led, row)[3]) for row in ids]
+    lines = [f"- {row}: job {ended[0]} said: {said_blocked(ended, row)}" for row, ended in said if said_blocked(ended, row)]
+    return SECOND_LOOK.format(lines="\n".join(lines), first=lines[0][2:].split(":")[0]) if lines else ""
+
+
 VERIFY_TEXT = """
 
 ## Verify first (G15.20)
@@ -912,7 +950,7 @@ def recheck_closed(mine, now):
     return keep
 
 
-WAITS_BLOCKED = "blocked: waits for a change in the row's text"
+WAITS_BLOCKED = "blocked, said twice: looked at again once a day and when what it names is merged or done"
 WAITS_MERGE = "done: its pull request waits for the merge"
 WAITS_RUNNING = "a job runs on it"
 WAITS_NAMED_PLAN = "its named plan has a job"
@@ -1027,30 +1065,79 @@ def _tell(p, text):
             wake(text)
 
 
-def _blocked(p, r, rows, ended, why):
+RELEASE_PR = re.compile(r"(?:pull request|\bPR)\s*#?(\d{2,6})\b|#(\d{2,6})\b", re.I)
+RELEASE_ROW = re.compile(r"(?<![\w.])([A-Z]{1,3}\d+(?:\.\d+[a-z]?)+)(?![\w.])")
+BLOCK_KEYS = ("blocked_job", "blocked_mark", "blocked_why", "blocked_n", "blocked_at", "blocked_open")
+
+
+def released(p, row, why):
+    """-> what the blocked reason names that is over now: a merged pull request, or a row the plan no longer calls open.
+    '' while it is still there, and when the reason names nothing a program can read. A look, never a job."""
+    for n in (int(a or b) for a, b in RELEASE_PR.findall(why)):
+        if pr_state(p, n) == "MERGED":
+            return f"pull request {n} is merged"
+    named = [i for i in RELEASE_ROW.findall(why) if i != row]
+    if not named:
+        return ""
+    states = _once(("plan_states",), lambda: {x["row"]: x["state"] for x in p.plan_rows()})   # one read a pass
+    over = [i for i in named if states.get(i, "DONE") in ("DONE", "DROPPED")]   # a done row leaves the open rows' folder
+    return f"row {over[0]} is done" if over else ""
+
+
+def _look_again(p, r, mine, now):
+    """-> why a row its job called blocked gets a job again while its text is the same; '' while it waits.
+    2026-12-27: eight rows had waited up to five days for "a change in the row's text". The only reader of that
+    sentence was Zero, among 100 to 1,000 notes a day, and Zero acknowledged it. Four of the reasons had come true
+    by themselves (a run turned green, a pull request merged, a release check passed). A wait that only a person
+    can end is a stop. So: the first blocked answer gets one second job that checks the reason; what the reason
+    names (a pull request, a row) is read by this program every pass; and the row is looked at again once a day."""
+    last = max(mine.get("blocked_at", 0), mine.get("at", 0))
+    if mine.get("blocked_n", 1) < 2 and mine.get("at", 0) < mine.get("blocked_at", 0):
+        return "one job called it blocked: a second job checks that reason"
+    over = released(p, r["row"], mine.get("blocked_why") or "") if mine.get("blocked_open") else ""
+    if over:
+        return f"{over}: what the row waited for is over"
+    return "a day passed: the reason is checked again" if now - last >= AGAIN_AFTER_TRIES_S else ""
+
+
+def _forget_block(rows, r, ended, live):
+    """The newest job of the row ended and did not call it blocked: the count of blocked answers starts again."""
+    mine = rows.get(r["row"]) or {}
+    if ended and not live and mine.get("blocked_job") not in (None, ended[0]):
+        rows[r["row"]] = {k: v for k, v in mine.items() if k not in BLOCK_KEYS}
+
+
+def _blocked(p, r, rows, ended, why, now=0):
     """True while the row waits for what its last job named.
     2026-12-22: row G17.55 waits for a command only the owner types. Four jobs in two hours got it, three
     answered "blocked: owner" again and one filed the same inbox item twice. The job said what blocks the row:
-    a new job is paid to say it again. Proof, not time: the row is given out again when its text changes."""
+    a new job is paid to say it again. So a blocked row is never given out round after round.
+    2026-12-27: but it is never left to one reader either (`_look_again`): one second job, the release the reason
+    names, once a day. Zero hears of it when two jobs in a row agree, with what frees the row now."""
     mine, mark = rows.get(r["row"]) or {}, row_mark(p, r)
     if mine.get("blocked_job") != ended[0]:
-        mine = rows[r["row"]] = {**mine, "blocked_job": ended[0], "blocked_mark": mark, "blocked_why": why}
-        _tell(p, f"slot_fill: row {r['row']} waits. Job {ended[0]} says it is blocked: {why}. No new job "
-                 "gets it until the row's text changes: write into the row what unblocks it, or what is wrong "
-                 "with the job's reason.")
-    if mine.get("blocked_mark") == mark:
+        n = (mine.get("blocked_n", 1) if mine.get("blocked_mark") == mark else 0) + 1
+        mine = rows[r["row"]] = {**mine, "blocked_job": ended[0], "blocked_mark": mark, "blocked_why": why,
+                                 "blocked_n": n, "blocked_at": now, "blocked_open": not released(p, r["row"], why)}
+        if n == 2:
+            _tell(p, f"slot_fill: row {r['row']}: two jobs in a row call it blocked, the last {ended[0]}: {why}. "
+                     "The keeper looks again once a day, and at once when the pull request or row the reason names "
+                     f"is merged or done. To free it now: `fk queue retry {r['row']} --why WORDS`, or write into "
+                     "the row what unblocks it.")
+    if mine.get("blocked_mark") == mark and not _look_again(p, r, mine, now):
         return True
     if mine.get("job") == ended[0]:
         rows[r["row"]] = {**mine, "job": ""}         # the row changed: it starts as a new try, never as "verify it is on main"
     return False
 
 
-def _last_job_says(p, led, r, rows, live, done_no_pr, ended):
+def _last_job_says(p, led, r, rows, live, done_no_pr, ended, now=0):
     """-> (why the row waits for a change in its text or "", done_no_pr): the last job already gave the answer a new job
     would be paid for."""
     why = "" if live else said_blocked(ended, r["row"])
     if why:                                          # it ended with no PR because it was blocked, not because main has the work
-        return (WAITS_BLOCKED if _blocked(p, r, rows, ended, why) else ""), False
+        return (WAITS_BLOCKED if _blocked(p, r, rows, ended, why, now) else ""), False
+    _forget_block(rows, r, ended, live)
     mine = rows.get(r["row"]) or {}
     checked = mine.get("verify") and not mine.get("verify_pending")
     if done_no_pr and checked and not live and _answered(p, led, r, rows, ended):
@@ -1122,7 +1209,7 @@ def rule_slot_fill(p, cfg, st, ctx):
         if ltries > mine.get("tries", 0):
             mine = rows[r["row"]] = {**mine, "tries": ltries, "at": mine.get("at") or ctx["now"]}   # the ledger
                                                      # remembers starts the keeper state lost
-        waits_for, done_no_pr = _last_job_says(p, ctx["led"], r, rows, live, done_no_pr, ended)
+        waits_for, done_no_pr = _last_job_says(p, ctx["led"], r, rows, live, done_no_pr, ended, ctx["now"])
         mine = rows.get(r["row"]) or {}
         if waits_for:
             waits[r["row"]] = waits_for
@@ -1227,7 +1314,7 @@ def rule_slot_fill(p, cfg, st, ctx):
             text += (f"\n\n## Started again by `fk queue retry` ({_stamp_of(last)})\n\n"
                      f"{(rows.get(reset[0]) or {}).get('reset_why', '')}. Read the earlier reports first, then finish the rows.\n")
         more, open_prs = continue_text(p, ctx["led"], ids)
-        text += more                                 # the pull request and the review an earlier job left, by name
+        text += more + second_look_text(ctx["led"], ids)   # the pull request and the review an earlier job left, by name
         bp = p.write_brief(name, text)
         key = f"row:{'+'.join(ids)}:{tries[head['row']] + 1}"
         title = row_title(head) if len(group) == 1 else f"Rows {', '.join(ids)} of the master plan, one PR each"
@@ -1268,15 +1355,15 @@ def rule_slot_fill(p, cfg, st, ctx):
             for i in ids:
                 old = rows.get(i) or {}
                 rows[i] = {"job": rec[-1] if rec else "", "tries": tries[i] + 1, "at": ctx["now"],
-                           **{k: old[k] for k in ("verify", "again_done", "reset_at", "looked") if old.get(k)},
+                           **{k: old[k] for k in ("verify", "again_done", "reset_at", "looked", *BLOCK_KEYS) if old.get(k)},
                            **({"verified": ctx["now"]} if old.get("hits") else {})}   # one verify, then a worker
             keeper.persist(st)
             st.pop("slots_idle", None)
             out.append(a)
             keeper.after_start(p, ctx)               # P59: the next free slot is filled in this same pass
             continue
-        if "no free slot" in a["what"]:
-            return out + [a]
+        if ends_pass(a["what"]):
+            return out + [a]                         # the computer's state, not the row's: no row is marked, the next pass tries again
         if "AlreadyDone" in a["what"]:
             for i in ids:
                 rows[i] = {**(rows.get(i) or {}), "closed": ctx["now"], "kind": "done", "why": "already done",
@@ -1772,7 +1859,7 @@ def apply_retry_requests(st, now=None):
         except ValueError:
             continue
         for r in d.get("rows") or []:
-            rows[r] = {k: v for k, v in (rows.get(r) or {}).items() if k not in ("closed", "refused", "why")}
+            rows[r] = {k: v for k, v in (rows.get(r) or {}).items() if k not in ("closed", "refused", "why", *BLOCK_KEYS)}
             rows[r].update(tries=0, reset_at=d.get("at") or now or time.time(), reset_why=d.get("why", ""))
             done.append(r)
     return done

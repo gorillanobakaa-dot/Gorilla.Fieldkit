@@ -562,6 +562,19 @@ def test_a_refused_start_does_not_use_a_try(env):
     assert "F4" not in (keeper.load_state().get("rows") or {})
 
 
+def test_a_start_refused_for_heat_is_tried_at_the_next_pass_and_marks_no_row(env):
+    """2026-12-27 11:29: the computer read 86 °C during one pass. Thirteen rows were marked refused, which is a wait of
+    one hour; eleven minutes later it was 63 °C, seven of eight job places stood free and nothing started. Heat is the
+    computer's state, not a fault of the row."""
+    from fieldkit.lifecycle import routing
+
+    def hot(brief, **kw):
+        raise routing.ModeRefused("Job row F4 waits: the computer is hot (86 °C). It starts when it cools.")
+    env.start = hot
+    keeper.tick(env, CFG, NOW)
+    assert "refused" not in ((keeper.load_state().get("rows") or {}).get("F4") or {})
+
+
 def test_the_state_file_is_written_whole_or_not_at_all(env):
     keeper.save_state({"rows": {"F4": {"tries": 1}}})
     d = keeper._state_path().parent
@@ -862,9 +875,8 @@ def test_g17_87_the_idle_line_names_a_row_whose_pull_request_waits_for_the_merge
     assert slotfill.WAITS_MERGE not in _idle_line(env, NOW + 600), "closed without a merge: it waits for nothing"
 
 
-def test_g17_87_the_idle_line_names_a_row_that_waits_for_a_change_in_its_text(env, tmp_path):
-    env.free = 20
-    _note_job(env, tmp_path, "Filed for the owner. ROWS: F4=blocked:owner-command")
+def test_g17_87_the_idle_line_names_a_row_two_jobs_called_blocked(env, tmp_path):
+    _blocked_twice(env)
     keeper.tick(env, CFG, NOW + 600)
     msg = _idle_line(env, NOW + 600)
     assert "1 " + slotfill.WAITS_BLOCKED in msg, msg
@@ -1099,19 +1111,97 @@ def _starts(env, name="row-F4.md"):
     return [b.name for b, _ in env.started].count(name)
 
 
-def test_g17_79_a_row_its_job_calls_blocked_waits_until_the_row_changes(env, tmp_path):
-    """Row G17.55 (2026-12-22) waits for a command only the owner types: four jobs in two hours, three said so again."""
+def _real_ledger(env):
+    """The real start writes the job into the ledger; from here on the fake's start does too."""
+    real = env.start
+
+    def start(brief, **kw):
+        rec = real(brief, **kw)
+        env.led[rec["id"]] = ledger_row(rec["id"], "started", brief, "w", at=f"2026-11-12 11:{len(env.started):02d}:00")
+        return rec
+    env.start = start
+
+
+def _f4_jobs(env):
+    return [i for i, t in env.led.items() if Path(t["brief"]).name == "row-F4.md"]
+
+
+def _says(env, job, note):
+    env.led[job] = {**env.led[job], "status": "done", "note": note}
+
+
+def _blocked_twice(env, why="owner-command"):
+    """Row F4: one job calls it blocked, the second job the keeper gives it says the same. -> (first, second)."""
     env.free = 20                                            # slots are never the reason below
-    _note_job(env, tmp_path, "Filed for the owner. ROWS: F4=blocked:owner-command")
-    assert _starts(env) == 1 and sum("F4" in w and "owner-command" in w for w in env.woken) == 1
-    for later in (600, 7200, 80000):                         # minutes, hours, most of a day: time alone frees nothing
+    _real_ledger(env)
+    keeper.tick(env, CFG, NOW)
+    first = _f4_jobs(env)[-1]
+    _says(env, first, f"Filed for the owner. ROWS: F4=blocked:{why}")
+    keeper.tick(env, CFG, NOW + 300)
+    second = _f4_jobs(env)[-1]
+    _says(env, second, f"Checked again, still true. ROWS: F4=blocked:{why}")
+    return first, second
+
+
+def test_g17_79_a_row_its_job_calls_blocked_gets_one_second_job_then_one_look_a_day(env, tmp_path):
+    """Row G17.55 (2026-12-22) waits for a command only the owner types: four jobs in two hours, three said so again.
+    2026-12-27: the repair of that left eight rows waiting up to five days for one reader. Now: one second job that
+    checks the reason, then one look a day, and at once when the row's text changes."""
+    first, second = _blocked_twice(env)
+    assert first != second and _starts(env) == 2, "one job said blocked: a second job checks it, no person in between"
+    brief = (tmp_path / "row-F4.md").read_text(encoding="utf-8")
+    assert "## Second look" in brief and f"job {first} said: owner-command" in brief, "the second job is told it is the reader"
+    assert not any("F4" in w and "blocked" in w for w in env.woken), "Zero is not the reader of the first answer"
+    for later in (600, 7200, 80000):                         # minutes, hours, most of a day
         keeper.tick(env, CFG, NOW + later)
-    assert _starts(env) == 1, "the same row text: a new job would only say blocked again"
-    assert sum("owner-command" in w for w in env.woken) == 1, "Zero is told once"
+    assert _starts(env) == 2, "two jobs agree: a third would only say blocked again"
+    assert sum("two jobs in a row" in w and "F4" in w and "owner-command" in w for w in env.woken) == 1, "Zero hears it once"
+    keeper.tick(env, CFG, NOW + 600 + slotfill.AGAIN_AFTER_TRIES_S)
+    assert _starts(env) == 3, "a day later the reason is checked again: a blocked row is never left to one reader"
+    _says(env, _f4_jobs(env)[-1], "ROWS: F4=blocked:owner-command")
+    keeper.tick(env, CFG, NOW + 900 + slotfill.AGAIN_AFTER_TRIES_S)
+    assert _starts(env) == 3
     env.status.write_text(STATUS.replace("One home for each project", "One home for each project; the owner typed it"),
                           encoding="utf-8")
-    keeper.tick(env, CFG, NOW + 80300)
-    assert _starts(env) == 2, "the row's text changed: it is given out again"
+    keeper.tick(env, CFG, NOW + 1200 + slotfill.AGAIN_AFTER_TRIES_S)
+    assert _starts(env) == 4, "the row's text changed: it is given out again"
+
+
+def test_g19_231_a_blocked_row_starts_again_when_the_pull_request_it_names_is_merged(env, tmp_path):
+    """Row G19.181 waited two days for a pull request that had merged on the first. The keeper reads the number."""
+    env.merged = {77: {"merged": False, "state": "OPEN", "sha": ""}}
+    _blocked_twice(env, "waits for pull request 77")
+    keeper.tick(env, CFG, NOW + 600)
+    keeper.tick(env, CFG, NOW + 900)
+    assert _starts(env) == 2, "the pull request is open: the row waits"
+    env.merged = {77: {"merged": True, "state": "MERGED", "sha": "abc"}}
+    keeper.tick(env, CFG, NOW + 1200)
+    assert _starts(env) == 3, "merged: the row starts in the same pass, nobody had to read a note"
+    _says(env, _f4_jobs(env)[-1], "ROWS: F4=blocked:waits for pull request 77")
+    for later in (1500, 1800, 9000):
+        keeper.tick(env, CFG, NOW + later)
+    assert _starts(env) == 3, "a job that calls it blocked on a merged pull request is not answered with a job a pass"
+
+
+def test_g19_231_what_a_blocked_reason_names_is_read_without_a_job(env):
+    env.merged = {77: {"merged": True, "state": "MERGED", "sha": "abc"}, 78: {"merged": False, "state": "OPEN", "sha": ""}}
+    assert slotfill.released(env, "F4", "waits for pull request 77") == "pull request 77 is merged"
+    assert slotfill.released(env, "F4", "needs PR #77 first") == "pull request 77 is merged"
+    assert slotfill.released(env, "F4", "waits for pull request 78") == "", "open: still there"
+    assert slotfill.released(env, "F4", "waits for row G11.9") == "", "NOTED is parked, not done"
+    assert slotfill.released(env, "F4", "waits for row G19.999") == "row G19.999 is done", "a done row left the open rows"
+    assert slotfill.released(env, "F4", "F4 itself is not ready; version 0.12.3") == "", "its own id and a version are no release"
+    assert slotfill.released(env, "F4", "only the owner types it") == ""
+
+
+def test_g19_231_a_retry_order_frees_a_blocked_row(env, tmp_path):
+    """`fk queue retry` gave the tries back and left the blocked mark: the order of Zero or the owner changed nothing."""
+    _blocked_twice(env)
+    keeper.tick(env, CFG, NOW + 600)
+    assert _starts(env) == 2
+    assert slotfill.retry(["F4", "--why", "the owner typed the command"]) == 0
+    keeper.tick(env, CFG, NOW + 900)
+    assert _starts(env) == 3, "the order is obeyed in the next pass"
 
 
 def test_g17_79_only_the_word_blocked_about_this_row_holds_it(env, tmp_path):

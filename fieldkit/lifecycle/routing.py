@@ -31,7 +31,10 @@ from fieldkit.core.settings import load_yaml
 
 DATA = Path(__file__).with_name("routing.yaml")
 MODES = ("solo", "multi")
-PATHISH = re.compile(r"[\w.\-]+[/\\][\w.\-/\\]+|\b[\w\-]+\.(?:py|yaml|yml|md|go|rs|ts|json|sh|ps1)\b")
+# A path starts where its run of characters starts, and a file name has 255 characters at most: without the two bounds each
+# character of a long run was a new start, and 40,000 characters with no space took about 39 s. `re` lets no other
+# thread run meanwhile, so a stall watch in the same process is silent too (G19.218, 2026-12-27).
+PATHISH = re.compile(r"(?<![\w.\-])[\w.\-]+[/\\][\w.\-/\\]+|\b[\w\-]{1,255}\.(?:py|yaml|yml|md|go|rs|ts|json|sh|ps1)\b")
 
 
 class ModeRefused(ValueError):
