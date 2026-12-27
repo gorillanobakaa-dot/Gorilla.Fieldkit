@@ -309,7 +309,7 @@ def open_pr_rows(root, run=fkproc.run):
     import json
     try:
         r = run(["gh", "pr", "list", "--state", "open", "--limit", "200", "--json", "number,files"], cwd=str(root),
-                capture_output=True, text=True, encoding="utf-8", timeout=60)
+                capture_output=True, text=True, encoding="utf-8", timeout=60, moving=True)
         prs = json.loads(r.stdout) if r.returncode == 0 else None
     except (OSError, ValueError, fkproc.subprocess.SubprocessError):
         prs = None
@@ -532,6 +532,16 @@ def _say_tidy(root):
     return 0
 
 
+def _dups_with_open_prs(root):
+    """-> (exit code, lines) of `plan rows --dups`: the plan tables plus ids two open pull requests both add."""
+    rc, lines = check_plans(root)
+    for i, nums in sorted((open_pr_rows(root) or {}).items()):
+        if len(nums) > 1:
+            lines.append(f"plan rows: {i} is added by open pull requests {', '.join('#%d' % n for n in nums)}")
+            rc = 3
+    return rc, lines
+
+
 def cli(verb, rest, a):
     """`fieldkit plan row|rows` (called by fieldkit.plan.main)."""
     root = Path(a.repo or ROOT)
@@ -545,14 +555,7 @@ def cli(verb, rest, a):
                 return 0
             return _read_row(rest, root)
         if getattr(a, "dups", False):
-            rc, lines = check_plans(root)
-            seen = {}
-            for i, nums in (open_pr_rows(root) or {}).items():
-                if len(nums) > 1:
-                    seen[i] = nums
-            for i, nums in sorted(seen.items()):
-                lines.append(f"plan rows: {i} is added by open pull requests {', '.join('#%d' % n for n in nums)}")
-                rc = 3
+            rc, lines = _dups_with_open_prs(root)
             print("\n".join(lines))
             return rc
         if a.check:
