@@ -261,6 +261,12 @@ def _tell_zero(text):
         net.send(f"gh-doctor@{net.machine()}", text, to=seat)
 
 
+def _keep_failed_tell(text, err):
+    """G19.296: a message to Zero that failed is written to the roadblock register, so it is not dropped."""
+    from ..gaps import roadblock
+    roadblock.write(f"message to Zero failed ({type(err).__name__}: {err}): {text}", by="gh-doctor")
+
+
 def ask_owner(slug, loose, inbox=_inbox, tell=_tell_zero):
     """ONE owner inbox item per repository for everything that removes protection (the same title updates it)."""
     title = f"GitHub settings: {slug} is stricter than the settings file"
@@ -268,10 +274,11 @@ def ask_owner(slug, loose, inbox=_inbox, tell=_tell_zero):
                     + (f" ({c['why']})" if c["id"] == "required_checks" else "") for c in loose)
     item = inbox(title, why + ". Removing a protection is the owner's.", f"fieldkit ship doctor --slug {slug} --loosen")
     if isinstance(item, dict) and item.get("n") and not item.get("repeats"):
+        text = f"Inbox {item['n']} (hardline): {title}. {why}"
         try:
-            tell(f"Inbox {item['n']} (hardline): {title}. {why}")
-        except Exception:  # noqa: BLE001 - the inbox item stands
-            pass
+            tell(text)
+        except Exception as e:  # noqa: BLE001 - the inbox item stands; the failed tell is kept, not dropped
+            _keep_failed_tell(text, e)
     return item
 
 

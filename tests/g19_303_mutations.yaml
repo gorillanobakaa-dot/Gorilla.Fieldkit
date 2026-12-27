@@ -1,0 +1,7 @@
+# fieldkit mutate --plan tests/g19_303_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19_303_refusal_way.py
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ['"use": WRONG_CHECKOUT["use"] + f"; this job''s own folder is {top} (cd there, run it)"', '"use": WRONG_CHECKOUT["use"]']
+  why: the wrong-checkout refusal names the job's own folder
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ['    if names is None and covered_names() is None:', '    if False:']
+  why: an unreadable covered list says so

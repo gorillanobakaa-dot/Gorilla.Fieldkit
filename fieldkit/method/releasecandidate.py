@@ -172,7 +172,8 @@ def check_items(target, spec, proof):
     done = done if isinstance(done, dict) else {}
     missing = [item for item in checklist()[spec["kind"]] if done.get(item) is not True]
     if missing:
-        raise Refused(f"{target}: install proof lacks checklist items: {', '.join(missing)}")
+        raise Refused(f"{target}: install proof lacks checklist items: {', '.join(missing)}. "
+                      f"Next: re-run the install-proof job for this target on its host, then publish again")
 
 
 def legacy_blocker(repo, slug, tag, base=None):
@@ -186,7 +187,7 @@ def legacy_blocker(repo, slug, tag, base=None):
         if any(policy_at(repo, ref) is not None for ref in refs) or (slug and registered_policy(slug)):
             return "publish with fieldkit ship gh-release TAG -- --candidate FILE"
     except (ValueError, OSError, subprocess.SubprocessError, yaml.YAMLError) as exc:
-        return f"cannot verify release policy: {exc}"
+        return f"cannot verify release policy: {exc}. Next: restore the release policy file, then retry the release"
     return ""
 
 

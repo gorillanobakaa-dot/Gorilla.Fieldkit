@@ -100,6 +100,15 @@ def needs_console(text: str) -> bool:
     return bool(_NO_CONSOLE.search(text))
 
 
+_ONLY_HERE = re.compile(r"^E\s+(?:ModuleNotFoundError|ImportError|FileNotFoundError)\b", re.M)
+
+
+def only_here(text: str) -> bool:
+    """True when the failure is an import or path error and no assertion failed (G19.300: such a failure exists
+    only on this computer, as the gate's fix text says)."""
+    return bool(_ONLY_HERE.search(text)) and not re.search(r"^E\s+(?:AssertionError|assert )", text, re.M)
+
+
 def _first_failed(out: str) -> str:
     return next((x.split()[1] for x in out.splitlines() if x[:6] in ("FAILED", "ERROR ")), "")
 
@@ -151,4 +160,7 @@ def _verdict(r, notes):
     if r.returncode == 0:
         left = skipped(r.stdout or "")
         return ("NOTE: not checked on this computer, CI decides: " + "; ".join(notes + left)[:600]) if left else note
-    return f"a test this change adds or edits fails on this computer: {_failure((r.stdout or '') + (r.stderr or ''))}"
+    out = (r.stdout or "") + (r.stderr or "")
+    if only_here(out):                                # an import or path error is this computer's, not the change's
+        return "NOTE: not checked on this computer, CI decides: " + _failure(out)[:300]
+    return f"a test this change adds or edits fails on this computer: {_failure(out)}"

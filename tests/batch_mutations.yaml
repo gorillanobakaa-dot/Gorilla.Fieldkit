@@ -338,8 +338,8 @@
   why: the journal writes its own `at`, so the wait's start must have another name or the train crashes
 - file: fieldkit/method/batch.py
   swap:
-  - '             if x.get("kind") == "company-wait" and x.get("pr") == pr and "seen" in x]'
-  - '             if x.get("kind") == "company-wait" and "seen" in x]'
+  - '        return [x["seen"] for x in rows if x.get("kind") == "company-wait" and x.get("pr") == pr and "seen" in x]'
+  - '        return [x["seen"] for x in rows if x.get("kind") == "company-wait" and "seen" in x]'
   why: each pull request has its own first sight
 - file: fieldkit/method/batch.py
   swap:
@@ -386,3 +386,8 @@
   - '    bad_heads = _dropped_heads(rows, gates_sig(repo))'
   - '    bad_heads = _dropped_heads(rows)'
   why: the run never asks a gate-dropped member again after the gate list changed
+- file: fieldkit/method/batch.py
+  swap:
+  - '    subjects = mp._git(repo, "log", "--first-parent", "--format=%s", head, "--not", ref).splitlines()'
+  - '    subjects = mp._git(repo, "log", "--format=%s", head, "--not", ref).splitlines()'
+  why: a closed batch of real merge commits is not called lost while its members are open or merged (2026-12-27, 3648)

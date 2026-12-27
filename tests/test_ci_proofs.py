@@ -217,3 +217,15 @@ def test_the_look_on_windows_replaces_the_first_one(tmp_path):
     assert [r["state"] for r in proofs.results_of(tmp_path)] == ["survived"]
     (tmp_path / "proofs-w1.json").write_text(json.dumps([{**first, "state": "clean", "lines": [], "weak": {}}]), encoding="utf-8")
     assert [r["state"] for r in proofs.results_of(tmp_path)] == ["clean"]
+
+
+def test_a_red_run_names_every_surviving_row_and_counts_rows_not_lists(tmp_path, capsys):
+    long = "SURVIVED a.py: " + "x" * 280
+    rows = [{"plan": "tests/a_mutations.yaml", "key": "1", "state": "survived", "lines": [long, "SURVIVED b.py: second", "SURVIVED c.py: third"]},
+            {"plan": "tests/b_mutations.yaml", "key": "2", "state": "survived", "lines": ["SURVIVED d.py: fourth"]}]
+    (tmp_path / "got").mkdir()
+    (tmp_path / "got" / "proofs-1.json").write_text(json.dumps(rows), encoding="utf-8")
+    assert proofs.main(["join", "--ledger", str(tmp_path / "l.json"), str(tmp_path / "got")]) == 3
+    out = capsys.readouterr().out
+    assert "4 row(s) to repair" in out
+    assert out.count("::warning file=tests/a_mutations.yaml::survived") == 3 and "SURVIVED c.py: third" in out

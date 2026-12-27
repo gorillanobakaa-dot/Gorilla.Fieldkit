@@ -1,0 +1,27 @@
+# G19.460 Zero's own task list at the end of a turn: each rule broken once, all must be CAUGHT.
+#   fieldkit mutate --plan tests/zero_owed_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_zero_owed.py
+- file: fieldkit/tokens/rotate.py
+  swap:
+  - '            return _zero_steps_left(call)                 # the permanent Zero is exempt from the worker''s end check'
+  - '            return 0'
+  why: Zero ended a turn with two steps not begun and stood idle for 32 minutes (2026-12-27)
+- file: fieldkit/tokens/rotate.py
+  swap:
+  - '    if tp and not sent_back:'
+  - '    if tp:'
+  why: a turn the hook already sent back passes, or the session could never stop
+- file: fieldkit/zero/owed.py
+  swap:
+  - '    return [x["content"] for x in items if x["status"] != DONE]'
+  - '    return [x["content"] for x in items if x["status"] == "in_progress"]'
+  why: a step not begun is owed as much as the one in work
+- file: fieldkit/zero/owed.py
+  swap:
+  - '            f.seek(max(0, f.tell() - tail))'
+  - '            f.seek(0)'
+  why: a record of months is never read whole at the end of every turn
+- file: fieldkit/zero/owed.py
+  swap:
+  - '        if x["status"] == "in_progress":'
+  - '        if False:'
+  why: a step the session moved on from is not owed again

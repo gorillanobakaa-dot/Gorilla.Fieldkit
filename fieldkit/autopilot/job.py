@@ -112,16 +112,25 @@ def run_job(job_dir, brief, cwd, say=print, **kw):
 
 
 REFUSED_RETRY_S = 600
+REFUSED_RETRY_MAX_S = 2400            # 10, 20, 40 minutes, then 40 for as long as memory stays short
+
+
+def refused_retry_s(tries):
+    """Back-off of the memory wait: 10 min, doubling, at most 40 min (long horizon: a queue, never a drop)."""
+    return min(REFUSED_RETRY_S * (2 ** max(0, int(tries))), REFUSED_RETRY_MAX_S)
 
 
 def _queue_refused(job_dir, why, now=time.time):
     """Memory stayed under the floor for the whole wait: the job queues (paused-resumable, paused_until 10 min ahead,
     which _run_job honors), it is never dropped (long horizon: limits queue)."""
     cp = ck.load(job_dir)
-    cp.update(status="paused-resumable", paused_until=now() + REFUSED_RETRY_S, pause_why=f"preflight: {why}"[:200],
-              last_end=f"preflight: {why}"[:200])
+    tries = int(cp.get("refused_tries", 0))
+    wait = refused_retry_s(tries)
+    text = f"waits for memory (retry in {wait // 60} min): {why}"
+    cp.update(status="paused-resumable", paused_until=now() + wait, pause_why=text[:200], refused_tries=tries + 1,
+              last_end=text[:200])
     ck.save(job_dir, cp)
-    return {"status": "paused-resumable", "rc": bud.EXIT_PAUSED, "why": f"preflight: {why}", "checkpoint": cp}
+    return {"status": "paused-resumable", "rc": bud.EXIT_PAUSED, "why": text, "checkpoint": cp}
 
 
 def _run_job(job_dir, brief, cwd, budget=None, job_id=None, max_continuations=3, fallback=None, model=None,

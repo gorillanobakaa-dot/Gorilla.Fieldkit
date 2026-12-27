@@ -690,3 +690,51 @@ procedures:
          run: "fieldkit task slots", check: "fieldkit task slots", systems: [linux, windows, macos], next: W2, enforced_by: [ci:test_next_words_whole_reason.py]}
       - {id: W2, does: "Read the limits the reason names, the jobs at once and the spending window, in the routing table itself.", say: {es: "Lee los límites que nombra el motivo, los trabajos a la vez y la ventana de gasto, en la propia tabla de rutas.", it: "Leggi i limiti nominati dal motivo, i lavori insieme e la finestra di spesa, nella tabella di instradamento stessa.", pt: "Leia os limites que o motivo nomeia, os trabalhos em simultâneo e a janela de gastos, na própria tabela de rotas.", ro: "Citește limitele numite de motiv, lucrările deodată și fereastra de cheltuieli, chiar în tabelul de rute."},
          run: "fieldkit route show", check: "fieldkit route show", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_next_words_whole_reason.py]}
+
+  - id: a-goal-stands-still
+    title: "A goal shows blocked or waiting for a long time: read its status"
+    steps:
+      - {id: G1, does: "Read the goal status: a goal after planner failures shows waiting with the time of its next try, never blocked for good.", say: {es: "Read the goal status: a goal after planner failures shows waiting with the time of its next try, never blocked for good.", it: "Read the goal status: a goal after planner failures shows waiting with the time of its next try, never blocked for good.", pt: "Read the goal status: a goal after planner failures shows waiting with the time of its next try, never blocked for good.", ro: "Read the goal status: a goal after planner failures shows waiting with the time of its next try, never blocked for good."},
+         run: "fieldkit goal status", check: "fieldkit goal status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cookbook_steps.py]}
+
+  - id: the-installed-copy-runs-old-code
+    title: "The installed command runs old code while merges sit unused: check the install stamp"
+    steps:
+      - {id: I1, does: "Run the doctor: it names an install stamp whose folder is gone.", say: {es: "Run the doctor: it names an install stamp whose folder is gone.", it: "Run the doctor: it names an install stamp whose folder is gone.", pt: "Run the doctor: it names an install stamp whose folder is gone.", ro: "Run the doctor: it names an install stamp whose folder is gone."},
+         run: "fieldkit doctor", check: "fieldkit doctor", systems: [linux, windows, macos], next: I2, enforced_by: [ci:test_cookbook_steps.py]}
+      - {id: I2, does: "Read the installed copy against main; the update rebuilds it from the folder that has the rules.", say: {es: "Read the installed copy against main; the update rebuilds it from the folder that has the rules.", it: "Read the installed copy against main; the update rebuilds it from the folder that has the rules.", pt: "Read the installed copy against main; the update rebuilds it from the folder that has the rules.", ro: "Read the installed copy against main; the update rebuilds it from the folder that has the rules."},
+         run: "fieldkit installed", check: "fieldkit installed", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cookbook_steps.py]}
+
+  - id: the-merge-train-stands
+    title: "The merge train stands still: read the batch"
+    steps:
+      - {id: T1, does: "Read what the train holds.", say: {es: "Read what the train holds.", it: "Read what the train holds.", pt: "Read what the train holds.", ro: "Read what the train holds."},
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: T2, enforced_by: [ci:test_cookbook_steps.py]}
+      - {id: T2, does: "A batch whose run sat queued for hours is waited for by progress, never rebuilt because a wait gave up; read its state.", say: {es: "A batch whose run sat queued for hours is waited for by progress, never rebuilt because a wait gave up; read its state.", it: "A batch whose run sat queued for hours is waited for by progress, never rebuilt because a wait gave up; read its state.", pt: "A batch whose run sat queued for hours is waited for by progress, never rebuilt because a wait gave up; read its state.", ro: "A batch whose run sat queued for hours is waited for by progress, never rebuilt because a wait gave up; read its state."},
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cookbook_steps.py]}
+
+  - id: ci-was-slow-or-odd
+    title: "A CI run was slow or odd: read the board and the fallback warnings"
+    steps:
+      - {id: F1, does: "Read the CI board; each fallback a run took shows as a fallback warning line on the run page.", say: {es: "Read the CI board; each fallback a run took shows as a fallback warning line on the run page.", it: "Read the CI board; each fallback a run took shows as a fallback warning line on the run page.", pt: "Read the CI board; each fallback a run took shows as a fallback warning line on the run page.", ro: "Read the CI board; each fallback a run took shows as a fallback warning line on the run page."},
+         run: "fieldkit ship ci-board", check: "fieldkit ship ci-board", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cookbook_steps.py]}
+
+  - id: the-coordinator-went-quiet-with-work-left
+    title: "The coordinating session ended its turn with steps left: the stop hook sends it back once and names them"
+    steps:
+      - {id: Q1, does: "Read who holds the Zero seat and when it last spoke; the stop hook refuses its stop once while steps of its own task list are not done.", say: {es: "Read who holds the Zero seat and when it last spoke; the stop hook refuses its stop once while steps of its own task list are not done.", it: "Read who holds the Zero seat and when it last spoke; the stop hook refuses its stop once while steps of its own task list are not done.", pt: "Read who holds the Zero seat and when it last spoke; the stop hook refuses its stop once while steps of its own task list are not done.", ro: "Read who holds the Zero seat and when it last spoke; the stop hook refuses its stop once while steps of its own task list are not done."},
+         run: "fieldkit zero", check: "fieldkit zero", systems: [linux, windows, macos], next: Q2, enforced_by: [ci:test_zero_owed.py]}
+      - {id: Q2, does: "Read the open jobs Zero wrote down, with the next step of each.", say: {es: "Read the open jobs Zero wrote down, with the next step of each.", it: "Read the open jobs Zero wrote down, with the next step of each.", pt: "Read the open jobs Zero wrote down, with the next step of each.", ro: "Read the open jobs Zero wrote down, with the next step of each."},
+         run: "fieldkit zero anchor show", check: "fieldkit zero anchor show", systems: [linux, windows, macos], next: Q3, enforced_by: [ci:test_zero_owed.py]}
+      - {id: Q3, does: "Read whether the alarm listener runs; with none, a keeper alarm cannot start a stopped coordinator.", say: {es: "Read whether the alarm listener runs; with none, a keeper alarm cannot start a stopped coordinator.", it: "Read whether the alarm listener runs; with none, a keeper alarm cannot start a stopped coordinator.", pt: "Read whether the alarm listener runs; with none, a keeper alarm cannot start a stopped coordinator.", ro: "Read whether the alarm listener runs; with none, a keeper alarm cannot start a stopped coordinator."},
+         run: "fieldkit zero listen status", check: "fieldkit zero listen status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_zero_listen.py]}
+
+  - id: job-places-stand-free-with-open-rows
+    title: "Job places stand free while plan rows are open: read why each row waits, then the rest of the look"
+    steps:
+      - {id: J1, does: "Read the busy job places and the place-minutes used in the last two hours.", say: {es: "Read the busy job places and the place-minutes used in the last two hours.", it: "Read the busy job places and the place-minutes used in the last two hours.", pt: "Read the busy job places and the place-minutes used in the last two hours.", ro: "Read the busy job places and the place-minutes used in the last two hours."},
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: J2, enforced_by: [ci:test_keeper_train_look.py]}
+      - {id: J2, does: "Read how many rows are open; a row waits for a merge only on the pull request its own job named for it, never on the pull request of the job's other rows.", say: {es: "Read how many rows are open; a row waits for a merge only on the pull request its own job named for it, never on the pull request of the job's other rows.", it: "Read how many rows are open; a row waits for a merge only on the pull request its own job named for it, never on the pull request of the job's other rows.", pt: "Read how many rows are open; a row waits for a merge only on the pull request its own job named for it, never on the pull request of the job's other rows.", ro: "Read how many rows are open; a row waits for a merge only on the pull request its own job named for it, never on the pull request of the job's other rows."},
+         run: "fieldkit plan master", check: "fieldkit plan master", systems: [linux, windows, macos], next: J3, enforced_by: [ci:test_row_rechecked_before_start.py]}
+      - {id: J3, does: "Read what the look for free places cost: a look that started jobs is written down as work and does not rest for it.", say: {es: "Read what the look for free places cost: a look that started jobs is written down as work and does not rest for it.", it: "Read what the look for free places cost: a look that started jobs is written down as work and does not rest for it.", pt: "Read what the look for free places cost: a look that started jobs is written down as work and does not rest for it.", ro: "Read what the look for free places cost: a look that started jobs is written down as work and does not rest for it."},
+         run: "fieldkit hog check", check: "fieldkit hog check", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_keeper_train_look.py]}

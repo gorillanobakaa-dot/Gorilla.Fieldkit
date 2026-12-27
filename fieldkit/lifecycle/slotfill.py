@@ -41,9 +41,9 @@ ROW_ID = re.compile(r"^[A-Z]{1,3}\d+(?:\.\d+[a-z]?)*$")
 GAP_ROW_ID = re.compile(r"^G11\.45-[a-z0-9-]+$")
 ROWS_REL = "docs/plan/rows"
 MAX_TRIES = 4               # owner 2026-12-14: try 1 on the triaged model, every later try on opus at once
-AGAIN_AFTER_TRIES_S = 86400  # past MAX_TRIES a row is never dropped: tried again once a day, Zero told once
+AGAIN_AFTER_TRIES_S = 86400  # not measured (G19.250); past MAX_TRIES a row is never dropped: tried again once a day, Zero told once
 REWAKE_MIN = 60              # an empty pool with open rows is said to Zero again after this long
-CLOSED_RECHECK_S = 3600      # G15.20: a row the keeper closed but the plan still calls open is looked at again after this long
+CLOSED_RECHECK_S = 3600      # not measured (G19.250); G15.20: a row the keeper closed but the plan still calls open is looked at again after this long
 REFUSED_AGAIN_S = 3600       # a refused row waits an hour and is tried again: queued, never dropped (was a day)
 OPEN_HEAD = re.compile(r"^#+\s*Open rows", re.I)
 
@@ -566,6 +566,25 @@ def pr_of_row(t, row):
     return pr_number(t.get("pr")) if len(_row_ids_cached(str(t.get("brief") or ""))) <= 1 else 0
 
 
+def own_request(t, row):
+    """-> (n, plain_done) for the job `t` the keeper wrote down for `row`: the pull request `row` waits on (0: none),
+    and whether the job ended done with nothing said against the row.
+
+    2026-12-27: job T-20261227-170501-a5445e got seven rows, did one (`G19.258=partly:3634`) and said
+    `blocked:not-reached` for the six others. All seven stood behind pull request 3634 as "waits for the merge": the
+    pass read the job's one pr field for every row of the job. At 19:30, 48 of 117 open rows waited that way on a pull
+    request that was not theirs, and nothing could start. The job's word about the row counts first: done or partly
+    with a number waits on that number; blocked waits on nothing and is no "done with no pull request" either."""
+    ended_done = t.get("status") == "done"            # a job that runs, failed or was stopped speaks for no row
+    if not ended_done:
+        return 0, False
+    from . import batchrows
+    said, detail = batchrows.outcomes(t.get("note") or "").get(row, ("", ""))
+    if not said:
+        return pr_number(t.get("pr")), True
+    return (int(detail) if (detail or "").isdigit() else 0), said == "done"
+
+
 WAITS_DROPPED = "dropped by a decision"
 
 
@@ -954,6 +973,7 @@ def recheck_closed(mine, now):
 
 WAITS_BLOCKED = "blocked, said twice: looked at again once a day and when what it names is merged or done"
 WAITS_MERGE = "done: its pull request waits for the merge"
+WAITS_MARK = "done and merged: the next whole keeper pass marks the row done"
 WAITS_RUNNING = "a job runs on it"
 WAITS_NAMED_PLAN = "its named plan has a job"
 WAITS_ANSWERED = "its last job found nothing left to do: waits for a change in the row's text"
@@ -1032,12 +1052,28 @@ def _reason_group(k):
     return k.partition(f"{WAITS_RUNNING}: ")[0] + WAITS_RUNNING if k.startswith(WAITS_RUNNING) else k
 
 
+def waits_mark(p, led, mine, row=""):
+    """WAITS_MARK between the merge of a row's pull request and the keeper pass that judges it, else "".
+
+    2026-12-27 17:45 and 18:06: the look for free places (which runs while the keeper rests, without the rule that marks
+    rows) gave ten jobs to rows whose pull request was merged minutes before; the row file on main still said "open".
+    Each job found nothing to do (G19.294: "verified done, the fix is on main"). `mine` is the keeper's record of the row:
+    it names the row's last job until rule_plan_flip marks the row done, notes a part or frees it (job ""), so the wait
+    ends with the next whole pass, never on time. `row` (G19.461): a job of several rows speaks row by row; a row it
+    called blocked waits for no mark of the pull request its other row merged."""
+    t = led.get(mine.get("job") or "") or {}
+    judged = mine.get("closed") or mine.get("evidence_checked") or _epoch(t.get("at")) <= mine.get("reset_at", 0)
+    n = 0 if judged else own_request(t, row)[0]
+    return WAITS_MARK if n and pr_state(p, n) == "MERGED" else ""
+
+
 def _still_free(p, ctx, group, rows, waits):
     """-> the rows of `group` no job and no open pull request has NOW, not when the pass began (G18.113); the reason of
     every other row goes into `waits`."""
     free = []
     for r in group:
-        why_not = taken_now(p, ctx["led"], r["row"], (rows.get(r["row"]) or {}).get("reset_at", 0))
+        mine = rows.get(r["row"]) or {}
+        why_not = taken_now(p, ctx["led"], r["row"], mine.get("reset_at", 0)) or waits_mark(p, ctx["led"], mine, r["row"])
         if why_not:
             waits[r["row"]] = why_not
         else:
@@ -1211,7 +1247,7 @@ def rule_slot_fill(p, cfg, st, ctx):
     ok, why = p.admit(ctx["led"], None)
     st["slots_next"] = next_words(ok, why, [], 0) if not ok else st.get("slots_next", "")
     if not ok:
-        st.pop("slots_idle", None)                   # a full pool is working: the next empty period is a new one
+        _idle_over(st, ctx)                          # a full pool is working: the next empty period is a new one
         return []
     rows = st.setdefault("rows", {})
     out = []
@@ -1246,12 +1282,12 @@ def rule_slot_fill(p, cfg, st, ctx):
             continue
         job = mine.get("job")
         jt = ctx["led"].get(job) or {} if job else {}
-        if jt.get("status") == "started" or (jt.get("status") == "done" and pr_number(jt.get("pr"))
-                                             and pr_waits(p, pr_number(jt.get("pr")))):
+        n, plain_done = own_request(jt, r["row"])     # G19.461: what the job said about THIS row, not about its others
+        if jt.get("status") == "started" or (n and pr_waits(p, n)):
             if jt.get("status") == "done":
                 waits[r["row"]] = WAITS_MERGE
             continue                                 # running, or its PR waits for the merge (rule plan_flip)
-        if jt.get("status") == "done" and not mine.get("verify"):
+        if plain_done and not mine.get("verify"):
             rows[r["row"]] = {**mine, "closed": ctx["now"], "kind": "nopr", "why": "job done with no PR: already on main"}
             continue                                 # never restarted: the start would be refused as AlreadyDone
         hits = []
@@ -1374,7 +1410,7 @@ def rule_slot_fill(p, cfg, st, ctx):
                            **{k: old[k] for k in ("verify", "again_done", "reset_at", "looked", *BLOCK_KEYS) if old.get(k)},
                            **({"verified": ctx["now"]} if old.get("hits") else {})}   # one verify, then a worker
             keeper.persist(st)
-            st.pop("slots_idle", None)
+            _idle_over(st, ctx)
             out.append(a)
             keeper.after_start(p, ctx)               # P59: the next free slot is filled in this same pass
             continue
@@ -1418,6 +1454,28 @@ def _plan_alarm(p, st, ctx):
         return [keeper._act("slot_fill", "plan", f"plan alarm NOT sent ({e}); tried again next tick"[:200], False)]
 
 
+def _idle_over(st, ctx):
+    """The pool works again: the idle period ends and its alarm closes on the ladder (a cause gone closes it)."""
+    if st.pop("slots_idle", None) is None:
+        return
+    try:
+        from ..github import alarmladder
+        alarmladder.cleared("slots-idle", ctx["now"])
+    except Exception:  # noqa: BLE001 - a diary that fails never stops a start
+        pass
+
+
+def _idle_ladder(msg, now):
+    """G19.246: the note repeats, so its next step runs with it: the alarm ladder (voice and owner inbox, at most once an
+    hour, alarmladder.yaml) climbs while the same idle period stands. Never costs the pass."""
+    try:
+        from ..github import alarmladder
+        from ..watchdog import speak
+        alarmladder.tick({"slots-idle": msg[:200]}, now, speak, alarmladder.owner_item)
+    except Exception:  # noqa: BLE001 - the note to Zero already went out
+        pass
+
+
 def _idle(p, st, ctx, cfg=None):
     """A free slot and nothing to start: Zero hears it, and again every rewake_min while the pool stays empty
     (P112: a single note Zero missed left the pool empty for 6 h with 79 open rows). A note that failed is retried."""
@@ -1440,6 +1498,7 @@ def _idle(p, st, ctx, cfg=None):
         if wake:
             wake(msg)
         st["slots_idle"] = ctx["now"]
+        _idle_ladder(msg, ctx["now"])
         return [keeper._act("slot_fill", "idle", f"woke Zero: {msg[:120]}")]
     except Exception as e:  # noqa: BLE001
         return [keeper._act("slot_fill", "idle", f"note to Zero NOT sent ({e}); tried again next tick"[:200], False)]

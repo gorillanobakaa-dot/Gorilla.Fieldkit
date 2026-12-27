@@ -1157,7 +1157,7 @@ class Ports(HookPorts):
         return remove()
 
 
-JOB = {"task": "Fieldkit keeper", "unit": "fieldkit-keeper", "label": "com.fieldkit.keeper",
+JOB = {"task": "Fieldkit keeper", "unit": "fieldkit-keeper", "label": "com.fieldkit.keeper", "loop": "keeper tick",
        "args": ["-m", "fieldkit", "keeper", "tick", "--scheduled"], "every": 5,
        "limit": 0,    # never stopped on time: a pass that starts jobs takes minutes (IgnoreNew + keeper.lock stop overlap)
        "what": "fieldkit keeper tick: moves open work on (update-branch, fix job, restart, queue, wake Zero) with no model"}
@@ -1260,7 +1260,7 @@ def _batch_pause(cfg, d):
     that it goes. 2026-12-24: 3214 was told 10 minutes and nobody asked again for 30."""
     from ..method import batch
     pause = float(cfg.get("again_after_min", 30))
-    return min(pause, float(batch.policy().get("company_min", 10))) if len(d["waiting"]) == 1 else pause
+    return min(pause, float(batch.policy().get("company_min", 0))) if len(d["waiting"]) == 1 else pause
 
 
 def rule_batch_join(p, cfg, st, ctx):
@@ -1427,24 +1427,41 @@ def slot_look(p=None, cfg=None, now=None):
         return ctx["actions"]
 
 
-def _resting_part(name, look):
-    """One look of a resting keeper, billed and rested under its own name. Never raises."""
+SLOT_START = "keeper slot look: jobs started"       # what starting jobs cost: written down, never a rest of the look
+JOB_STARTED = re.compile(r"task T-\S+ started")
+
+
+def started_a_job(actions):
+    """True when one of a look's actions started a job (the words every starter of a pass writes)."""
+    return any(a.get("ok", True) and JOB_STARTED.search(a.get("what") or "") for a in actions)
+
+
+def _resting_part(name, look, work=""):
+    """One look of a resting keeper, billed and rested under its own name. Never raises.
+
+    `work`: the name a look that STARTED JOBS is billed under. 2026-12-27 18:11: the look for free places started five
+    jobs; that cost 183 CPU-seconds in 531 programs (the work folders of the jobs), and the look then rested 25
+    minutes for it. The jobs ended at 18:17 and one of eight places worked until the whole pass of 18:36. A look that
+    starts nothing costs 6 CPU-seconds. Starting a job is the work, not the looking: it is written down under its own
+    name (`hog check` still sees it) and the look rests only for what looking costs."""
     from ..hog import registry as _hog
     if _hog.rest_left(name):
         return
     _hog.count_children()
+    did = []
     try:
-        for a in look():
+        did = list(look())
+        for a in did:
             print(f"keeper {a['rule']}: {a['what']}")
     except Exception as e:  # noqa: BLE001 - GitHub or git did not answer: the next timer run asks again
         print(f"{name}: failed ({type(e).__name__}: {str(e)[:160]})")
-    _hog.note_loop(name)
+    _hog.note_loop(work if work and started_a_job(did) else name)
 
 
 def _resting_look():
     """The scheduled run of a resting keeper: green pull requests and free job places never wait for the rest to end."""
     _resting_part(TRAIN_LOOK, lambda: train_look())
-    _resting_part(SLOT_LOOK, lambda: slot_look())
+    _resting_part(SLOT_LOOK, lambda: slot_look(), SLOT_START)
 
 
 def _green_unmerged(cfg, st, ctx, waiting):
@@ -1539,6 +1556,32 @@ def rule_place_day(p, cfg, st, ctx):
     write_gap_row("G11.45-places-low", "OPEN (job places used below target, NOT started)",
                   f"Job places used over 24 h: {pct} % (target {PLACE_TARGET} %) with {rows} open row(s). Reasons rows wait: {why}")
     return [_act("place_day", f"place_day:{int(now // 86400)}", f"job places used {pct} % over 24 h with {rows} open row(s): repair row written")]
+
+
+def rule_lost_prs(p, cfg, st, ctx):
+    """G19.295: once a day the closed pull requests whose commits main lacks (`batch.lost_heads`) each get ONE repair row
+    (reopen it, or record why it was closed) and a `lost-handled` journal line, so it is never started twice."""
+    from ..method import batch
+    now = ctx["now"]
+    if now - st.get("lost_day_at", 0) < 24 * 3600:
+        return []
+    st["lost_day_at"] = now
+    gh = batch._status_gh(p.repo)
+    if gh is None:
+        return []
+    found = batch._lost_or_why(gh, p.repo)
+    done = {(x.get("pr"), x.get("head")) for x in batch.read_journal(p.repo) if x.get("kind") == "lost-handled"}
+    out = []
+    for x in found["lost"]:
+        if (x["pr"], x["head"]) in done:
+            continue
+        write_gap_row(f"G19.295-lost-pr-{x['pr']}", "OPEN (a closed pull request main lacks, NOT started)",
+                      f"Pull request #{x['pr']} was closed without a merge and its head {x['head'][:9]} has {x['ahead']} commit(s) "
+                      "main lacks. Reopen it (a new pull request from that head, CI as always), or record on it why it was closed on "
+                      "purpose. Done when `fieldkit ship batch status` no longer lists it as LOST.")
+        batch.journal(p.repo, "lost-handled", pr=x["pr"], head=x["head"])
+        out.append(_act("lost_prs", f"lost_prs:{x['pr']}", f"closed pull request #{x['pr']} lacks {x['ahead']} commit(s) on main: repair row written"))
+    return out
 
 
 def rule_mandate_ask(p, cfg, st, ctx):
@@ -2217,7 +2260,7 @@ def _conflict_repairs(p, cfg, st, ctx):
     return out
 
 
-MODEL_JOBS_PER_DAY = 4
+MODEL_JOBS_PER_DAY = 4  # not measured (G19.250); a cost limit on wake jobs, config key model_jobs_per_day
 OWN_TITLE = "Decide what only a model can:"                # the title of a wake job, also of one started before `own` was kept
 UNASKED = ("died_restart", "job_truth", "wake", "pr_events", "throughput", "stale_checkout")  # model jobs nobody asked for; queue_start is work the owner queued
 
@@ -2601,11 +2644,20 @@ def rule_prompt_hung(p, cfg, st, ctx):
                             "next": "none: the next tick starts it again with the current code"})
     return [_act("prompt_hung", f"hung:{h['pid']}", f"stopped pid {h['pid']}: {h['proof']}", bool(h.get("stopped"))) for h in done]
 
+WAKE_URGENCY = ("RED", "FAILED", "HUNG", "STALLED", "UNHANDLED", "DIED", "SILENT", "ROTATING", "GHOST", "STALE")
+WAKE_LINES = 4   # Cowan 2001: Zero holds four things; the rest is counted, never dropped (the next tick says what stays open)
+
+
 def _wake_note(new):
-    """Pure: the one note to Zero for up to 5 findings, each cut at 140 characters. A finding marked `whole` comes first
-    and is not cut: the failed jobs of main are a list Zero must read to its end (G19.174)."""
-    first = sorted(new, key=lambda f: not f.get("whole"))[:5]
-    return "WAKE (keeper): " + " | ".join(f["line"] if f.get("whole") else f["line"][:140] for f in first)
+    """Pure: the one sorted note to Zero, most urgent first, at most WAKE_LINES findings, each cut at 140 characters.
+    A finding marked `whole` comes first and is not cut: the failed jobs of main are a list Zero must read to its end
+    (G19.174). The rest is counted in the last words (G19.233)."""
+    rank = lambda f: (not f.get("whole"), WAKE_URGENCY.index(f["state"]) if f.get("state") in WAKE_URGENCY else len(WAKE_URGENCY))  # noqa: E731
+    ordered = sorted(new, key=rank)
+    first = ordered[:WAKE_LINES]
+    more = len(ordered) - len(first)
+    return "WAKE (keeper): " + " | ".join(f["line"] if f.get("whole") else f["line"][:140] for f in first) \
+        + (f" | +{more} more stay queued in state/keeper" if more else "")
 
 
 def rule_wake(p, cfg, st, ctx):
@@ -2962,6 +3014,7 @@ RULES = {
     "half_written": rule_half_written,
     "mandate_ask": rule_mandate_ask,
     "place_day": rule_place_day,
+    "lost_prs": rule_lost_prs,
     "tidy": rule_tidy,
     "inbox_clean": rule_inbox_clean,
     "device_pending": rule_device_pending,
@@ -3008,7 +3061,7 @@ def is_open(p, cfg, led, prs, st):
     return False
 
 
-ALARM_AFTER_S = 600
+ALARM_AFTER_S = 600  # not measured (G19.250); the alarm only speaks, it stops no work; config key slots_alarm_s
 
 
 def alarm_file():
@@ -3172,6 +3225,20 @@ def repair_refused(actions):
     return any(a.get("rule") in TURN_WITH and not a.get("ok") and "no free slot" in str(a.get("what")) for a in actions)
 
 
+KEPT_FOR_REPAIR = "the last free job place is kept for a repair that found none in the pass before"
+
+
+def kept_for_repair(p, st, ctx):
+    """True when the free place is left to a repair that found none in the pass before. The repair keeps ONE place,
+    never all of them (2026-12-27 16:36-17:03: seven of eight places stood free behind one waiting repair)."""
+    newest = max((ctx.get("own") or {}).values(), key=lambda r: r.get("at", 0), default={})
+    for_repair = bool(st.get("repair_waits")) and newest.get("rule") not in TURN_WITH
+    held = for_repair and p.free_slots(ctx["led"]) <= 1
+    if held:
+        st["slots_next"] = KEPT_FOR_REPAIR             # the status line never names a row that is not starting
+    return held
+
+
 def refill(p, cfg, st, ctx):
     """A pass can last many minutes (git and GitHub answer slowly) and a job can end in the middle of it: that place is
     taken now, not at the next pass (2026-12-22: places stood empty up to 35 minutes). First the jobs `task start`
@@ -3182,8 +3249,7 @@ def refill(p, cfg, st, ctx):
     from . import slotfill, waiting
     if not getattr(p, "free_slots", None):
         return
-    newest = max((ctx.get("own") or {}).values(), key=lambda r: r.get("at", 0), default={})
-    for_repair = bool(st.get("repair_waits")) and newest.get("rule") not in TURN_WITH
+    for_repair = kept_for_repair(p, st, ctx)
     names = [n for n in turn_order(REFILL_WITH, ctx.get("own"), queue_waits(p, cfg, st)) if n == "waiting_start" or not for_repair]
     for name in names:
         rc = cfg["rules"].get(name) or {}
