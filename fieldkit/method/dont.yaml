@@ -2389,7 +2389,7 @@ rules:
   - id: session.a-turn-never-ends-with-steps-of-its-own-list-left
     dont: "End a turn to wait for a check while steps of your own task list are not begun, or exempt the coordinating session from every end check because it lives long."
     cost: "2026-12-27 18:54-19:26: Zero ended its turn with two steps not begun and stood idle for 32 minutes; the check it waited for ran in the background anyway. The stop hook passed it: the permanent Zero was exempt from the worker's end check (an open pull request) and nothing read what Zero had itself listed. The owner had asked for this guard for two months."
-    do: "fieldkit/zero/owed.py reads the session's own task list from the newest part of its record (8 ms on a 132 MB record); the stop hook (fieldkit/tokens/rotate.py _zero_steps_left) refuses Zero's stop once and names the steps. The second stop passes: say which step waits for the owner or a running check, and why. Start waits in the background and begin the next step."
+    do: "fieldkit/zero/owed.py reads the session's own task list from the newest part of its record (8 ms on a 132 MB record); the stop hook (fieldkit/tokens/rotate.py _zero_steps_left) refuses Zero's stop once and names the steps. A worker's stop reads the same list (rotate._steps_owed). The second stop passes: say which step waits for the owner or a running check, and why. Start waits in the background and begin the next step."
     proof: "tests/test_zero_owed.py"
   - id: gate.ask-the-mandate-before-the-owner
     dont: "Send a line the owner-wide mandate already names to a new owner inbox item, or let a gate fix text say to ask first for something the gate itself already passes."

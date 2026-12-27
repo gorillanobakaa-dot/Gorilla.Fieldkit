@@ -99,3 +99,9 @@ def test_zero_ending_a_turn_with_steps_left_is_sent_back_once(tmp_path, monkeypa
     assert stop(monkeypatch, capsys, f, active=True) == "", "the second stop passes: nothing loops"
     done = record(tmp_path, plan("completed", "completed"), name="done.jsonl")
     assert stop(monkeypatch, capsys, done) == "", "a finished list ends the turn"
+
+
+def test_a_worker_ending_a_turn_with_steps_left_is_sent_back_once(tmp_path, monkeypatch, capsys):
+    f = record(tmp_path, plan("completed", "pending"), name="worker.jsonl")
+    out = json.loads(stop(monkeypatch, capsys, f, zero=False))
+    assert out["decision"] == "block" and out["reason"].startswith("STEPS LEFT: 1 step(s)")
