@@ -13,8 +13,11 @@ import sys
 from pathlib import Path
 
 from . import one_list_check, philosophy_check, rules
+from .core.rulesroot import rules_root
 
-ROOT = Path(__file__).resolve().parents[1]
+# from a wheel the code is in site-packages, where rules/ and docs/ are not: the checkout the copy was built from
+# (2026-12-27: `fieldkit rules hooks --held` crashed there, FileNotFoundError rules/song.yaml)
+ROOT = rules_root(Path(__file__).resolve().parents[1])
 SKIP = {"Gorilla.Fieldkit", "Fieldkit", "gorillanobakaa-dot"}
 BEGIN, END = "<!-- shared core: begin -->", "<!-- shared core: end -->"
 
