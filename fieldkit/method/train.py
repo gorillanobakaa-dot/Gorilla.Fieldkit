@@ -1237,6 +1237,7 @@ def _base_and_job(gh, head, base):
 
 
 REQUIRED_POLL_S = 15
+RERUN_SETTLE_S = 300                                   # longest wait for a re-run to leave red (a time, never a count)
 RERUN_POLL_S = 15                                      # first look after a re-run; doubles to 120 s, then until the deadline
 
 
@@ -1452,7 +1453,7 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
             return dict(r, ok=False, state="infra", log=log, reruns=reruns,
                         why=f"runner infrastructure, not counted: {inf}; the re-run was refused: {msg}",
                         next=f"re-run the failed jobs by hand, then ci-wait {n} again")
-        if not rerun_started(gh, head, sleep, clock, deadline, n=n):
+        if not rerun_started(gh, head, sleep, clock, min(deadline, clock() + RERUN_SETTLE_S), n=n):
             return dict(r, ok=False, state="pr-changed", why="the PR changed during the runner retry")
         state, why = wait_green(gh, n, head, max(0, deadline - clock()), sleep, clock)   # G19.299: the rest, not the whole
     r.update(state=state, why=why)
