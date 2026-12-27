@@ -1,0 +1,8 @@
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ["        return (not MODEL_OK.search(str(w))) and modelpolicy.canonical(w) == modelpolicy.canonical(ti.get(\"model\"))", "        return False"]
+  why: G19.258 the owner's standing worker model no longer passes an Agent call
+  tests: [tests/test_toolrouter_heavy.py::test_g19_258_standing_worker_choice_passes_an_agent_call]
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ['        if str((call.get("tool_input") or {}).get("subagent_type") or "").lower() == "explore":', '        if False:']
+  why: G19.258 an unreadable mode refuses even the read/search helper
+  tests: [tests/test_toolrouter_heavy.py::test_g19_258_unreadable_mode_is_default_not_a_stop]
