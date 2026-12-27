@@ -352,6 +352,12 @@ procedures:
       - {id: D1, does: "Stop the job with `fieldkit task stop ID --dropped WHY` in the same turn as the decision, so the keeper does not read it as failed and start it again.", say: {es: "Detén el trabajo con `fieldkit task stop ID --dropped MOTIVO` en el mismo turno de la decisión; el keeper no lo reiniciará.", it: "Ferma il lavoro con `fieldkit task stop ID --dropped MOTIVO` nello stesso turno della decisione; il keeper non lo riavvierà.", pt: "Pare o trabalho com `fieldkit task stop ID --dropped MOTIVO` no mesmo turno da decisão; o keeper não o reiniciará.", ro: "Oprește lucrarea cu `fieldkit task stop ID --dropped MOTIV` în aceeași tură cu decizia; keeper-ul nu o va reporni."},
          uses: github/preflight, check: "fieldkit task status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_rechecked_before_start.py]}
 
+  - id: an-alarm-line-is-untrue
+    title: "An empty-slots alarm line promises a start the starter refused"
+    steps:
+      - {id: U1, does: "Run `fieldkit keeper status` and compare its 'cannot start' or 'no open row' words with the alarm line. The alarm line must repeat the starter's own words and promise no start (G19.244).", say: {es: "Ejecuta `fieldkit keeper status` y compara sus palabras 'cannot start' o 'no open row' con la línea de alarma. La línea debe repetir las palabras del arrancador y no prometer un inicio.", it: "Esegui `fieldkit keeper status` e confronta le parole 'cannot start' o 'no open row' con la riga di allarme. La riga deve ripetere le parole dello starter e non promettere un avvio.", pt: "Execute `fieldkit keeper status` e compare as palavras 'cannot start' ou 'no open row' com a linha de alarme. A linha deve repetir as palavras do iniciador e não prometer um início.", ro: "Rulează `fieldkit keeper status` și compară cuvintele 'cannot start' sau 'no open row' cu linia de alarmă. Linia trebuie să repete cuvintele starter-ului și să nu promită un start."},
+         uses: github/preflight, check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:tests/test_keeper_refill_rows.py]}
+
   - id: repair-round
     title: "A repair round runs the red test's body alone first"
     steps:
