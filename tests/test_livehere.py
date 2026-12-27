@@ -62,7 +62,7 @@ def test_a_repair_runs_in_the_installed_copy_at_once_and_nothing_is_committed_th
     assert (tree / "fieldkit/keeper.py").read_bytes().decode() == NEW
     assert git(tree, "rev-parse", "HEAD") == head, "main is not moved: the change is uncommitted"
     assert L.status(tree) == ["fix/tries: live here, not on main yet (1 file(s))"]
-    assert L.go_live(work, tree).startswith(f"{L.LIVE}: already"), "a second push of the same change is no fault"
+    assert L.go_live(work, tree).startswith(L.LIVE) and len(L.entries(tree)) == 1, "a second push of the same change is no fault"
 
 
 def test_owner_files_rules_tests_and_merged_lists_wait_for_main(two):
