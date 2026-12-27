@@ -83,6 +83,17 @@ def warnings(cfg=None, peak_seen=None, today=None):
     return out
 
 
+CAP = re.compile(r"^\s*max-parallel:\s*(.+?)\s*(?:#.*)?$", re.M)
+
+
+def caps(root):
+    """-> [(workflow file, the value as written)] for every `max-parallel` of .github/workflows. There must be none (owner,
+    2026-12-27: no caps): GitHub shares the account's machines among the jobs that wait, so a job that caps itself only
+    leaves machines idle. The cap of ten of 2026-12-24 cost three days ('Don't be a cunt', docs/DONT-BE-A-CUNT.md)."""
+    return [(path.relative_to(root).as_posix(), value) for path in sorted(Path(root, ".github", "workflows").glob("*.yml"))
+            for value in CAP.findall(path.read_text(encoding="utf-8"))]
+
+
 def render(cfg=None, today=None):
     c = cfg or load()
     a, w, d = absolute(c), working(c), c.get("documented") or {}

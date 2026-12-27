@@ -663,8 +663,11 @@ class Container:
     # -- run to the end, or to the deadline
     def run(self, cmd, cwd=None, env=None, stdin_text=None, stdout_path=None, merge=False, deadline_s=None,
             on_tick=None, popen=None, keep_tail=200_000, idle_s=None, busy_s=None, on_busy=None, stdin_path=None,
-            moving=False):
+            moving=False, stop=None):
         """Run cmd to completion or its wall deadline. Output to files, never pipes (FM-3). -> Outcome.
+        stop: asked each tick; the words it returns are the caller's PROOF that the run cannot end by itself (never
+        time alone): the container is stopped, status "stalled", and those words are the why (it takes the path of
+        busy_s, so on_busy="warn" only reports it).
         moving: deadline_s is how long it may make no progress, not how long it may take (_Limit).
         stdin: stdin_text, else the file stdin_path (bytes, P29 core/childrun), else DEVNULL - never a terminal.
         idle_s (FM-9, the silent stall): no PROGRESS for that long (its output did not grow AND its processes used
@@ -701,7 +704,7 @@ class Container:
                     on_tick()
                 status, rc = None, None
                 warned, busy_why, stall_noted = False, "", False
-                prog, limit = _Progress(self, (out_p, err_p), idle_s), _Limit(deadline_s, moving)
+                prog, limit = _Progress(self, (out_p, err_p), idle_s, stop), _Limit(deadline_s, moving)
                 while True:
                     left = limit.left()
                     try:
@@ -820,8 +823,8 @@ class _Progress:
     """Progress of a running container: its output files grew, or its members used CPU. -> stalled() when neither
     happened for idle_s. Also tells the beacon when progress was last seen (liveness reads it)."""
 
-    def __init__(self, c, paths, idle_s):
-        self.c, self.paths, self.idle_s = c, [Path(x) for x in dict.fromkeys(paths)], idle_s
+    def __init__(self, c, paths, idle_s, stop=None):
+        self.c, self.paths, self.idle_s, self.stop = c, [Path(x) for x in dict.fromkeys(paths)], idle_s, stop
         self.size, self.cpu = self._size(), self._cpu()
         self.at = time.monotonic()
         self.b_size, self.b_cpu, self.b_at = self.size, self.cpu, self.at
@@ -863,7 +866,10 @@ class _Progress:
 
     def spinning(self, busy_s):
         """FM-10: -> a reason when the root process runs alone (no child), above BUSY_CORES of a core, with no new
-        output for busy_s; else "". The window restarts on new output or when a child appears."""
+        output for busy_s; else "". The window restarts on new output or when a child appears. The caller's own
+        proof (run(stop=...)) comes first: it is not a guess about CPU."""
+        if self.stop and (proof := self.stop()):
+            return proof
         if not busy_s or not psutil:
             return ""
         size, cpu, now = self._size(), self._cpu(), time.monotonic()

@@ -103,3 +103,30 @@ def test_a_failed_github_answer_is_no_measurement(monkeypatch, capsys):
     monkeypatch.setattr(limits, "record", lambda *a, **k: 1 / 0)
     assert limits.main(["--collect", "o/r", "1"]) == 1
     assert "nothing was measured" in capsys.readouterr().out
+
+
+# "Don't be a cunt" (docs/DONT-BE-A-CUNT.md). From 2026-12-24 to 27 the test audit ran on 10 machines of the 34 measured: a
+# model typed `max-parallel: 10` into its workflow, and the test above looked into three named files only.
+def test_no_workflow_caps_its_machines():
+    assert limits.caps(ROOT) == [], "no caps (owner, 2026-12-27): GitHub shares the machines itself; a job that caps itself leaves machines idle"
+
+
+def test_every_cap_is_found_whatever_its_shape(tmp_path):
+    flows = tmp_path / ".github" / "workflows"
+    flows.mkdir(parents=True)
+    (flows / "a.yml").write_text("jobs:\n  x:\n    strategy:\n      max-parallel: 10      # leave some for the others\n"
+                                 "  y:\n    strategy:\n      fail-fast: false\n", encoding="utf-8")
+    (flows / "b.yml").write_text("jobs:\n  z:\n    strategy:\n      max-parallel: ${{ github.event_name == 'push' && 6 || 16 }}\n", encoding="utf-8")
+    (flows / "notes.txt").write_text("max-parallel: 3\n", encoding="utf-8")
+    assert limits.caps(tmp_path) == [(".github/workflows/a.yml", "10"), (".github/workflows/b.yml", "${{ github.event_name == 'push' && 6 || 16 }}")]
+
+
+def test_a_whole_audit_run_has_a_part_for_every_machine_of_the_one_file():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("ci_proofs_for_limits", ROOT / ".github" / "ci_proofs.py")
+    proofs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(proofs)
+    assert proofs.machines() == limits.working()["total"]
+    assert proofs.machines("use_pct: 50\nobserved:\n  total: 40\nmeasured:\n  total: null\n") == 20       # not measured: the most seen live
+    assert proofs.machines("use_pct: 85\nobserved:\n  total: 20\nmeasured:\n  date: x\n  total: 40\n") == 34
+    assert "--shards" not in (ROOT / ".github" / "workflows" / "proofs.yml").read_text(encoding="utf-8")      # the picker counts the parts

@@ -1,0 +1,27 @@
+# Each swap must make tests/test_dead_test_worker.py fail (don't rule ci.a-dead-test-worker-is-named-not-waited-for)
+#   fieldkit mutate --plan tests/dead_test_worker_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_dead_test_worker.py
+- file: .github/ci_tests.py
+  swap:
+  - '    if not most or quiet_s <= most + QUIET_GRACE_S:'
+  - '    if True:'
+  why: the proof is never given, so a part with a dead worker waits for its wall again
+- file: .github/ci_tests.py
+  swap:
+  - 'state = "active" if now - grew < 60 else'
+  - 'state = "active" if True else'
+  why: the heartbeat says "active" while no test ends
+- file: .github/ci_tests.py
+  swap:
+  - 'env=env, stdout_path=log, merge=True, on_tick=progress, stop=stuck)'
+  - 'env=env, stdout_path=log, merge=True, on_tick=progress)'
+  why: the proof is found and nobody asks the run to stop
+- file: fieldkit/core/contain.py
+  swap:
+  - '        if self.stop and (proof := self.stop()):'
+  - '        if False and (proof := self.stop()):'
+  why: the container ignores the caller's proof
+- file: fieldkit/hog/flash.py
+  swap:
+  - '        u, cb_t, ctypes, w = _user32()'
+  - "        import ctypes\n        from ctypes import wintypes as w\n        u, cb_t = _user32()[:2]"
+  why: the watch looks ctypes up on every call again, so a test's fake reaches its thread

@@ -60,6 +60,7 @@ Keeper round on the reference laptop, measured 2026-12-26 from state/hog/loops.j
 | `rules/rules.yaml, rules/CORE.md, fieldkit/rules_lint.py` | modified | The rules began with GOAL and VISION; FILE_LIMIT 8192. | A PURPOSE line after GOAL (owner inbox 695); FILE_LIMIT 8320 (owner inbox 699). No rule was shortened or removed. |
 | `fieldkit/lifecycle/slotfill.py, fieldkit/lifecycle/taskstop.py` | modified | A job stopped because an owner decision made it needless read as failed, and the keeper started it again. | `fieldkit task stop ID --dropped WHY`; the newest job of a row that says dropped keeps the row taken. |
 | `tests/test_hub_server.py` | modified | The room fixture waited a fixed time for its server thread; a test that ended at once left the thread running. | The fixture waits on an event set at hand-over or thread end and always shuts the server down; no fixed wait. |
+| `.github/workflows/proofs.yml, .github/workflows/tests.yml, .github/ci_proofs.py, fieldkit/github/limits.py` | modified | `proofs.yml` had `max-parallel: 10` since e388748a7 (2026-12-24) against a measured working limit of 34; `tests.yml` capped main runs at 6 and 8; the one-source test read three named files. The keeper KPI `slots` raised 34 alarms (2026-12-22 to 27, `net-log.jsonl`); the coordinating model session acknowledged each without action and nothing escalated to the owner. | No workflow has `max-parallel` (`limits.caps()`, `tests/test_gh_limits.py`); a whole audit run has one shard per runner of the working limit (`ci_proofs.machines()`); mutation drill `tests/no_sabotage_mutations.yaml`; docs/DONT-BE-A-CUNT.developer.md. Not built: escalation to the owner without a model (voice and screen), hash-chained alarm log, register of other throttles (G19.229). |
 
 ## Subsystem changes
 
@@ -148,6 +149,7 @@ fk undo
 
 | Claim | Basis | Evidence |
 |-------|-------|----------|
+| No workflow caps its runners; the audit had `max-parallel: 10` from 2026-12-24 to 27 | 📄 stated in input | Commit e388748a7; `tests/test_gh_limits.py`; docs/DONT-BE-A-CUNT.developer.md (G19.229) |
 | A loop pays for the programs it starts | 📄 stated in input | A loop pays for the programs it starts (G19.126) |
 | The folder pass asks git again only when a kept folder changed | 📄 stated in input | The folder pass asks git again only when a kept folder changed (G19.129) |
 | who storm reads Sysmon first | 📄 stated in input | who storm reads Sysmon first |
