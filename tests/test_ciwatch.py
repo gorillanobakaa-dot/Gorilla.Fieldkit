@@ -123,6 +123,15 @@ def test_a_red_main_warns_and_never_refuses_and_tells_zero_once():
     assert cw.main_red_gate(".", board_fn=unknown, branch_fn=lambda r: "g/x", tell=told.append) is None
 
 
+def test_g19_291_a_failed_board_read_says_main_is_unknown():
+    """W124: a failed read of the board printed nothing, so a red main dropped out of the warning."""
+    def down():
+        raise OSError("no answer")
+    said = []
+    assert cw.main_red_gate(".", board_fn=down, branch_fn=lambda r: "g/x", tell=lambda *a: None, say=said.append) is None
+    assert said and "main state unknown" in said[0] and "NOT CHECKED" in said[0]
+
+
 def test_a_red_only_in_a_main_only_job_never_stops_the_line():
     """2026-12-10: `durations` (push to main only, records timings) hit the hourly GitHub limit; main went 'red' and
     the gate refused every branch, though no branch could inherit it."""
