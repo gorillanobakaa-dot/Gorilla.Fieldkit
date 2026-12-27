@@ -370,3 +370,16 @@ def test_the_direct_wake_is_rate_limited_too(tmp_path, monkeypatch):
     assert ear_wake.allow("local_x", NOW)
     assert not ear_wake.allow("local_x", NOW + 5)
     assert ear_wake.load_rate()["local_x"]["suppressed"] == 1
+
+
+def test_g19_262_a_job_marked_for_the_owner_starts_when_its_inbox_item_is_done():
+    class P:
+        closed = {423}
+        def inbox_settled(self, n): return n in self.closed
+    note = {"status": "blocked", "note": "D8 PARKED, waits on owner inbox 423"}
+    assert keeper.INBOX_NO.search(note["note"]).group(1) == "423"                  # the case is there: the note names an item
+    st = {"done": {"restart:T-1": "s", "restart:T-2": "s"}, "owner_wait": {"restart:T-1": 423, "restart:T-2": 424}}
+    keeper._reopen_owner_waits(P(), st)
+    assert "restart:T-1" not in st["done"] and "restart:T-1" not in st["owner_wait"]   # item 423 settled: the mark clears
+    assert "restart:T-2" in st["done"] and st["owner_wait"] == {"restart:T-2": 424}    # item 424 still open: it stays
+
