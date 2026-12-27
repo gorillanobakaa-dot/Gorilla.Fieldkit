@@ -253,7 +253,7 @@ def _tell_zero(sha, failed, root):
         done = fkproc.run([sys.executable, "-m", "fieldkit", "zero", "send", "--no-ack",
                            f"MAIN RED at {sha[:12]} ({', '.join(failed) or 'CI'}): pushes go on with a warning; "
                            f"assign the fix of main (a branch named fix/main-*)"], capture_output=True, text=True,
-                          cwd=str(root), timeout=30)
+                          cwd=str(root), timeout=30, moving=True)
         if getattr(done, "returncode", 1) != 0:
             return False                      # G19.296: a send that failed is tried again at the next check
         mark.parent.mkdir(parents=True, exist_ok=True)
