@@ -594,6 +594,11 @@ rules:
     cost: "2026-12-24: a proof run of a strikes test wrote 'CI #166 finished: PARKED - feat/x' to the wake file of every running session; each read news about a branch that does not exist. The same day a test's item replaced the owner's real inbox page."
     do: "The line that names a new state folder and its line in tests/conftest.py go in the same commit."
     proof: tests/test_refusals_test_isolation.py
+  - id: session.a-made-up-install-writes-no-real-stamp
+    dont: "Call an install function in a test with a made-up pip and no stamp file of the test's own, or repair such a test by giving that one test file a patch."
+    cost: "2026-12-22 and again 2026-12-27 05:59: a test wrote this computer's real install stamp (fieldkit-wheel.json beside Python) with its own pytest folder as the source; the folder was deleted minutes later. The first time one test file got a patch (tests/test_installed.py); five days later tests/test_sync_update.py did the same through sync.reinstall. The installed copy then had no pointer to the folder it was built from: `fieldkit rules lint`, `rules check` and `rules hooks --held` ended in a FileNotFoundError under site-packages, an update no longer rebuilt the copy, and the doctor said nothing."
+    do: "The stamp of every test is its own file (FIELDKIT_WHEEL_STAMP, set in tests/conftest.py), and a made-up run that names no stamp writes none (editable._stamp). The stamp is one pointer of several: rules_root also asks the Fieldkit-installed folder. `fieldkit doctor` names a stamp whose folder is gone. Cookbook: install-stamp-names-a-folder-that-is-gone."
+    proof: tests/test_editable.py
   - id: ci.a-time-is-judged-against-its-own-computer
     dont: "Fail a check on a number of milliseconds without asking how fast the computer that measured it is."
     cost: "2026-12-24: one GitHub computer, five times slower than the others, went over the start-up budget; a whole group of Windows tests went red before one test had run (PR 3094)."
@@ -2021,6 +2026,11 @@ rules:
     cost: "2026-12-27 00:10: a Windows shard stood 36 minutes in one test; the watch printed no TEST-LIMIT line and no stack, and Zero ended the run by hand (G19.218)."
     do: "cistall.watch wraps each sample in try/except, says each kind of error once on the real stderr and samples again. Cookbook: repair-round."
     proof: "tests/test_cihang.py"
+  - id: code.a-pattern-reads-a-long-run-once
+    dont: "Search free text with a pattern that starts with an open run ([\\w.-]+ and then a slash): each character of a long run is a new start."
+    cost: "2026-12-27 (G19.218): routing.assess took 0.04, 0.15 and 0.61 s for 1,250, 2,500 and 5,000 characters with no space, so about 39 s for 40,000; a test asks it eight times. One search is one call and lets no other thread run: the watch thread in the same process got no turn in 1.9 s, so it cannot name such a test."
+    do: "Start only where the run starts (a lookbehind for the same characters) and bound the length (a file name has 255 characters at most). Compare old and new on real texts. A watch that must see it stands in another process (.github/ci_tests.py quiet_proof)."
+    proof: "tests/test_routing.py"
   - id: loop.a-dropped-job-is-never-restarted
     dont: "Stop a job an owner decision made needless and leave the keeper to read it as a failed job."
     cost: "2026-12-26 22:12 and 22:16: the owner decided (inbox 702) that the AI cleaner comes in as built; the two jobs that rewrote it were stopped, the keeper read them as failed and started each again, costing a work folder, a branch and model time twice."
@@ -2041,6 +2051,16 @@ rules:
     cost: "2026-12-27 07:51-09:20 (run 52077295182, Windows test part 6 of 8): a test put a fake ctypes into sys.modules for a few milliseconds; the suite's window watch thread imported it inside a Windows callback, the stack overflowed and one of four test workers died at 07:53. The other three ended the last test at 08:06. pytest then waited for the dead worker; the watch printed 'active' each minute for 74 minutes because the window watch threads of the living workers used processor time, and the part ended only at its 89-minute wall. The merge train stood behind it the whole time and nobody was told why."
     do: "Progress of a test run is a finished test, read from its log. No finished test for longer than ONE test may run (hang: test_minutes, plus two minutes) proves a worker is gone: .github/ci_tests.py quiet_proof then ends the part, names the count of ended tests and the first crash line, and writes it as a GitHub error. The heartbeat says 'NO NEW LINE for N s' as soon as a minute passes without one. A suite-long thread keeps the real module it met first (fieldkit/hog/flash.py _user32)."
     proof: "tests/test_dead_test_worker.py"
+  - id: loop.a-wait-only-a-reader-can-end-is-a-stop
+    dont: "End a stall in a note to one reader (Zero, the owner) and let the row wait until its text changes: a wait only a reader can end is a stop."
+    cost: "2026-12-27 06:11-10:05: 2 of 8 job places ran while 17 open rows waited. 8 rows were held as 'blocked: waits for a change in the row's text' after ONE job said so; 4 of those reasons had already come true (the pull request named was merged). Zero got 76 to 1,078 wake lines a day (18-27 Dec) and acknowledged five 'slots idle' alarms without an action. Place use over ten days: 8 to 68 percent."
+    do: "A row a job calls blocked gets a second job at once (fieldkit/lifecycle/slotfill.py _look_again). When two jobs agree the keeper looks again once a day, and at once when the pull request or row the reason names is merged or done (released). `fk queue retry ROW --why WORDS` frees it by hand. Every wait names what ends it without a reader."
+    proof: "tests/test_slotfill.py"
+  - id: session.an-alarm-never-promises-the-repair
+    dont: "Write into an alarm line that the repair happens by itself ('the keeper starts them this tick') without reading whether it can."
+    cost: "2026-12-27 06:11-10:01: the SLOTS EMPTY alarm said five times 'N startable row(s), the keeper starts them this tick' while no row could start. Zero read the promise and acknowledged; the owner found the standstill at 09:57."
+    do: "An alarm says what was read: keeper.empty_why names what each row waits for when slot filling says no row can start, and says that nothing starts by itself. A line promises an action only after that action was started."
+    proof: "tests/test_keeper_refill_rows.py"
   - id: gate.a-new-push-gate-is-tested-as-the-push-calls-it
     dont: "Test only the helper of a new push gate and merge it: the gate function that the push calls can still be wrong."
     cost: "2026-12-27 02:07-02:15: the gate that refuses a row number another open pull request adds (G19.219) merged with a test of its helper only. The gate never said which branch asked, so ten minutes later it refused the second push of pull request 3463 for the row that pull request itself adds. Every branch that adds a row would have been refused on its second push."
@@ -2056,3 +2076,8 @@ rules:
     cost: "2026-12-27 07:51-09:20: shard 6 of run 52077295182 sat 89 minutes in one step while its seven siblings took 2 to 14; the merge train stood behind it and the reason was put together by hand from four calls."
     do: "Run `fk why-held RUN-or-PR` (fieldkit gh why): one line per unfinished job, WAITING, RUNNING, HELD or GONE, with the GitHub error text, the step, the age, the siblings' times, the bound passed and the clock time it ends by itself. `ship ci-wait` and the merge train print the same HELD line once per job. It only reads. Cookbook: release-held-by-a-red-run, step H9."
     proof: "tests/test_gh_why.py"
+  - id: loop.started-means-a-living-process
+    dont: "Judge a job's end in memory only, or read a plan row's header with a second reader that differs from the one the plan uses."
+    cost: "2026-12-27 09:58: `keeper status` said 37 older jobs were still marked started (43 by 2026-12-27 on the ledger, every process gone or reused): settle() set `died` in memory and never wrote it. Row G19.132 had its state between quotation marks, the keeper read no state, and no job ever got it (G19.236)."
+    do: "Write the verdict to the ledger, once, on proof from the process itself (not running, or born at another time), never on age. Read a row header as planrows reads it. Name in `keeper status` what is left and why: no process id, another computer, a row with no readable state."
+    proof: "tests/test_keeper_started_means_alive.py"
