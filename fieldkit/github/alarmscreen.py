@@ -20,8 +20,8 @@ PS = ("Add-Type -AssemblyName System.Windows.Forms; Add-Type -AssemblyName Syste
 
 
 def words():
-    import yaml
-    return yaml.safe_load((Path(__file__).with_name("alarmscreen.yaml")).read_text(encoding="utf-8"))
+    from ..core import settings
+    return settings.load_yaml((Path(__file__).with_name("alarmscreen.yaml")).read_text(encoding="utf-8"))
 
 
 def _lang():
