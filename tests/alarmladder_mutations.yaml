@@ -27,8 +27,8 @@
   why: a row number named does not silence a cause that still stands
 - file: fieldkit/github/alarmladder.py
   swap:
-  - '    if kept.get("lines") != n or'
-  - '    if False and kept.get("lines") != n or'
+  - '    return bool(kept) and (kept.get("lines") != n or'
+  - '    return False and (kept.get("lines") != n or'
   why: a removed or changed last line, or a deleted diary, breaks the chain
 - file: fieldkit/github/alarmladder.py
   swap:
