@@ -16,7 +16,9 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["    if last and ctx[\"now\"] - last < every:\n        return []", "    if last:\n        return []"]
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["        st[\"slots_idle\"] = ctx[\"now\"]\n        return [keeper._act(\"slot_fill\", \"idle\", f\"woke", "        return [keeper._act(\"slot_fill\", \"idle\", f\"woke"]
+  swap: ["        st[\"slots_idle\"] = ctx[\"now\"]\n        _idle_ladder(msg, ctx[\"now\"])", "        _idle_ladder(msg, ctx[\"now\"])"]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        _idle_ladder(msg, ctx[\"now\"])\n        return", "        return"]
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["        if len(c) < 3 or not ROW_ID.match(rid) or rid in seen:", "        if len(c) < 3 or rid in seen:"]
 - file: fieldkit/lifecycle/slotfill.py

@@ -1584,3 +1584,16 @@ def test_g19_241_a_green_run_or_a_commit_on_main_frees_the_row(env):
     assert slotfill.released(env, "F4", "fixed in abcdef1") == "commit abcdef1 is on main"
     env.main_says = "no"
     assert slotfill.released(env, "F4", "fixed in abcdef1") == "", "not on main: the row waits"
+
+
+def test_g19_246_a_repeated_idle_note_runs_the_alarm_ladder_and_a_working_pool_closes_it(env, monkeypatch):
+    from fieldkit.github import alarmladder
+    seen, closed = [], []
+    monkeypatch.setattr(alarmladder, "tick", lambda alarms, now, say, add, d=None, cfg=None: seen.append(dict(alarms)))
+    monkeypatch.setattr(alarmladder, "cleared", lambda cause, now, d=None: closed.append(cause))
+    env.wake_zero = lambda text: None
+    st, ctx = {}, {"now": NOW, "led": env.led}
+    slotfill._idle(env, st, ctx)
+    assert seen and list(seen[0]) == ["slots-idle"], "the note repeats, so its next step (the ladder) runs with it"
+    slotfill._idle_over(st, ctx)
+    assert closed == ["slots-idle"] and "slots_idle" not in st, "a pool that works closes the alarm"
