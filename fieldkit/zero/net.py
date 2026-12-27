@@ -1390,6 +1390,11 @@ def ack(me, ref, now=None, did=""):
     return e
 
 
+def ack_lines(ref, me, e):
+    stays = [f"ALARM STAYS OPEN: a bare ack is no action. NEXT: fieldkit net ack {ref} --did G12.3"] if e.get("alarm") == "bare" else []
+    return [f"ACKED {ref} as {me} (log seq {e['seq']})"] + stays
+
+
 def rollcall(me, epoch=None, answer=None, channels=None, now=None):
     now = time.time() if now is None else now
     ingest_cable()
@@ -2584,9 +2589,7 @@ def main(argv=None, prog="fieldkit zero"):
             if not a.rest:
                 ap.error("ack needs the message id")
             e = ack(me, a.rest[0], did=a.did)
-            _emit(a, e, [f"ACKED {a.rest[0]} as {me} (log seq {e['seq']})"]
-                  + (["ALARM STAYS OPEN: a bare ack is no action. NEXT: fieldkit net ack " + a.rest[0] + " --did G12.3"]
-                     if e.get("alarm") == "bare" else []))
+            _emit(a, e, ack_lines(a.rest[0], me, e))
             return OK
         if verb == "log":
             if a.verify:

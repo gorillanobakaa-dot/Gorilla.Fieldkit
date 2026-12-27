@@ -2,13 +2,13 @@
 #   fieldkit mutate --plan tests/alarmladder_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_alarmladder.py
 - file: fieldkit/github/alarmladder.py
   swap:
-  - '        if age < cfg["escalate_min"]:'
-  - '        if age < 0:'
+  - 'if age < cfg["escalate_min"] or'
+  - 'if age < 0 or'
   why: an alarm is told to the owner only after its 20 minutes
 - file: fieldkit/github/alarmladder.py
   swap:
-  - '        if c.get("spoke") and now - c["spoke"] < cfg["repeat_min"] * 60:'
-  - '        if False:'
+  - '(spoke and now - spoke < cfg["repeat_min"] * 60)'
+  - '(False)'
   why: the same cause is spoken at most once an hour
 - file: fieldkit/github/alarmladder.py
   swap:
