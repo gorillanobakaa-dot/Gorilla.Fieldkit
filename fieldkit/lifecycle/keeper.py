@@ -210,7 +210,7 @@ def rule_dead_jobs(p, cfg, st, ctx):
     if not dead:
         return []
     return [_act("dead_jobs", f"dead:{dead[0]}", f"{len(dead)} job(s) marked died in the ledger, their process is gone: "
-                 f"{_names(dead)}. NEXT: fieldkit task list")]
+                 f"{_names(dead)}. NEXT: fieldkit task status")]
 
 
 def _names(ids, most=8):
