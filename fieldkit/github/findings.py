@@ -86,19 +86,32 @@ def question(r):
 
 
 def _wants_ask(r):
-    if not r.get("owner_decision") or r["status"] in ("rule", "tool", "verified") or r.get("asked") or r.get("answered") == "yes":
+    if not r.get("owner_decision") or r["status"] in ("rule", "tool", "verified") or r.get("asked") or r.get("answered") in ("yes", "closed"):
         return False
     if r["status"] == "kept":                  # a NO is asked again only when the cost has doubled
         return float(r.get("cost_per_day") or 0) >= 2 * float(r.get("no_cost") or 0) > 0
     return True
 
 
-def ask_owner(rows, add_item=None):
+def _open_numbers():
+    """-> the numbers of the open inbox items, or None when the inbox could not be read (then nothing is closed)."""
+    try:
+        from fieldkit.autopilot import inbox
+        return {it.get("n") for it in inbox.items("open")}
+    except OSError:
+        return None
+
+
+def ask_owner(rows, add_item=None, open_numbers=None):
     """File inbox items (kind roadblock) for the costliest unasked owner decisions, up to MAX_ASKED open at once.
     -> the ids asked now. Mutates `rows`. The same id is never asked twice while its question is open."""
     if add_item is None:
         from fieldkit.autopilot import inbox
         add_item = inbox.add
+    live = _open_numbers() if open_numbers is None else open_numbers
+    for r in rows:      # G19.306: a question whose inbox item is no longer open (answered, replaced) leaves the count
+        if live is not None and isinstance(r.get("asked"), int) and r["asked"] not in live and r["status"] == "open":
+            r.update(asked=None, answered="closed")
     open_now = sum(1 for r in rows if r.get("asked") and r["status"] == "open")
     out = []
     for r in sorted((r for r in rows if _wants_ask(r)), key=lambda r: -float(r.get("cost_per_day") or 0)):

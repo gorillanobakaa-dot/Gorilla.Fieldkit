@@ -2231,3 +2231,8 @@ rules:
     cost: "2026-12-27 audit W134/W135: a missing receipt printed 'nothing to keep' and an unreadable heartbeat log showed no test name."
     do: "Say 'no receipt' or 'log unreadable' (or None) apart from a real empty answer."
     proof: "tests/test_ci_tests.py"
+  - id: inbox.an-answered-question-leaves-the-count
+    dont: "Count an owner question as open for as long as its register row says asked, whatever became of its inbox item."
+    cost: "2026-12-27 audit W143: with three questions asked, no further roadblock was asked until the owner answered each; an answered or replaced item held its place."
+    do: "ask_owner reads the open inbox numbers once; a question whose item is no longer open leaves the count and is not asked again, so the next costliest is asked. Three at most stays."
+    proof: "tests/test_inbox_add_fields.py"

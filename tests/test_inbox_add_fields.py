@@ -64,3 +64,15 @@ def test_the_end_of_a_recording_still_reaches_the_owner(monkeypatch):
     monkeypatch.setattr(switch, "_write", lambda x: None)
     switch.ask_extension()
     _filed("a long job")
+
+
+def test_g19_306_an_answered_question_leaves_the_count_and_the_next_is_asked():
+    from fieldkit.github import findings
+    def row(i, cost, asked=None):
+        return {"id": i, "what": "w" + i, "owner_decision": True, "status": "open", "cost_per_day": cost, "asked": asked}
+    rows = [row("A", 9, 1), row("B", 8, 2), row("C", 7, 3), row("D", 1)]
+    asked = []
+    add = lambda *a, **k: asked.append(a[0]) or {"n": 10 + len(asked)}
+    assert findings.ask_owner(rows, add, open_numbers={1, 2, 3}) == [] and not asked    # three open: D waits
+    assert findings.ask_owner(rows, add, open_numbers={1, 3}) == ["D"]                  # B answered: its place is free
+    assert rows[1]["answered"] == "closed" and rows[1]["asked"] is None
