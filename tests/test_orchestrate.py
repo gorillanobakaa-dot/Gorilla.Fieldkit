@@ -42,9 +42,13 @@ def serve(home, seconds=120):
     env = dict(os.environ, FIELDKIT_LINK_HOME=str(home))
     p = subprocess.Popen([sys.executable, "-m", "fieldkit", "peers", "link", "serve", "--seconds", str(seconds),
                           "--loopback-test"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    for _ in range(100):
+    # a start is as slow as the load (G19.225: 10 s was too short on a loaded Windows runner): wait 60 s, but
+    # stop at once when the program has ended
+    for _ in range(600):
         if (home / "link.log").is_file() and "serving on" in (home / "link.log").read_text():
             return p
+        if p.poll() is not None:
+            break
         time.sleep(0.1)
     p.kill()
     raise AssertionError("serve did not start: " + (p.stdout.read() if p.stdout else ""))

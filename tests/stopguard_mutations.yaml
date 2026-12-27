@@ -1,0 +1,33 @@
+# The stop guard: a test can stop only a program that started after the test run began (G19.206, 2026-12-27):
+#   fieldkit mutate --plan tests/stopguard_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_stopguard.py
+# Every stop in that test file goes to a made-up function, so a broken guard stops nothing real.
+- file: fieldkit/method/stopguard.py
+  swap: ['    return created is not None and created > since', '    return created is not None']
+  why: a program older than the test run is never stopped by a test
+- file: fieldkit/method/stopguard.py
+  swap: ['created is not None and created > since', 'created is not None and created >= since']
+  why: a program as old as the run (what started it, the run's own first process) is never stopped
+- file: fieldkit/method/stopguard.py
+  swap: ['    if int(pid) == os.getpid():', '    if False:']
+  why: the test process may always end itself
+- file: fieldkit/method/stopguard.py
+  swap: ['    if created == GONE or allowed(', '    if True or allowed(']
+  why: a refused stop raises before the real stop is reached
+- file: fieldkit/method/stopguard.py
+  swap: ['    _refused.append(line)', '    pass']
+  why: a refused stop is written down, so the test that asked fails by name
+- file: fieldkit/method/stopguard.py
+  swap: ['None if who is None else age_of(who), "os.kill")', 'GONE if who is None else age_of(who), "os.kill")']
+  why: os.kill of my whole group (0) or of everything (-1) is refused
+- file: fieldkit/method/stopguard.py
+  swap: ['None if who is None else age_of(who), "os.killpg")', 'GONE if who is None else age_of(who), "os.killpg")']
+  why: os.killpg of the group of the computer's first program is refused
+- file: fieldkit/method/stopguard.py
+  swap: ['        if not (name == "send_signal" and args and args[0] == 0):', '        if False:']
+  why: psutil kill, terminate, send_signal and suspend have the guard in front
+- file: fieldkit/method/stopguard.py
+  swap: ["    if sig != 0:\n        who = target(pid)", "    if sig == 0:\n        who = target(pid)"]
+  why: asking whether a program is there (signal 0) passes, every other signal is judged
+- file: tests/conftest.py
+  swap: ['_stopguard.install()', 'pass']
+  why: the shared test setup puts the guard in place for every test run

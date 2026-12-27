@@ -5,7 +5,11 @@ import getpass
 import json
 import threading
 
+from fieldkit import proc
 from fieldkit.core import contain, liveness
+
+
+NOBODY = 5000001          # above the largest process number Linux gives (4194304) and no multiple of 4 (Windows)
 
 
 class _P:
@@ -49,16 +53,30 @@ class _Fake:
 
 
 def _procs(monkeypatch, table):
+    """A made-up program list in front of BOTH readers stop_pid has. 2026-12-27 (G19.206): only the first was covered.
+    contain.psutil is a stand-in that loads psutil late, so a value set on it never reaches fieldkit.proc.tree, which
+    reads psutil itself: with the line 'never stop a protected program' broken, the tree of the REAL program 1 came
+    back and the test stopped every program of the CI user. The numbers are ones no real program can have."""
     _Fake.killed = []
     monkeypatch.setattr(contain.psutil, "Process", lambda pid: table[int(pid)])
+    monkeypatch.setattr(proc, "tree", lambda pid: [table[int(pid)]])
 
 
 def test_stop_pid_never_kills_protected_or_foreign(monkeypatch):
-    _procs(monkeypatch, {1: _Fake(1, "TPFanControl.exe"), 2: _Fake(2, "explorer.exe"),
-                         3: _Fake(3, "helper.exe", user="NT AUTHORITY\\SYSTEM"), 4: _Fake(4, "cc.exe")})
-    for pid in (1, 2, 3, 4):
+    a, b, c, d = NOBODY, NOBODY + 1, NOBODY + 2, NOBODY + 4
+    _procs(monkeypatch, {a: _Fake(a, "TPFanControl.exe"), b: _Fake(b, "explorer.exe"),
+                         c: _Fake(c, "helper.exe", user="NT AUTHORITY\\SYSTEM"), d: _Fake(d, "cc.exe")})
+    for pid in (a, b, c, d):
         liveness.stop_pid(pid, 1.0, same=lambda p, c: True)
-    assert _Fake.killed == [4]
+    assert _Fake.killed == [d]
+
+
+def test_the_made_up_list_stands_in_front_of_the_tree_reader_too(monkeypatch):
+    """What stop_pid reads below a program comes from the made-up list, never from the computer."""
+    table = {NOBODY: _Fake(NOBODY, "cc.exe")}
+    _procs(monkeypatch, table)
+    assert proc.tree(NOBODY) == [table[NOBODY]]
+    assert contain.psutil is not __import__("psutil")     # why one value set on it is not enough
 
 
 def test_record_with_protected_member_is_quarantined_not_killed(tmp_path):

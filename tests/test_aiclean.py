@@ -876,6 +876,18 @@ class Leftovers(unittest.TestCase):
                          "build.nvidia.com")
         self.assertEqual(C._site(os.path.join(self.tmp, "models", "Qwen4")), "")
 
+    def test_pip_owner_reads_the_linux_shaped_environment(self):
+        env = os.path.join(self.tmp, "venv-linux")
+        sc = os.path.join(env, "bin")
+        di = os.path.join(env, "lib", "python3.12", "site-packages", "huggingface_hub-1.0.dist-info")
+        os.makedirs(sc)
+        os.makedirs(di)
+        open(os.path.join(sc, "hf"), "w").close()
+        with open(os.path.join(di, "RECORD"), "w") as fh:
+            fh.write("../../../bin/hf,sha256=x,1\n")
+        C._PIP.clear()
+        self.assertEqual(C.pip_owner(os.path.join(sc, "hf")), "huggingface_hub")
+
     @unittest.skipUnless(os.name == "nt", "a Microsoft Store package is removed by Windows' own command")
     def test_store_app_left_in_windowsapps_gets_windows_own_removal_as_admin(self):
         p = dict(id="ms-copilot", registry=[], found=[
@@ -1294,3 +1306,31 @@ class Door(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class CompareTwoPreviewsTest(unittest.TestCase):
+    def _preview(self, d, name, tools):
+        p = os.path.join(d, name)
+        lines = ["CLEAN PREVIEW - x", "n places", ""]
+        for tool, places in tools.items():
+            lines.append("=== %s  1 KB" % tool)
+            lines += ["  [cache] %10s  %s" % (sz, pl) for pl, sz in places.items()]
+            lines.append("")
+        with open(p, "w", encoding="utf-8-sig") as fh:
+            fh.write("\n".join(lines))
+        return p
+
+    def test_same_and_different_tools(self):
+        from fieldkit.aiclean import compare as CM
+        with tempfile.TemporaryDirectory() as d:
+            a = self._preview(d, "a.txt", {"cursor": {"/x/a": "1 KB"}, "zed": {"/z/1": "2 KB", "/z/2": "3 KB"}})
+            b = self._preview(d, "b.txt", {"cursor": {"/x/a": "1 KB"}, "zed": {"/z/1": "9 KB", "/z/3": "3 KB"}})
+            diffs, tools = CM.compare(a, b)
+            self.assertEqual(tools, ["cursor", "zed"])
+            self.assertEqual(list(diffs), ["zed"])
+            self.assertEqual(diffs["zed"], (["/z/2"], ["/z/3"], ["/z/1"]))
+            self.assertEqual(CM.compare(a, b, ["cursor"])[0], {})
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(CM.main([a, b]), 3)
+                self.assertEqual(CM.main([a, a]), 0)
+                self.assertEqual(CM.main([a]), 2)

@@ -9,6 +9,6 @@
 - file: fieldkit/autopilot/hardlines.py
   swap: ['HELP_JOIN = re.compile(r";|&&|\|\||\r?\n")', 'HELP_JOIN = re.compile(r"&&|\|\||\r?\n")']
   why: a semicolon joiner is split into parts
-- file: fieldkit/autopilot/hardlines.py
-  swap: ["    return not SUBST.search(cmd) and all(", "    return all("]
-  why: a substitution inside a help line is refused
+# Not a rule here, on purpose (checked 2026-12-27, G19.196): 'return not SUBST.search(cmd) and all(' made 'return all('
+# changes nothing, because _one_statement looks for a substitution in every part too. A swap no test can catch is
+# not a weak test; it was taken out of the list instead of being counted as one.

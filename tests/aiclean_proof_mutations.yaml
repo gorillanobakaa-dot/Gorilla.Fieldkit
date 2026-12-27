@@ -1,0 +1,37 @@
+# G19.215: each swap must make tests/test_aiclean_proof.py fail
+#   fieldkit mutate --plan tests/aiclean_proof_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_aiclean_proof.py
+- file: fieldkit/aiclean/proof.py
+  swap:
+  - '        tool = head.group(1) if head else tool'
+  - '        tool = head.group(1) if head else ""'
+  why: each place is recorded under its tool
+- file: fieldkit/aiclean/proof.py
+  swap:
+  - '    return kind == "gone" or (kind == "folder" and files == 0)'
+  - '    return kind == "gone"'
+  why: a folder left with no file in it counts as cleaned
+- file: fieldkit/aiclean/proof.py
+  swap:
+  - '    return kind == "gone" or (kind == "folder" and files == 0)'
+  - '    return True'
+  why: a recorded place that still holds files is named and the check is red
+- file: fieldkit/aiclean/proof.py
+  swap:
+  - '        rows = [r for r in json.load(fh)["rows"] if r["kind"] != "gone"]'
+  - '        rows = json.load(fh)["rows"]'
+  why: a place that was gone before the clean is not counted as cleaned
+- file: fieldkit/aiclean/proof.py
+  swap:
+  - '    return 3'
+  - '    return 0'
+  why: the check ends with 3 while something is left
+- file: fieldkit/aiclean/proof.py
+  swap:
+  - '    return found[-1] if found else None'
+  - '    return found[0] if found else None'
+  why: with no file named, the newest list is the one taken
+- file: fieldkit/aiclean/cli.py
+  swap:
+  - 'the verbs are map, order, proof, compare, %s.'
+  - 'the verbs are map, %s.'
+  why: a person who typed a wrong verb is shown every verb, the three added later too

@@ -662,6 +662,24 @@ def _print(a, d):
     print(f"NEXT: {d.get('next')}")
 
 
+def _real_start(a):
+    return a.action == "start" and not a.dry_run and not a.dispose
+
+
+def cmd_in_order(a):
+    """A lesson start waits while a clean start somebody began is not finished (G19.199); a start that worked
+    uses up the marks, so the next lesson needs its own harvest. Nothing else is ever refused here."""
+    if not _real_start(a):
+        return cmd(a)
+    from fieldkit.aiclean import order
+    if order.check("record"):
+        return 3
+    code = cmd(a)
+    if not code:
+        order.lesson_started()
+    return code
+
+
 def cmd(a):
     try:
         if getattr(a, "dispose", None):

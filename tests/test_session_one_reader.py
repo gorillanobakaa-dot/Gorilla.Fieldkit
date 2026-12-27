@@ -27,6 +27,23 @@ def test_every_agent_is_one_yaml_file_and_says_what_it_reads_or_why_not():
         assert not (reads and a.get("not_read")), f"{name}: reads and says it does not"
 
 
+# What the cost of a week hangs on in each adapter, and what goes wrong without it. The end to end tests below prove it where
+# the program is built; where it is not (the test audit swaps one line and builds nothing) they are skipped, so the four
+# swaps of tests/session_agents_mutations.yaml went unseen (whole audit run of 2026-12-27). These lines are seen with no build.
+HANGS_ON = {
+    "codex": ("cumulative", "true", "a running total is added up as if each line were new"),
+    "claude-desktop": ("id", "message.id", "a message found in Claude Code and in Claude Desktop is counted twice"),
+    "antigravity": ("usage_when", "type=PLANNER_RESPONSE", "Antigravity IDE sessions drop out of the week with no word"),
+    "agy": ("usage_when", "type=PLANNER_RESPONSE", "agy sessions drop out of the week with no word"),
+}
+
+
+def test_each_adapter_keeps_the_line_its_count_hangs_on():
+    for agent, (key, value, without) in HANGS_ON.items():
+        read = yaml.safe_load((CRATE / "adapters" / f"{agent}.yaml").read_text(encoding="utf-8"))["read"]
+        assert str(read.get(key)) == value, f"{agent}: read.{key} is {read.get(key)!r}, not {value!r}: {without}"
+
+
 def test_the_mixes_and_block_patterns_are_data_with_their_proof():
     mixes = yaml.safe_load((CRATE / "mixes.yaml").read_text(encoding="utf-8"))
     for key in ("advisor-opus-haiku", "fable-orchestrator-opus-worker", "opus-haiku", "sonnet-haiku"):

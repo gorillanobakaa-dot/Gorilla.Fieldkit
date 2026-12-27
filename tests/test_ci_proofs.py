@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import yaml
@@ -84,6 +85,25 @@ def test_only_a_clean_plan_is_remembered_and_a_survivor_turns_the_run_red(tmp_pa
     assert proofs.main(["join", "--ledger", str(ledger), str(tmp_path / "got")]) == 0
 
 
+def test_a_plan_whose_machine_was_lost_turns_the_run_red_and_is_named(tmp_path, capsys):
+    """2026-12-26: part 20 of 24 lost its machine after two hours; seven plans had no result and the verdict counted 173."""
+    picked = [{"plan": "tests/a_mutations.yaml", "key": "1", "tests": ["tests/test_a.py"]},
+              {"plan": "tests/b_mutations.yaml", "key": "2", "tests": ["tests/test_b.py"]}]
+    done = [{**picked[0], "state": "clean", "lines": []}]
+    gone = proofs.lost(picked, done)
+    assert [(r["plan"], r["state"]) for r in gone] == [("tests/b_mutations.yaml", "lost")] and proofs.lost(picked[:1], done) == []
+    got, ledger = tmp_path / "got", tmp_path / "proofs.json"
+    got.mkdir()
+    (got / "proofs-1.json").write_text(json.dumps(done), encoding="utf-8")
+    (got / "picked.json").write_text(json.dumps(picked), encoding="utf-8")
+    assert proofs.main(["join", "--ledger", str(ledger), str(got)]) == 3
+    said = capsys.readouterr().out
+    assert "PROOFS 2 run: 1 clean, 1 not" in said and "::warning file=tests/b_mutations.yaml::lost" in said
+    assert "tests/b_mutations.yaml" not in json.loads(ledger.read_text(encoding="utf-8"))     # never remembered as proven
+    (got / "picked.json").unlink()                         # a run that kept no picked list is judged as before
+    assert proofs.main(["join", "--ledger", str(ledger), str(got)]) == 0
+
+
 def test_every_plan_of_this_repository_names_a_test_that_exists():
     assert [r["plan"] for r in proofs.pick({}) if not r["tests"]] == []
 
@@ -91,6 +111,60 @@ def test_every_plan_of_this_repository_names_a_test_that_exists():
 def test_the_workflow_runs_every_night_and_leaves_machines_for_the_pull_requests():
     wf = yaml.safe_load((ROOT / ".github" / "workflows" / "proofs.yml").read_text(encoding="utf-8"))
     assert (wf.get("on") or wf[True])["schedule"] and wf["jobs"]["prove"]["strategy"]["max-parallel"] <= 10
+    said = (ROOT / ".github" / "workflows" / "proofs.yml").read_text(encoding="utf-8")
+    assert '--only "$ONLY" --split "$SPLIT"' in said and '--of "$OF"' in said and "needs.pick.outputs.of" in said
+
+
+def test_named_plans_run_alone_and_a_plan_can_be_split_into_one_row_a_rule(tmp_path, capsys):
+    """2026-12-27: tests/liveness_mutations.yaml lost its machine three nights; a lost machine keeps no log, so only a run
+    that holds one rule a machine can name the rule."""
+    rows = [{"plan": "tests/a_mutations.yaml", "tests": ["tests/test_a.py"], "key": "1"},
+            {"plan": "tests/b_mutations.yaml", "tests": ["tests/test_b.py"], "key": "2"}]
+    assert proofs.only(rows, " tests/b_mutations.yaml ,") == rows[1:] and proofs.only(rows, "") == rows
+    root = _repo(tmp_path)
+    (root / "tests" / "a_mutations.yaml").write_text("# two rules\n- file: a.py\n  swap: ['1', '2']\n- file: a.py\n  swap: ['A', 'B']\n",
+                                                     encoding="utf-8")
+    assert [r["plan"] for r in proofs.split(rows[:1], root)] == ["tests/a_mutations.yaml#0", "tests/a_mutations.yaml#1"]
+    assert proofs.rule_of("tests/a_mutations.yaml#1") == ("tests/a_mutations.yaml", 1)
+    assert proofs.rule_of("tests/a_mutations.yaml") == ("tests/a_mutations.yaml", None)
+    seen = []
+
+    def run(cmd, **kw):
+        seen.append(json.loads(Path(cmd[cmd.index("--plan") + 1]).read_text(encoding="utf-8")))
+        return subprocess.CompletedProcess(cmd, 0, "CAUGHT a\n1 caught, 0 survived, 0 refused\n", "")
+    assert proofs.prove({**rows[0], "plan": "tests/a_mutations.yaml#1"}, root, run)["state"] == "clean"
+    assert seen == [[{"file": "a.py", "swap": ["A", "B"]}]]                    # the second rule, alone
+    out, mine = tmp_path / "picked.json", "tests/ci_proofs_mutations.yaml"
+    n = len(yaml.safe_load((ROOT / mine).read_text(encoding="utf-8")))
+    assert proofs.main(["pick", "--ledger", str(tmp_path / "none.json"), "--out", str(out), "--shards", "24", "--only", mine,
+                        "--split", "yes"]) == 0
+    assert [r["plan"] for r in json.loads(out.read_text(encoding="utf-8"))] == [f"{mine}#{i}" for i in range(n)]
+    assert f"shards={json.dumps(list(range(1, n + 1)))}\nof={n}\n" in capsys.readouterr().out      # one machine a rule
+    assert proofs.main(["pick", "--ledger", str(tmp_path / "none.json"), "--out", str(out), "--shards", "24", "--only", mine]) == 0
+    assert "shards=[1]\nof=1\n" in capsys.readouterr().out
+
+
+def test_what_a_proof_left_running_is_named_and_stopped_and_a_stranger_is_not(capsys, tmp_path):
+    """The mark in the environment finds a program whose parent ended; one without the mark is never touched."""
+    sleeper, started = [sys.executable, "-c", "import time; time.sleep(60)"], []
+    stranger = subprocess.Popen(sleeper)
+
+    def run(cmd, **kw):
+        started.append(subprocess.Popen(sleeper, env=kw["env"]))
+        return subprocess.CompletedProcess(cmd, 0, "CAUGHT a\n1 caught, 0 survived, 0 refused\n", "")
+    try:
+        r = proofs.prove({"plan": "tests/a_mutations.yaml", "tests": ["tests/test_a.py"], "key": "k"}, run=run)
+        assert r["state"] == "clean" and len(r["left"]) == 1 and r["left"][0].startswith(f"{started[0].pid} used ")
+        assert started[0].wait(timeout=30) is not None and stranger.poll() is None
+        got = tmp_path / "got"
+        got.mkdir()
+        (got / "proofs-1.json").write_text(json.dumps([r]), encoding="utf-8")
+        assert proofs.main(["join", "--ledger", str(tmp_path / "proofs.json"), str(got)]) == 0     # named, not red
+        assert "tests/a_mutations.yaml left 1 program(s) running, stopped by the run" in capsys.readouterr().out
+    finally:
+        for p in [stranger, *started]:
+            p.kill()
+            p.wait()
 
 
 def test_the_test_file_of_a_broken_module_runs_too(tmp_path):

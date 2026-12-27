@@ -36,3 +36,33 @@
 - file: .github/ci_proofs.py
   swap: ["        inside = sorted(p.rglob(\"*.py\")) if p.is_dir() else [p]", "        inside = [p]"]
   why: "a changed test inside a named folder starts the proof again"
+- file: .github/ci_proofs.py
+  swap: ['            for r in picked if r["plan"] not in seen]', '            for r in picked if False]']
+  why: "a plan whose machine was lost is never judged and the run can still be green"
+- file: .github/ci_proofs.py
+  swap: ['("survived", "refused", "lost")', '("survived", "refused")']
+  why: "a lost plan is named and the run stays green"
+- file: .github/ci_proofs.py
+  swap: ['    results += lost(', '    lost(']
+  why: "the verdict never hears of the plans that have no result"
+- file: .github/ci_proofs.py
+  swap: ['            if p.pid != os.getpid() and p.environ().get(MARK) == token:', '            if False:']
+  why: "a program a proof left running is never found and takes the machine's processors"
+- file: .github/ci_proofs.py
+  swap: ['            p.kill()', '            pass']
+  why: "a program a proof left running is named and left running"
+- file: .github/ci_proofs.py
+  swap: ['env={**os.environ, MARK: token})', 'env=dict(os.environ))']
+  why: "nothing a proof starts carries its mark, so nothing it left is found"
+- file: .github/ci_proofs.py
+  swap: ['    return [r for r in rows if r["plan"] in want] if want else rows', '    return rows']
+  why: "a run asked for one plan runs every plan"
+- file: .github/ci_proofs.py
+  swap: ["        out += [{**r, \"plan\": f\"{r['plan']}#{i}\"} for i in range(n)]", "        out += [r]"]
+  why: "a plan asked to be split still runs whole, and a lost machine names no rule"
+- file: .github/ci_proofs.py
+  swap: ['    of = min(len(rows), MACHINES_MOST) if a.only else a.shards', '    of = a.shards']
+  why: "named rows share machines, so one that dies takes other rows with it"
+- file: .github/ci_proofs.py
+  swap: ['json.dumps([rules_of(plan, root)[at]])', 'json.dumps(rules_of(plan, root))']
+  why: "a single-rule row runs the whole plan"

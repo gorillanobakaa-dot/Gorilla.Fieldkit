@@ -274,7 +274,8 @@ pages:
       - row
       - G11.44
       - --show
-      out: 'row = read one plan row and what already happened to it, or set it (add --state S) (full command: fieldkit plan row G11.44)'
+      out: 'row = read one plan row and what already happened to it, or set it (add --state S) (full command: fieldkit
+        plan row G11.44)'
     errors:
     - when: 'plan rows: no row'
       next: fk rows
@@ -507,7 +508,8 @@ pages:
     - args:
       - plan-close
       - --show
-      out: 'plan-close = end the master plan: review each unfinished row (carry, finished, dropped), then --apply keeps it unchanged in docs/plan/closed and starts a blank plan (full command: fieldkit plan master close)'
+      out: 'plan-close = end the master plan: review each unfinished row (carry, finished, dropped), then --apply
+        keeps it unchanged in docs/plan/closed and starts a blank plan (full command: fieldkit plan master close)'
     errors:
     - when: have no answer
       next: fk plan-close --answers FILE --apply
@@ -520,7 +522,8 @@ pages:
     - args:
       - plans-closed
       - --show
-      out: 'plans-closed = list the closed master plans with their counts, no network (full command: fieldkit plan master closed)'
+      out: 'plans-closed = list the closed master plans with their counts, no network (full command: fieldkit plan
+        master closed)'
     errors:
     - when: none yet
       next: fk plan-close
@@ -533,7 +536,8 @@ pages:
     - args:
       - plan-verify
       - --show
-      out: 'plan-verify = prove every closed master plan is unchanged (exit 3 names the changed file) (full command: fieldkit plan master verify)'
+      out: 'plan-verify = prove every closed master plan is unchanged (exit 3 names the changed file) (full command:
+        fieldkit plan master verify)'
     errors:
     - when: CHANGED
       next: fk plans-closed
@@ -915,13 +919,14 @@ pages:
     - args:
       - startup
       - --show
-      out: 'startup = everything that starts with this computer, and what is new since you last looked
-        (full command: fieldkit who startup)'
+      out: 'startup = everything that starts with this computer, and what is new since you last looked (full command:
+        fieldkit who startup)'
     errors:
     - when: it says something is new, changed or gone
       next: fk startup --all (read the entries), then fk startup --seen when the list is as you want it
     - when: it says Autoruns is not used
-      next: fk who-tools (what is missing; fieldkit who tools install and fk who-license work under your mandate); tasks, services, Run keys and Startup folders are read without it
+      next: fk who-tools (what is missing; fieldkit who tools install and fk who-license work under your mandate);
+        tasks, services, Run keys and Startup folders are read without it
     see:
     - fk storm
     - fk who
@@ -1266,6 +1271,21 @@ pages:
     see:
     - fk ai-map
     - fk ai-clean
+  ai-order:
+    examples:
+    - args:
+      - ai-order
+      - --show
+      out: 'ai-order = the order of a clean start: map, harvest, clean, record; says which step is next (full command:
+        fieldkit aiclean order)'
+    errors:
+    - when: the slate of every tool, or a lesson start, refused because an earlier step is not done.
+      next: fk ai-order
+    - when: you want to clean one tool only.
+      next: fk ai-slate --only ID --preview
+    see:
+    - fk ai-map
+    - fk ai-slate
   ai-tidy:
     examples:
     - args:
@@ -1278,6 +1298,20 @@ pages:
     see:
     - fk ai-map
     - fk ai-clean
+  ai-proof:
+    examples:
+    - args:
+      - ai-proof
+      - --show
+      out: 'ai-proof = proof that a clean took what its preview named: record before, check after (reads only) (full command: fieldkit aiclean proof)'
+    errors:
+    - when: no preview list is found.
+      next: fk ai-slate --only ID --preview
+    - when: the check says a place still holds something.
+      next: read what the cleaner kept on purpose on its screen; anything else is a fault to report
+    see:
+    - fk ai-slate
+    - fk size trash
   ai-leftovers:
     examples:
     - args:
@@ -1896,7 +1930,8 @@ pages:
     - args:
       - gh-numbers
       - --show
-      out: 'gh-numbers = the old name of fk kpi: merges per day and how long a green change waits (full command: fieldkit kpi)'
+      out: 'gh-numbers = the old name of fk kpi: merges per day and how long a green change waits (full command:
+        fieldkit kpi)'
     errors:
     - when: GitHub refuses with a rate limit
       next: wait an hour, then fk gh-numbers again
@@ -1977,7 +2012,8 @@ pages:
     - args:
       - learned
       - --show
-      out: 'learned = what the harness learned in the last days: new rules, cookbook steps, tests, gates, by harness (full command: fieldkit lessons learned)'
+      out: 'learned = what the harness learned in the last days: new rules, cookbook steps, tests, gates, by harness
+        (full command: fieldkit lessons learned)'
     errors:
     - when: git cannot be read
       next: run it inside the Fieldkit checkout
@@ -3408,6 +3444,19 @@ pages:
     see:
     - fk law-get
     - fk law-status
+  psua:
+    examples:
+    - args:
+      - psua
+      - --show
+      out: 'psua = list the plugins and skills of your AI coding programs, read-only (fk psua --json for JSON; backup,
+        disable, remove, undo are separate words) (full command: fieldkit psua list plugins)'
+    errors:
+    - when: nothing is listed because no AI coding program is installed here.
+      next: fk man psua
+    see:
+    - fk sw
+    - fk skills
   law-get:
     examples:
     - args:
@@ -4552,9 +4601,10 @@ pages:
     - args:
       - tree
       - --show
-      out: 'tree = every harness as a tree: what GitHub, sessions, icons, screens, Firefox, kernel and OpenCode tools can do, with their cookbooks (full command: fieldkit tree)'
+      out: 'tree = every harness as a tree: what GitHub, sessions, icons, screens, Firefox, kernel and OpenCode
+        tools can do, with their cookbooks (full command: fieldkit tree)'
     errors:
-    - when: 'No harness is called NAME'
+    - when: No harness is called NAME
       next: fk tree
     see:
     - fk session
@@ -4564,9 +4614,10 @@ pages:
     - args:
       - kernel
       - --show
-      out: 'kernel = the kernel harness as a tree: where it stands and its cookbook, step by step (full command: fieldkit tree kernel)'
+      out: 'kernel = the kernel harness as a tree: where it stands and its cookbook, step by step (full command:
+        fieldkit tree kernel)'
     errors:
-    - when: 'No harness is called NAME'
+    - when: No harness is called NAME
       next: fk tree
     see:
     - fk tree
@@ -4575,7 +4626,8 @@ pages:
     - args:
       - session
       - --show
-      out: 'session = every AI session tool in one place: list, read, cost, audit, send, rotate and the rest; no word shows them as a tree (full command: fieldkit session)'
+      out: 'session = every AI session tool in one place: list, read, cost, audit, send, rotate and the rest; no
+        word shows them as a tree (full command: fieldkit session)'
     errors:
     - when: 'agent-sessions: a store is unreadable'
       next: fk sessions-where
@@ -4614,8 +4666,8 @@ pages:
       - session.export
       - abc123
       - --show
-      out: 'session.export = write one session to a Markdown file you name with --out; with --json or --csv: the audit
-        tables (full command: fieldkit session export abc123)'
+      out: 'session.export = write one session to a Markdown file you name with --out; with --json or --csv: the
+        audit tables (full command: fieldkit session export abc123)'
     errors:
     - when: 'agent-sessions: a store is unreadable'
       next: fk sessions-where

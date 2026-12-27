@@ -87,6 +87,14 @@ gates:
   source: "2026-12-11: one PR with gaps refused every batch push and nothing merged"
   timeout: 120
 
+- id: skill-room
+  what: a changed skill page with fewer than 200 tokens free is said before it goes over the 5,000-token limit (advisory)
+  fn: fieldkit.method.skillroom:gate
+  advisory: true
+  when: ["skills/*"]
+  fix: "move long lists of the page into its references/ folder (see skills/fieldkit-tools/references/more-tools.md), keep the command names"
+  source: "2026-12-26 G19.213: one added line took skills/fieldkit-tools/SKILL.md to 5,037 tokens and Windows went red"
+
 - id: compile
   what: every changed Python file compiles
   fn: fieldkit.method.shippreflight:compile_gate
@@ -531,6 +539,7 @@ ci_steps:
 # file_only_reasons: a CI test file that only reads repository files and has no push gate says here why none exists
 # (G19.159 part 2); `fk preflight-audit` fails (exit 3) on a file with neither a gate nor a reason here.
 file_only_reasons:
+  test_one_catalog_of_ai_folders.py: "compares the cleaner profiles with the AI catalog; both are edited rarely and the test runs in under a second in CI, a gate would repeat it"
   test_agents_reference.py: "reads docs/AGENTS-REFERENCE.md against rules/CORE.md; the rules-lint gate wakes on rules/* but does not read this document"
   test_alias_coverage.py: "the registry gate already wakes on every file this reads (aliases, man.yaml, METHODS.md); this test repeats it on the whole command tree, which takes over a second"
   test_asking_first_screen.py: "scans every source file for a caller of asking.read/pick/question/yes/secret and runs five real commands under asking.counting; it needs a walk of all sources (over a second) and the code of each command, too slow and too wide for a push gate"
@@ -556,6 +565,7 @@ file_only_reasons:
   test_merge_build_harness.py: "reads tools.yaml for one finished tool merge (build-harness); the cmdtree gate sees a missing alias first"
   test_merge_gh.py: "reads tools.yaml for one finished tool merge (the gh cards); the cmdtree gate sees a missing alias first"
   test_merge_subcards.py: "reads tools.yaml for one finished tool merge (six subcommand groups); the cmdtree gate sees a missing alias first"
+  test_no_run_number_in_case.py: "reads the parametrize lists of every test file with ast (about two seconds for 300 files) for a case value that differs from process to process; the class was seen once (2026-12-27, 14 red shards), and this file adds a gate when it is seen twice"
   test_only_one_merged.py: "reads tools.yaml and only_one_baseline.txt to see that a retired card points to a live one; needs every card (over a second)"
   test_outreach_g16_10.py: "reads two outreach files (EMAIL-DRAFT.md, GROUPS.yaml); edited rarely, by one row"
   test_outreach_listings.py: "reads docs/outreach/listings.md for completeness; the privacy scan already runs at the push on every file, this test checks completeness only"

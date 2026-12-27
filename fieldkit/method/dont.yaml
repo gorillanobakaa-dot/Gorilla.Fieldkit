@@ -1896,6 +1896,16 @@ rules:
     cost: "2026-12-26: two branches each wrote row G19.184, one finished (the resting keeper) and one open (the law pack). The files lay in two folders, so git saw no conflict; every reader would have shown one row and hidden the other. It was seen by eye while repairing another conflict, and cost a renamed row and one more CI run."
     do: "`fieldkit plan rows --dups` fails on a number that lies in docs/plan/rows and in docs/plan/done (planrows.twice). The push gate plan-rows-place refuses the branch, and the same check runs in the merge train's test run, so two green branches that clash are stopped there. Give the newer row the next free number with git mv."
     proof: "tests/test_planrows_duplicates.py"
+  - id: data.a-row-number-is-free-on-open-pull-requests-too
+    dont: "Take a plan row number that main does not hold and call it free: another open pull request may add the same one, and each branch alone passes."
+    do: "The push gate plan-rows-place reads the row files open pull requests add (planrows.open_pr_rows, one `gh pr list`) and refuses a new row id one of them adds, naming the next free id; `fieldkit plan rows --dups` names such a pair too. An unreadable GitHub list skips the check."
+    cost: "2026-12-26 23:18: two open pull requests added G19.205 with different subjects; Zero found it by reading both."
+    proof: "tests/test_planrows_duplicates.py"
+  - id: data.a-capped-pr-list-is-not-all-open-pull-requests
+    dont: "Read the open pull requests with a small `--limit` (200) and call a row number free: with 1,000 queued, those past the limit are never read."
+    do: "planrows.open_pr_rows asks for PR_LIMIT (5000) and a list that comes back full is NOT CHECKED (None), never trusted as whole."
+    cost: "2026-12-27 02:05: found reading the G19.219 check; two pull requests past the 200th could take one row number unseen."
+    proof: "tests/test_planrows_duplicates.py"
   - id: data.a-count-the-owner-asks-for-is-one-command
     dont: "Answer 'what did the harness learn' by counting git by hand in a session, or build a second counter beside `fieldkit lessons`."
     cost: "2026-12-26: the owner asked whether experience reaches the harness and could not see it; Zero counted 88 rules and 57 cookbook steps by hand from git."
@@ -1956,6 +1966,11 @@ rules:
     cost: "2026-12-26 18:40: Zero joined the short-waits change into the release notes change while the merge train already carried the first in a batch. When the batch merged, the second had two merge bases: `ship update` refused it, GitHub called it conflicting, and it took a hand merge and a third test run, about 25 minutes, with a release waiting."
     do: "Changes of one job that must land together are pushed as one from the start: `fieldkit ship push --auto --job NAME --hold` on each, without --hold on the last. A change the train already holds is left to the train."
     proof: "tests/test_train.py"
+  - id: ci.a-part-that-died-is-red-and-named
+    dont: "Count only the results that arrived, so a part whose machine died is missing from the verdict and nobody is told which lists were never judged."
+    cost: "2026-12-26: part 20 of 24 of the test audit lost its machine after 2 h 08 min. Its seven lists (costguard, heldfile, liveness, parity_map, releasecandidate, ship_overlap_live, triage_kind) had no result; the verdict said '173 run' of 180 picked and would have turned green without them once the weak tests were repaired. The repair of the same day (stop what a test started) was in that run and the machine was still lost."
+    do: "The verdict lays the picked list beside the results: a picked plan with no result is 'lost', red, and named (ci_proofs.lost). Each plan prints START and its name before it runs. Cookbook: release-held-by-a-red-run, step H4."
+    proof: "tests/test_ci_proofs.py"
   - id: ci.a-red-run-is-read-to-its-last-line-before-anyone-is-told-when
     dont: "Find one cause of a red run, repair it, and tell the owner the release follows the next run, without reading what the run's own verdict printed."
     cost: "2026-12-26: the release check refused 0.12.4 because the nightly test audit (proofs) was red. Zero found that one job lost its machine each night, the owner approved the repair, it merged, and Zero promised the release after the next run. The verdict of each red night had also printed 17 test lists with a line no test notices; nobody had read it. Three hours later the new run showed 24 of them. The owner had been told a time that could not be kept."
@@ -1976,3 +1991,53 @@ rules:
     cost: "2026-12-26 20:35-20:43: round two ran the check before committing the repair; the check ran the old committed cleaner, the owner got the administrator prompt again and Zero stopped the job."
     do: "Commit the repair first, then run the check; after each repair commit again before the next run. Proof: the commit this rule came with."
     proof: "tests/test_aiclean_no_admin_prompt.py"
+  - id: session.a-cleaner-is-proven-by-the-places-not-by-its-own-word
+    dont: "Call a cleaner (or any tool that deletes) working after it was changed or brought in, because its preview matches the original's or because it printed that it cleaned."
+    cost: "2026-12-26: the AI cleaner was rewritten twice on its way into Fieldkit (about 830 changed parts where a move shows none, 2 faults); the owner had to order a real clean with a record before and a check after, because nothing in the harness could show that it still cleans everything."
+    do: "`fieldkit aiclean proof record` before the clean writes what every place of the preview list holds; `fieldkit aiclean proof check` after it names each place that still holds something and ends with 3. Cookbook: ai-clean-slate, steps A5 and A6."
+    proof: "tests/test_aiclean_proof.py"
+  - id: gate.an-order-of-steps-never-refuses-the-everyday-use
+    dont: "Put an order-of-steps check (do A before B) in front of every use of a tool. A check written for one path (the clean slate of every AI tool before a lesson) must not refuse the everyday uses beside it (one tool alone, caches only, a lesson on a computer where nobody began that path), and a mark that never resets protects nothing after the first time."
+    cost: "2026-12-27 02:15: the first version of the clean order refused every real clean (one tool, tidy, leftovers, uninstall) and every lesson start until a hand-typed mark; its own lesson end-to-end runs went red on Linux and Windows (4 jobs), and the marks stayed for ever after one cycle."
+    do: "Order only the path the order was written for; name in the code which uses stay free and test each of them; let the marks belong to one cycle (the lesson start clears them); begin nothing from a look-only command. Proof: tests/aiclean_order_mutations.yaml."
+    proof: "tests/test_aiclean_order.py"
+  - id: ci.no-number-of-this-run-in-a-test-name
+    dont: "Put a value that differs from process to process (os.getpid(), a time, a random number, a temp path) into a parametrized test case: it becomes part of the test's name."
+    cost: "2026-12-27 03:28: tests/test_stopguard.py had the case (os.getpid(), ...). CI runs four workers; each collected a different test name, pytest ended with 'Different tests were collected' before any test ran, and 14 shards of the audit repair went red. The push gate that runs new tests once uses one worker and saw nothing."
+    do: "Give the case a fixed word (\"me\") and read the changing value inside the test. A case list holds only values that are the same in every worker. The scan in tests/test_no_run_number_in_case.py reads every test file for it."
+    proof: "tests/test_no_run_number_in_case.py"
+  - id: ci.a-test-asks-nothing-of-the-real-computer
+    dont: "Let a test or an end-to-end check lean on the computer it runs on: a real Desktop folder, or a temporary folder whose name is spelled one way."
+    cost: "2026-12-27 01:13: the plugin manager's pull request was red on Windows twice over. A test brought in with the tool asked for the real Desktop, and a test runner has a made-up home without one. The end-to-end check compared folder names as text, and the runner's temporary folder has a short name (RUNNER~1) and a long one."
+    do: "Hand the test its own folder and patch the lookup of the system (assert the lookup was asked and its answer taken); compare folders by their resolved long names (Path.resolve, os.path.realpath)."
+    proof: "tests/test_psua_accessible_ui.py"
+  - id: ci.the-watch-thread-outlives-a-failed-sample
+    dont: "Run the stall watch as a bare loop where one raised sample ends the thread for good."
+    cost: "2026-12-27 00:10: a Windows shard stood 36 minutes in one test; the watch printed no TEST-LIMIT line and no stack, and Zero ended the run by hand (G19.218)."
+    do: "cistall.watch wraps each sample in try/except, says each kind of error once on the real stderr and samples again. Cookbook: repair-round."
+    proof: "tests/test_cihang.py"
+  - id: loop.a-dropped-job-is-never-restarted
+    dont: "Stop a job an owner decision made needless and leave the keeper to read it as a failed job."
+    cost: "2026-12-26 22:12 and 22:16: the owner decided (inbox 702) that the AI cleaner comes in as built; the two jobs that rewrote it were stopped, the keeper read them as failed and started each again, costing a work folder, a branch and model time twice."
+    do: "Stop it with `fieldkit task stop ID --dropped WHY` the same turn; the newest job of a row that says dropped keeps the row taken (slotfill.taken_now) until a newer job exists."
+    proof: "tests/test_row_rechecked_before_start.py"
+  - id: ci.a-lost-machine-is-found-by-one-rule-a-machine
+    dont: "Read the test code to guess which broken rule kills a CI machine, or start the whole audit again and hope the log survives."
+    cost: "2026-12-24 to 2026-12-27: the list tests/liveness_mutations.yaml lost its machine four nights. A lost machine keeps no log. The repair of 2026-12-26 (the proof runner stops what a test started) was in the fourth run and the machine was lost again; Zero then read test code for an hour and named no rule."
+    do: "Lay the picked lists of two lost parts side by side: the one list they share is the cause (ci_proofs.lost names them). Then run that list alone, one machine a rule: `gh workflow run proofs.yml -f only=LIST -f split=yes`; the one row with no result is the rule. Every proof carries a mark in its environment (FIELDKIT_PROOF_OF); what it left running is named in the verdict and stopped. Cookbook: release-held-by-a-red-run, step H5."
+    proof: "tests/test_ci_proofs.py"
+  - id: ci.a-test-stops-only-what-it-started
+    dont: "Give a test a made-up program list at ONE reader and call the real stopper: a second reader (fieldkit.proc.tree reads psutil itself; contain.psutil is a stand-in, a value set on it reaches nobody else) still reads the real computer."
+    cost: "2026-12-24 to 2026-12-27: tests/test_contain_ppid_reuse.py covered contain.psutil.Process only. Each night the audit broke the line 'never stop a protected program'; the test then got the tree of the real program 1 and stopped every program of the CI user, the GitHub runner included. Four nights one part of the audit lost its machine, left no log and release 0.12.4 waited. On a person's computer the same test would have closed everything they had open."
+    do: "A made-up list stands in front of every reader the code under test has (here also fieldkit.proc.tree), with numbers no real program can have. The stop guard (fieldkit/method/stopguard.py, put in place by tests/conftest.py) refuses any stop of a program older than the test run and fails the test by name. Found by one machine a rule (cookbook release-held-by-a-red-run, steps H5 and H6), then by reading the one test of the rule that had no result."
+    proof: "tests/test_stopguard.py"
+  - id: gate.a-new-push-gate-is-tested-as-the-push-calls-it
+    dont: "Test only the helper of a new push gate and merge it: the gate function that the push calls can still be wrong."
+    cost: "2026-12-27 02:07-02:15: the gate that refuses a row number another open pull request adds (G19.219) merged with a test of its helper only. The gate never said which branch asked, so ten minutes later it refused the second push of pull request 3463 for the row that pull request itself adds. Every branch that adds a row would have been refused on its second push."
+    do: "A new push gate has one test that calls the gate function itself (the one preflight.yaml names) with what GitHub answers for a branch that already has an open pull request. planrows.place_gate leaves out the pull request of the branch that asks (_own_branch)."
+    proof: "tests/test_planrows_duplicates.py"
+  - id: loop.a-wait-for-a-merge-wakes-at-the-merge
+    dont: "Wait on a train pull request with `ci-wait PR --merge` and expect a wake at the merge: it ends when the tests are green."
+    cost: "2026-12-27 02:36: the wait ended in two seconds with exit 0 while the pull request was open; two changes waited for that merge and the session looked again by hand, because the router refuses a hand-made wait."
+    do: "Run `fieldkit ship ci-wait PR --merged` in the background: it returns when the pull request reads MERGED or CLOSED. The router's refusal names it. Cookbook: repair-round."
+    proof: "tests/test_autopilot_toolrouter.py"

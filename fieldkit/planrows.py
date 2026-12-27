@@ -303,6 +303,62 @@ def tidy(root=None):
     return moved
 
 
+def _own_branch(root, run=fkproc.run):
+    """-> the branch this checkout is on ('' when it is on none or git cannot say)."""
+    rc, out = _git(Path(root), "branch", "--show-current", run=run)
+    return "" if rc else out.strip()
+
+
+PR_LIMIT = 5000   # one `gh pr list` asks for this many; a full answer may be cut, so it is never trusted (G19.222)
+
+
+def open_pr_rows(root, run=fkproc.run, but=""):
+    """-> {row id: [open pull request numbers]} for the row files open pull requests add (one `gh pr list`), or None
+    when GitHub cannot be read (G19.219: two branches took one number and only the second merge showed it). `but` = the
+    branch that asks: its own pull request is left out (G19.221: the gate refused the second push of every such branch)."""
+    import json
+    try:
+        r = run(["gh", "pr", "list", "--state", "open", "--limit", str(PR_LIMIT), "--json", "number,files,headRefName"], cwd=str(root),
+                capture_output=True, text=True, encoding="utf-8", timeout=60, moving=True)
+        prs = json.loads(r.stdout) if r.returncode == 0 else None
+    except (OSError, ValueError, fkproc.subprocess.SubprocessError):
+        prs = None
+    if prs is None or len(prs) >= PR_LIMIT:   # a full list may hold only the first PR_LIMIT: NOT CHECKED, never "free"
+        return None
+    return _rows_added([pr for pr in prs if pr.get("headRefName") != but])
+
+
+def _rows_added(prs):
+    """-> {row id: [pull request numbers]} for the row files these pull requests add."""
+    found = {}
+    for pr in prs:
+        for f in pr.get("files") or []:
+            m = re.fullmatch(rf"(?:{FOLDER}|{DONE_FOLDER})/(.+)\.md", f.get("path", ""))
+            if m and f.get("additions", 1):
+                found.setdefault(m.group(1), []).append(pr["number"])
+    return found
+
+
+def next_free(root, taken=()):
+    """-> the next free id after the highest G<n>.<m> id in every folder and in `taken`."""
+    ids = [i for _p, i, *_ in files(root, private=False, done=True)] + list(taken)
+    top = max((natural(i) for i in ids if re.fullmatch(r"G\d+\.\d+", i)), default=None)
+    return f"G{top[1]}.{top[3] + 1}" if top else "G19.1"
+
+
+def clash_gate(root, mine, prs, own=None):
+    """-> a refusal when a NEW row id of this branch is also added by another open pull request, else None."""
+    mine_new = {Path(f).stem for f in mine}
+    clash = {i: [n for n in nums if n != own] for i, nums in (prs or {}).items() if i in mine_new}
+    clash = {i: n for i, n in clash.items() if n}
+    if not clash:
+        return None
+    free = next_free(root, taken=(prs or {}))
+    return ("plan rows: " + "; ".join(f"{i} is also added by open pull request {', '.join('#%d' % n for n in ns)}"
+                                      for i, ns in sorted(clash.items()))
+            + f". Give your row the next free id ({free}): git mv the file, change nothing else, then commit")
+
+
 def place_gate(root, base="main", run=fkproc.run):
     """Preflight gate plan-rows-place: a row file this branch writes lies in the folder its state names (G19.166)."""
     rc, out = _git(Path(root), "diff", "--name-only", "--no-renames", "--diff-filter=AM", f"origin/{base}...HEAD", "--",
@@ -312,6 +368,12 @@ def place_gate(root, base="main", run=fkproc.run):
     both = twice(root)
     if both:
         return TWICE.format(ids=" ".join(both))
+    rc, added = _git(Path(root), "diff", "--name-only", "--no-renames", "--diff-filter=A", f"origin/{base}...HEAD", "--",
+                     FOLDER, DONE_FOLDER, run=run)
+    if not rc and added.split():
+        refusal = clash_gate(root, added.split(), open_pr_rows(root, run, but=_own_branch(root, run)))
+        if refusal:
+            return refusal
     bad = misplaced(out.split(), root)
     if not bad:
         return None
@@ -485,6 +547,16 @@ def _say_tidy(root):
     return 0
 
 
+def _dups_with_open_prs(root):
+    """-> (exit code, lines) of `plan rows --dups`: the plan tables plus ids two open pull requests both add."""
+    rc, lines = check_plans(root)
+    for i, nums in sorted((open_pr_rows(root) or {}).items()):
+        if len(nums) > 1:
+            lines.append(f"plan rows: {i} is added by open pull requests {', '.join('#%d' % n for n in nums)}")
+            rc = 3
+    return rc, lines
+
+
 def cli(verb, rest, a):
     """`fieldkit plan row|rows` (called by fieldkit.plan.main)."""
     root = Path(a.repo or ROOT)
@@ -498,7 +570,7 @@ def cli(verb, rest, a):
                 return 0
             return _read_row(rest, root)
         if getattr(a, "dups", False):
-            rc, lines = check_plans(root)
+            rc, lines = _dups_with_open_prs(root)
             print("\n".join(lines))
             return rc
         if a.check:

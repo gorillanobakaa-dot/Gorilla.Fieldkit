@@ -46,3 +46,61 @@ def test_one_number_in_both_folders_is_refused_by_the_check_and_the_push_gate(tm
     assert rc == 3 and "G9.2 lie in both" in lines[0] and "next free number" in lines[0]
     found = planrows.place_gate(tmp_path, run=lambda *a, **k: type("R", (), {"returncode": 0, "stdout": ""})())
     assert found and "G9.2" in found and "git mv" in found
+
+
+def test_a_row_id_another_open_pull_request_adds_is_refused_with_the_next_free_id(tmp_path):
+    """G19.219: two open branches each added G19.205; only the second merge showed it."""
+    _row(tmp_path, planrows.FOLDER, "G19.204", "OPEN")
+    prs = {"G19.205": [41], "G19.206": [41]}
+    assert planrows.clash_gate(tmp_path, ["docs/plan/done/G19.205.md"], prs, own=42).count("#41") == 1
+    msg = planrows.clash_gate(tmp_path, ["docs/plan/done/G19.205.md"], prs, own=42)
+    assert "G19.205" in msg and "G19.207" in msg
+    assert planrows.clash_gate(tmp_path, ["docs/plan/done/G19.205.md"], prs, own=41) is None
+    assert planrows.clash_gate(tmp_path, ["docs/plan/rows/G19.300.md"], prs) is None
+
+
+def test_a_branch_is_never_refused_by_its_own_open_pull_request(tmp_path):
+    """G19.221, 2026-12-27 02:15: ten minutes after the gate merged it refused the second push of pull request 3463, because
+    the row that pull request adds was 'also added by open pull request #3463'. Only the helper had a test, not the gate."""
+    import json
+    import types
+    _row(tmp_path, planrows.FOLDER, "G19.206", "OPEN")
+    prs = json.dumps([{"number": 3463, "headRefName": "fix/mine", "files": [{"path": "docs/plan/rows/G19.206.md", "additions": 9}]},
+                      {"number": 50, "headRefName": "fix/other", "files": [{"path": "docs/plan/rows/G19.300.md", "additions": 1}]}])
+
+    def on(branch):
+        def run(cmd, **kw):
+            said = prs if cmd[0] == "gh" else f"{branch}\n" if "--show-current" in cmd else "docs/plan/rows/G19.206.md\n"
+            return types.SimpleNamespace(returncode=0, stdout=said)
+        return run
+    assert planrows.place_gate(tmp_path, run=on("fix/mine")) is None                 # the gate itself, as the push calls it
+    assert "also added by open pull request #3463" in planrows.place_gate(tmp_path, run=on("fix/somebody-else"))
+    assert planrows.open_pr_rows(".", on("x"), but="fix/mine") == {"G19.300": [50]}
+    assert planrows.open_pr_rows(".", on("x")) == {"G19.206": [3463], "G19.300": [50]}
+
+
+def test_open_pr_rows_reads_added_row_files_and_none_when_gh_fails():
+    import json
+    import types
+    out = json.dumps([{"number": 7, "files": [{"path": "docs/plan/rows/G1.2.md", "additions": 3},
+                                               {"path": "fieldkit/x.py", "additions": 1}]}])
+    ok = lambda *a, **k: types.SimpleNamespace(returncode=0, stdout=out)
+    bad = lambda *a, **k: types.SimpleNamespace(returncode=1, stdout="")
+    assert planrows.open_pr_rows(".", ok) == {"G1.2": [7]}
+    assert planrows.open_pr_rows(".", bad) is None
+
+
+def test_the_201st_open_pull_request_is_read_and_a_full_list_is_not_trusted():
+    """G19.222: the list asked for 200; a row added by the 201st pull request was never seen."""
+    import json
+    import types
+
+    def gh(total):
+        def run(cmd, **kw):
+            n = int(cmd[cmd.index("--limit") + 1])
+            prs = [{"number": i, "headRefName": f"b{i}", "files": [{"path": f"docs/plan/rows/G9.{i}.md", "additions": 1}]}
+                   for i in range(1, total + 1)][:n]
+            return types.SimpleNamespace(returncode=0, stdout=json.dumps(prs))
+        return run
+    assert planrows.open_pr_rows(".", gh(201))["G9.201"] == [201]
+    assert planrows.open_pr_rows(".", gh(planrows.PR_LIMIT + 1)) is None    # cut list: NOT CHECKED

@@ -166,6 +166,8 @@ def cmd_task(argv):
     ap.add_argument("--again", nargs="?", const=True, default=False, metavar="WHY",
                     help="start: even though the same brief is started and unfinished; with WHY (8+ characters, "
                          "logged) also when it is already done (I-59: a step never runs twice by accident)")
+    ap.add_argument("--dropped", metavar="WHY", help="stop: an owner decision made the job needless; the keeper never "
+                                                     "restarts it or its row (G19.214)")
     ap.add_argument("--unpark", metavar="ID", help="start: owner only; a parked branch or PR the brief names may be "
                                                    "tried again (logged in state/parked.json)")
     ap.add_argument("--status", choices=list(tasks.STATUSES[1:]))
@@ -323,7 +325,7 @@ def cmd_task(argv):
         if not a.arg:
             print("task stop ID: stops the task's runner and its worker (process group and worktree)")
             return 2
-        from . import jobadapters
+        from . import jobadapters, taskstop
         t = tasks.ledger().get(a.arg)
         if a.on:                                       # G11.17: the far listener stops it and sends the evidence
             from ..peers import link
@@ -337,6 +339,7 @@ def cmd_task(argv):
         ev = jobadapters.stop(dict(t, agent=t.get("agent") or "claude"))     # the one registry (agent_jobs.yaml)
         if t.get("status") == "started" and ev.get("ok"):
             tasks.report(a.arg, "failed", note="closed by task stop")
+        taskstop.mark_dropped(tasks, a.arg, t, a.dropped)
         print(json.dumps(ev, indent=1) if a.json else jobadapters.evidence_line(ev))
         print("NEXT: " + ("a process survived the forced kill: look at it by PID" if ev.get("left") else
                           "fieldkit task status"))
@@ -369,11 +372,12 @@ def cmd_task(argv):
     gone = _reap_now(worktrees, a.cwd or os.getcwd())    # job worktrees whose work is on origin
     resumed = tasks.resume_waiting(led)                  # P9 f: a job that waited for the claude login goes on
     tasks.attach_owner_actions(led)
+    led = _scope(a, led)
     if a.json:
         from . import waiting
         saved = [{"id": r["key"], "status": "waiting", "title": r.get("title") or r.get("brief_name"),
                   "why": r.get("why"), "brief": r.get("brief"), "place": i}
-                 for i, r in enumerate(waiting.items(), 1)]   # G14.104
+                 for i, r in enumerate(_saved_for(a, waiting), 1)]   # G14.104
         print(json.dumps(list(led.values()) + saved, indent=1, ensure_ascii=False))
     else:
         print("\n".join(tasks.lines(led, everything=a.all)))
@@ -394,6 +398,23 @@ def cmd_task(argv):
         for w, why in gone["kept"]:
             print(f"worktree kept: {w} ({why})")
     return 0
+
+
+def _scope(a, led):
+    """G19.227: `task status ID` answers for ID alone, never the whole ledger; an unknown ID says so and exits 1."""
+    if a.action != "status" or not a.arg:
+        return led
+    from . import tasks
+    one = led.get(a.arg) or tasks.find(a.arg)
+    if not one:
+        print(json.dumps({"id": a.arg, "error": "no such task"}) if a.json else f"no such task: {a.arg}")
+        print("NEXT: fieldkit task status")
+        raise SystemExit(1)
+    return {a.arg: one}
+
+
+def _saved_for(a, waiting):
+    return [] if a.action == "status" and a.arg else waiting.items()
 
 
 def main(argv=None, prog="fieldkit sessions"):

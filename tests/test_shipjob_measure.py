@@ -34,3 +34,33 @@ def test_summary_streams_the_log_and_skips_other_lines(tmp_path, monkeypatch):
     from pathlib import Path
     monkeypatch.setattr(Path, "read_text", lambda *a, **k: (_ for _ in ()).throw(AssertionError("whole-file read")))
     assert findings.ship_job_summary(d) == {"jobs": 1, "merged": 1, "median_merge_s": 5, "stuck": []}
+
+
+def _git(repo, *args):
+    import subprocess
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.org", *args],
+                   check=True, capture_output=True)
+
+
+def test_status_logs_a_stage_change_once_and_a_repeat_poll_not_at_all(tmp_path, monkeypatch):
+    origin, repo = tmp_path / "origin.git", tmp_path / "repo"
+    _git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    _git(tmp_path, "clone", "-q", str(origin), str(repo))
+    (repo / "a.txt").write_text("a")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "base")
+    _git(repo, "push", "-q", "origin", "HEAD:main")
+    _git(repo, "switch", "-q", "-c", "work/x")
+    root = tmp_path / "jobs"
+    assert shipjob.plan(repo, "j", root=root)["ok"]
+    calls = []
+    monkeypatch.setattr(shipjob, "measure", lambda rec, before, stage, root=None: calls.append((before, stage)))
+    gh = lambda *a, **k: type("R", (), {"returncode": 0, "stdout": "[]", "stderr": ""})()  # noqa: E731
+    assert shipjob.status(repo, "j", root=root, run=gh)["state"] == "planned"
+    assert calls == []                                    # nothing changed: nothing is logged
+    (repo / "b.txt").write_text("b")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "work")
+    assert shipjob.status(repo, "j", root=root, run=gh)["state"] == "committed"
+    assert shipjob.status(repo, "j", root=root, run=gh)["state"] == "committed"
+    assert calls == [("planned", "committed")]

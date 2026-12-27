@@ -107,6 +107,7 @@ own_undo:
   network: 'its own undo: on/off, prefer-route/restore-route and demote/restore-route are pairs, connect is journaled as its own card'
   goal: 'journaled: fk undo puts back what goal new, stop, resume and approve changed (the goal files, the STOP file, the approval); goal run starts workers that
     send prompts to providers and what they did stays'
+  psua: 'journaled: psua undo puts back the last backup, pause or removal from its own journal (FIELDKIT_HOME/psua/undo_journal.json); a plugin a program removes through its own command cannot be put back by psua'
   skill-sets: 'journaled: fk undo puts back the Claude settings files as they were before the skill lists were written'
   ff-ftl-repair: 'journaled: fk undo puts back every locale file the repair rewrote'
   inbox: 'journaled: fk undo takes a new inbox item back out (inbox add); done is journaled too'

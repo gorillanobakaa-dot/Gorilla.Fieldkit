@@ -206,6 +206,23 @@ class Watchdog:
         return False
 
 
+def watch(dog, poll, sleep=time.sleep, rounds=None, out=None):
+    """The watch thread. One failed sample (a process read that raised something psutil does not name) used to end this
+    thread for good: no TEST-LIMIT, no stacks, and a hung Windows test held its shard for 36 minutes (G19.218). A failed
+    sample is now said once per kind of error and the next one follows."""
+    said = set()
+    while rounds is None or rounds > 0:
+        sleep(poll)
+        rounds = rounds - 1 if rounds is not None else None
+        try:
+            dog.tick()
+        except Exception as e:                        # the watch itself must outlive any one failed read
+            if type(e).__name__ not in said:
+                said.add(type(e).__name__)
+                (out or REAL_STDERR).write(f"TEST-LIMIT: the stall watch failed one sample ({e!r}); it goes on\n")
+                (out or REAL_STDERR).flush()
+
+
 _dog = None
 
 
@@ -233,9 +250,7 @@ def pytest_configure(config):
     poll = float(os.environ.get("FIELDKIT_STALL_POLL") or max(1.0, min(5.0, idle / 4)))
 
     def loop():
-        while True:
-            time.sleep(poll)
-            _dog.tick()
+        watch(_dog, poll)
 
     threading.Thread(target=loop, name="fieldkit-stall-watchdog", daemon=True).start()
 

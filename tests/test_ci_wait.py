@@ -7,6 +7,15 @@ from fieldkit.method import strikes, train
 
 DEFAULT_RUNNER = strikes.default_runner
 
+
+@pytest.fixture(autouse=True)
+def _no_real_back_off(monkeypatch):
+    """No test waits out a GitHub error for real (30 s, then 90 s): a test that means to wait gives its own sleep.
+    2026-12-27: with the rate-limit condition broken, the audit's test run slept until its bound and proved nothing."""
+    def refuse(seconds):
+        raise AssertionError("a test waited %s s for GitHub for real: only a rate-limit answer is waited out" % seconds)
+    monkeypatch.setattr(train.GH, "sleep", staticmethod(refuse))
+
 @pytest.fixture(autouse=True)
 def _own_registry(tmp_path, monkeypatch):
     monkeypatch.setenv(strikes.ENV, str(tmp_path / "parked.json"))     # a red test must not park a real branch
@@ -314,3 +323,13 @@ def test_unknown_mergeable_right_after_a_push_keeps_waiting():
     gh = Unknown(["pending", "green"])
     r = train.ci_wait(gh, 166, sleep=lambda s: None)
     assert r["ok"] and r["state"] == "green"
+
+
+def test_repo_that_is_a_github_name_ends_as_bad_usage(tmp_path, capsys):
+    from fieldkit.method import train
+    assert train.repo_folder_problem(str(tmp_path)) == ""
+    assert "looks like a GitHub name" in train.repo_folder_problem("OWNER/NAME")
+    with __import__("pytest").raises(SystemExit) as e:
+        train.main(["ci-wait", "3463", "--merge", "--repo", "OWNER/NAME"])
+    assert e.value.code == 2
+    assert "--repo takes a folder" in capsys.readouterr().err

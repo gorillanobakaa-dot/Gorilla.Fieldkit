@@ -109,6 +109,7 @@
   also: true
   tests:
     - tests/test_gather.py
+    - tests/test_no_run_number_in_case.py
     - tests/test_package_wide_scans.py
     - tests/test_slow_first_sign.py
     - tests/test_start_waits.py
