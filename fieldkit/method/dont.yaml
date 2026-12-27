@@ -2401,3 +2401,8 @@ rules:
     cost: "2026-12-27: a batch holds the same commits as its members, so every member clashed with its own batch and Zero's push was refused."
     do: "planrows.open_pr_rows leaves out pull requests whose branch starts with night/batch-; a real second request on the same id still counts."
     proof: "tests/test_planrows_duplicates.py"
+  - id: loop.run-now-says-no-while-the-loop-rests
+    dont: "Answer yes to 'start this loop now' while the loop's own rest (hog rest_left) has minutes left."
+    cost: "2026-12-27: schedule.run_now answered True for a resting loop; the round the scheduler started was skipped by the rest rule and nobody was told."
+    do: "schedule.run_now asks registry.rest_line first and returns False with that line on stderr; every caller gets the one answer."
+    proof: "tests/test_timers_without_a_screen.py"
