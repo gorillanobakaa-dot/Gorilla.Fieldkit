@@ -207,3 +207,18 @@ def test_the_fan_watch_stops_the_job_while_the_fan_has_no_owner():
     watch.check()
     watch.check()
     assert len(kills) == 2 and len(said) == 1 and gov.verdict == state["why"]
+
+
+def test_g19_276_a_refused_build_is_held_and_starts_when_the_governor_is_up(monkeypatch, tmp_path):
+    from fieldkit.thermal import keeper
+    monkeypatch.setattr(buildguard, "_hold_dir", lambda home=None: tmp_path)
+    monkeypatch.setattr(keeper, "refusal", lambda *a, **k: "the machine thermal governor is down and could not be started: x")
+    monkeypatch.setattr(buildguard, "fan_lost", lambda *a, **k: None)
+    with pytest.raises(buildguard.BuildRefused, match="held: starts when the heat governor is up"):
+        with buildguard._governor(lambda *_: None, "job-1", None, False, None, None):
+            pass
+    assert [h["label"] for h in buildguard.held()] == ["job-1"]
+    assert buildguard.ready() == []                                   # the governor is still down: stays held
+    monkeypatch.setattr(keeper, "refusal", lambda *a, **k: "")
+    monkeypatch.setattr(buildguard, "fan_check", lambda *a, **k: (True, "ok"))
+    assert [h["label"] for h in buildguard.ready()] == ["job-1"]      # up again: a pass may start it

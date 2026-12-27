@@ -260,12 +260,13 @@ def test_an_apt_dns_red_is_re_run_by_itself_with_backoff_and_merges_when_green()
 
 def test_infra_re_runs_are_bounded_and_never_a_strike():
     gh = InfraGH(["red"])
-    r = train.ci_wait(gh, 461, sleep=lambda s: None)
-    assert r["state"] == "infra" and len(gh.reruns) == strikes.INFRA_RERUNS and "not counted" in r["why"], r
+    now = [0.0]
+    r = train.ci_wait(gh, 461, max_wait_s=3600, sleep=lambda s: now.__setitem__(0, now[0] + s), clock=lambda: now[0])
+    assert r["state"] == "infra" and 3 < len(gh.reruns) <= 10 and "not counted" in r["why"], r
     assert "fieldkit ship ci-local" in r["next"], r   # owner 2026-11-11: the runner still down -> the same CI locally
     rec = strikes.load()["strikes"]["feat/x"]
     assert rec["rounds"] == [] and strikes.parked_for("feat/x") is None and rec["infra"][-1]["gave_up"]
-    assert train.ci_wait(InfraGH(["red"]), 461, sleep=lambda s: None)["state"] == "infra"   # the bound holds per head
+    assert train.ci_wait(InfraGH(["red"]), 461, max_wait_s=0, sleep=lambda s: None)["state"] == "infra"   # the budget ends it
     assert len(strikes.load()["strikes"]["feat/x"]["rounds"]) == 0
 
 

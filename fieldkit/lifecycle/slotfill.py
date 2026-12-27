@@ -247,7 +247,7 @@ Repository: {repo}. Plan item: {row}. Status now: {state}.
 5. `fieldkit size recycle` your leftovers; stop your own background jobs by PID; exit.
 
 A question only the owner can answer: `fieldkit inbox add TITLE WHY COMMAND --kind hardline`, then do the rest.
-A GitHub read or download your session cannot make (a run, an artifact, a sign-in): ask Zero through the net, `fieldkit zero send "TEXT"`, never the owner's inbox; Zero's session holds the same GitHub sign-in.
+A GitHub read or download your session cannot make (a run, an artifact, a sign-in): write one line `need: run N` or `need: pull request N` into `../needs.txt` (the job folder above your work folder), go on with what does not need it; the keeper reads GitHub with its own sign-in and the answer is in `../needs-answers.txt` after its next pass. Never wait for Zero, never the owner's inbox.
 
 PLAN ITEM: {row}
 """
@@ -515,6 +515,20 @@ def died_before_model(t):
     """G15.21: a job that ended before any model ran (the prepare gate refused it) is never a used try."""
     return t.get("status") in ("failed", "died", "blocked", "stopped") and (
         t.get("model_ran") is False or bool(NEVER_RAN.search(str(t.get("note") or ""))))
+
+
+def real_tries(led, row, mine, ltries):
+    """The tries a row really used. The keeper counts a try at every START; a job that never reached the row, or that
+    died before a model ran, used none. 2026-12-27: 27 open rows stood for a day as "all tries used" with one to three
+    real tries each, because jobs of several rows were counted for every row they named."""
+    kept = mine.get("tries", 0)
+    if kept <= ltries or kept < MAX_TRIES:           # the rare case only: one more pass over the ledger per stuck row
+        return max(kept, ltries)
+    from . import batchrows
+    since = mine.get("reset_at", 0)
+    spared = sum(1 for t in led.values() if row in _row_ids_cached(str(t.get("brief") or "")) and _epoch(t.get("at")) > since
+                 and (died_before_model(t) or batchrows.passed_over(t.get("note") or "", row)))
+    return max(ltries, kept - spared)
 
 
 def pr_waits(p, n):
@@ -980,6 +994,13 @@ WAITS_ANSWERED = "its last job found nothing left to do: waits for a change in t
 WAITS_GAP_GONE = "closed: this computer no longer has the gap"
 
 
+def _tries_word(led, row, mine):
+    """G19.472: the idle line says "all tries used" only when the real tries (not the starts) are used."""
+    if real_tries(led, row, mine, 0) >= MAX_TRIES:
+        return "all tries used"
+    return "tries counted by starts, real tries fewer: starts again"
+
+
 def idle_reasons(p, st, ctx):
     """G15.20: why the open rows could not start, in counts, for the SLOTS IDLE line.
     G17.87 (2026-12-23): the line said "51 other" of 80 open rows. Most were rows whose job was DONE and whose pull
@@ -995,7 +1016,7 @@ def idle_reasons(p, st, ctx):
         elif m.get("closed"):
             k = {"nopr": "closed: done with no PR", "done": "closed: already done"}.get(m.get("kind"), "closed: plan_flip")
         elif m.get("tries", 0) >= MAX_TRIES:
-            k = "all tries used"
+            k = _tries_word(ctx["led"], r["row"], m)
         elif _live(ctx["led"], r["row"]) or (ctx["led"].get(m.get("job") or "") or {}).get("status") == "started":
             k = "has a job"
         elif ctx["now"] - m.get("refused", -REFUSED_AGAIN_S) < REFUSED_AGAIN_S:
@@ -1258,9 +1279,10 @@ def rule_slot_fill(p, cfg, st, ctx):
     for r in open_rows_now:
         mine = rows.get(r["row"]) or {}
         live, ltries, done_no_pr, ended = ledger_look(ctx["led"], r["row"], mine.get("reset_at", 0), mine.get("job") or "")
-        if ltries > mine.get("tries", 0):
-            mine = rows[r["row"]] = {**mine, "tries": ltries, "at": mine.get("at") or ctx["now"]}   # the ledger
-                                                     # remembers starts the keeper state lost
+        tries = real_tries(ctx["led"], r["row"], mine, ltries)
+        if tries != mine.get("tries", 0):
+            mine = rows[r["row"]] = {**mine, "tries": tries, "at": mine.get("at") or ctx["now"]}   # the ledger remembers
+                                                     # starts the keeper state lost, and starts that used no try
         waits_for, done_no_pr = _last_job_says(p, ctx["led"], r, rows, live, done_no_pr, ended, ctx["now"])
         mine = rows.get(r["row"]) or {}
         if waits_for:
