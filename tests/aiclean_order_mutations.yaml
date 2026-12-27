@@ -45,3 +45,8 @@
   - '    return a.action == "start" and not a.dry_run and not a.dispose'
   - '    return a.action == "start" and not a.dispose'
   why: a dry run of a lesson start is never held
+- file: fieldkit/aiclean/order.py
+  swap:
+  - '    if {"-h", "--help", "help"} & set(rest):'
+  - '    if {"-?"} & set(rest):'
+  why: asking for help shows the help and marks nothing

@@ -94,7 +94,20 @@ def _mark_in_order(step):
     return 0
 
 
+HELP = """fieldkit aiclean order: the order of a clean start (map, harvest, clean, record).
+
+    aiclean order               the four steps, which are done, and the next command
+    aiclean order done STEP     mark a step done, only in order (the harvest is marked by hand)
+    aiclean order reset         start again at map
+
+It orders only the clean slate of EVERY tool before a lesson. One tool alone (`aiclean slate --only ID`), tidy,
+leftovers, uninstall and the menu are never refused."""
+
+
 def cmd(rest):
+    if {"-h", "--help", "help"} & set(rest):
+        print(HELP)
+        return 0
     if rest[:1] == ["done"] and len(rest) == 2 and rest[1] in [r["id"] for r in steps()]:
         return _mark_in_order(rest[1])
     if rest[:1] == ["reset"]:
@@ -104,6 +117,10 @@ def cmd(rest):
     if rest:
         print("fieldkit aiclean order: use `order`, `order done STEP` or `order reset`.", file=sys.stderr)
         return 2
+    return _show()
+
+
+def _show():
     have = done()
     nxt = None
     for row in steps():

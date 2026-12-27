@@ -108,3 +108,10 @@ def test_a_computer_that_never_used_the_order_gets_no_file(root, tmp_path, monke
     monkeypatch.setattr(cleanslate, "cmd", lambda a: 0)
     assert cleanslate.cmd_in_order(_start()) == 0
     assert list(tmp_path.iterdir()) == []
+
+
+def test_help_is_shown_and_marks_nothing(root, capsys):
+    assert cli.main(["order", "--help"]) == 0          # every short name answers --help (tests/test_aliases.py)
+    assert "order done STEP" in capsys.readouterr().out
+    assert cli.main(["order", "done", "map", "--help"]) == 0
+    assert order.done(root) == set()
