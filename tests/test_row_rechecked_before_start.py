@@ -386,8 +386,9 @@ def test_g19_472_a_job_that_died_before_a_model_ran_used_no_try(tmp_path):
 
 
 def test_g19_472_the_row_is_started_again_not_left_for_a_day(env, tmp_path):
-    env.led = {"J1": passed(tmp_path, "14:01:00", pr=PR), "J2": passed(tmp_path, "14:31:00", pr=PR),
-               "J3": passed(tmp_path, "15:01:00", pr=PR)}
+    note = "ROWS: F4=done:2722 F5=blocked:not-reached"
+    env.led = {f"J{i}": job(tmp_path, f"14:0{i}:00", rows="F4-F5", pr=PR, note=note) for i in (1, 2, 3)}
     state(env, "OPEN")
     st = run(env, {"F5": {"tries": slotfill.MAX_TRIES, "at": NOW}}, env.led)
-    assert "row-F5.md" in [b.name for b, _ in env.started], st["slot_waits"]
+    assert [b.name for b, _ in env.started] == ["row-F5.md"], (st["slot_waits"], st["rows"])
+    assert st["slot_waits"]["F4"] == slotfill.WAITS_MERGE, "the row the jobs did keeps waiting for its merge"
