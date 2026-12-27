@@ -2331,6 +2331,11 @@ rules:
     cost: "2026-12-27 18:44: proofs run 52143692037 on main ended red on two rows, 80 minutes after the run before was red on another. One row took `limit: 0` out of the comms check; since G19.277 (merged 16:58) no limit is the default, so nothing changed. The other broke --first-parent in .github/ci_file_proof.py; its test made eight commits in one second, and `git log -5` then named them in an order of chance. A red proofs run holds the release check (left-red)."
     do: "A change that makes a value the default rewrites the proof rows that removed that value, in the same change: break the default instead. A test that reads git's order sets each commit's time (GIT_COMMITTER_DATE) and asserts that the broken command really gives the wrong answer in its case. Before sending: `fieldkit mutate --plan LIST -- python -m pytest ...` for every list that names a file you changed."
     proof: "tests/test_cireuse.py"
+  - id: loop.a-cap-reached-names-the-next-actor
+    dont: "Stop at the cap of fix jobs for a red main and print nothing: main stays red with nobody repairing."
+    cost: "2026-12-27 audit W122: after the third fix job of a streak `_again` returned False for good."
+    do: "The cap stays a cost limit; when it is reached with main still red, mainred._say_cap_reached names the next actor once per streak (a revert is tried first by rule_main_revert)."
+    proof: "tests/test_mainred_cancel_rest.py"
   - id: ci.a-measurement-step-never-fails-the-job-and-a-comment-matches-its-number
     dont: "Say a CI reader never fails a job and let a missing gh or a timeout raise out of it; or write a comment that promises headroom the number does not hold."
     cost: "2026-12-27 audit (W130, W133): `.github/ci_rate.py` raised on a timeout though its docstring says it never fails; ci.yaml promised 15 percent headroom beside reserve 0."
