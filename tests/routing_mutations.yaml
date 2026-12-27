@@ -71,3 +71,9 @@
 - file: fieldkit/lifecycle/routing.py
   swap: ['    cap, bound = places(d, ch["mode"], machine)', '    cap, bound = int(d["parallel"][ch["mode"]]), ""']
   why: the admission of a job asks the machine bound
+- file: fieldkit/lifecycle/routing.py
+  swap: ['r"(?<![\w.\-])[\w.\-]+[/', 'r"[\w.\-]+[/']
+  why: every character of a long run is a new start and one text holds the keeper for a minute (G19.218)
+- file: fieldkit/lifecycle/routing.py
+  swap: ['\b[\w\-]{1,255}\.', '\b[\w\-]+\.']
+  why: a long run of words and dashes is read again from every word (G19.218)
