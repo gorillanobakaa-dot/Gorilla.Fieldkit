@@ -244,7 +244,7 @@ def read_stamp(path=None):
         return {}
 
 
-LAUNCHERS = ("fk.exe", "fieldkit.exe")
+LAUNCHERS = ("fk.exe", "fieldkit.exe", "pfind.exe")
 
 
 def _park_launchers(scripts=None):
