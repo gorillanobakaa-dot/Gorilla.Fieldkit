@@ -34,6 +34,20 @@ OTHERS_MOST = 20               # the test files of a second look: a line that mo
 TOTAL = re.compile(r"(\d+) caught, (\d+) survived, (\d+) refused")
 MARK = "FIELDKIT_PROOF_OF"     # in the environment of everything a proof starts: what it left running is found by it
 MACHINES_MOST = 200            # named plans run one machine a row; GitHub allows 256 jobs in one matrix
+LIMITS = ROOT / "fieldkit" / "github" / "limits.yaml"
+
+
+def machines(text=None):
+    """-> how many machines a run holds at once: the working limit of fieldkit/github/limits.yaml (the measured total, else the
+    most seen live, times use_pct). The workflow takes it from here and types no number: from 2026-12-24 to 27 it said 10,
+    written with no look at the measurement, and every whole run waited in three waves. Read with no YAML reader, because
+    the pick step runs before Python is set up; tests/test_ci_proofs.py holds it equal to fieldkit.github.limits.working()."""
+    text = LIMITS.read_text(encoding="utf-8") if text is None else text
+    pct = int(re.search(r"^use_pct:\s*(\d+)", text, re.M).group(1))
+    totals = {name: re.search(r"^  total:\s*(\d+)", part, re.M) for name, part in
+              re.findall(r"^(measured|observed):(.*?)(?=^\S|\Z)", text, re.M | re.S)}
+    total = totals.get("measured") or totals["observed"]
+    return int(total.group(1)) * pct // 100
 
 
 def broken_files(text):
@@ -263,9 +277,10 @@ def _pick(a):
     print(f"PROOFS {len(rows)} plan(s) to run; the others were proven with the same text", file=sys.stderr)
     rows = rows[:a.most or None]
     _write(a.out, rows)
-    of = min(len(rows), MACHINES_MOST) if a.only else a.shards
+    of = min(len(rows), MACHINES_MOST) if a.only else (a.shards or machines())      # a part for every machine
     print("shards=" + json.dumps(list(range(1, min(of, len(rows)) + 1))))         # the two lines GitHub reads
     print(f"of={max(of, 1)}")
+    print(f"machines={machines()}")
     return 0
 
 
@@ -310,7 +325,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("pick", help="choose the proof plans of this run and write them to --out")
     p.add_argument("--most", type=int, default=0)
-    p.add_argument("--shards", type=int, default=1)
+    p.add_argument("--shards", type=int, default=0, help="parts of a whole run; 0 = one for every machine of the working limit")
     p.add_argument("--only", default="", help="run these plans alone (paths with commas between), one machine a row")
     p.add_argument("--split", default="", help="yes: one row a rule, to find the rule that kills a machine")
     p.set_defaults(go=_pick)

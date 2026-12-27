@@ -1,0 +1,20 @@
+# "Don't be a cunt" (docs/DONT-BE-A-CUNT.md): the drill. Each swap plants what a model did or could do; a test must go red.
+#   fieldkit mutate --plan tests/no_sabotage_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_gh_limits.py
+- file: .github/workflows/proofs.yml
+  swap: ["      max-parallel: ${{ fromJSON(needs.pick.outputs.machines) }}", "      max-parallel: 10"]
+  why: the cap of 2026-12-24 comes back, a number typed from caution
+- file: fieldkit/github/limits.py
+  swap: ['              if all(str(b.get(k) or "").strip() for k in ("set_by", "set_on", "measured"))}', '              if True}']
+  why: a row with no measurement counts as paper
+- file: fieldkit/github/limits.py
+  swap: ['            if re.search(r"\d", re.sub(r"needs\.[\w.-]+", "", value)):', '            if value.isdigit():']
+  why: a number hidden inside an expression is not seen
+- file: fieldkit/github/limits.py
+  swap: ["    return [cap for cap in typed_caps(root) if cap not in papers]", "    return []"]
+  why: nothing is ever reported
+- file: .github/ci_proofs.py
+  swap: ["    return int(total.group(1)) * pct // 100", "    return 10"]
+  why: the picker hands down a number of its own instead of the measured one
+- file: .github/ci_proofs.py
+  swap: ['    total = totals.get("measured") or totals["observed"]', '    total = totals["observed"]']
+  why: a measurement no longer beats what was only seen

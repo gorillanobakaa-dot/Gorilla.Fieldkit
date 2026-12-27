@@ -83,6 +83,29 @@ def warnings(cfg=None, peak_seen=None, today=None):
     return out
 
 
+CAP = re.compile(r"^\s*max-parallel:\s*(.+?)\s*(?:#.*)?$", re.M)
+
+
+def typed_caps(root):
+    """-> [(workflow file, the value as written)] for every `max-parallel` of .github/workflows that holds a typed number.
+    A value handed down by a step (`needs.X.outputs.Y`) with no digit of its own is no typed number."""
+    found = []
+    for path in sorted(Path(root, ".github", "workflows").glob("*.yml")):
+        for value in CAP.findall(path.read_text(encoding="utf-8")):
+            if re.search(r"\d", re.sub(r"needs\.[\w.-]+", "", value)):
+                found.append((path.relative_to(root).as_posix(), value))
+    return found
+
+
+def without_paper(root, cfg=None):
+    """-> the typed caps that have no paper: no row under `brakes:` in limits.yaml with the same file and value that says who
+    set it, when, and what was measured. 'Don't be a cunt' (docs/DONT-BE-A-CUNT.md): a number that makes the owner's work
+    wait is never written from caution; the cap of ten of 2026-12-24 had no paper and cost three days."""
+    papers = {(b.get("file"), str(b.get("value"))) for b in (cfg or load()).get("brakes") or []
+              if all(str(b.get(k) or "").strip() for k in ("set_by", "set_on", "measured"))}
+    return [cap for cap in typed_caps(root) if cap not in papers]
+
+
 def render(cfg=None, today=None):
     c = cfg or load()
     a, w, d = absolute(c), working(c), c.get("documented") or {}

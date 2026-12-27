@@ -109,11 +109,11 @@ def test_every_plan_of_this_repository_names_a_test_that_exists():
 
 
 def test_the_workflow_runs_every_night_on_every_machine_measured_for_work():
-    """34 = the working limit `fk gh limits` gives (40 jobs at once seen live, 85 % of it). The cap was 10 from 2026-12-24 to
-    27, chosen with no look at that measurement: a whole run of 24 parts waited in three waves (owner, 2026-12-27)."""
+    """The number is the working limit of `fk gh limits`, handed down by the pick step (tests/test_gh_limits.py holds it). A cap
+    of 10 was typed here from 2026-12-24 to 27 with no look at that measurement: a whole run waited in three waves."""
     wf = yaml.safe_load((ROOT / ".github" / "workflows" / "proofs.yml").read_text(encoding="utf-8"))
-    assert (wf.get("on") or wf[True])["schedule"] and wf["jobs"]["prove"]["strategy"]["max-parallel"] == 34
-    assert "--shards 34 " in (ROOT / ".github" / "workflows" / "proofs.yml").read_text(encoding="utf-8")      # a part for every machine
+    assert (wf.get("on") or wf[True])["schedule"] and wf["jobs"]["prove"]["strategy"]["max-parallel"] == "${{ fromJSON(needs.pick.outputs.machines) }}"
+    assert "--shards" not in (ROOT / ".github" / "workflows" / "proofs.yml").read_text(encoding="utf-8")      # a part for every machine: the picker counts
     said = (ROOT / ".github" / "workflows" / "proofs.yml").read_text(encoding="utf-8")
     assert '--only "$ONLY" --split "$SPLIT"' in said and '--of "$OF"' in said and "needs.pick.outputs.of" in said
 
