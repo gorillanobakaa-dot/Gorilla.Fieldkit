@@ -41,9 +41,9 @@ ROW_ID = re.compile(r"^[A-Z]{1,3}\d+(?:\.\d+[a-z]?)*$")
 GAP_ROW_ID = re.compile(r"^G11\.45-[a-z0-9-]+$")
 ROWS_REL = "docs/plan/rows"
 MAX_TRIES = 4               # owner 2026-12-14: try 1 on the triaged model, every later try on opus at once
-AGAIN_AFTER_TRIES_S = 86400  # past MAX_TRIES a row is never dropped: tried again once a day, Zero told once
+AGAIN_AFTER_TRIES_S = 86400  # not measured (G19.250); past MAX_TRIES a row is never dropped: tried again once a day, Zero told once
 REWAKE_MIN = 60              # an empty pool with open rows is said to Zero again after this long
-CLOSED_RECHECK_S = 3600      # G15.20: a row the keeper closed but the plan still calls open is looked at again after this long
+CLOSED_RECHECK_S = 3600      # not measured (G19.250); G15.20: a row the keeper closed but the plan still calls open is looked at again after this long
 REFUSED_AGAIN_S = 3600       # a refused row waits an hour and is tried again: queued, never dropped (was a day)
 OPEN_HEAD = re.compile(r"^#+\s*Open rows", re.I)
 
