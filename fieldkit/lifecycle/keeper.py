@@ -2781,8 +2781,8 @@ def cfg_rules(cfg):
 RULES = {
     "main_red": rule_main_red,
     "waiting_start": rule_waiting_start,
-    "dead_jobs": rule_dead_jobs,
     "batch_join": rule_batch_join,
+    "dead_jobs": rule_dead_jobs,
     "plan_flip": rule_plan_flip,
     "job_truth": rule_job_truth,
     "master_copy": rule_master_copy,
