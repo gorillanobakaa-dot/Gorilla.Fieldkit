@@ -7,7 +7,7 @@
   swap: ["            return (\"FIELDKIT INSTALLED COPY not found: nothing to compare with main. \"", "            return (\"\" and \"\""]
   why: "a missing installed copy is named"
 - file: fieldkit/core/sync.py
-  swap: ["    if r.returncode and not any(w in err", "    if False and not any(w in err"]
+  swap: ["    return \"\", \"\" if known else err[:160] or f\"git exit {r.returncode}\"", "    return \"\", \"\""]
   why: "a failed read is not no-upstream"
 - file: fieldkit/core/sync.py
   swap: ["        return f\"; this sync cannot be undone: {type(e).__name__}: {str(e)[:100]}\"", "        return \"\""]

@@ -223,18 +223,25 @@ def never_upstream(repo):
             "why": f"{branch} tracks no remote branch", "quick": True}
 
 
-def _upstream(repo, row):
-    """-> the upstream name, or "" with the row's verdict set: NO-UPSTREAM (git answered: none configured) or UNKNOWN
-    (git failed another way: never read as "nothing to sync"). The detached primary checkout follows origin/main."""
+def _upstream_read(repo):
+    """-> (upstream name or "", why git failed or ""). No upstream configured is an answer ("", "")."""
     r = fkproc.run(["git", "-C", str(repo), "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"],
                    capture_output=True, text=True)
     err = (r.stderr or "").strip()
-    if r.returncode and not any(w in err for w in ("no upstream", "does not point to a branch", "ambiguous argument")):
-        row["verdict"], row["why"] = "UNKNOWN", f"could not read the upstream: {err[:160] or 'git exit ' + str(r.returncode)}"
+    if not r.returncode:
+        return r.stdout.strip(), ""
+    known = any(w in err for w in ("no upstream", "does not point to a branch", "ambiguous argument"))
+    return "", "" if known else err[:160] or f"git exit {r.returncode}"
+
+
+def _upstream(repo, row):
+    """-> the upstream name, or "" with the row's verdict set: NO-UPSTREAM (git answered: none configured) or UNKNOWN
+    (git failed another way: never read as "nothing to sync"). The detached primary checkout follows origin/main."""
+    up, unread = _upstream_read(repo)
+    if unread:
+        row["verdict"], row["why"] = "UNKNOWN", f"could not read the upstream: {unread}"
         return ""
-    up = "" if r.returncode else r.stdout.strip()
-    if (not up and row["branch"] == "HEAD" and primary(repo)
-            and _git(repo, "rev-parse", "--verify", "-q", MAIN, check=False)):
+    if not up and row["branch"] == "HEAD" and primary(repo) and _git(repo, "rev-parse", "--verify", "-q", MAIN, check=False):
         up, row["detached"] = MAIN, True
     if not up:
         row["verdict"], row["why"] = "NO-UPSTREAM", f"{row['branch']} tracks no remote branch"
