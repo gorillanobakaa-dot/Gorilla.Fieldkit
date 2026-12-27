@@ -20,10 +20,13 @@ def _run(code, err):
 
 
 def test_g19_284_a_failed_upstream_read_is_unknown_not_nothing_to_sync(monkeypatch):
+    row = {"branch": "x"}
     monkeypatch.setattr(sync.fkproc, "run", _run(128, "fatal: not a git repository"))
-    assert sync._upstream(".") == ("", "fatal: not a git repository")
+    assert sync._upstream(".", row) == "" and row["verdict"] == "UNKNOWN"
+    assert row["why"].startswith("could not read the upstream: fatal: not a git")
+    row = {"branch": "x"}
     monkeypatch.setattr(sync.fkproc, "run", _run(128, "fatal: no upstream configured for branch 'x'"))
-    assert sync._upstream(".") == ("", "")
+    assert sync._upstream(".", row) == "" and row["verdict"] == "NO-UPSTREAM"
 
 
 def test_g19_284_a_lost_undo_journal_is_said(monkeypatch):
@@ -33,5 +36,5 @@ def test_g19_284_a_lost_undo_journal_is_said(monkeypatch):
     def boom(*a, **k):
         raise OSError("disk full")
     monkeypatch.setattr(undo, "record_command", boom)
-    assert sync._journal_take("r", "a", "b").startswith("this sync cannot be undone")
+    assert sync._journal_take("r", "a", "b").startswith("; this sync cannot be undone")
     assert sync._journal_take("r", "a", "a") == ""

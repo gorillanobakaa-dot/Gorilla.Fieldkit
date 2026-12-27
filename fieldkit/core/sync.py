@@ -223,17 +223,22 @@ def never_upstream(repo):
             "why": f"{branch} tracks no remote branch", "quick": True}
 
 
-def _upstream(repo):
-    """-> (upstream name or "", why it could not be read or ""). No upstream configured is an answer ("", ""); a git
-    call that failed another way is not, and is never read as "nothing to sync"."""
+def _upstream(repo, row):
+    """-> the upstream name, or "" with the row's verdict set: NO-UPSTREAM (git answered: none configured) or UNKNOWN
+    (git failed another way: never read as "nothing to sync"). The detached primary checkout follows origin/main."""
     r = fkproc.run(["git", "-C", str(repo), "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"],
                    capture_output=True, text=True)
-    if not r.returncode:
-        return r.stdout.strip(), ""
     err = (r.stderr or "").strip()
-    if "no upstream" in err or "does not point to a branch" in err or "ambiguous argument" in err:
-        return "", ""
-    return "", err[:160] or f"git exit {r.returncode}"
+    if r.returncode and not any(w in err for w in ("no upstream", "does not point to a branch", "ambiguous argument")):
+        row["verdict"], row["why"] = "UNKNOWN", f"could not read the upstream: {err[:160] or 'git exit ' + str(r.returncode)}"
+        return ""
+    up = "" if r.returncode else r.stdout.strip()
+    if (not up and row["branch"] == "HEAD" and primary(repo)
+            and _git(repo, "rev-parse", "--verify", "-q", MAIN, check=False)):
+        up, row["detached"] = MAIN, True
+    if not up:
+        row["verdict"], row["why"] = "NO-UPSTREAM", f"{row['branch']} tracks no remote branch"
+    return up
 
 
 def state(repo, fetch=True):
@@ -242,15 +247,8 @@ def state(repo, fetch=True):
     if fetch:
         _git(repo, "fetch", "--quiet", "origin")
     row["branch"] = _git(repo, "rev-parse", "--abbrev-ref", "HEAD")
-    up, unread = _upstream(repo)
-    if unread:
-        row["verdict"], row["why"] = "UNKNOWN", f"could not read the upstream: {unread}"
-        return row
-    if (not up and row["branch"] == "HEAD" and primary(repo)
-            and _git(repo, "rev-parse", "--verify", "-q", MAIN, check=False)):
-        up, row["detached"] = MAIN, True
+    up = _upstream(repo, row)
     if not up:
-        row["verdict"], row["why"] = "NO-UPSTREAM", f"{row['branch']} tracks no remote branch"
         return row
     row["upstream"] = up
     ahead, behind = (int(x) for x in _git(repo, "rev-list", "--left-right", "--count", f"HEAD...{up}").split())
@@ -434,9 +432,7 @@ def apply(row, ci=None):
         _git(row["repo"], "checkout", "--detach", "--quiet", target, env=later)
     else:
         _git(row["repo"], "merge", "--ff-only", "--quiet", target, env=later)
-    cannot = _journal_take(row["repo"], old, target)
-    if cannot:
-        row["why"] += f"; {cannot}"
+    row["why"] += _journal_take(row["repo"], old, target)
     pip_ok, pip = reinstall(row["repo"], old, target)
     from ..pycache.core import warm_background
     warm_background(row["repo"])               # P9: new sources after a pull: compile them now, not in the next hook
@@ -457,7 +453,7 @@ def apply(row, ci=None):
 def _journal_take(repo, old, new):
     """A person's own sync is journaled (fk undo checks the earlier commit out again); the session hook's background
     sync is the machine's upkeep and has no terminal, so it writes nothing to the journal.
-    -> "" or "this sync cannot be undone: WHY" when the journal write failed."""
+    -> "" or "; this sync cannot be undone: WHY" when the journal write failed."""
     try:
         if old == new or not sys.stdin.isatty():
             return ""
@@ -466,7 +462,7 @@ def _journal_take(repo, old, new):
                             [sys.executable, "-m", "fieldkit.core.sync", "undo-to", str(repo), old, new])
         return ""
     except Exception as e:  # noqa: BLE001 - the journal never breaks the sync, but says it did not write
-        return f"this sync cannot be undone: {type(e).__name__}: {str(e)[:100]}"
+        return f"; this sync cannot be undone: {type(e).__name__}: {str(e)[:100]}"
 
 
 def undo_to(repo, old, new):

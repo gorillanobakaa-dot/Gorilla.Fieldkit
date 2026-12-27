@@ -582,9 +582,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         return _fail(row, f"refused: checkout of {new[:10]} failed: {err[:160]}")
     row["action"] = "moved"
     from . import sync as _sync
-    cannot = _sync._journal_take(str(tree), old, new)
-    if cannot:
-        row["why"] = f"{row.get('why', '')}; {cannot}".lstrip("; ")
+    row["why"] = row.get("why", "") + _sync._journal_take(str(tree), old, new)
     _, changed, _ = _git(tree, "diff", "--name-only", old, new, "--", "pyproject.toml")
     pip = ""
     if changed:
