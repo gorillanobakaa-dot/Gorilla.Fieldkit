@@ -2227,8 +2227,21 @@ def pr_arg(text, slug):
     return int(number)
 
 
+def repo_folder_problem(repo):
+    """G19.226: `--repo` takes a folder; a missing one (an OWNER/NAME slug) ends as bad usage, exit 2, never 0."""
+    import os
+    if os.path.isdir(repo):
+        return ""
+    hint = (f" ({repo!r} looks like a GitHub name: run the command inside the clone, or give the clone's path)"
+            if re.fullmatch(r"[\w.-]+/[\w.-]+", str(repo)) else "")
+    return f"--repo takes a folder, and {repo!r} is none{hint}"
+
+
 def _named_pr(ap, a):
     """-> the options with `pr` as a number; a name that is no pull request of this folder ends as bad usage."""
+    bad = repo_folder_problem(a.repo)
+    if bad:
+        ap.error(bad)
     try:
         a.pr = pr_arg(a.pr, GH(a.repo).slug if "/" in a.pr else "") if a.pr else None
     except ValueError as e:

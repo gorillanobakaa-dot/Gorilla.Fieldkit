@@ -314,3 +314,13 @@ def test_unknown_mergeable_right_after_a_push_keeps_waiting():
     gh = Unknown(["pending", "green"])
     r = train.ci_wait(gh, 166, sleep=lambda s: None)
     assert r["ok"] and r["state"] == "green"
+
+
+def test_repo_that_is_a_github_name_ends_as_bad_usage(tmp_path, capsys):
+    from fieldkit.method import train
+    assert train.repo_folder_problem(str(tmp_path)) == ""
+    assert "looks like a GitHub name" in train.repo_folder_problem("OWNER/NAME")
+    with __import__("pytest").raises(SystemExit) as e:
+        train.main(["ci-wait", "3463", "--merge", "--repo", "OWNER/NAME"])
+    assert e.value.code == 2
+    assert "--repo takes a folder" in capsys.readouterr().err
