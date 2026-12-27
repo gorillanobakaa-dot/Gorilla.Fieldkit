@@ -1189,3 +1189,11 @@ signatures:
   source: "proofs runs of 2026-12-24, 12-25 and 12-26 (the newest: 51935215910): one prove job of 24 each night, two hours, then GitHub's line that the hosted runner lost communication"
   cause: "A proof broke the rule that stops a program; the program the test started kept spinning, held the test's output open and a processor busy. The runner started the test with a limit that stops only the test process."
   fix: "mutate.run_test stops every program below the test at the limit and after its end. A row that still says the test never ends needs a swap that lets the test end, or a bound in the test itself."
+
+- id: ci-main-red-by-a-job-that-never-began
+  pattern: "E2E: abandoned, L15 E2E: [a-z]+"
+  whole_log: true
+  gate: tests/test_main_replaced_run.py
+  source: "main run 52087875470 on 2026-12-27 09:38, test (ubuntu-latest) and test (windows-latest): E2E: abandoned, L15 E2E: success"
+  cause: "One end-to-end job was cancelled at 'Set up job' (GitHub could not get an action). No test ran in it and none failed; the two summary jobs failed only because of it, and every reader called main red while the next commit already had its own run."
+  fix: "Nothing to repair in the code. fieldkit/github/replaced.py lets the newer run on the newer commit decide; with no newer run, start the run again (gh run rerun RUN --failed). A failed test or a job cut off in the middle of its work stays red."
