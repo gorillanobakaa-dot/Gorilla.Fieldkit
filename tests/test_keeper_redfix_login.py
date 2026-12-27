@@ -8,8 +8,9 @@ import pytest
 from fieldkit.github import findings
 from fieldkit.lifecycle import keeper
 from fieldkit.method import strikes
+from fieldkit.zero import schedule
 
-from tests.test_lifecycle_keeper import CFG, NOW, Fake, pr
+from tests.test_lifecycle_keeper import CFG, NOW, BFake, Fake, pr
 
 pytestmark = pytest.mark.usefixtures("loop_parts_empty")
 
@@ -108,9 +109,60 @@ def test_gh_started_by_the_keeper_has_the_login_the_harness_has(tmp_path, monkey
     assert handed == [("list", str(real)), ("view", str(real))]
 
 
-def test_a_session_hook_inside_an_unattended_run_starts_no_keeper_pass():
-    assert keeper.hook_off({"FIELDKIT_AUTOPILOT": "1"}) is True
-    assert keeper.hook_off({}) is False
+@pytest.fixture
+def unattended(tmp_path, monkeypatch):
+    """A session hook inside an unattended run, outside a job. -> what the scheduler was asked to start."""
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path / "k"))
+    monkeypatch.setenv("FIELDKIT_KEEPER_NO_SCHEDULE", "1")
+    monkeypatch.setenv("FIELDKIT_KEEPER_HOOK", "on")
+    monkeypatch.setenv("FIELDKIT_AUTOPILOT", "1")
+    monkeypatch.delenv("FIELDKIT_JOB_DIR", raising=False)
+    asked, direct = [], []
+    monkeypatch.setattr(schedule, "run_now", lambda job, *a, **k: asked.append(job["task"]))
+    monkeypatch.setattr(keeper.fkproc, "Popen", lambda *a, **k: direct.append(a))
+    return asked, direct
+
+
+def test_a_hook_inside_an_unattended_run_asks_the_scheduler_and_starts_no_pass_itself(unattended, tmp_path):
+    asked, direct = unattended
+    assert keeper.hook_off({"FIELDKIT_AUTOPILOT": "1"}) is False, "the hook stays on: nothing else keeps the loop alive here"
+    assert keeper.hook_tick(NOW, port=BFake(tmp_path)) == ""
+    assert asked == ["Fieldkit keeper"] and direct == [], "the scheduler's pass has the real login; one started here has none"
+    keeper.hook_tick(NOW + 60, port=BFake(tmp_path))
+    assert asked == ["Fieldkit keeper"], "one ask per five minutes however many hooks fire"
+
+
+def test_the_watchdog_restarts_a_dead_timer_inside_an_unattended_run(unattended, tmp_path):
+    asked, direct = unattended
+    st = keeper.load_state()
+    st["ticked"], st["open"] = NOW - 2400, True
+    keeper.save_state(st)
+    port = BFake(tmp_path)
+    line = keeper.hook_tick(NOW, port=port)
+    assert "KEEPER WATCHDOG" in line and port.timer_calls == ["on"]
+    assert asked == ["Fieldkit keeper"] and direct == []
+
+
+def test_a_hook_on_a_persons_computer_starts_the_pass_itself():
+    own = [].append
+    assert keeper.hook_start(None, {}) is None
+    assert keeper.hook_start(own, {"FIELDKIT_AUTOPILOT": "1"}) is own
+    assert keeper.hook_start(None, {"FIELDKIT_AUTOPILOT": "1"}) is keeper._by_scheduler
+
+
+def test_a_jobs_report_fills_its_place_at_once_though_every_job_is_an_unattended_run(monkeypatch):
+    """G18.115 kept: a headless job carries FIELDKIT_JOB_DIR and FIELDKIT_AUTOPILOT=1 (autopilot/run.py). Its report asks
+    the scheduler for a pass now; with the unattended mark read as "hook off" the next job waited for the timer's beat."""
+    from fieldkit import lifecycle
+    from fieldkit.lifecycle import tasks
+    started = []
+    monkeypatch.setattr(tasks, "report", lambda *a, **k: {"id": "T-1", "status": "blocked"})
+    monkeypatch.setattr(schedule, "run_now", lambda job, *a, **k: started.append(job["task"]))
+    monkeypatch.setenv("FIELDKIT_JOB_DIR", "inside-a-job")
+    monkeypatch.setenv("FIELDKIT_AUTOPILOT", "1")
+    monkeypatch.setenv("FIELDKIT_KEEPER_HOOK", "on")
+    assert lifecycle.cmd_task(["report", "T-1", "--status", "blocked", "--note", "x"]) == 0
+    assert started == ["Fieldkit keeper"]
 
 
 def test_a_github_read_with_no_answer_is_named_as_a_github_read(monkeypatch):

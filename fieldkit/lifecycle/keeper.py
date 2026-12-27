@@ -3152,16 +3152,14 @@ DEAD_S = 1800        # the timer counts as dead when nothing ticked for this lon
 
 
 def hook_off(env):
-    """True when a hook starts no keeper pass here: switched off, inside a job or an unattended run (its GitHub login is
-    hidden, and the pass would inherit that: G19.234), or on a computer that only tests (pytest,
+    """True when a hook starts no keeper pass here: switched off, inside a job, or on a computer that only tests (pytest,
     a CI runner) unless the test says FIELDKIT_KEEPER_HOOK=on. 2026-12-23, main red (run 51315273834): the end-to-end
     install test ran the installed hooks on a CI runner; the hook started a real pass in the background; that pass saw
     the tested checkout behind GitHub's main and moved it forward in the middle of the test, so the file installed a few
     seconds before no longer matched the source. A runner is nobody's computer: no pass looks after it."""
     flag = env.get("FIELDKIT_KEEPER_HOOK")
     testing = env.get("PYTEST_CURRENT_TEST") or env.get("GITHUB_ACTIONS") == "true" or str(env.get("CI") or "").lower() in ("true", "1")
-    unattended = env.get("FIELDKIT_JOB_DIR") or env.get("FIELDKIT_AUTOPILOT") == "1"
-    return flag == "off" or bool(unattended) or bool(testing and flag != "on")
+    return flag == "off" or bool(env.get("FIELDKIT_JOB_DIR")) or bool(testing and flag != "on")
 
 
 def _timer_restarted(p, minutes):
@@ -3177,6 +3175,22 @@ def _timer_restarted(p, minutes):
     return line
 
 
+def _by_scheduler(argv):
+    """Start the due pass the way its timer does. An unattended run hides the GitHub login (FIELDKIT_AUTOPILOT=1); a pass
+    started from its hook would inherit that and read GitHub as nobody (G19.234). The scheduler's pass has the real one."""
+    from ..zero import schedule
+    schedule.run_now(JOB)
+
+
+def hook_start(spawn, env):
+    """-> how a hook starts a due pass: the caller's own way; through the scheduler inside an unattended run; else None
+    (hook_tick starts it itself). The hook is never switched off for an unattended run: in a months-long run with only
+    such sessions nothing else starts a due pass or restarts a dead timer."""
+    if spawn or env.get("FIELDKIT_AUTOPILOT") != "1":
+        return spawn
+    return _by_scheduler
+
+
 def hook_tick(now=None, spawn=None, port=None):
     """Called by every session's hook (rotate hook_line: prompt, Stop, mid-turn). Cheap: one small file read.
     1. last tick >= DUE_S ago (or never): run `keeper tick --scheduled` detached, at most once per DUE_S (marker),
@@ -3186,6 +3200,7 @@ def hook_tick(now=None, spawn=None, port=None):
     if hook_off(os.environ):
         return ""
     try:
+        spawn = hook_start(spawn, os.environ)
         now = time.time() if now is None else now
         st = load_state()
         last = float(st.get("ticked") or 0)
