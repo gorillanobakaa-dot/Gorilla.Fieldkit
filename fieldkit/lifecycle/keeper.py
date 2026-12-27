@@ -1487,6 +1487,17 @@ def rule_place_day(p, cfg, st, ctx):
     return [_act("place_day", f"place_day:{int(now // 86400)}", f"job places used {pct} % over 24 h with {rows} open row(s): repair row written")]
 
 
+def rule_mandate_ask(p, cfg, st, ctx):
+    """G19.268: a mandate nothing else covers, inside its warning window: ONE inbox item for the renewal, asked once."""
+    from ..autopilot import inbox
+    from ..mandate import upkeep
+    if ctx["now"] - st.get("mandate_ask_at", 0) < 24 * 3600:
+        return []                                   # looked today: the mandate files are read once a day, not every round
+    st["mandate_ask_at"] = ctx["now"]
+    keys = upkeep.ask_renewal_once(st.setdefault("mandate_asked", {}), inbox.add)
+    return [_act("mandate_ask", f"mandate_ask:{k}", f"renewal asked once: {k}") for k in keys]
+
+
 def rule_half_written(p, cfg, st, ctx):
     """Once a day the temporary files of programs that died while writing are taken away (core/heldfile.py)."""
     fn, now = getattr(p, "half_written", None), ctx["now"]
@@ -2842,6 +2853,7 @@ RULES = {
     "settings_doctor": rule_settings_doctor,
     "gaps": rule_gaps,
     "half_written": rule_half_written,
+    "mandate_ask": rule_mandate_ask,
     "place_day": rule_place_day,
     "tidy": rule_tidy,
     "inbox_clean": rule_inbox_clean,
