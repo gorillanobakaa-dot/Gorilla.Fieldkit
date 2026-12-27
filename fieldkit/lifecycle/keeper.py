@@ -1064,20 +1064,24 @@ class Ports(HookPorts):
     _ROW_ID = re.compile(r"(?<![\w.])G\d+\.\d+(?![\w]|\.\w)")
 
     def _rows_held(self, rows):
-        """A parked request holds no row: nobody works on it. A request holds the row files it changes AND (G19.474)
-        every row id its title or commit headlines name: 2026-12-27 a request built G19.470 without its file, and a
-        second paid job built it again."""
-        held = {}
+        """A parked request holds no row: nobody works on it. It holds the row files it changes and (G19.474) the row
+        ids its title or commits name."""
+        held = {Path(f["path"]).stem: r["number"] for r in rows if not self.parked(r.get("headRefName") or "")
+                for f in r.get("files") or [] if f["path"].startswith(("docs/plan/rows/", "docs/plan/done/"))}
+        for rid, n in self._rows_named(rows).items():
+            held.setdefault(rid, n)
+        return held
+
+    def _rows_named(self, rows):
+        """2026-12-27: a request built G19.470 without its file; a second paid job built it again."""
+        named = {}
         for r in rows:
             if self.parked(r.get("headRefName") or ""):
                 continue
-            for f in r.get("files") or []:
-                if f["path"].startswith(("docs/plan/rows/", "docs/plan/done/")):
-                    held[Path(f["path"]).stem] = r["number"]
             said = [r.get("title") or ""] + [c.get("messageHeadline") or "" for c in r.get("commits") or []]
             for rid in self._ROW_ID.findall(" ".join(said)):
-                held.setdefault(rid, r["number"])
-        return held
+                named.setdefault(rid, r["number"])
+        return named
 
     def pr_merged(self, n):
         """One question per pull request and pass, whoever asks. 2026-12-23: 25 rows of one job asked 25 times about the

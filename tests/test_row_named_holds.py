@@ -5,6 +5,7 @@ class K:
     parked = staticmethod(lambda name: name.startswith("park/"))
     _ROW_ID = keeper.Ports._ROW_ID
     _rows_held = keeper.Ports._rows_held
+    _rows_named = keeper.Ports._rows_named
 
 
 def test_pr_naming_a_row_holds_it_without_its_file():
