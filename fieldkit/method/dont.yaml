@@ -1991,6 +1991,11 @@ rules:
     cost: "2026-12-27 02:15: the first version of the clean order refused every real clean (one tool, tidy, leftovers, uninstall) and every lesson start until a hand-typed mark; its own lesson end-to-end runs went red on Linux and Windows (4 jobs), and the marks stayed for ever after one cycle."
     do: "Order only the path the order was written for; name in the code which uses stay free and test each of them; let the marks belong to one cycle (the lesson start clears them); begin nothing from a look-only command. Proof: tests/aiclean_order_mutations.yaml."
     proof: "tests/test_aiclean_order.py"
+  - id: ci.no-number-of-this-run-in-a-test-name
+    dont: "Put a value that differs from process to process (os.getpid(), a time, a random number, a temp path) into a parametrized test case: it becomes part of the test's name."
+    cost: "2026-12-27 03:28: tests/test_stopguard.py had the case (os.getpid(), ...). CI runs four workers; each collected a different test name, pytest ended with 'Different tests were collected' before any test ran, and 14 shards of the audit repair went red. The push gate that runs new tests once uses one worker and saw nothing."
+    do: "Give the case a fixed word (\"me\") and read the changing value inside the test. A case list holds only values that are the same in every worker. The scan in tests/test_no_run_number_in_case.py reads every test file for it."
+    proof: "tests/test_no_run_number_in_case.py"
   - id: ci.a-test-asks-nothing-of-the-real-computer
     dont: "Let a test or an end-to-end check lean on the computer it runs on: a real Desktop folder, or a temporary folder whose name is spelled one way."
     cost: "2026-12-27 01:13: the plugin manager's pull request was red on Windows twice over. A test brought in with the tool asked for the real Desktop, and a test runner has a made-up home without one. The end-to-end check compared folder names as text, and the runner's temporary folder has a short name (RUNNER~1) and a long one."

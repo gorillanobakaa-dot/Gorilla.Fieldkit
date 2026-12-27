@@ -1,0 +1,32 @@
+# Each swap must make tests/test_no_run_number_in_case.py fail (don't rule ci.no-number-of-this-run-in-a-test-name)
+#   fieldkit mutate --plan tests/no_run_number_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_no_run_number_in_case.py
+- file: tests/test_no_run_number_in_case.py
+  swap:
+  - '        if _name(node.func) in CHANGING:'
+  - '        if False:'
+  why: a call that differs from process to process is found in a case
+- file: tests/test_no_run_number_in_case.py
+  swap:
+  - '        kids = node.args if _name(node.func) in PLAIN else []'
+  - '        kids = []'
+  why: a text made from the changing value (str, int) is still part of the name
+- file: tests/test_no_run_number_in_case.py
+  swap:
+  - '        kids = list(ast.iter_child_nodes(node))'
+  - '        kids = []'
+  why: a sum or an f-string made from the changing value is still part of the name
+- file: tests/test_no_run_number_in_case.py
+  swap:
+  - '        return [] if any(k.arg == "id" for k in case.keywords) else case.args'
+  - '        return []'
+  why: a pytest.param case without a fixed word is read
+- file: tests/test_no_run_number_in_case.py
+  swap:
+  - '    return case.elts if isinstance(case, ast.Tuple) else [case]'
+  - '    return [case]'
+  why: each value of a case with several values is read
+- file: tests/test_no_run_number_in_case.py
+  swap:
+  - '        if any(k.arg == "ids" for k in node.keywords) or not isinstance(node.args[1], (ast.List, ast.Tuple)):'
+  - '        if not isinstance(node.args[1], (ast.List, ast.Tuple)):'
+  why: a list with fixed words (ids=) is let through, so the repair the rule names is accepted
