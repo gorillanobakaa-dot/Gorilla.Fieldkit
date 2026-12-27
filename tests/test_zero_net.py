@@ -523,7 +523,7 @@ def test_one_dead_channel_never_silences_the_others():
 def test_human_lines_tell_the_station_what_to_run():
     n = {"zero": {"station": ZERO}, "epoch": 3}
     assert "Zero has been established" in ch.human({"kind": "open", "id": "E"}, n)
-    assert "fieldkit net ack M-1" in ch.human({"kind": "msg", "id": "M-1", "want_ack": True, "from": ZERO, "text": "x"}, n)
+    assert "fieldkit zero ack M-1 --did WHAT" in ch.human({"kind": "msg", "id": "M-1", "want_ack": True, "from": ZERO, "text": "x"}, n)
     assert "Zero is now" in ch.human({"kind": "handover", "id": "E"}, n)
 
 

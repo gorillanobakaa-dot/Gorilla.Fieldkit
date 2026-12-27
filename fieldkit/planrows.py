@@ -325,6 +325,7 @@ def open_pr_rows(root, run=fkproc.run, but=""):
         prs = None
     if prs is None or len(prs) >= PR_LIMIT:   # a full list may hold only the first PR_LIMIT: NOT CHECKED, never "free"
         return None
+    prs = [pr for pr in prs if not str(pr.get("headRefName") or "").startswith("night/batch-")]   # G19.463: a batch holds its members' rows
     return _rows_added([pr for pr in prs if pr.get("headRefName") != but])
 
 

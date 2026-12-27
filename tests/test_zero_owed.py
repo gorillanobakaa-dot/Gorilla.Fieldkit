@@ -75,7 +75,7 @@ def test_the_refusal_names_the_steps_and_the_way_out(tmp_path):
     assert "the second stop passes" in say and "in the background" in say
 
 
-def stop(monkeypatch, capsys, path, zero=True, active=False):
+def stop(monkeypatch, capsys, path, zero=True, active=False, listener=True):
     monkeypatch.setattr(rotate_stop, "permanent_zero", lambda stem: zero)
     monkeypatch.setattr(rotate, "_in_background", lambda fn, *a: None)
     from fieldkit.lifecycle import keeper, watchguard
@@ -83,6 +83,9 @@ def stop(monkeypatch, capsys, path, zero=True, active=False):
     monkeypatch.setattr(keeper, "stop_guard", lambda: "")
     monkeypatch.setattr(keeper, "hook_tick", lambda: "")
     monkeypatch.setattr(autoreport, "report", lambda call: None)
+    if listener:                                      # G19.469: the alarm listener has its own tests (test_zero_listen.py)
+        from fieldkit.zero import listen
+        monkeypatch.setattr(listen, "listening", lambda *a, **k: True)
     monkeypatch.setattr(watchguard, "check", lambda sid, led: [])
     call = {"transcript_path": str(path), "stop_hook_active": active, "session_id": "s"}
     assert rotate.stop_hook(io.StringIO(json.dumps(call))) == 0
