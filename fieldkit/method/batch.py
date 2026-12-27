@@ -1246,7 +1246,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
     note_merged(repo, gh)                                # the same for a built batch whose PR number the opened row lacks
     if busy := _open_batch(repo, gh, pol):
         return dict(rep, ok=True, state="waiting", next=busy)
-    c = collect(gh, pol, max_n, only=only)
+    c = collect_unmerged(repo, gh, pol, max_n, only, base)
     # a PR dropped at this head waits for a new commit: the same head would only fail again
     rows = read_journal(repo)
     bad_heads = _dropped_heads(rows, gates_sig(repo))
@@ -1429,6 +1429,43 @@ def _heads_here(repo, prs):
         return here
     mp._git(repo, "fetch", "--quiet", "--no-tags", "origin", *gone, check=False)   # what did not come is NOT CHECKED
     return known()
+
+
+def emptied(repo, gh, members, base="main"):
+    """G19.468: close each member whose own commits are all in main (a merge of main on its branch does not count): it
+    merged inside a batch and a later update put a red head on it; it would wake Zero for nothing. One git call for all.
+    -> [pr numbers closed]; a git that cannot answer closes nobody."""
+    heads = [m["head"] for m in members]
+    ref = f"refs/remotes/origin/{base}"
+    if not heads or mp._git(repo, "rev-parse", "--verify", "--quiet", ref, check=False).returncode:
+        return []
+    out = mp._git(repo, "rev-list", "--no-walk", "--ignore-missing", *heads).split()
+    here = set(out)
+    mine = mp._git(repo, "rev-list", "--no-merges", "--format=%H", *sorted(here), "--not", ref)
+    lacking = {x for x in mine.split() if len(x) == 40}
+    # a head whose line holds no non-merge commit main lacks: walk each present head alone only when it is a candidate
+    closed = []
+    for m in members:
+        if m["head"] not in here:
+            continue
+        if not lacking:
+            own = ""
+        else:
+            own = mp._git(repo, "rev-list", "--no-merges", "--max-count=1", m["head"], "--not", ref).strip()
+        if own:
+            continue
+        gh.close(m["pr"], "Every commit of this request is already in main (merged inside a batch): closed, nothing is lost.")
+        closed.append(m["pr"])
+    return closed
+
+
+def collect_unmerged(repo, gh, pol, max_n, only, base="main"):
+    """`collect`, without the members `emptied` closed."""
+    c = collect(gh, pol, max_n, only=only)
+    if gone := emptied(repo, gh, c["take"], base):
+        c["take"] = [m for m in c["take"] if m["pr"] not in gone]
+        journal(repo, "emptied", members=gone)
+    return c
 
 
 def _lacking(repo, heads, ref):

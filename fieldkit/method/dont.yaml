@@ -775,6 +775,11 @@ rules:
     cost: "2026-12-24: two paid jobs repaired requests 3011 and 3059 while the batch that held them merged."
     do: "Read the member list of the open batch first. Only a batch that is red or in conflict gives its members back."
     proof: "tests/test_one_job_per_pr.py"
+  - id: loop.a-request-whose-commits-are-in-main-is-closed
+    dont: "Let a pull request stay open and red when every commit of its own is already in main (a merge of main on its branch is not one)."
+    cost: "2026-12-27: request 3577 merged inside a batch, a later update made its head red, and the keeper woke Zero three times."
+    do: "batch.emptied closes such a member before the batch is built (batch.collect_unmerged); one git call for all members."
+    proof: "tests/test_batch_emptied.py"
   - id: loop.once-is-counted-on-the-work
     dont: "Write \"only once\" on the id of a job when each new try gets a new id."
     cost: "2026-12-24: a finished row was started again every hour (15:05, 16:10, 17:15, 18:20); each job answered that the work was already on main, and none of them could end it."
