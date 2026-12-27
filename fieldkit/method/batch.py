@@ -196,6 +196,9 @@ def needs_fresh_run(moved, pol=None):
         return True
     return any(str(f).startswith(FRESH_AREAS) for f in files)
 
+TAIL_ROWS = 2000    # the journal rows a reader of "what happened lately" takes: it grows without a limit
+
+
 def company_wait(repo, pr, pol=None, now=None):
     """Item 2: a lone PR that needs a fresh run waits `company_min` minutes (default 0: none, G19.297) for others. -> minutes left (0 =
     go now). The first sight is journaled; a slow CI is never cancelled, only this waiter gives up."""
@@ -205,8 +208,10 @@ def company_wait(repo, pr, pol=None, now=None):
     # "seen", not "at": journal() writes its own `at`, a date in words, and the sum below stopped the whole train (G12.1)
     if need <= 0:
         return 0
-    first = [x["seen"] for x in read_journal(repo)
-             if x.get("kind") == "company-wait" and x.get("pr") == pr and "seen" in x]
+    def seen_in(rows):
+        return [x["seen"] for x in rows if x.get("kind") == "company-wait" and x.get("pr") == pr and "seen" in x]
+    tail = read_journal(repo, last=TAIL_ROWS)            # G19.301: the tail first; the whole journal only when it is cut
+    first = seen_in(tail) or (seen_in(read_journal(repo)) if len(tail) >= TAIL_ROWS else [])
     if not first:
         journal(repo, "company-wait", pr=pr, seen=now)
         return math.ceil(need / 60)
@@ -1128,6 +1133,13 @@ def drop_member(repo, gh, rep, bad, n, found, log):
             gates=gates_sig(repo))
 
 
+def journal_left(repo, rows, left):
+    """G19.301: a `not-collected` row is written when a pull request's reason is new, not at every pass (62 percent of the
+    journal was the same line again). -> the rows written now."""
+    last_why = {x.get("pr"): x.get("why") for x in rows if x.get("kind") == "not-collected"}
+    return [journal(repo, "not-collected", pr=x["pr"], why=x["why"]) for x in left if last_why.get(x["pr"]) != x["why"]]
+
+
 def release_members(repo, gh, members, n, why):
     """G19.298: a batch closed for the runner's outage lets its members go: each gets a journal row and a comment, and
     none is "dropped" (it did nothing wrong), so the next pass takes it again at the same head."""
@@ -1242,8 +1254,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
     rep["left"] = list(c["left"]) + [{"pr": m["pr"], "why": "dropped from a batch at this head: it needs a new commit"}
                                      for m in c["take"] if (m["pr"], m["head"]) in bad_heads]
     rep["collected"] = [m["pr"] for m in take]
-    for x in rep["left"]:
-        journal(repo, "not-collected", pr=x["pr"], why=x["why"])
+    journal_left(repo, rows, rep["left"])
     sig = sorted(m["head"] for m in take) + [gh.base_head(base) if hasattr(gh, "base_head") else ""]
     last = next((x for x in reversed(rows) if x["kind"] in ("stopped", "built")), {})
     if take and last.get("heads") == sig:              # G18.94: the same heads on the same main get the same refusal
