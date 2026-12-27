@@ -249,7 +249,7 @@ def note_retry(repo, kind, ref, head="", now=None, after=RETRY_AFTER_S):
         rows = []
     rows = [r for r in rows if (r.get("kind"), r.get("ref")) != (kind, ref)]
     first = now
-    rows.append({"kind": kind, "ref": ref, "head": head, "next_at": now + after, "first_at": first})
+    rows.append({"kind": kind, "ref": ref, "head": head or "", "next_at": now + after, "first_at": first})
     path.write_text(json.dumps(rows), encoding="utf-8", newline="\n")
     return f"tried again at {time.strftime('%H:%M', time.localtime(now + after))} by the keeper"
 
@@ -330,7 +330,7 @@ def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, pre
                         next="the push was refused, not lost: fieldkit ship status says why")
         sleep(delay)                                   # network: 2, 4, 8, 16 s
         delay *= 2
-    when = note_retry(repo, "branch", st["branch"], st.get("local") or "")
+    when = note_retry(repo, "branch", st["branch"], st.get("local"))
     return dict(st, ok=False, pushed=False, error=last[-300:], retry=when,
                 next=f"the network kept failing: {when}")
 
