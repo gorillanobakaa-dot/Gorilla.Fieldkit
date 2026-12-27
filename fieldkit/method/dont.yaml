@@ -2286,3 +2286,8 @@ rules:
     cost: "2026-12-27 audit W150: `ship batch status` showed LOST #3470 and #3370 and nothing brought them back; lost_heads was called by the status print alone."
     do: "The keeper's daily rule (rule_lost_prs) writes one repair row per lost pull request and a `lost-handled` journal line, so it is started once."
     proof: "tests/test_g19_295_lost_handled.py"
+  - id: loop.a-merged-row-gets-no-job-before-it-is-marked
+    dont: "Start a job on a plan row because its file still says open, when the row's own pull request merged minutes ago and only the mark is missing."
+    cost: "2026-12-27 17:45 (Zero's hand fill) and 18:06 (the keeper's look for free places): ten Sonnet jobs went to rows already merged, among them G19.253, 256, 261, 282, 325, 277, 288, 291, 294, 296. Each read the code and answered 'verified done, the fix is on main'. The look runs while the keeper rests, without the rule that marks rows; the check before a start let a MERGED pull request pass because 'the marking rule has the row'."
+    do: "fieldkit/lifecycle/slotfill.py waits_mark: before a start, a row whose last keeper job ended done with a MERGED pull request waits until rule_plan_flip judged it (marked done, noted a part, or freed it). The reason shows in `fieldkit keeper status`. `fk queue retry ROW --why WORDS` starts it at once. A new starter that runs outside the whole pass asks the same check."
+    proof: "tests/test_row_rechecked_before_start.py"
