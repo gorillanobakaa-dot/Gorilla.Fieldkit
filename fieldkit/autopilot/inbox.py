@@ -40,8 +40,8 @@ def _refresh():
 
 #: the plain-words block every owner item carries (owner, 2026-12-13: item 450 could not be understood by a lay reader)
 EXPLAIN = ("project", "touches", "plain", "approve_effect", "drop_effect", "leave_effect", "ties_to", "recommend",
-           "owner_only_because", "pros", "cons", "story", "worst_case", "undo")
-OPTIONAL = ("pros", "cons")    # only a real trade-off has them (2-3 bullets, ";" between)
+           "owner_only_because", "pros", "cons", "story", "worst_case", "undo", "refuses")
+OPTIONAL = ("pros", "cons", "refuses")    # only a real trade-off has them (2-3 bullets, ";" between)
 REQUIRED = tuple(k for k in EXPLAIN if k not in OPTIONAL)   # G15.50: what a, f and doing nothing do; what it ties you to
 TOUCHES = ("program", "build and tests", "GitHub", "this computer", "accounts")
 #: reasons that are not a reason: Zero can log in and is not refused, so Zero does it (owner, 2026-12-13)
@@ -372,6 +372,16 @@ def untested_problem(title, what, command):
             "(it runs the command from an empty home and checks no question is left open), then add the item again")
 
 
+RULE_WORDS = r"(?i)\b(rule|limit|check|guard|gate|hook|cap|ban)s?\b"
+REFUSES_LINE = r"^\s*(\d+|none|no)\b"
+
+
+def refuses_value(title, refuses):
+    """G19.205: an item that puts a rule, limit or check to the owner counts what of theirs it will refuse.
+    -> the line when it is counted or the title is no rule's, else '' (the item is then refused as missing it)."""
+    return "n/a" if not re.search(RULE_WORDS, title) else (refuses if re.search(REFUSES_LINE, str(refuses or "")) else "")
+
+
 def add(title, why, command="", kind="approval", files=(), plan="", what="", if_approve="", if_leave="",
         options=(), recommend="", plain=False, explain=None, **facts):
     """`options`: 'LABEL|RESULT' strings make it a decision the owner answers with one key (owner, 2026-12-11); its
@@ -398,7 +408,8 @@ def add(title, why, command="", kind="approval", files=(), plan="", what="", if_
     if not bad and kind in OWNER_KINDS and not (one_system_problem(command, str(facts.get("platform") or "")) or read_only_problem(command)):                      # G15.50: no owner item without its labels and effects
         miss = [n for n, v in (("KIND", kind), ("PROJECT", facts.get("project")), ("PLAIN line", facts.get("plain")),
                                ("yes effect (approve_effect)", facts.get("approve_effect")),
-                               ("no effect (leave_effect)", facts.get("leave_effect"))) if not str(v or "").strip()]
+                               ("no effect (leave_effect)", facts.get("leave_effect")),
+                               ("--refuses line, counted (what of the owner's it refuses, or none: why)", refuses_value(title, facts.get("refuses")))) if not str(v or "").strip()]
         if miss:
             bad = "an owner item needs: " + ", ".join(miss) + " (fk inbox-explain writes them)"
         elif command:

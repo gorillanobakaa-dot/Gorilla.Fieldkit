@@ -39,3 +39,8 @@
   - 'have limits that slow the merges'
   - 'have GitHub settings that cap merges'
   why: the word settings without a place refuses the question (seen on main)
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    return "n/a" if not re.search(RULE_WORDS, title) else'
+  - '    return "n/a" if True else'
+  why: a rule item with no counted line of what it refuses must be refused
