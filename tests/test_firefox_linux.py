@@ -27,7 +27,7 @@ def test_deps_names_each_missing_tool_and_the_disk_and_ram_rows(tmp_path):
                       free_gb=lambda p: 500.0, ram_gb=lambda: 16.0)
     assert not r["ok"] and r["missing"] == ["sccache"] and "sccache" in r["detail"]
     r = fl.stage_deps(ctx(tmp_path), which=lambda t: "/usr/bin/" + t, free_gb=lambda p: 10.0, ram_gb=lambda: 16.0)
-    assert not r["ok"] and "disk 10 GB < 20" in r["detail"]
+    assert not r["ok"] and "disk 10 GB free, 20 GB needed" in r["detail"]
     r = fl.stage_deps(ctx(tmp_path), which=lambda t: "/usr/bin/" + t, free_gb=lambda p: 500.0, ram_gb=lambda: 16.0)
     assert r["ok"] and r["detail"] == "fit to build"
 
@@ -166,3 +166,20 @@ def test_fonts_fails_and_names_the_fix_when_no_tree_holds_them(tmp_path, monkeyp
     r = fl.stage_fonts(c, run=lambda cmd, **k: (1, ""))
     assert not r["ok"] and r["missing"] == ["consola.ttf", "segoeui.ttf"]
     assert "FIREFOX_FONTS_FROM" in r["detail"] and "get-microsoft-fonts.sh" in r["detail"]
+
+
+def test_g19_316_a_build_that_still_writes_output_is_not_killed_at_the_typed_hour(monkeypatch):
+    seen = {}
+
+    def fake(cmd, **kw):
+        seen.update(kw)
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+    monkeypatch.setattr(fl.fkproc, "run", fake)
+    fl._run(["true"], timeout=43200)
+    assert seen["moving"] is True and seen["timeout"] == 43200       # the limit is time with no progress
+
+
+def test_g19_316_the_disk_refusal_names_numbers_and_the_next_command():
+    ctx = SimpleNamespace(vars={"work": "/nonexistent/x"})
+    r = fl.stage_deps(ctx, which=lambda t: "/bin/" + t, free_gb=lambda p: 7.0, ram_gb=lambda: 16.0)
+    assert not r["ok"] and "7 GB free" in r["detail"] and "fieldkit size find" in r["detail"]

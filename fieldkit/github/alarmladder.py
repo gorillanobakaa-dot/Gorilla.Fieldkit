@@ -154,6 +154,12 @@ def opened(cause, text, now, d=None):
         _save(st, d)
 
 
+def untold(cause, d=None):
+    """True while the alarm's episode is open and no note of it went to the AI."""
+    c = _state(d).get(cause) or {}
+    return c.get("open") is not None and not c.get("told")
+
+
 def told(cause, text, note_id, now, d=None):
     """The keeper sent the alarm note. Opens the alarm when it is new."""
     with _lock(d):
@@ -168,17 +174,19 @@ def told(cause, text, note_id, now, d=None):
 
 def answered(ref, did, now, d=None):
     """An ack of a note the keeper sent. -> "action" (the clock starts again; the alarm closes when its cause is gone),
-    "bare" (nothing changes) or "" (not an alarm note)."""
+    "bare" (nothing changes), "ended" (the cause went away before the answer: nothing is asked of the caller) or ""
+    (not an alarm note)."""
     with _lock(d):
         st = _state(d)
         for cause, c in st.items():
             if ref in c.get("notes", []):
-                ok = c.get("open") is not None and is_action(did)
+                stands = c.get("open") is not None
+                ok = stands and is_action(did)
                 record("action" if ok else "answer", cause, now, d, note=ref, did=str(did or "")[:200])
                 if ok:
                     c["acted"] = now
                 _save(st, d)
-                return "action" if ok else "bare"
+                return ("action" if ok else "bare") if stands else "ended"
     return ""
 
 

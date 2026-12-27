@@ -525,6 +525,23 @@ def test_zero_silent_puts_one_inbox_item_naming_the_2ic_and_tells_the_2ic(tmp_pa
     assert ZERO not in chans and len(chans[TWO].sent) == 1 and r["woke"] == TWO
 
 
+def test_g19_266_a_failed_inbox_write_with_no_zero_is_said_in_the_answer(tmp_path):
+    opened()
+    st = net.load_stations()
+    st["stations"][ZERO].update(pid=2 ** 31 - 2, pid_start=1.0)
+    net.save_stations(st)
+    checked(TWO, "bbbbbbbb-1", now=T0 + 2 * 3600)
+    checked(W1, "cccccccc-1", now=T0 + 2 * 3600, sit=SIT)
+    tasked(tmp_path, W1, ("a",), now=T0 + 2 * 3600)
+    at = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(T0 + 2 * 3600 + 10))
+    room = _room(tmp_path, (at, "w1", "cccccccc-1", "edit", W(tmp_path, "b", "x.py")))
+
+    def broken(*a):
+        raise OSError("disk full")
+    r = command.sweep(net.load_net(), T0 + 2 * 3600 + 20, channels_for=lambda s: [FakeChannel()], inbox_add=broken, git=nogit, room_log=room)
+    assert r["inbox_error"] == "OSError: disk full"              # the lost owner item leaves a line, not silence
+
+
 def test_the_comms_check_runs_the_sweep_and_warns_on_findings(tmp_path):
     opened()
     checked(ZERO, "aaaaaaaa-1", now=T0 + 1)

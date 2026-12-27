@@ -78,12 +78,23 @@ def recipe(tmp, s, source="<memory>"):
     return R.Recipe(s, source=source, state_root=tmp / "state", strict=False)
 
 
+ROUNDS_MAX = 40      # no test here needs more fix attempts or log lines of one kind: past it the run never ends
+
+
+class NeverEnds(BaseException):
+    """Not an Exception on purpose: the run catches a fixer that crashed ("fixed nothing") and would go on looping."""
+
+
 class Fixer:
+    """The fake model. It ends a run that never stops: a broken retry limit must FAIL a test, not hang it (2026-12-27:
+    two proof rows took the limit away, the tests looped for 855 s and the proofs run on main ended "refused")."""
     def __init__(self, action=None):
         self.prompts, self.action = [], action
 
     def __call__(self, prompt, cwd=None):
         self.prompts.append(prompt)
+        if len(self.prompts) > ROUNDS_MAX:
+            raise NeverEnds(f"the run asked for fix {len(self.prompts)}: its retry limit is gone")
         if self.action:
             self.action()
 
@@ -102,13 +113,26 @@ HOUSE = {"me": "vaio-host", "devices": [{"name": "vaio-host", "tag": "[VAIO-LNX]
                                        {"name": "l15-host", "tag": "[L15-WIN]", "link": "cable"}]}
 
 
+class Said:
+    """What the run printed. A line about the spent fix budget said again and again is a run that never ends."""
+    def __init__(self):
+        self.reruns = 0
+
+    def __call__(self, m):
+        self.reruns += "one clean re-run" in m
+        if self.reruns > ROUNDS_MAX:
+            raise NeverEnds("the stage was re-run again and again: the once-only mark is gone")
+
+
 def emerge(r, **kw):
-    kw.setdefault("say", lambda m: None)
+    kw.setdefault("say", Said())
     kw.setdefault("guard", False)
     kw.setdefault("checks", OK_CHECKS)
     kw.setdefault("fixer", Fixer())
     kw.setdefault("inbox_add", Inbox())
     kw.setdefault("who", "testhost")
+    kw.setdefault("merged", lambda trees, branch: False)
+    kw.setdefault("merge_wait_s", 0)
     kw.setdefault("household", HOUSE)
     return E.Emerge(r, **kw)
 
@@ -1023,3 +1047,34 @@ def test_g19_292_a_spent_fix_budget_reruns_the_stage_once_before_the_inbox(env):
     rep = r.run()
     # run 1 fails, one fix, run 2 fails (budget spent), ONE clean re-run (run 3) fails, only then the inbox
     assert not rep["ok"] and runs[0] == 3 and len(inbox.items) == 1
+
+
+def test_g19_293_the_runner_reruns_the_stage_after_the_repair_merged(env, monkeypatch):
+    """W140: a repair on a side branch is followed to its merge; the stage then runs again in the same call."""
+    def fix(live, tree):
+        write(tree / "fix.py", "print(1)\n")
+        commit_all(tree, "fix")
+    monkeypatch.setenv("FIELDKIT_SCRATCH_ROOT", str(env[0] / "scratch"))
+    live = make_repo(env[0] / "Fieldkit-installed")
+    write(live / ".gitignore", "out/\n")
+    s = failing_spec(live)
+    write(live / "demo.yaml", yaml.safe_dump(s))
+    commit_all(live, "recipe")
+    asked = []
+    fixer = Fixer(lambda: fix(live, env[0] / "scratch" / "wt-fix-emerge-demo-one"))
+    rep = emerge(R.Recipe(s, source=live / "demo.yaml", state_root=env[0] / "state", strict=False), fixer=fixer,
+                 merged=lambda t, b: asked.append(b) or True).run()
+    assert asked, "the runner asked whether the repair merged"
+    assert rep["llm_calls"] >= 2 and "repair" not in rep, "the stage ran again after the merge"
+
+
+def test_g19_293_a_wait_for_the_merge_ends_only_the_waiter():
+    now = [0]
+    run = E.Emerge.__new__(E.Emerge)
+    run.clock, run.merge_wait_s = lambda: now[0], 300
+    run.sleep = lambda n: now.__setitem__(0, now[0] + n)
+    run.merged = lambda t, b: False
+    assert run._wait_merged(["x"], "b") is False and now[0] >= 300
+    seen = iter([False, False, True])
+    run.merged = lambda t, b: next(seen)
+    assert run._wait_merged(["x"], "b") is True

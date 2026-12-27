@@ -253,12 +253,12 @@ def send(tag, runner=fkproc.run, popen=fkproc.Popen, say=print, confirm=None, ow
 
 def _end(steps, say, speak=None, ci_unread=False):
     ok = all(o for _n, o in steps)
-    done = "RELEASE LIVE AND VERIFIED" + (" (the files; CI not read)" if ci_unread else "")
-    say(done if ok else f"RELEASE STOPPED at: {next(n for n, o in steps if not o)} (nothing after it ran)")
+    # The CI run the release starts is never read here: say so in the same line, not "verified" alone.
+    say(("RELEASE LIVE AND VERIFIED (CI not read)" if ci_unread else "RELEASE LIVE AND VERIFIED") if ok else f"RELEASE STOPPED at: {next(n for n, o in steps if not o)} (nothing after it ran)")
     try:                                                         # spoken, so nobody has to watch the window
         from .herald import say as _herald
         _speak = speak or _herald
-        _speak(("Release live and verified, CI not read" if ci_unread else "Release live and verified") if ok else "Release stopped. Look at the window.")
+        _speak("Release live and verified" if ok else "Release stopped. Look at the window.")
     except Exception:
         pass
     return 0 if ok else 3

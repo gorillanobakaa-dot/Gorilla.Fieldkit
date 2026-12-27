@@ -134,3 +134,51 @@ def check(sessions_prs, state_fn, session=None, alive=pid_alive):
         fails.append(f"{url} is {st or 'not checked'} and no `fieldkit ship ci-wait {num}` is running for it: start it "
                      f"in the background (it wakes this session when CI ends), or say why this session does not wait")
     return fails
+
+
+UNREAD_S = 3600          # a result nobody took for this long has no live reader: one finding (G19.271). Only a finding: nothing is ended
+
+
+def _unread_wakes(now, min_age_s):
+    out = []
+    for f in sorted((waits_dir() / "wake").glob("*.txt")):
+        try:
+            if now - f.stat().st_mtime < min_age_s:
+                continue
+            lines = f.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            continue
+        nums = [(ln, ln.split("#", 1)[-1].split(" ", 1)[0]) for ln in lines]
+        out += [(int(n), f"{ln.strip()} - nobody reads it: the session that waited has not taken the line")
+                for ln, n in nums if n.isdigit()]
+    return out
+
+
+def _unread_handed(now, min_age_s, state_fn):
+    out = []
+    for f in sorted((waits_dir() / "handed").glob("pr-*.json")):
+        try:
+            num = int(f.stem.split("-", 1)[1])
+            young = now - f.stat().st_mtime < min_age_s
+        except (OSError, ValueError):
+            continue
+        if not young and (state_fn(num) if state_fn else None) in (None, "OPEN"):
+            out.append((num, f"CI ended for pull request {num}, handed to the verdict, still open and nobody waits"))
+    return out
+
+
+def orphans(now=None, min_age_s=UNREAD_S, state_fn=None):
+    """-> [(pr, text)]: CI results with no reader. (1) a wake line the session never took for min_age_s; (2) a PR handed
+    to the verdict (handed/pr-N.json) older than min_age_s whose PR is still OPEN (state_fn(num); unknown counts as
+    open). Reads only. The keeper's pass turns each into a finding (report)."""
+    now = time.time() if now is None else now
+    return _unread_wakes(now, min_age_s) + _unread_handed(now, min_age_s, state_fn)
+
+
+def report(found, add=None):
+    """Register each orphan result once as a roadblock finding (`fieldkit gh findings`); the same PR is the same row."""
+    from ..github import findings
+    add = add or findings.add_roadblock
+    for pr, text in found:
+        add(f"CI result for pull request {pr} has no reader", text, 0.0, "github")
+    return len(found)
