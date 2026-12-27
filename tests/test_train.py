@@ -820,8 +820,11 @@ def test_a_refused_withdrawal_is_judged_by_what_the_pr_still_carries(tmp_path, s
         return subprocess.CompletedProcess(argv, 1, "", "refused by GitHub")
     gh = train.GH.__new__(train.GH)
     gh.repo, gh.run, gh.slug = str(tmp_path), run, "o/r"
+    slept = []
+    gh.sleep = slept.append                                                       # no real back-off, and none may be asked for
     got, why = gh.leave(7)
     assert got is ok and (ok or "refused by GitHub" in why)
+    assert slept == [], "a refusal that is no rate-limit answer is never waited out"
 
 
 def test_a_public_marker_never_names_the_computer(monkeypatch):

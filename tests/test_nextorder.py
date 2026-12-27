@@ -474,3 +474,12 @@ def test_g17_107_a_rotated_journal_read_again_wakes_the_owner_once(tmp_path, mon
                                      + "\n", encoding="utf-8")                              # rotated: shorter than the offset
     prwake.rule_pr_events(None, {}, {}, _ctx(), ports=ports)
     assert len(ports.sent) == 1
+
+
+def test_a_row_whose_status_holds_a_skip_word_is_passed_over():
+    from fieldkit import plan_progress as pp
+    from fieldkit.lifecycle import nextorder
+    rows = [("A1", "first", "OPEN parked for later"), ("A2", "second", "OPEN")]
+    assert pp.kind(rows[0][2]) == "open"                                  # the case: the row is open, only the word skips it
+    assert nextorder.free_row(rows, set(), {}, ["PARKED"])[0] == "A2"
+    assert nextorder.free_row(rows, set(), {}, [])[0] == "A1"
