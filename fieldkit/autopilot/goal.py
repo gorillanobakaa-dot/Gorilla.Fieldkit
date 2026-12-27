@@ -1121,22 +1121,7 @@ def step(gid, claude=None, run_job=None, run=fkproc.run, inbox_add=None, inbox_i
             return _finish(gid, st, "blocked", f"{st['rounds']} planner rounds without reaching the criteria", inbox_add)
         p, why = plan(gid, goal, st, claude, say)
         if p is None:
-            st["plan_failures"] = st.get("plan_failures", 0) + 1
-            if why.startswith(("usage_limit", "rate_limit")):
-                tt, how = bud.reset_at(why, t) if why.startswith("usage_limit") else (t + 600, "rate limit")
-                st.update(paused_until=tt + 60, pause_why=f"planner: {why[:150]} ({how})")
-                save_state(gid, st)
-                return {"status": "waiting", "why": st["pause_why"], "wait_until": st["paused_until"]}
-            event(gid, f"planner round {st['rounds']} failed: {why}")
-            if st["plan_failures"] >= 3:                  # G19.261: wait with a growing backoff, never end the goal
-                until = t + _backoff(st["plan_failures"])
-                st["wait_why"] = f"the planner failed {st['plan_failures']} times: {why[:150]}"
-                if st["plan_failures"] == 3:
-                    event(gid, st["wait_why"] + " (waiting, will plan again)")
-                save_state(gid, st)
-                return {"status": "waiting", "why": st["wait_why"], "wait_until": until}
-            save_state(gid, st)
-            return {"status": "active", "why": why}
+            return _plan_failed(gid, st, why, t)
         st["plan_failures"] = 0
         st["needs_plan"] = False
         apply_plan(gid, goal, st, p, reg, inbox_add, say)
@@ -1230,6 +1215,26 @@ def _actions(gid, goal, st, reg, action, say):
         ok, ev = action(gid, kind, repo, branch, spec, title=a.get("title", ""), body=a.get("body", ""))
         st["actions"][key] = {"ok": ok, "why": ev, "at": time.strftime("%Y-%m-%d %H:%M:%S")}
         event(gid, f"action {key}: {'done' if ok else 'FAILED'} - {ev[:200]}")
+
+
+def _plan_failed(gid, st, why, t):
+    """The planner gave no plan: a limit pauses, 3 failures in a row wait with a growing backoff (G19.261)."""
+    st["plan_failures"] = st.get("plan_failures", 0) + 1
+    if why.startswith(("usage_limit", "rate_limit")):
+        tt, how = bud.reset_at(why, t) if why.startswith("usage_limit") else (t + 600, "rate limit")
+        st.update(paused_until=tt + 60, pause_why=f"planner: {why[:150]} ({how})")
+        save_state(gid, st)
+        return {"status": "waiting", "why": st["pause_why"], "wait_until": st["paused_until"]}
+    event(gid, f"planner round {st['rounds']} failed: {why}")
+    if st["plan_failures"] >= 3:                  # G19.261: wait with a growing backoff, never end the goal
+        until = t + _backoff(st["plan_failures"])
+        st["wait_why"] = f"the planner failed {st['plan_failures']} times: {why[:150]}"
+        if st["plan_failures"] == 3:
+            event(gid, st["wait_why"] + " (waiting, will plan again)")
+        save_state(gid, st)
+        return {"status": "waiting", "why": st["wait_why"], "wait_until": until}
+    save_state(gid, st)
+    return {"status": "active", "why": why}
 
 
 WAKE_BLOCKED = ("the planner failed", "the planner returned no work")
