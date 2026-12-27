@@ -2211,6 +2211,11 @@ rules:
     cost: "2026-12-27 10:39: the scheduled proofs run 52096267314 refused the row 'the container ignores the caller's proof' (19 lists clean, 1 not). The same row had passed twice an hour before. The red run blocked release 0.12.4 at the check left-red for four hours."
     do: "The program the test starts ends by itself in seconds, so the swapped code gives a wrong answer fast (status ok, not stalled). A deadline is the last resort, never the way a proof row is caught."
     proof: "tests/test_dead_test_worker.py"
+  - id: ci.a-proof-list-filter-names-the-tests-of-every-row
+    dont: "Add a row to a proof list whose command picks its tests by name (`-k g17_79`) and write the row's test under another name: the runner never runs that test and the row survives."
+    cost: "2026-12-27 15:26 to 16:28: the whole proofs run 52130007673 on main ended red (138 lists, 137 clean). Three rows of tests/blocked_rows_mutations.yaml added that morning survived on Linux and Windows: their tests are named g19_231, the list's command said `-k g17_79`. The red run kept the release check left-red closed for another hour."
+    do: "When a row is added to a list with `-k`, add the new tests' name to the filter in the same commit (`-k \"g17_79 or g19_231\"`) and run that one list on GitHub before the merge: `gh workflow run proofs.yml --ref BRANCH -f only=tests/NAME_mutations.yaml`."
+    proof: "tests/blocked_rows_mutations.yaml"
   - id: ci.a-file-every-repair-appends-to-merges-by-entry
     dont: "Leave a file that every repair appends to (a cookbook, a rule list) to git's line merge: two changes that each add an entry at the end always conflict, and the merge train leaves one out."
     cost: "2026-12-27 11:31 to 14:48: three merge batches left out seven pull requests (3544, 3547, 3549, 3551, 3556, 3561, 3565) for 'a real conflict in projects/fieldkit/cookbook.yaml'. Each had only added its own procedure. A session had to update every branch by hand, and the next merge broke the rest again."
