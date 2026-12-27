@@ -1921,6 +1921,11 @@ rules:
     cost: "2026-12-22: main was red into the next day because a new test file held two short fixed waits and the count ran only in CI. 2026-12-26: the same count turned the proof tool repair red for half an hour while a release waited on it. The failure had a signature since the first time and no gate."
     do: "The same detector runs at the push on the files the change touches, in milliseconds (push gate short-waits, fieldkit/method/shortwaits.py); the count over every file stays in CI. A failure seen twice gets its gate in the change that repairs the second one."
     proof: "tests/test_shortwaits_gate.py"
+  - id: ci.a-merge-goes-back-only-on-proof-never-for-an-outage
+    dont: "Take a merge back because it is the only one in the red range, before the failed jobs ran once more and without reading what failed."
+    cost: "2026-12-26 23:21: main went red because GitHub refused one end-to-end check's request for the newest release (rate limit, a known outage signature). The one merge in the range had changed four plan row files. The keeper opened a revert of it at once; with one merge in the range the halving named it whatever it changed, and the revert ran before the one re-run. Zero closed the revert by hand and re-ran the job; main stood red about 40 minutes and every push waited."
+    do: "Order in mainred.rule_main_red: the one re-run first, then a revert, and only when the log is no runner outage (mainred.outage, strikes.infra) and the merge changed code (revert_target never returns a plan-only merge). Cookbook: green-before-merge-red-after, step G4."
+    proof: "tests/test_mainred_revert_guards.py"
   - id: ci.an-outage-is-known-in-every-wording-a-reader-prints
     dont: "Write an outage signature from the words of one program (gh) and call the outage known; another reader of the same service says it in other words."
     cost: "2026-12-26 19:04: main went red on the release commit with every test green. One end-to-end check read GitHub's newest release with Python's own reader, GitHub refused it for the rate limit, and the line said 'HTTP Error 403: rate limit exceeded' with no 'API' before it. The signature from 2026-12-10 did not match, the wait said RED instead of re-running, and the release waited for a re-run by hand."
