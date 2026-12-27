@@ -196,6 +196,9 @@ def needs_fresh_run(moved, pol=None):
         return True
     return any(str(f).startswith(FRESH_AREAS) for f in files)
 
+TAIL_ROWS = 2000    # the journal rows a reader of "what happened lately" takes: it grows without a limit
+
+
 def company_wait(repo, pr, pol=None, now=None):
     """Item 2: a lone PR that needs a fresh run waits `company_min` minutes (default 0: none, G19.297) for others. -> minutes left (0 =
     go now). The first sight is journaled; a slow CI is never cancelled, only this waiter gives up."""
@@ -205,8 +208,10 @@ def company_wait(repo, pr, pol=None, now=None):
     # "seen", not "at": journal() writes its own `at`, a date in words, and the sum below stopped the whole train (G12.1)
     if need <= 0:
         return 0
-    first = [x["seen"] for x in read_journal(repo)
-             if x.get("kind") == "company-wait" and x.get("pr") == pr and "seen" in x]
+    def seen_in(rows):
+        return [x["seen"] for x in rows if x.get("kind") == "company-wait" and x.get("pr") == pr and "seen" in x]
+    tail = read_journal(repo, last=TAIL_ROWS)            # G19.301: the tail first; the whole journal only when it is cut
+    first = seen_in(tail) or (seen_in(read_journal(repo)) if len(tail) >= TAIL_ROWS else [])
     if not first:
         journal(repo, "company-wait", pr=pr, seen=now)
         return math.ceil(need / 60)
@@ -1128,6 +1133,13 @@ def drop_member(repo, gh, rep, bad, n, found, log):
             gates=gates_sig(repo))
 
 
+def journal_left(repo, rows, left):
+    """G19.301: a `not-collected` row is written when a pull request's reason is new, not at every pass (62 percent of the
+    journal was the same line again). -> the rows written now."""
+    last_why = {x.get("pr"): x.get("why") for x in rows if x.get("kind") == "not-collected"}
+    return [journal(repo, "not-collected", pr=x["pr"], why=x["why"]) for x in left if last_why.get(x["pr"]) != x["why"]]
+
+
 def release_members(repo, gh, members, n, why):
     """G19.298: a batch closed for the runner's outage lets its members go: each gets a journal row and a comment, and
     none is "dropped" (it did nothing wrong), so the next pass takes it again at the same head."""
@@ -1234,7 +1246,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
     note_merged(repo, gh)                                # the same for a built batch whose PR number the opened row lacks
     if busy := _open_batch(repo, gh, pol):
         return dict(rep, ok=True, state="waiting", next=busy)
-    c = collect(gh, pol, max_n, only=only)
+    c = collect_unmerged(repo, gh, pol, max_n, only, base)
     # a PR dropped at this head waits for a new commit: the same head would only fail again
     rows = read_journal(repo)
     bad_heads = _dropped_heads(rows, gates_sig(repo))
@@ -1242,8 +1254,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
     rep["left"] = list(c["left"]) + [{"pr": m["pr"], "why": "dropped from a batch at this head: it needs a new commit"}
                                      for m in c["take"] if (m["pr"], m["head"]) in bad_heads]
     rep["collected"] = [m["pr"] for m in take]
-    for x in rep["left"]:
-        journal(repo, "not-collected", pr=x["pr"], why=x["why"])
+    journal_left(repo, rows, rep["left"])
     sig = sorted(m["head"] for m in take) + [gh.base_head(base) if hasattr(gh, "base_head") else ""]
     last = next((x for x in reversed(rows) if x["kind"] in ("stopped", "built")), {})
     if take and last.get("heads") == sig:              # G18.94: the same heads on the same main get the same refusal
@@ -1418,6 +1429,43 @@ def _heads_here(repo, prs):
         return here
     mp._git(repo, "fetch", "--quiet", "--no-tags", "origin", *gone, check=False)   # what did not come is NOT CHECKED
     return known()
+
+
+def emptied(repo, gh, members, base="main"):
+    """G19.468: close each member whose own commits are all in main (a merge of main on its branch does not count): it
+    merged inside a batch and a later update put a red head on it; it would wake Zero for nothing. One git call for all.
+    -> [pr numbers closed]; a git that cannot answer closes nobody."""
+    heads = [m["head"] for m in members]
+    ref = f"refs/remotes/origin/{base}"
+    if not heads or mp._git(repo, "rev-parse", "--verify", "--quiet", ref, check=False).returncode:
+        return []
+    out = mp._git(repo, "rev-list", "--no-walk", "--ignore-missing", *heads).split()
+    here = set(out)
+    mine = mp._git(repo, "rev-list", "--no-merges", "--format=%H", *sorted(here), "--not", ref)
+    lacking = {x for x in mine.split() if len(x) == 40}
+    # a head whose line holds no non-merge commit main lacks: walk each present head alone only when it is a candidate
+    closed = []
+    for m in members:
+        if m["head"] not in here:
+            continue
+        if not lacking:
+            own = ""
+        else:
+            own = mp._git(repo, "rev-list", "--no-merges", "--max-count=1", m["head"], "--not", ref).strip()
+        if own:
+            continue
+        gh.close(m["pr"], "Every commit of this request is already in main (merged inside a batch): closed, nothing is lost.")
+        closed.append(m["pr"])
+    return closed
+
+
+def collect_unmerged(repo, gh, pol, max_n, only, base="main"):
+    """`collect`, without the members `emptied` closed."""
+    c = collect(gh, pol, max_n, only=only)
+    if gone := emptied(repo, gh, c["take"], base):
+        c["take"] = [m for m in c["take"] if m["pr"] not in gone]
+        journal(repo, "emptied", members=gone)
+    return c
 
 
 def _lacking(repo, heads, ref):
