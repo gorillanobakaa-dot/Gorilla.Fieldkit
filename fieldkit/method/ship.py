@@ -121,7 +121,9 @@ def status(repo=".", base="main", fetch=True):
         git(repo, "fetch", "--quiet", "origin", branch)
     local, remote, base_ref = _rev(repo, "HEAD"), _rev(repo, f"origin/{branch}"), _rev(repo, f"origin/{base}")
     dirty = bool(git(repo, "status", "--porcelain").stdout.strip())
-    rep = {"branch": branch, "base": base, "local": local, "remote": remote, "dirty": dirty}
+    from . import releasegate
+    rep = {"branch": branch, "base": base, "local": local, "remote": remote, "dirty": dirty,
+           "hotfix_limit": releasegate.hotfix_limit()}          # the number in force (G19.288 / W55)
     if remote is None:
         rep.update(ok=True, state="new-branch", next="push: fieldkit ship push")
     elif remote == local:
