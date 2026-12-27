@@ -612,6 +612,10 @@ class Ports(HookPorts):
         mine, theirs = g.files(n), g.changed_between(base, main)
         return combo.clash(mine, theirs, depth) if mine and theirs else None
 
+    def ship_retries(self):                              # rule ship_retry
+        from ..method import ship
+        return ship.run_due_retries(self.repo)
+
     def master_copy(self):                               # rule master_copy
         from .. import masterplan
         return masterplan.refresh_copy()
@@ -1610,6 +1614,13 @@ def rule_half_written(p, cfg, st, ctx):
     n, size = fn()
     return [_act("half_written", f"half_written:{n}", f"{n} temporary file(s) of ended programs taken away, "
                  f"{size / 1e6:.0f} MB")] if n else []
+
+
+def rule_ship_retry(p, cfg, st, ctx):
+    """G19.321: a push or tag push the network refused is tried again when its time has come (ship.due_retries)."""
+    fn = getattr(p, "ship_retries", None)
+    return [_act("ship_retry", f"ship_retry:{k}:{ref}:{ok}", f"{k} {ref}: " + ("sent" if ok else "network still failing, queued"))
+            for k, ref, ok in (fn() if fn else [])]
 
 
 def rule_master_copy(p, cfg, st, ctx):
@@ -3058,6 +3069,7 @@ RULES = {
     "settings_doctor": rule_settings_doctor,
     "gaps": rule_gaps,
     "half_written": rule_half_written,
+    "ship_retry": rule_ship_retry,
     "mandate_ask": rule_mandate_ask,
     "place_day": rule_place_day,
     "lost_prs": rule_lost_prs,

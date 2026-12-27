@@ -313,6 +313,23 @@ def due_retries(repo, now=None):
     return [r for r in rows if float(r.get("next_at") or 0) <= now]
 
 
+def run_due_retries(repo, now=None, push_fn=None, tag_fn=None):
+    """G19.321: the keeper's caller of due_retries. A tag goes out again through push_tag; a branch only when it is the
+    one checked out here (its gates read this folder). Each try writes a new record on a network failure, never forced."""
+    push_fn, tag_fn = push_fn or push, tag_fn or push_tag
+    here = (git(repo, "rev-parse", "--abbrev-ref", "HEAD").stdout or "").strip()
+    out = []
+    for r in due_retries(repo, now):
+        if r["kind"] == "tag":
+            res = tag_fn(repo, r["ref"])
+        elif r["ref"] == here:
+            res = push_fn(repo)
+        else:
+            continue
+        out.append((r["kind"], r["ref"], bool(res.get("ok") and not res.get("retry"))))
+    return out
+
+
 def queue_push(repo=".", base="main", **kw):
     """The merge queue's push (batch, train, revert): the gates marked `at: push` are a session's own (G19.172)."""
     return push(repo, base, preflight=lambda r, b: _preflight(r, b, at="batch"), **kw)
