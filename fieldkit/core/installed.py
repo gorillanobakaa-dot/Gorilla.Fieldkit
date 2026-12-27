@@ -226,8 +226,8 @@ def running_behind(root=None):
             return ""
         return (f"WARNING: this fieldkit runs OLD code: {root} is {behind} commit(s) behind {BRANCH}. "
                 "Fix: fieldkit installed sync")
-    except Exception:  # noqa: BLE001
-        return ""
+    except Exception as e:  # noqa: BLE001 - a broken git call is "cannot tell", never "level"
+        return f"cannot tell whether this fieldkit runs old code: {type(e).__name__}: {str(e)[:100]}"
 
 
 def inspect_cached(tree, env=None, now=None):
@@ -582,7 +582,9 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         return _fail(row, f"refused: checkout of {new[:10]} failed: {err[:160]}")
     row["action"] = "moved"
     from . import sync as _sync
-    _sync._journal_take(str(tree), old, new)
+    cannot = _sync._journal_take(str(tree), old, new)
+    if cannot:
+        row["why"] = f"{row.get('why', '')}; {cannot}".lstrip("; ")
     _, changed, _ = _git(tree, "diff", "--name-only", old, new, "--", "pyproject.toml")
     pip = ""
     if changed:
@@ -695,13 +697,14 @@ def sync_line(row):
 
 def hook_line(call, event):
     """SessionStart only, report only (no fetch, no rewrite): one line when the installed copy is behind, dirty,
-    diverged; silent when level or when this machine has no separate installed tree. Never raises."""
+    diverged; silent when level; one line with the repair when the installed copy is not found. Never raises."""
     try:
         if event != "SessionStart":
             return ""
         row = inspect_cached(locate_cached())
         if row["verdict"] == "NOT-FOUND":
-            return ""
+            return ("FIELDKIT INSTALLED COPY not found: nothing to compare with main. "
+                    "Fix: fieldkit installed sync")
         if row["verdict"] == "OK":
             from ..github import standing
             return standing.hook_line()
