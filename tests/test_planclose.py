@@ -575,3 +575,24 @@ def test_a_close_repoints_a_note_that_names_a_moved_row_and_gates_run(tmp_path, 
     monkeypatch.setattr(pc, "_gates", lambda root: "gate x refused")
     assert pc._said({**r, "root": tmp_path}, print) == 3
     assert "NOT CLOSED CLEAN" in capsys.readouterr().out
+
+
+def test_a_line_added_to_an_old_table_after_the_close_is_never_an_open_row(tmp_path):
+    """B again: the old tables are history. A state line a person adds to one after the close counts for nothing."""
+    from fieldkit import plan_progress as pp
+    plan(tmp_path)
+    table = tmp_path / "docs" / "P53-ACTION-PLAN.md"
+    table.write_text("| Row | What | State |\n|---|---|---|\n| G5.1 | table only | DONE |\n", encoding="utf-8")
+    git(tmp_path, "init", "-q", "-b", "main")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-q", "-m", "base")
+    pc.close(tmp_path, {"G1.3": "carry", "G1.4": "carry"}, "t", end="2026-12-26")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-q", "-m", "close")
+    table.write_text(table.read_text(encoding="utf-8") + "| G7.7 | a line added later | OPEN |\n", encoding="utf-8")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-q", "-m", "a late line")
+    git(tmp_path, "update-ref", "refs/remotes/origin/main", "HEAD")
+    samples = pp.history(tmp_path)
+    assert len(samples) >= 3 and samples[-1][1] != samples[-2][1]            # the late commit is a sample of its own
+    assert "G5.1" in samples[-1][2] and "G7.7" not in samples[-1][2]

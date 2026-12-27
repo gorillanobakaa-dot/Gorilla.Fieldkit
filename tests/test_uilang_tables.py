@@ -451,3 +451,24 @@ def test_the_meanings_of_the_special_words_in_a_card_speak_the_chosen_language(m
     told = [x.strip() for x in inboxmsg.glossary(text)[:len(terms)]]
     assert not set(told) & set(terms) and "CI = testele automate de pe GitHub" in told
     assert set(terms) <= {v for k, v in uilang.words(review.TABLE)["en"].items() if k.startswith("s_term_")}
+
+
+def test_the_run_report_page_of_a_person_who_chose_romanian_is_in_romanian(tmp_path, monkeypatch):
+    from fieldkit.flow import report
+    monkeypatch.setenv("FIELDKIT_LANG", "ro")
+    report.write(tmp_path)
+    page = (tmp_path / "report.md").read_text(encoding="utf-8")
+    assert page.startswith("# Raport") and "Run report" not in page, page
+    monkeypatch.setenv("FIELDKIT_LANG", "en")
+    report.write(tmp_path)
+    assert (tmp_path / "report.md").read_text(encoding="utf-8").startswith("# Run report")
+
+
+def test_a_firefox_screen_reads_the_table_for_a_chosen_language_and_never_for_english(monkeypatch):
+    from fieldkit.firefox import words
+    monkeypatch.setenv("FIELDKIT_SCREEN_LANG", "ro")
+    ro = words.say("wrong_name", "WRONG NAME: {x}", x="a")
+    assert ro.endswith("a") and ro != "WRONG NAME: a"
+    monkeypatch.setenv("FIELDKIT_SCREEN_LANG", "en")
+    monkeypatch.setattr(uilang, "say", lambda *a, **k: (_ for _ in ()).throw(AssertionError("English reads no table")))
+    assert words.say("wrong_name", "WRONG NAME: {x}", x="a") == "WRONG NAME: a"

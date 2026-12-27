@@ -148,3 +148,14 @@ def test_the_nearest_shell_decides_and_our_own_starter_is_no_script():
     assert not pager.in_a_script(Up(("cmd.exe", ["cmd.exe", "/c", "C:\\bin\\fk.cmd", "next"]), typed))
     assert not pager.in_a_script(Up(("sh", ["sh", "/usr/bin/fk", "next"]), ("bash", ["bash"])))
     assert not pager.in_a_script(Up())
+
+
+def test_a_letter_that_does_nothing_at_a_page_line_says_so_and_waits_again():
+    """owner 2026-12-26: `a` turned the page without a word. The key after it is the one that counts."""
+    keys = iter(["a", "7", "q"])
+    asked = []
+    out = io.StringIO()
+    b = pager.Budget(out, True, key=lambda: asked.append(1) or next(keys))
+    assert b._live_key("-- page --") == "q"
+    assert len(asked) == 3                                     # a and 7 were read and waited past, q ended it
+    assert "[a] does nothing here." in out.getvalue() and "[7] does nothing here." in out.getvalue()

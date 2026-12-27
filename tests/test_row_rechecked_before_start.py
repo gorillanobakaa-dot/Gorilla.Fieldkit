@@ -136,6 +136,7 @@ def test_a_row_whose_job_runs_when_the_pass_begins_is_not_even_a_candidate(env, 
     st = run(env, {}, dict(env.led))
     assert [b.name for b, _ in env.started] == ["row-F5.md"]
     assert st["slot_waits"]["F4"] == f"{slotfill.WAITS_RUNNING}: J9", "left out at the start, and the job is named"
+    assert st["slots_next"] == "slot_fill starts row F5 next", "F4 is not even named as the next row: its job runs"
 
 
 def test_a_free_row_still_starts(env):
