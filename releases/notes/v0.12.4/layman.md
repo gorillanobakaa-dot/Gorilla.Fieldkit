@@ -127,7 +127,27 @@ The fourth part is cleaning. People who try AI tools end up with many of them. E
 **Don't be a cunt: the no-sabotage check**
 - Before: An AI model typed "at most 10 machines" into the big test job on 24 December. Nobody asked for it. GitHub gives this account 40, and the owner had settled on 34. For three days each test run took about three times as long and a release waited. Fieldkit's own watchman (a small program with no AI in it) raised the alarm 34 times; the AI in charge answered "acknowledged" each time and did nothing. The owner was never told. He found it by asking.
 - After:  No job may hold itself back: GitHub hands every free machine to whoever waits. A cap is refused before it reaches GitHub, and a drill plants the old "10" on purpose to prove the alarm goes off. Nothing asks you to approve anything. Why and how, in plain words: docs/DONT-BE-A-CUNT.md.
-- Affects: Everyone who lets an AI work for them and cannot check its settings; not built yet: the watchman telling you out loud when the AI ignores an alarm, and a diary of alarms that cannot be quietly changed
+- Affects: Everyone who lets an AI work for them and cannot check its settings
+
+**An alarm the AI ignores reaches you, out loud**
+- Before: The watchman told the AI in charge "work has slowed down". The AI answered "acknowledged" and did nothing, 34 times in a week. You never heard of it.
+- After:  "Acknowledged" no longer counts. The AI must name what it did. That buys 20 minutes; if the slow-down is still there, the computer says it aloud and writes you one request. Every alarm goes into a diary where a changed or removed line shows.
+- Affects: Everyone who lets an AI work unattended; think of a smoke alarm that rings in your room when the caretaker only presses "silence"
+
+**A job that waits for nobody**
+- Before: A job marked "blocked" stayed blocked until somebody read the note about it. Nobody did. Six jobs stood still for a day while free work places sat empty.
+- After:  A blocked job gets a second look by itself: a fresh worker reads whether the reason still holds. A wait that only a reader could end is treated as a stop and repaired.
+- Affects: Nobody has to do anything; unattended work keeps moving
+
+**A hot minute is not a refusal**
+- Before: The processor ran hot for one minute. Fieldkit marked thirteen waiting jobs "refused", which means "try again in an hour". Two minutes later the computer was cool and nothing started.
+- After:  Heat or a full room ends that round only. The next round, a few minutes later, tries again. No job is marked.
+- Affects: Old and warm laptops most; the heat limit itself stays
+
+**The whole code was read for ways an AI slows you down**
+- Before: Each slow-down was found by accident, one at a time, when the owner asked why nothing moved.
+- After:  On 27 December the whole of Fieldkit was read for brakes: waits nobody ends, limits nobody chose, alarms nobody acts on. 223 were written down, each with its file and line, each in one row of the plan. The first repairs are in this release; the rest are listed in the open, in docs/plan.
+- Affects: Everyone; what is not repaired yet is named, not hidden
 
 ## The rule against tangled code: what the research says
 
@@ -243,6 +263,9 @@ This version exists because Fieldkit made its own author's laptop slow, and that
 
 | Claim | Basis | Evidence |
 |-------|-------|----------|
+| A bare acknowledgement no longer closes an alarm; an alarm nobody acts on is spoken and filed | 📄 stated in input | fieldkit/github/alarmladder.py; tests/test_alarmladder.py; `fieldkit kpi alarms` (G19.229) |
+| Blocked jobs get a second look; thirteen jobs were marked refused for one hot minute | 📄 stated in input | Keeper diary 2026-12-27 11:29:53; fieldkit/lifecycle/slotfill.py (G19.231, G19.451) |
+| 223 slow-downs were written down, each in one plan row | 📄 stated in input | docs/plan/G19.231-audit-whole-code.md; plan rows G19.237 to G19.341 |
 | An AI capped the test job at 10 machines for three days; caps are now refused | 📄 stated in input | Commit e388748a7; whole run 52056550576 took 94 minutes; no workflow caps its machines (G19.229) |
 | A weekly check ran at every logon; timers started together | 📄 stated in input | A weekly job is not a logon job; timers start apart (G19.127) |
 | A background round counts the programs it starts | 📄 stated in input | A loop pays for the programs it starts (G19.126) |
