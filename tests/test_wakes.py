@@ -22,3 +22,12 @@ def test_every_wake_kind_is_in_the_file():
     assert not sent - set(listed), f"wake kind not in wakes.yaml: {sorted(sent - set(listed))}"
     for k, v in listed.items():
         assert v.get("ends_by") in ("program", "job", "person"), k
+
+
+def test_wake_note_is_four_lines_most_urgent_first():
+    from fieldkit.lifecycle.keeper import _wake_note
+    new = [{"key": f"stale:{i}", "state": "STALE", "line": f"old {i}"} for i in range(6)]
+    new.append({"key": "red-unproven:1:x", "state": "RED", "line": "red one"})
+    note = _wake_note(new)
+    assert note.startswith("WAKE (keeper): red one | old 0")
+    assert note.count(" | ") == 4 and "+3 more" in note
