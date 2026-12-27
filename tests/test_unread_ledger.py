@@ -392,3 +392,15 @@ def test_a_broadcast_row_of_the_zero_role_is_never_retired_by_the_proof(monkeypa
     assert not ul.to_the_seat(row, "")                 # the case: not a note to the seat, so only the owner test keeps it
     d = {"notes": {"a": row}}
     assert ul._retire_gone(d, 5.0, proof=lambda *a: True) == 0 and row["state"] == ul.OPEN
+
+
+def test_g19_245_a_bare_ack_leaves_a_slot_alarm_open(tmp_path, monkeypatch):
+    from fieldkit.github import alarmladder
+    monkeypatch.setattr(alarmladder, "_dir", lambda d=None: tmp_path / "ladder")
+    alarmladder.told("slots-idle", "SLOTS IDLE (keeper): a job slot is free", "M-0001", 1000.0)
+    lines = []
+    ul._ladder(["M-0001"], "", lines.append)
+    assert any("ALARM STAYS OPEN" in x for x in lines)
+    lines.clear()
+    ul._ladder(["M-0001"], "G12.3", lines.append)
+    assert not lines
