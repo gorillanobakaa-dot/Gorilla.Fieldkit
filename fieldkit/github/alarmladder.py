@@ -1,6 +1,6 @@
 """The keeper's alarm ladder (plan row G19.229): the owner hears every alarm an AI left alone. No model in it.
 
-An alarm of `fk kpi` goes to Zero as a note. A bare "acknowledged" changes nothing. `fieldkit net ack ID --did
+An alarm of `fk kpi` goes to Zero as a note. A bare "acknowledged" changes nothing. `fieldkit zero ack ID --did
 ROW-OR-COMMIT` records an action and starts the clock again; the alarm closes only when its cause is gone. An alarm whose
 cause still stands `escalate_min` minutes after it was told, or after the action named, is said aloud by the alert voice
 and filed on the owner's inbox screen, in numbers only (a row number is cheap to type: the cause decides, not the
