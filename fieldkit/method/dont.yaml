@@ -274,6 +274,11 @@ rules:
     cost: "Each one is 100-300 ms and 30-50 MB on a 2-core laptop, on every command of every session; the hook server was measured at 161 MB against a 50 MB budget (2026-12-19)."
     do: "Measure milliseconds and megabytes on a 2-core, 4 GB machine first. One compiled program or one long-lived helper answers every hook; its budget is a row in hog/budget.yaml."
     proof: "open: per-command hooks not yet measured on a 2-core GitHub machine"
+  - id: hook.a-hook-on-every-call-is-one-warm-process
+    dont: "Leave the tool-call hook on a fresh Python start per call, or write its time limit as a number nobody measured."
+    cost: "A cold router call took 0.55 s on the L15 (2026-12-27), about 5 s on an old 2-core laptop, on every tool call."
+    do: "The resident hook server answers each call (hookd); the cold path keeps room.ROUTER_TIMEOUT_S with its measurement and date beside it."
+    proof: tests/test_g19_335_router_timeout.py
   - id: hook.no-question-in-a-loop
     dont: "Ask a person from inside a hook, loop or recorder (a prompt at every window end)."
     cost: "An unattended run stops at the first prompt and waits for hours."
@@ -2399,7 +2404,7 @@ rules:
   - id: session.a-turn-never-ends-with-steps-of-its-own-list-left
     dont: "End a turn to wait for a check while steps of your own task list are not begun, or exempt the coordinating session from every end check because it lives long."
     cost: "2026-12-27 18:54-19:26: Zero ended its turn with two steps not begun and stood idle for 32 minutes; the check it waited for ran in the background anyway. The stop hook passed it: the permanent Zero was exempt from the worker's end check (an open pull request) and nothing read what Zero had itself listed. The owner had asked for this guard for two months."
-    do: "fieldkit/zero/owed.py reads the session's own task list from the newest part of its record (8 ms on a 132 MB record); the stop hook (fieldkit/tokens/rotate.py _zero_steps_left) refuses Zero's stop once and names the steps. The second stop passes: say which step waits for the owner or a running check, and why. Start waits in the background and begin the next step."
+    do: "fieldkit/zero/owed.py reads the session's own task list from the newest part of its record (8 ms on a 132 MB record); the stop hook (fieldkit/tokens/rotate.py _zero_steps_left) refuses Zero's stop once and names the steps. A worker's stop reads the same list (rotate._steps_owed). The second stop passes: say which step waits for the owner or a running check, and why. Start waits in the background and begin the next step."
     proof: "tests/test_zero_owed.py"
   - id: gate.ask-the-mandate-before-the-owner
     dont: "Send a line the owner-wide mandate already names to a new owner inbox item, or let a gate fix text say to ask first for something the gate itself already passes."
@@ -2431,6 +2436,11 @@ rules:
     cost: "2026-12-27 whole-code audit W14, W41: a refused build was lost; a person had to notice and start it again."
     do: "A refused build writes a hold record (command, folder, why) and says 'held: starts when the heat governor is up'; buildguard.ready() lists the holds whose cause has passed. The refusal itself stays."
     proof: "tests/test_buildguard.py"
+  - id: message.a-plain-word-form-passes
+    dont: "Accept only the short form of a word a report must name (PR, #N) and fail a line that says the plain words."
+    cost: "2026-12-27 (G19.309, audit W152): a report line 'no pull request yet' failed the hidden-session check, because it wanted PR, /pull/N or #N. The FAIL line did not list the accepted forms, so two extra rounds were lost."
+    do: "sitrep/hidden.py PR_WORDS accepts 'pull request' in any case; the FAIL line names every accepted form (PR_FORMS)."
+    proof: "tests/test_sitrep_hidden.py"
   - id: message.the-woken-mark-comes-after-the-send
     dont: "Mark a note woken before the cap, the rate limit or the cost guard decide, skip every note older than a day for ever, or read a failed scan as nothing waiting."
     cost: "2026-12-27 whole-code audit W159, W163, W164, W165: a note held back in one pass was never offered again; a failed scan wrote no line."

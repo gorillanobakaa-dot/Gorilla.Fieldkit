@@ -1550,7 +1550,7 @@ def stop_hook(stdin=None, state_fn=None, alive=None):
                 return "MERGED"                           # not proven open: no block, only a note
             return st
         a, p = sc.resolve(str(tp), [sc.ClaudeCode()])
-        lost = early.result() if early else permanence_reasons(str(tp))   # not yet permanent: blocks once
+        lost = (early.result() if early else permanence_reasons(str(tp))) + _steps_owed(tp)   # not yet permanent: blocks once
         if a is None and not lost:
             return 0
         fails = list(lost)
@@ -1565,6 +1565,13 @@ def stop_hook(stdin=None, state_fn=None, alive=None):
     except Exception as e:  # noqa: BLE001 - a Stop hook must never break the session
         print(f"endcheck: stop hook failed ({type(e).__name__}: {str(e)[:200]}); not blocking", file=sys.stderr)
     return 0
+
+
+def _steps_owed(tp):
+    """G19.460 step 4: a worker's own task list counts at the stop like Zero's (fieldkit/zero/owed.py). -> [] or one reason."""
+    from ..zero import owed
+    say = owed.refusal(tp)
+    return [say] if say else []
 
 
 def _zero_steps_left(call):
