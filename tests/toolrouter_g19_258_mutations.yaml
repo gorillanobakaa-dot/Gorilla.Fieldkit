@@ -1,3 +1,5 @@
+# G19.258 the worker order of the tool router: each rule broken once, all must be CAUGHT.
+#   fieldkit mutate --plan tests/toolrouter_g19_258_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_toolrouter_heavy.py
 - file: fieldkit/autopilot/toolrouter.py
   swap: ["        return (not MODEL_OK.search(str(w))) and modelpolicy.canonical(w) == modelpolicy.canonical(ti.get(\"model\"))", "        return False"]
   why: G19.258 the owner's standing worker model no longer passes an Agent call
