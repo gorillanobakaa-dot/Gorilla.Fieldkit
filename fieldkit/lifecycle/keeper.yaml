@@ -36,7 +36,7 @@ rules:
     per_head: 1
   died_restart:           # a task that died or blocked with work in its worktree: restart once with --again and a RESUME note
     enabled: true
-    max_restarts: 1       # the second death of the same brief is parked
+    max_restarts: 1       # the second death of the same brief is parked; not measured (G19.250)
   sent_back:              # G17.111: a job the reviewer sent back and nobody followed: one second round, the finding in its brief
     enabled: true
     max_rounds: 1         # a second send-back of the same job is said once; Zero reads the finding
@@ -50,7 +50,7 @@ rules:
   slot_fill:              # W3: a free slot, an empty queue, open plan rows: the oldest open row gets a brief and a job (never OWNER rows);
     enabled: true         # a free slot with nothing startable wakes Zero once per empty period
     queue_file: state/coordination/QUEUE.yaml
-    rows_per_job: 50       # owner 2026-12-14: one job takes up to 20 rows of one repo, one PR per row (was 3)
+    rows_per_job: 50       # owner 2026-12-14: one job takes up to 50 rows of one repo, one PR per row (was 3); owner number, keeps its value
   plan_flip:              # W3: a row's job ended with a MERGED PR: DONE + PR + merge commit into the master plan, counts redone
     enabled: true
   prompt_hung:            # a Fieldkit program waiting for a key with no console (marker in state/hung): stopped by PID on that proof, never on age
