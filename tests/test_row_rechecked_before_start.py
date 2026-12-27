@@ -385,6 +385,17 @@ def test_g19_472_a_job_that_died_before_a_model_ran_used_no_try(tmp_path):
     assert slotfill.real_tries(led, "F5", {"tries": slotfill.MAX_TRIES}, 0) == slotfill.MAX_TRIES - 1
 
 
+def test_g19_472_the_idle_line_tells_real_tries_from_starts(env, tmp_path):
+    """Step 4: the line says "all tries used" only for rows whose real tries are used up."""
+    led = {"J1": passed(tmp_path, "14:01:00"), "J2": passed(tmp_path, "14:31:00"), "J3": passed(tmp_path, "15:01:00"),
+           "J4": passed(tmp_path, "15:31:00")}
+    full = {"tries": slotfill.MAX_TRIES}
+    rows = {r["row"] for r in slotfill.startable(env.plan_rows())}
+    assert {"F4", "F5"} <= rows, "the case is there: both rows are open"
+    msg = slotfill.idle_reasons(env, {"rows": {"F4": full, "F5": full}}, {"now": NOW, "led": led})
+    assert "1 all tries used" in msg and "1 tries counted by starts" in msg
+
+
 def test_g19_472_the_row_is_started_again_not_left_for_a_day(env, tmp_path):
     note = "ROWS: F4=done:2722 F5=blocked:not-reached"
     env.led = {f"J{i}": job(tmp_path, f"14:0{i}:00", rows="F4-F5", pr=PR, note=note) for i in (1, 2, 3)}

@@ -1009,7 +1009,8 @@ def idle_reasons(p, st, ctx):
         elif m.get("closed"):
             k = {"nopr": "closed: done with no PR", "done": "closed: already done"}.get(m.get("kind"), "closed: plan_flip")
         elif m.get("tries", 0) >= MAX_TRIES:
-            k = "all tries used"
+            real = real_tries(ctx["led"], r["row"], m, 0)
+            k = "all tries used" if real >= MAX_TRIES else "tries counted by starts, real tries fewer: starts again"
         elif _live(ctx["led"], r["row"]) or (ctx["led"].get(m.get("job") or "") or {}).get("status") == "started":
             k = "has a job"
         elif ctx["now"] - m.get("refused", -REFUSED_AGAIN_S) < REFUSED_AGAIN_S:
