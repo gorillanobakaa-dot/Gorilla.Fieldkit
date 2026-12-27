@@ -1,0 +1,22 @@
+# G19.469 a keeper alarm starts a stopped Zero: each rule broken once, all must be CAUGHT.
+#   fieldkit mutate --plan tests/zero_listen_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_zero_listen.py
+- file: fieldkit/zero/listen.py
+  swap:
+  - '            if said:'
+  - '            if False:'
+  why: the alarm of 2026-12-27 20:44 reached nobody; a listener that never ends starts no turn
+- file: fieldkit/zero/listen.py
+  swap:
+  - '        at = os.path.getsize(diary) if diary.is_file() else 0        # from the end of the diary as it is now'
+  - '        at = 0'
+  why: an alarm from before the listener started would end it at once, every time
+- file: fieldkit/zero/listen.py
+  swap:
+  - '    return bool(pid) and bool(pid_lives(pid))'
+  - '    return bool(pid)'
+  why: the mark of a listener that died would let Zero stop with nothing listening
+- file: fieldkit/tokens/rotate.py
+  swap:
+  - '        why = " ".join(x for x in (owed.refusal(tp), listen.refusal()) if x)   # G19.469: and no stop without a listener'
+  - '        why = owed.refusal(tp)'
+  why: Zero could stop with no listener and hear no alarm until the owner writes
