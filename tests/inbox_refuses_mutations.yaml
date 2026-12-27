@@ -1,0 +1,5 @@
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    if re.search(RULE_WORDS, title) and not'
+  - '    if False and not'
+  why: a rule item with no counted line of what it refuses must be refused

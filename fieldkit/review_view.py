@@ -123,6 +123,8 @@ def impact_page(e, lang=None):
     vision = raw.get("vision") or w("not_stated")
     merge = raw.get("merge_effect") or w("none_known_filer")
     other = raw.get("touches") or w("none_known")
+    if raw.get("refuses"):
+        other += " | Refuses: " + str(raw["refuses"])
     good = raw.get("approve_effect") or _tr(e.get("if_approve"), lang) or "-"
     bad = raw.get("bad") or w("no_downside")
     no = raw.get("leave_effect") or _tr(e.get("if_leave"), lang) or w("stays_on_list")

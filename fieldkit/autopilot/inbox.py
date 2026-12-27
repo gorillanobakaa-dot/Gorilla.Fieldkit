@@ -40,8 +40,8 @@ def _refresh():
 
 #: the plain-words block every owner item carries (owner, 2026-12-13: item 450 could not be understood by a lay reader)
 EXPLAIN = ("project", "touches", "plain", "approve_effect", "drop_effect", "leave_effect", "ties_to", "recommend",
-           "owner_only_because", "pros", "cons", "story", "worst_case", "undo")
-OPTIONAL = ("pros", "cons")    # only a real trade-off has them (2-3 bullets, ";" between)
+           "owner_only_because", "pros", "cons", "story", "worst_case", "undo", "refuses")
+OPTIONAL = ("pros", "cons", "refuses")    # only a real trade-off has them (2-3 bullets, ";" between)
 REQUIRED = tuple(k for k in EXPLAIN if k not in OPTIONAL)   # G15.50: what a, f and doing nothing do; what it ties you to
 TOUCHES = ("program", "build and tests", "GitHub", "this computer", "accounts")
 #: reasons that are not a reason: Zero can log in and is not refused, so Zero does it (owner, 2026-12-13)
@@ -372,6 +372,18 @@ def untested_problem(title, what, command):
             "(it runs the command from an empty home and checks no question is left open), then add the item again")
 
 
+RULE_WORDS = r"(?i)\b(rule|limit|check|guard|gate|hook|cap|ban)s?\b"
+REFUSES_LINE = r"^\s*(\d+|none|no)\b"
+
+
+def refuses_problem(title, what, refuses):
+    """G19.205: an item that puts a rule, limit or check to the owner counts what of theirs it will refuse."""
+    if re.search(RULE_WORDS, title) and not re.search(REFUSES_LINE, str(refuses or "")):
+        return ("an item for a rule, limit or check must say, counted, which existing tools and files of the owner it "
+                "refuses the day it lands and what happens to them (--refuses \"3 tools: ...\" or \"none: why\")")
+    return ""
+
+
 def add(title, why, command="", kind="approval", files=(), plan="", what="", if_approve="", if_leave="",
         options=(), recommend="", plain=False, explain=None, **facts):
     """`options`: 'LABEL|RESULT' strings make it a decision the owner answers with one key (owner, 2026-12-11); its
@@ -385,7 +397,7 @@ def add(title, why, command="", kind="approval", files=(), plan="", what="", if_
     if kind in OWNER_KINDS and not bad and re.search(ZERO_REASON, str(facts.get("owner_only_because") or "")):
         return _route_to_zero(title, why, command, facts)
     if not bad and kind in OWNER_KINDS:
-        bad = place_problem(title, why, what, if_approve, if_leave, command,
+        bad = refuses_problem(title, what, facts.get("refuses")) or place_problem(title, why, what, if_approve, if_leave, command,
                             *(o["label"] + " " + o["result"] for o in opts)) or untested_problem(title, what, command)
     if not bad and opts and command:
         bad = "a decision with options carries no COMMAND: the agent reads the owner's answer and acts"
