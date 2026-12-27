@@ -1976,3 +1976,8 @@ rules:
     cost: "2026-12-26 20:35-20:43: round two ran the check before committing the repair; the check ran the old committed cleaner, the owner got the administrator prompt again and Zero stopped the job."
     do: "Commit the repair first, then run the check; after each repair commit again before the next run. Proof: the commit this rule came with."
     proof: "tests/test_aiclean_no_admin_prompt.py"
+  - id: ci.the-watch-thread-outlives-a-failed-sample
+    dont: "Run the stall watch as a bare loop where one raised sample ends the thread for good."
+    cost: "2026-12-27 00:10: a Windows shard stood 36 minutes in one test; the watch printed no TEST-LIMIT line and no stack, and Zero ended the run by hand (G19.218)."
+    do: "cistall.watch wraps each sample in try/except, says each kind of error once on the real stderr and samples again. Cookbook: repair-round."
+    proof: "tests/test_cihang.py"
