@@ -302,6 +302,8 @@ def packable(name, job):
     if not isinstance(job, dict) or set(job) - {"if", "name", "runs-on", "steps", "timeout-minutes"}:
         return None
     steps = job.get("steps") or []
+    if len(steps) == 5 and steps[2] == {"uses": "./.github/actions/pip-cache"}:
+        steps = steps[:2] + steps[3:]            # the pip cache step is part of the shape (the pack job has it too)
     if job.get("runs-on") not in PACK_OS or job.get("if") != CONDITION.format(name=name) or len(steps) != 4:
         return None
     out, python, install, run = steps
