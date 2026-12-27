@@ -79,8 +79,8 @@
   why: git must send the mutation files to the driver
 - file: fieldkit/method/mergedriver.py
   swap:
-  - '         "dont": ("rules", "id")}'
-  - '         "dont": ("rules", "dont")}'
+  - '         "dont": ("rules", "id"), "cookbook": ("procedures", "id")}'
+  - '         "dont": ("rules", "dont"), "cookbook": ("procedures", "id")}'
   why: the merged don't list must still hold every rule id once (2026-12-23, PR 2707 left out of the train)
 - file: .gitattributes
   swap:
@@ -114,3 +114,8 @@
   why: a plan row one side opened again is never closed by the merge
 - file: fieldkit/method/mergedriver.py
   swap: ['ours.startswith(stem) and theirs.startswith(stem)', 'ours.startswith(base) and theirs.startswith(base)']
+- file: .gitattributes
+  swap:
+  - 'projects/*/cookbook.yaml merge=fieldkit-generated'
+  - 'projects/*/cookbook.yaml text'
+  why: the cookbook goes back to git's line merge, and two repairs that each add a procedure conflict again

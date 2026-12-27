@@ -1561,3 +1561,13 @@ def test_g19_310_the_reason_no_job_can_start_is_shown_whole():
     why = " ".join(["word"] * 70) + " lastword"
     assert len(why) > 300
     assert slotfill.next_words(False, why, [], 3).endswith("lastword")
+
+
+def test_g19_241_a_green_run_or_a_commit_on_main_frees_the_row(env):
+    env.run_state = lambda n: {"52075470004": "success", "52075470005": "failure"}.get(n, "")
+    env.main_says = "yes"
+    assert slotfill.released(env, "F4", "waits for run 52075470004") == "run 52075470004 is green"
+    assert slotfill.released(env, "F4", "waits for run 52075470005") == "", "a red run keeps the row"
+    assert slotfill.released(env, "F4", "fixed in abcdef1") == "commit abcdef1 is on main"
+    env.main_says = "no"
+    assert slotfill.released(env, "F4", "fixed in abcdef1") == "", "not on main: the row waits"
