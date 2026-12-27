@@ -2226,3 +2226,8 @@ rules:
     cost: "2026-12-27 audit: a dead worker's lock blocked until its age passed; an unreadable lock let a second worker start."
     do: "The lock holds the PID and start time of its holder (mandate/jobs.write_lock, stamp_lock). Busy means that process lives; a dead holder frees the lock at once with one log line; an unreadable lock is busy."
     proof: "tests/test_orchestrate_work.py"
+  - id: message.empty-is-not-the-same-as-unreadable
+    dont: "Return an empty text for a file or log that could not be read, so the reader takes it for nothing there."
+    cost: "2026-12-27 audit W134/W135: a missing receipt printed 'nothing to keep' and an unreadable heartbeat log showed no test name."
+    do: "Say 'no receipt' or 'log unreadable' (or None) apart from a real empty answer."
+    proof: "tests/test_ci_tests.py"

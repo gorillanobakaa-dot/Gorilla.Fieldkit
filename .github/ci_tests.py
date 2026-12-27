@@ -338,7 +338,7 @@ def last_test_line(path, size=4096):
             handle.seek(max(0, handle.tell() - size))
             tail = handle.read().decode("utf-8", "replace")
     except OSError:
-        return ""
+        return "log unreadable"          # G19.305: not "no test name": the heartbeat says it could not look
     lines = [line.strip() for line in tail.splitlines() if line.strip()]
     return lines[-1][:200] if lines else ""
 

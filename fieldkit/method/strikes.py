@@ -520,8 +520,10 @@ def _attempt(branch, job, own, p=None):
     try:
         from ..lifecycle import models
         models.record_attempt(branch, job, attempt_model(), "fail", own=own)
-    except (OSError, ValueError, KeyError):
-        pass
+    except (OSError, ValueError, KeyError) as err:
+        import sys
+        print(f"strikes: attempt ledger write failed for {branch} ({err}); the success table counts one round fewer",
+              file=sys.stderr)
 
 
 def _tried(rounds):

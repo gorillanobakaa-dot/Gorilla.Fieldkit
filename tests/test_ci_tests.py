@@ -586,7 +586,7 @@ def test_last_test_line_names_where_pytest_was_last_seen(tmp_path):
     log = tmp_path / "p.log"
     log.write_bytes(b"tests/a.py::t1 PASSED\n\ntests/b.py::t_hangs \n\n")
     assert ci.last_test_line(log) == "tests/b.py::t_hangs"
-    assert ci.last_test_line(tmp_path / "missing.log") == ""
+    assert ci.last_test_line(tmp_path / "missing.log") == "log unreadable"
 
 
 def test_a_full_batch_runs_the_whole_suite_and_nothing_else_does(tmp_path, monkeypatch):
@@ -703,3 +703,24 @@ def test_g19_54_scoped_inputs_read_the_tree_once_not_one_git_run_per_path(monkey
     assert proof.head_entry("sub") == "040000 tree bbb\tsub" and proof.head_entry("nope") == ""
     assert set(got) == {"t1.py", "t2.py"} and set(again) == {"t1.py"}
     proof.head_entries.cache_clear()
+
+
+def test_g19_305_a_missing_receipt_and_an_unreadable_log_are_named(tmp_path, monkeypatch, capsys):
+    spec = importlib.util.spec_from_file_location("ci_file_proof_g305", Path(__file__).resolve().parents[1] / ".github" / "ci_file_proof.py")
+    fp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fp)
+    assert ci.last_test_line(tmp_path / "gone.log") == "log unreadable"
+    (tmp_path / "r.json").write_text("{}", encoding="utf-8")
+    assert fp.salvage(tmp_path / "r.json", tmp_path / "n", tmp_path / "c") == "receipt exists"
+    monkeypatch.setattr(fp, "context", lambda: "")
+    out = fp.salvage(tmp_path / "none.json", tmp_path / "n", tmp_path / "c")
+    assert out is None and "no receipt" in fp._said(out)
+    assert "nothing passed" in fp._said("")
+    from fieldkit.method import strikes
+    import fieldkit.lifecycle.models as models
+
+    def boom(*a, **k):
+        raise OSError("disk full")
+    monkeypatch.setattr(models, "record_attempt", boom)
+    strikes._attempt("b", "j", True)
+    assert "attempt ledger write failed" in capsys.readouterr().err
