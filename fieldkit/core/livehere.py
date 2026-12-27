@@ -150,9 +150,12 @@ def _pr_look(tree, name, run=None):
     (green, running, merged, closed, unreadable): nothing comes off without proof."""
     try:
         from fieldkit import proc as fkproc
-        r = (run or fkproc.run)(["gh", "pr", "list", "--head", name, "--state", "open", "--limit", "1", "--json",
-                                 "statusCheckRollup"], cwd=str(tree), capture_output=True, text=True)
-        checks = (json.loads(r.stdout or "[]") or [{}])[0].get("statusCheckRollup") or []
+        # `gh pr view`, never `gh pr list`: the list cuts the checks at 100 (2026-12-27: 280 checks, the two required
+        # ones were past the cut and a red change read as not red)
+        r = (run or fkproc.run)(["gh", "pr", "view", name, "--json", "state,statusCheckRollup"], cwd=str(tree),
+                                capture_output=True, text=True)
+        pr = json.loads(r.stdout or "{}")
+        checks = pr.get("statusCheckRollup") or [] if pr.get("state") == "OPEN" else []
     except Exception:  # noqa: BLE001 - GitHub not read: the change stays
         return ""
     return "red" if any(str(c.get("name", "")).startswith("test (") and c.get("conclusion") == "FAILURE" for c in checks) else ""

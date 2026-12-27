@@ -139,8 +139,14 @@ def test_g19_475_a_live_change_whose_tests_went_red_comes_off_and_a_green_one_st
 ])
 def test_g19_475_only_a_failed_required_test_reads_red_and_an_unread_github_reads_nothing(tmp_path, checks, want):
     class Out:
-        stdout = json.dumps([{"statusCheckRollup": checks}])
-    assert L._pr_look(tmp_path, "fix/tries", run=lambda *a, **k: Out) == want
+        stdout = json.dumps({"state": "OPEN", "statusCheckRollup": checks})
+
+    class Closed:
+        stdout = json.dumps({"state": "CLOSED", "statusCheckRollup": checks})
+    asked = []
+    assert L._pr_look(tmp_path, "fix/tries", run=lambda cmd, **k: asked.append(cmd) or Out) == want
+    assert asked[0][:4] == ["gh", "pr", "view", "fix/tries"], "the whole list of checks, not the first 100 of `gh pr list`"
+    assert L._pr_look(tmp_path, "fix/tries", run=lambda *a, **k: Closed) == ""
     assert L._pr_look(tmp_path, "fix/tries", run=lambda *a, **k: 1 / 0) == ""
 
 
