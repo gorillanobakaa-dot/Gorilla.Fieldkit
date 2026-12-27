@@ -2001,6 +2001,11 @@ rules:
     cost: "2026-12-27 02:15: the first version of the clean order refused every real clean (one tool, tidy, leftovers, uninstall) and every lesson start until a hand-typed mark; its own lesson end-to-end runs went red on Linux and Windows (4 jobs), and the marks stayed for ever after one cycle."
     do: "Order only the path the order was written for; name in the code which uses stay free and test each of them; let the marks belong to one cycle (the lesson start clears them); begin nothing from a look-only command. Proof: tests/aiclean_order_mutations.yaml."
     proof: "tests/test_aiclean_order.py"
+  - id: ci.a-machine-cap-comes-from-the-measured-limit
+    dont: "Write a number of machines at once (max-parallel, a count of parts) into a GitHub workflow from caution or from memory."
+    cost: "2026-12-24 02:11 (commit e388748a7, pull request 2997): the test audit got max-parallel 10 'to leave machines for the pull requests', eleven days after the owner had measured 40 jobs at once and settled a working limit of 34. Each whole audit run of 24 parts waited in three waves; on 2026-12-27 a night of three audit rounds held release 0.12.4 for hours while about 24 machines stood idle. The owner found it by asking."
+    do: "Read `fk gh limits` first and write its WORKING number (34) with the date of the measurement beside it; a lower number needs a measured reason written in the same line. tests/test_ci_proofs.py holds the audit at that number."
+    proof: "tests/test_ci_proofs.py"
   - id: ci.no-number-of-this-run-in-a-test-name
     dont: "Put a value that differs from process to process (os.getpid(), a time, a random number, a temp path) into a parametrized test case: it becomes part of the test's name."
     cost: "2026-12-27 03:28: tests/test_stopguard.py had the case (os.getpid(), ...). CI runs four workers; each collected a different test name, pytest ended with 'Different tests were collected' before any test ran, and 14 shards of the audit repair went red. The push gate that runs new tests once uses one worker and saw nothing."
