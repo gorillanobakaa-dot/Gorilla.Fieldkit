@@ -718,3 +718,11 @@ procedures:
     steps:
       - {id: F1, does: "Read the CI board; each fallback a run took shows as a fallback warning line on the run page.", say: {es: "Read the CI board; each fallback a run took shows as a fallback warning line on the run page.", it: "Read the CI board; each fallback a run took shows as a fallback warning line on the run page.", pt: "Read the CI board; each fallback a run took shows as a fallback warning line on the run page.", ro: "Read the CI board; each fallback a run took shows as a fallback warning line on the run page."},
          run: "fieldkit ship ci-board", check: "fieldkit ship ci-board", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cookbook_steps.py]}
+
+  - id: the-coordinator-went-quiet-with-work-left
+    title: "The coordinating session ended its turn with steps left: the stop hook sends it back once and names them"
+    steps:
+      - {id: Q1, does: "Read who holds the Zero seat and when it last spoke; the stop hook refuses its stop once while steps of its own task list are not done.", say: {es: "Read who holds the Zero seat and when it last spoke; the stop hook refuses its stop once while steps of its own task list are not done.", it: "Read who holds the Zero seat and when it last spoke; the stop hook refuses its stop once while steps of its own task list are not done.", pt: "Read who holds the Zero seat and when it last spoke; the stop hook refuses its stop once while steps of its own task list are not done.", ro: "Read who holds the Zero seat and when it last spoke; the stop hook refuses its stop once while steps of its own task list are not done."},
+         run: "fieldkit zero", check: "fieldkit zero", systems: [linux, windows, macos], next: Q2, enforced_by: [ci:test_zero_owed.py]}
+      - {id: Q2, does: "Read the open jobs Zero wrote down, with the next step of each.", say: {es: "Read the open jobs Zero wrote down, with the next step of each.", it: "Read the open jobs Zero wrote down, with the next step of each.", pt: "Read the open jobs Zero wrote down, with the next step of each.", ro: "Read the open jobs Zero wrote down, with the next step of each."},
+         run: "fieldkit zero anchor show", check: "fieldkit zero anchor show", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_zero_owed.py]}

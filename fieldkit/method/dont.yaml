@@ -2366,3 +2366,8 @@ rules:
     cost: "2026-12-27 18:36: the daily rule called closed batch 3648 lost ('lacks 39 commits') and 3579 too, and wrote a repair row for each; the members were open and merged 20 minutes later. The check read every commit below the batch, not the batch's own line; its test had built the batch as one commit with no second parent, so it passed. Same class the same day: the --first-parent proof in tests/test_cireuse.py."
     do: "Build the shape git really makes: each member with commits of its own, merged in with two parents (git commit-tree -p LINE -p MEMBER). Read a branch's own line with --first-parent. fieldkit/method/batch.py _carried_elsewhere."
     proof: "tests/test_batch.py"
+  - id: session.a-turn-never-ends-with-steps-of-its-own-list-left
+    dont: "End a turn to wait for a check while steps of your own task list are not begun, or exempt the coordinating session from every end check because it lives long."
+    cost: "2026-12-27 18:54-19:26: Zero ended its turn with two steps not begun and stood idle for 32 minutes; the check it waited for ran in the background anyway. The stop hook passed it: the permanent Zero was exempt from the worker's end check (an open pull request) and nothing read what Zero had itself listed. The owner had asked for this guard for two months."
+    do: "fieldkit/zero/owed.py reads the session's own task list from the newest part of its record (8 ms on a 132 MB record); the stop hook (fieldkit/tokens/rotate.py _zero_steps_left) refuses Zero's stop once and names the steps. The second stop passes: say which step waits for the owner or a running check, and why. Start waits in the background and begin the next step."
+    proof: "tests/test_zero_owed.py"
