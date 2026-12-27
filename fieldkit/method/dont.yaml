@@ -2401,3 +2401,8 @@ rules:
     cost: "2026-12-27: a batch holds the same commits as its members, so every member clashed with its own batch and Zero's push was refused."
     do: "planrows.open_pr_rows leaves out pull requests whose branch starts with night/batch-; a real second request on the same id still counts."
     proof: "tests/test_planrows_duplicates.py"
+  - id: owner.a-refusal-never-names-a-fault-the-caller-did-not-make
+    dont: "Answer 'a bare ack is no action' to an answer that named its action, because the alarm is no longer open."
+    cost: "2026-12-27 21:08: Zero answered a keeper alarm with a plan row. The alarm had ended by itself two minutes earlier, and the program said 'ALARM STAYS OPEN: a bare ack is no action'. Zero typed the same answer twice more and read the state file to find out."
+    do: "alarmladder.answered tells three cases apart: action, bare, ended. An ended alarm says that it ended and asks nothing; the diary keeps what was done in every case."
+    proof: "tests/test_alarmladder.py"
