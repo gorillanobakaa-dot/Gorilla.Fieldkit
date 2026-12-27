@@ -69,6 +69,10 @@ def cmd_collect(a, root):
              for r in res["repos"]]
     lines.append(f"calls {res['calls']} (+{res['free_304']} free 304), waited {res['waited_s']} s; "
                  f"{len(res['not_reached'])} repositories not reached yet")
+    if res["paused"]:
+        lines.append(f"PAUSED, a resume job: about {res['rounds_needed']} more round(s) of {a.budget} calls finish the crawl")
+    for r in res["truncated"]:
+        lines.append(f"CUT SHORT: {r} listing stopped at {collect_mod.MAX_PAGES} pages; older failed runs are not collected")
     nxt = (f"resume after {_when(res['reset'])}: fieldkit analytics run" if res["paused"]
            else "fieldkit analytics classify")
     return res, lines, nxt
@@ -146,6 +150,8 @@ def cmd_run(a, root, sleep=time.sleep, clock=time.time):
         sleep(pause)
         res, more, nxt = cmd_collect(a, root)
         lines += more
+    if res["paused"]:
+        lines.append(f"STILL PAUSED after {rounds} wait round(s): resume job, run `fieldkit analytics run --wait 3`")
     last, l2, n2 = cmd_classify(a, root)
     data = {"collect": res, "classify": last}
     lines += l2

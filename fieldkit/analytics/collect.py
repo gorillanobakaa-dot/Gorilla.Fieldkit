@@ -77,8 +77,9 @@ def list_repos(client, owner):
     return sorted(out)
 
 
-def list_new_runs(client, repo, above):
-    """Failed runs with id > `above`, oldest first. Raises Paused when the listing could not finish."""
+def list_new_runs(client, repo, above, cut=None):
+    """Failed runs with id > `above`, oldest first. Raises Paused when the listing could not finish.
+    A listing that hit MAX_PAGES with more to read adds its status to `cut` (it is not complete)."""
     seen = {}
     for status_name in STATUSES:
         for page in range(1, MAX_PAGES + 1):
@@ -100,6 +101,8 @@ def list_new_runs(client, repo, above):
                     "url": r.get("html_url") or ""}
             if len(fresh) < len(runs) or len(runs) < 100:
                 break
+            if page == MAX_PAGES and cut is not None:
+                cut.append(status_name)
     return [seen[k] for k in sorted(seen)]
 
 
@@ -212,10 +215,11 @@ def collect_repo(client, repo, root, logs=True, now=time.time):
     pending = _read(pend_file, None)
     above = (marks.get(repo) or {}).get("run_id", 0)
     if pending is None:
-        runs = list_new_runs(client, repo, above)
+        cut = []
+        runs = list_new_runs(client, repo, above, cut)
         if not runs:
-            return {"repo": repo, "runs": 0, "jobs": 0, "watermark": above, "paused": ""}
-        pending = {"top": runs[-1]["id"], "runs": runs}
+            return {"repo": repo, "runs": 0, "jobs": 0, "watermark": above, "paused": "", "truncated": cut}
+        pending = {"top": runs[-1]["id"], "runs": runs, "truncated": cut}
         _write(pend_file, pending)
     done_runs = done_jobs = 0
     raw = root / "raw" / f"{slug(repo)}.jsonl"
@@ -238,14 +242,15 @@ def collect_repo(client, repo, root, logs=True, now=time.time):
                 _write(pend_file, pending)
     except Paused as p:
         return {"repo": repo, "runs": done_runs, "jobs": done_jobs, "watermark": above, "paused": p.why,
-                "reset": p.reset, "left": len(pending["runs"])}
+                "reset": p.reset, "left": len(pending["runs"]), "truncated": pending.get("truncated") or []}
     marks[repo] = {"run_id": pending["top"], "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now()))}
     _write(root / "watermarks.json", marks)
     try:
         pend_file.unlink()
     except OSError:
         pass
-    return {"repo": repo, "runs": done_runs, "jobs": done_jobs, "watermark": pending["top"], "paused": ""}
+    return {"repo": repo, "runs": done_runs, "jobs": done_jobs, "watermark": pending["top"], "paused": "",
+            "truncated": pending.get("truncated") or []}
 
 
 def collect(repos, root, client=None, logs=True):
@@ -260,7 +265,11 @@ def collect(repos, root, client=None, logs=True):
         rows.append(row)
         if row.get("paused"):
             break
-    return {"repos": rows, "calls": client.calls, "free_304": client.free, "waited_s": round(client.waited_s, 1),
+    left = [r for r in repos if r not in {x["repo"] for x in rows}]
+    reached = max(1, len(rows) - (1 if rows and rows[-1].get("paused") else 0))
+    paused = any(r.get("paused") for r in rows)
+    return {"repos": rows, "calls": client.calls, "rounds_needed": (1 + -(-len(left) // reached)) if paused else 0,
+            "truncated": [r["repo"] for r in rows if r.get("truncated")], "free_304": client.free, "waited_s": round(client.waited_s, 1),
             "paused": next((r["paused"] for r in rows if r.get("paused")), ""),
             "reset": next((r.get("reset", 0) for r in rows if r.get("paused")), 0),
             "not_reached": [r for r in repos if r not in {x["repo"] for x in rows}]}

@@ -360,3 +360,18 @@ def test_two_writers_use_two_temp_files(tmp_path):
     target = tmp_path / "entry.json"
     assert ghclient._put(target, '{"a": 1}') is True
     assert target.read_text(encoding="utf-8") == '{"a": 1}'
+
+
+def test_g19_319_a_paused_crawl_is_in_the_status_line_and_a_cut_listing_says_so(tmp_path):
+    class Full:
+        calls, free, waited_s = 0, 0, 0
+
+        def get(self, path, params=None):
+            runs = [{"id": 10_000_000 - (params["page"] * 100 + i)} for i in range(100)]
+            return 200, {"workflow_runs": runs}, {}
+    cut = []
+    got = collect_mod.list_new_runs(Full(), "o/r", 0, cut)
+    assert len(got) == 2 * 100 * collect_mod.MAX_PAGES        # the case is there: every page was full
+    assert cut == list(collect_mod.STATUSES)                  # and the listing says it was cut, not complete
+    short = []
+    assert collect_mod.list_new_runs(Full(), "o/r", 10_000_000, short) == [] and short == []
