@@ -226,6 +226,7 @@ class GH:
                 if rc and wait is None and RATE_LIMITED.search(err):
                     self.rate_spent = True
                 return rc, out, err
+            print(f"gh rate limit: backing off {wait} s before asking again (RATE_WAITS)", file=sys.stderr)   # G19.299: seen, not silent
             self.sleep(wait)                          # GitHub asked us to slow down: back off, then ask again
 
     def _json(self, *args):
@@ -1442,7 +1443,7 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
                 return dict(r, ok=False, state="pr-changed", why="the PR changed during the runner retry")
             if gh.ci_state(head)[0] != "red":
                 break
-        state, why = wait_green(gh, n, head, max_wait_s, sleep, clock)
+        state, why = wait_green(gh, n, head, max(0, deadline - clock()), sleep, clock)   # G19.299: the rest, not the whole
     r.update(state=state, why=why)
     if reruns:
         r["reruns"] = reruns

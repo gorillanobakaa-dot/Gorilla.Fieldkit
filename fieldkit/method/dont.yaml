@@ -2226,3 +2226,8 @@ rules:
     cost: "2026-12-27 audit: a dead worker's lock blocked until its age passed; an unreadable lock let a second worker start."
     do: "The lock holds the PID and start time of its holder (mandate/jobs.write_lock, stamp_lock). Busy means that process lives; a dead holder frees the lock at once with one log line; an unreadable lock is busy."
     proof: "tests/test_orchestrate_work.py"
+  - id: wait.one-deadline-no-second-typed-count
+    dont: "Start a CI wait again with the full time after a re-run, or retry a locked ref a typed three times, or back off on a rate limit where nobody sees it."
+    cost: "2026-12-27 audit (W121, W127, W128): one ci-wait could run about three hours past its budget; a locked ref ended a local CI run after three tries."
+    do: "Pass the remaining deadline (max(0, deadline - clock())) after each re-run; retry a locked ref with back-off until a deadline; say each rate-limit back-off on stderr. A time limit lets only the waiter give up."
+    proof: "tests/test_g19_299_one_deadline.py"
