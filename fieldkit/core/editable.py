@@ -79,17 +79,13 @@ def stale(root=ROOT, found=None, run=fkproc.run, mode=None, stamp=None):
     """-> a doctor row when the installed command runs other, different code; None when it is fine or unknowable."""
     main = main_checkout(root)
     if main is None:
-        return None if found else _lost_checkout(mode, stamp)
+        return _lost_checkout(found, mode, stamp)
     kind = (mode or ((None, None) if found else install_mode()))[0]
     if kind == "wheel":                       # a copy in site-packages: level when it was built from a level commit
         built = (stamp if stamp is not None else read_stamp()).get("commit")
         if built and built in (_commit(main, "HEAD", run), _commit(main, "refs/remotes/origin/main", run)):
             return None
-        gone = stamp_gone(stamp)
-        return {"kind": "install", "name": "fk-command", "ok": False,
-                "detail": f"fk and fieldkit run a wheel built from {built or 'an unknown commit'}, not {main}'s"
-                          + (f"; its stamp names a folder that is gone ({gone})" if gone else ""),
-                "install": wheel_command(main), "mode": "wheel"}
+        return _other_wheel(built, main, stamp)
     used = found or imported_from(run)
     if used is None or os.path.samefile(used, main):
         return None
@@ -101,10 +97,20 @@ def stale(root=ROOT, found=None, run=fkproc.run, mode=None, stamp=None):
             "install": f'"{sys.executable}" -m pip install --no-deps -e "{main}"'}
 
 
-def _lost_checkout(mode=None, stamp=None):
+def _other_wheel(built, main, stamp=None):
+    """The doctor's row for a wheel built from another commit than `main`'s; it also says when the stamp's folder is gone."""
+    gone = stamp_gone(stamp)
+    return {"kind": "install", "name": "fk-command", "ok": False,
+            "detail": f"fk and fieldkit run a wheel built from {built or 'an unknown commit'}, not {main}'s"
+                      + (f"; its stamp names a folder that is gone ({gone})" if gone else ""),
+            "install": wheel_command(main), "mode": "wheel"}
+
+
+def _lost_checkout(found=None, mode=None, stamp=None):
     """Asked by the wheel itself (no checkout beside the code): the doctor's row when its stamp names a folder that is
-    gone. 2026-12-27: nothing said so; three `fieldkit rules` commands crashed and the cause was found by hand."""
-    gone = stamp_gone(stamp) if (mode or install_mode())[0] == "wheel" else None
+    gone. 2026-12-27: nothing said so; three `fieldkit rules` commands crashed and the cause was found by hand.
+    `found` (a caller that names the code's folder itself) is not this computer's install: no row."""
+    gone = None if found else (stamp_gone(stamp) if (mode or install_mode())[0] == "wheel" else None)
     if not gone:
         return None
     from .rulesroot import has_rules, rules_root
@@ -354,6 +360,16 @@ def _runs_already(src, stamp, run):
     return r.returncode == 0 and "-packages" in (r.stdout or "")
 
 
+def _stamped_source(stamp):
+    """-> the folder in the stamp when it is still there, else the folder that has the rules. 2026-12-27: the stamp
+    named a folder that was gone; the repair would have sent pip there and failed."""
+    st = read_stamp(stamp)
+    if st.get("source") and not stamp_gone(st):
+        return st["source"]
+    from .rulesroot import rules_root
+    return rules_root(stamp={})
+
+
 def wheel(src=None, run=fkproc.run, stamp=None, scripts=None, force=False):
     """Install Fieldkit as a wheel (not editable) from `src` and stamp the commit it was built from. With no `src`:
     the tree level with origin/main (level_source), else the folder in the stamp, else this folder. A copy that is
@@ -365,13 +381,7 @@ def wheel(src=None, run=fkproc.run, stamp=None, scripts=None, force=False):
         # running copy with older code. The repair already asked level_source (2026-12-20); this door did not.
         main = main_checkout()
         src = level_source(main, run=run) if main else None
-    if src is None and not stamp_gone(read_stamp(stamp)):
-        src = read_stamp(stamp).get("source")
-    if src is None:
-        # 2026-12-27: the stamp named a folder that was gone; the repair would have sent pip there and failed
-        from .rulesroot import rules_root
-        src = rules_root(stamp={})
-    src = Path(src)
+    src = Path(src if src is not None else _stamped_source(stamp))
     argv = nowindow.pip("install", "--no-deps", "--no-cache-dir", "--force-reinstall", "--disable-pip-version-check", "-q", str(src))
     # only the real pip run touches the real launchers: a test's fake run writes none (2026-12-15: a sanity call of the
     # old test renamed the live fk.exe away and fk was gone for 3 minutes)
