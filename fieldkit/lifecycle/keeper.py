@@ -2783,13 +2783,15 @@ def empty_why(p, st, ctx):
     "handled"; this one names the wait, so its reader knows the next move is theirs."""
     from . import slotfill
     said = str(st.get("slots_next") or "")
+    if said.startswith("cannot start now") or said.startswith("no open row"):
+        return f"no row starts now: {said}"          # G19.244: the starter's own words, never a promise beside them
     if "cannot start a row" not in said:
         return "the keeper starts them this tick"
     try:
         why = slotfill.idle_reasons(p, st, ctx)
     except Exception:  # noqa: BLE001 - the counts are a help, the alarm itself must go out
         why = ""
-    return f"NO ROW CAN START, each one waits: {why or said}. Nothing here starts by itself: free the rows (fk queue retry ROW --why WORDS)"
+    return f"NO ROW CAN START, each one waits: {why or said}. No plan row starts by itself: free the rows (fk queue retry ROW --why WORDS)"
 
 
 def slots_alarm(p, cfg, st, ctx):

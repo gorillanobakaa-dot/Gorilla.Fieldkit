@@ -124,6 +124,17 @@ def test_g19_231_the_alarm_never_promises_a_start_when_no_row_can_start(tmp_path
     assert wake[0]["key"] == "slots-empty"
 
 
+def test_g19_244_every_alarm_line_agrees_with_the_starter(tmp_path, monkeypatch):
+    for said in ("cannot start now: too hot", "no open row in the plan: nothing to start"):
+        text, _wake = _alarm(tmp_path, monkeypatch, since=3600, newest_start=900, said=said)
+        assert "the keeper starts them this tick" not in text, said
+        assert said in text, said
+    stuck = "slot_fill cannot start a row: all 2 open row(s) wait (closed, refused, tries used or running)"
+    text, _wake = _alarm(tmp_path, monkeypatch, since=3600, newest_start=900, said=stuck)
+    assert "Nothing here starts by itself" not in text, "one red pull request: the red repair rule may still start"
+    assert "No plan row starts by itself" in text
+
+
 def test_g17_93_with_no_start_at_all_the_alarm_counts_from_the_first_free_place_seen(tmp_path, monkeypatch):
     text, _wake = _alarm(tmp_path, monkeypatch, since=3600, newest_start=None)
     assert "no job started for 60 min" in text
