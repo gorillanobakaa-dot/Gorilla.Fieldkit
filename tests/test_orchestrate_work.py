@@ -569,3 +569,25 @@ def test_a_regress_record_that_read_no_test_exits_3(monkeypatch, capsys):
     assert regress.main(["record", "x", "--", "true"]) == 3
     monkeypatch.setattr(regress, "record", lambda *a, **k: dict(rec, tests={"t": "pass"}))
     assert regress.main(["record", "x", "--", "true"]) == 0
+
+
+def test_g19_286_a_dead_workers_lock_is_freed_on_proof_and_an_unreadable_lock_is_busy(tmp_path, monkeypatch):
+    import json
+    import os
+    import time
+    from fieldkit.core import checkout_hold as H
+    from fieldkit.mandate import jobs
+    monkeypatch.setattr(jobs, "event", lambda *a, **k: None)
+    lk = tmp_path / "job.lock"
+    old = time.time() - 10 ** 6                      # age must decide nothing, either way
+    jobs.write_lock(lk, "j1")
+    os.utime(lk, (old, old))
+    assert jobs.busy(lk, 3600)                        # old file, live holder: busy
+    lk.write_text(json.dumps({"id": "j", "pid": 2 ** 22 + 12345, "born": 1.0, "since": "2020-01-01T00:00:00"}))
+    assert H._alive(os.getpid())                      # the case is there: a live process is seen live
+    assert not jobs.busy(lk, 3600)                    # fresh file, dead holder: free
+    lk.write_text("{not json at all")
+    os.utime(lk, (old, old))
+    assert jobs.busy(lk, 3600) is False               # legacy text lock: age only
+    monkeypatch.setattr(type(lk), "read_text", lambda self, **k: (_ for _ in ()).throw(PermissionError("x")))
+    assert jobs.busy(lk, 3600)                        # unreadable: busy

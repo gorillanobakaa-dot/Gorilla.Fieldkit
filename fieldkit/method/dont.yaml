@@ -2221,3 +2221,8 @@ rules:
     cost: "2026-12-27 whole-code audit (G19.282): a model read the NOT RUN line, found no next step and moved on; a setting of 99 was ignored silently."
     do: "The drop line carries a NEXT line (run again without --wait, `fieldkit admit status`); a setting above MAX_SLOTS prints one line saying the limit and what is used."
     proof: "tests/test_admission.py"
+  - id: loop.a-lock-names-its-process
+    dont: "Call a job lock busy by the age of its file only, or let an unreadable lock count as free."
+    cost: "2026-12-27 audit: a dead worker's lock blocked until its age passed; an unreadable lock let a second worker start."
+    do: "The lock holds the PID and start time of its holder (mandate/jobs.write_lock, stamp_lock). Busy means that process lives; a dead holder frees the lock at once with one log line; an unreadable lock is busy."
+    proof: "tests/test_orchestrate_work.py"
