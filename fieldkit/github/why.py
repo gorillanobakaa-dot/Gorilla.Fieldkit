@@ -112,12 +112,16 @@ def own_bounds(job, defs):
     fits = [d for k, d in defs.items() if isinstance(d, dict) and _named(k, d, job.get("name"))]
     if len(fits) != 1:
         return {"step_s": None, "job_s": None}
-    step, _at = _step(job)
-    budgets = [str((s.get("env") or {}).get("FIELDKIT_STEP_BUDGET_S") or "") for s in fits[0].get("steps") or []
-               if step and s.get("name") == step]
     limit = fits[0].get("timeout-minutes")
-    return {"step_s": int(budgets[0]) if len(budgets) == 1 and budgets[0].isdigit() else None,
-            "job_s": limit * 60 if isinstance(limit, int) else None}
+    return {"step_s": _step_budget(job, fits[0]), "job_s": limit * 60 if isinstance(limit, int) else None}
+
+
+def _step_budget(job, entry):
+    """-> the FIELDKIT_STEP_BUDGET_S of the step that runs now, as seconds, or None."""
+    step, _at = _step(job)
+    budgets = [str((s.get("env") or {}).get("FIELDKIT_STEP_BUDGET_S") or "") for s in entry.get("steps") or []
+               if step and s.get("name") == step]
+    return int(budgets[0]) if len(budgets) == 1 and budgets[0].isdigit() else None
 
 
 def _step(job):
@@ -187,9 +191,8 @@ def judge(job, jobs, notes, b, now, busy=0):
     started = _ts(job.get("started_at"))
     age = max(0, now - (started or now))
     step, step_at = _step(job)
-    step_age = max(0, now - step_at) if step_at else None
     sib = siblings(job, jobs)
-    passed = _reasons(age, sib, step_age, b)
+    passed = _reasons(age, sib, max(0, now - step_at) if step_at else None, b)
     unread = notes if isinstance(notes, str) else ""
     said = "" if unread else held_words(notes)
     res = {"job": name, "step": step, "age_s": round(age), "siblings_s": [round(x) for x in sorted(sib)],
@@ -279,16 +282,20 @@ def read_notes(gh, running):
     query for each 100 jobs. "Not read" is never "none"."""
     out = {}
     for i in range(0, len(running), NODES):
-        part = running[i:i + NODES]
-        ids = [j["node_id"] for j in part if j.get("node_id")]
-        d, why = gh.json("api", "graphql", "-f", "query=" + ANNOTATIONS % json.dumps(ids))
-        d = d if isinstance(d, dict) else {}
-        errors = "; ".join(str(e.get("message")) for e in d.get("errors") or [])
-        nodes = (d.get("data") or {}).get("nodes")
-        failed = "" if nodes else " ".join((why or errors or "no answer").split())[:120]
-        got = {n["id"]: n for n in nodes or [] if n and n.get("id")}
-        out.update({j["id"]: failed or _notes_of(got.get(j.get("node_id"))) for j in part})
+        out.update(_read_part(gh, running[i:i + NODES]))
     return out
+
+
+def _read_part(gh, part):
+    """-> {job id: annotations or the failure words} for up to NODES jobs, one query."""
+    ids = [j["node_id"] for j in part if j.get("node_id")]
+    d, why = gh.json("api", "graphql", "-f", "query=" + ANNOTATIONS % json.dumps(ids))
+    d = d if isinstance(d, dict) else {}
+    errors = "; ".join(str(e.get("message")) for e in d.get("errors") or [])
+    nodes = (d.get("data") or {}).get("nodes")
+    failed = "" if nodes else " ".join((why or errors or "no answer").split())[:120]
+    got = {n["id"]: n for n in nodes or [] if n and n.get("id")}
+    return {j["id"]: failed or _notes_of(got.get(j.get("node_id"))) for j in part}
 
 
 def why(arg, repo=".", gh=None, now=None):
