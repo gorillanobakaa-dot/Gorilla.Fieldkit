@@ -290,11 +290,17 @@ def open_sessions_by_app(roots):
     return out
 
 
+class KeepIds(set):
+    """The kept session ids. `unreadable` is True when Fieldkit is installed but who Zero is could not be read:
+    the list is then missing Zero, so nothing is offered (G19.314)."""
+    unreadable = False
+
+
 def live_keep_ids(extra=(), fieldkit=None):
     """Session ids the person keeps running (Zero and those named with --keep-session): listed, never offered.
     Zero is asked from Fieldkit itself (read only) when Fieldkit is installed."""
     from fieldkit import proc as fkproc
-    ids = {x.strip().lower() for x in extra if x and x.strip()}
+    ids = KeepIds(x.strip().lower() for x in extra if x and x.strip())
     if fieldkit:
         try:
             r = fkproc.run([fieldkit, "zero", "--json"], capture_output=True, text=True, timeout=30, moving=True)
@@ -303,7 +309,7 @@ def live_keep_ids(extra=(), fieldkit=None):
             if m:
                 ids.add(m.group(1))
         except (OSError, ValueError, subprocess.SubprocessError):
-            pass
+            ids.unreadable = True
     return ids
 
 

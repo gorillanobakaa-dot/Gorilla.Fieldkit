@@ -358,6 +358,11 @@ rules:
     cost: "3 extra commands per refused push to find the one line that mattered; a job note cut at 300 characters lost its done-rows line and finished rows were started again (2026-12-21, 2026-12-22)."
     do: "The output trimmer always keeps FAIL, FIX, NEXT, error and refusal lines. State goes in a state file with fields, never in the tail of a note."
     proof: tests/test_output_budget.py
+  - id: guard.an-unreadable-keep-list-offers-nothing
+    dont: "Pass over the error of reading who Zero is and go on with a keep list that lacks Zero's session."
+    cost: "Zero's own session could be offered for cleanup when the read failed (audit W160, 2026-12-27)."
+    do: "Keep apart no list here (not installed) and the list is here and cannot be read; the second offers nothing (KeepIds.unreadable)."
+    proof: tests/test_aiclean.py
   - id: message.next-command-runs
     dont: "Print a NEXT command that fails as printed (a missing --repo, a verb that does not exist, wrong flag order)."
     cost: "One wasted call per red change, on every red change (2026-12-22)."

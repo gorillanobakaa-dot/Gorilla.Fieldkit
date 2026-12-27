@@ -2333,6 +2333,9 @@ def plan_capture(data, a, only, protected, running, browsers, keep_ids=None):
     items, kept = plan_slate(data, b, only, protected, running, browsers)
     if keep_ids is None:
         keep_ids = CAP.live_keep_ids(getattr(a, "keep_session", None) or (), fieldkit=shutil.which("fieldkit"))
+    if getattr(keep_ids, "unreadable", False):       # G19.314: Zero's session may be missing from the list: offer nothing
+        why = "who Zero is could not be read, so nothing is offered"
+        return [], [], list(kept) + [(i["pid"], why + ": " + i["path"]) for i in items]
     rest, held_paths = [], []
     for pid, text in kept:
         why, _, port = text.rpartition(": ")
