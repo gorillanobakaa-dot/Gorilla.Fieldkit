@@ -1524,6 +1524,30 @@ def rule_train_run(p, cfg, st, ctx):
                  (f"(pid {r.get('pid')})" if r.get("ok") else f"NOT started ({r.get('error')})"), bool(r.get("ok")))]
 
 
+def rule_push_retry(p, cfg, st, ctx):
+    """G19.273: a push or tag push the network refused is run again here, through the same gates (ship.push, ship.push_tag).
+    A branch that is not the one checked out here waits (its own session sends it). ONE act says GitHub is unreachable
+    once a record is an hour old."""
+    from ..method import ship
+    acts, told = [], st.setdefault("push_retry_told", [])
+    for r in ship.due_retries(p.repo, ctx["now"]):
+        kind, ref = r.get("kind"), r.get("ref", "")
+        if kind == "tag":
+            res = ship.push_tag(p.repo, ref)
+        elif kind == "branch" and ship.git(p.repo, "branch", "--show-current").stdout.strip() == ref:
+            res = ship.push(p.repo)
+        else:
+            continue
+        if res.get("ok") or res.get("state") == "tag-pushed":
+            acts.append(_act("push_retry", f"push_retry:{kind}:{ref}", f"{kind} {ref} sent on the second try"))
+        elif ctx["now"] - float(r.get("first_at") or ctx["now"]) > 3600 and f"{kind}:{ref}" not in told:
+            told.append(f"{kind}:{ref}")
+            since = time.strftime("%H:%M", time.localtime(r.get("first_at") or ctx["now"]))
+            acts.append(_act("push_retry", f"push_retry_down:{kind}:{ref}",
+                             f"GitHub cannot be reached for pushes since {since}: {kind} {ref} waits"))
+    return acts
+
+
 def rule_settings_doctor(p, cfg, st, ctx):
     """G11.45: the nightly look at every repository's settings (detached; its own once-a-day stamp)."""
     start = getattr(p, "settings_doctor", None)
@@ -3056,6 +3080,7 @@ RULES = {
     "pr_events": rule_pr_events,
     "zero_heartbeat": rule_zero_heartbeat,
     "settings_doctor": rule_settings_doctor,
+    "push_retry": rule_push_retry,
     "gaps": rule_gaps,
     "half_written": rule_half_written,
     "mandate_ask": rule_mandate_ask,
