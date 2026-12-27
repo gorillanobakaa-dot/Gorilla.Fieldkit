@@ -217,6 +217,26 @@ def windows_owned(path):
 _PIP = {}
 
 
+def _site_folders(env):
+    """Where an environment keeps its packages: Windows lib/site-packages, Linux/macOS lib/pythonX.Y/site-packages."""
+    sites = [os.path.join(env, "lib", "site-packages"), os.path.join(env, "Lib", "site-packages")]
+    for e in D.safe_scandir(os.path.join(env, "lib")):
+        if e.name.startswith("python"):
+            sites.append(os.path.join(e.path, "site-packages"))
+    return sites
+
+
+def _record_launchers(dist_info, own):
+    try:
+        with open(os.path.join(dist_info.path, "RECORD"), encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                rel = line.split(",", 1)[0].replace("\\", "/").lower()
+                if rel.startswith(("../../scripts/", "../../../bin/", "../../bin/")):
+                    own[rel.rsplit("/", 1)[-1]] = dist_info.name[:-len(".dist-info")].rsplit("-", 1)[0]
+    except OSError:
+        pass
+
+
 def pip_owner(path):
     """The Python package whose launcher this is (pip writes hf.exe, chroma.exe ... into Python's Scripts folder
     and lists them in the package's RECORD). Moving one breaks that package; pip removes packages."""
@@ -225,23 +245,10 @@ def pip_owner(path):
         return None
     if d not in _PIP:
         own = {}
-        env = os.path.dirname(d)
-        sites = [os.path.join(env, "lib", "site-packages"), os.path.join(env, "Lib", "site-packages")]
-        for e in D.safe_scandir(os.path.join(env, "lib")):          # Linux/macOS: lib/pythonX.Y/site-packages
-            if e.name.startswith("python"):
-                sites.append(os.path.join(e.path, "site-packages"))
-        for site in sites:
+        for site in _site_folders(os.path.dirname(d)):
             for e in D.safe_scandir(site):
-                if not e.name.endswith(".dist-info"):
-                    continue
-                try:
-                    with open(os.path.join(e.path, "RECORD"), encoding="utf-8", errors="replace") as fh:
-                        for line in fh:
-                            rel = line.split(",", 1)[0].replace("\\", "/").lower()
-                            if rel.startswith(("../../scripts/", "../../../bin/", "../../bin/")):
-                                own[rel.rsplit("/", 1)[-1]] = e.name[:-len(".dist-info")].rsplit("-", 1)[0]
-                except OSError:
-                    pass
+                if e.name.endswith(".dist-info"):
+                    _record_launchers(e, own)
         _PIP[d] = own
     return _PIP[d].get(name)
 
