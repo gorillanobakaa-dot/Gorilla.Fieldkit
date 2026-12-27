@@ -406,5 +406,7 @@ def enforce_launch(
         }
         with log_path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(entry) + "\n")
-        return {"ok": False, "status": "REFUSED", "agent": agent, "reasons": reasons}
+        way = (f"the limit is written in {POLICY_PATH} under agents.{agent}.subagents (also swarms, allowed_models, "
+               "max_thinking): ask Zero with `fieldkit zero send` to change it; do not stop")
+        return {"ok": False, "status": "REFUSED", "agent": agent, "reasons": reasons, "next": way}
     return {"ok": True, "status": "ALLOWED", "agent": agent}

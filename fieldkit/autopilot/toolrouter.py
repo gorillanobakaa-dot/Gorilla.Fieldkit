@@ -413,7 +413,10 @@ def other_checkout(command, cwd):
         return None
     (common, top, mine), (common2, top2, other) = seen
     same_repo = common and common == common2 and top != top2
-    return WRONG_CHECKOUT if same_repo and mine != other and mine not in ("main", "master", "HEAD") else None
+    if not (same_repo and mine != other and mine not in ("main", "master", "HEAD")):
+        return None
+    top = seen[0][1]                                  # G19.303: name the job's own folder, the model need not guess it
+    return {**WRONG_CHECKOUT, "use": WRONG_CHECKOUT["use"] + f"; this job's own folder is {top} (cd there, run it)"}
 
 
 def _covered(name, names):
@@ -439,7 +442,11 @@ def push_refusal(command, cwd="", names=None):
         name = slug.group(1).rstrip("/").rsplit("/", 1)[-1] if slug else proofs.where(where)[0]
     except Exception:  # noqa: BLE001 - not a clone (or no git): nothing to say
         return None
-    return hit if name and _covered(name, names) else None
+    if not (name and _covered(name, names)):
+        return None
+    if names is None and covered_names() is None:     # G19.303: fail closed, but say why every push reads as mandated
+        return {**hit, "use": hit["use"] + "; the covered list could not be read: fieldkit mandate doctor"}
+    return hit
 
 
 # -- 2026-10-27 (CRASH ~04:14: the laptop lost power below Windows while a session ran a full pre-commit suite AND a
