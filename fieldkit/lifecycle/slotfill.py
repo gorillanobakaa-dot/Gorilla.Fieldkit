@@ -1051,17 +1051,18 @@ def _reason_group(k):
     return k.partition(f"{WAITS_RUNNING}: ")[0] + WAITS_RUNNING if k.startswith(WAITS_RUNNING) else k
 
 
-def waits_mark(p, led, mine):
+def waits_mark(p, led, mine, row=""):
     """WAITS_MARK between the merge of a row's pull request and the keeper pass that judges it, else "".
 
     2026-12-27 17:45 and 18:06: the look for free places (which runs while the keeper rests, without the rule that marks
     rows) gave ten jobs to rows whose pull request was merged minutes before; the row file on main still said "open".
     Each job found nothing to do (G19.294: "verified done, the fix is on main"). `mine` is the keeper's record of the row:
     it names the row's last job until rule_plan_flip marks the row done, notes a part or frees it (job ""), so the wait
-    ends with the next whole pass, never on time."""
+    ends with the next whole pass, never on time. `row` (G19.461): a job of several rows speaks row by row; a row it
+    called blocked waits for no mark of the pull request its other row merged."""
     t = led.get(mine.get("job") or "") or {}
     judged = mine.get("closed") or mine.get("evidence_checked") or _epoch(t.get("at")) <= mine.get("reset_at", 0)
-    n = 0 if judged or t.get("status") != "done" else pr_number(t.get("pr"))
+    n = 0 if judged else own_request(t, row)[0]
     return WAITS_MARK if n and pr_state(p, n) == "MERGED" else ""
 
 
@@ -1071,7 +1072,7 @@ def _still_free(p, ctx, group, rows, waits):
     free = []
     for r in group:
         mine = rows.get(r["row"]) or {}
-        why_not = taken_now(p, ctx["led"], r["row"], mine.get("reset_at", 0)) or waits_mark(p, ctx["led"], mine)
+        why_not = taken_now(p, ctx["led"], r["row"], mine.get("reset_at", 0)) or waits_mark(p, ctx["led"], mine, r["row"])
         if why_not:
             waits[r["row"]] = why_not
         else:

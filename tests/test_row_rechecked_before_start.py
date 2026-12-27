@@ -351,3 +351,11 @@ def test_g19_461_the_word_about_the_row_comes_before_the_one_field_of_the_job():
     assert slotfill.own_request({**done, "note": "ROWS: F4=done F5=blocked:x"}, "F4") == (0, True), "done, no pull request"
     assert slotfill.own_request({**done, "note": "no row words"}, "F5") == (2722, True)
     assert slotfill.own_request({"status": "started", "pr": PR}, "F5") == (0, False)
+
+
+def test_g19_461_a_row_its_job_did_not_reach_waits_for_no_mark_after_that_jobs_merge(env):
+    """The same fault one step later: pull request 3634 merges, and six rows it never touched would wait for a mark."""
+    led = {"J7": {"status": "done", "at": "2026-11-12 15:10:48", "pr": PR, "note": "ROWS: F4=done:2722 F5=blocked:not-reached"}}
+    state(env, "MERGED")
+    assert slotfill.waits_mark(env, led, {"job": "J7"}, "F4") == slotfill.WAITS_MARK
+    assert slotfill.waits_mark(env, led, {"job": "J7"}, "F5") == ""
