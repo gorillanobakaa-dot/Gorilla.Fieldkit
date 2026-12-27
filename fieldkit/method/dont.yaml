@@ -2401,3 +2401,8 @@ rules:
     cost: "2026-12-27: a batch holds the same commits as its members, so every member clashed with its own batch and Zero's push was refused."
     do: "planrows.open_pr_rows leaves out pull requests whose branch starts with night/batch-; a real second request on the same id still counts."
     proof: "tests/test_planrows_duplicates.py"
+  - id: loop.try-again-later-names-who-and-when
+    dont: "End a push or tag push the network refused with 'try again later' and no time, and leave the pull request to a person."
+    cost: "2026-12-27 audit W56/W57: after 4 tries (2, 4, 8, 16 s) ship.push and push_tag gave up with no time and no record; nothing tried again."
+    do: "ship.note_retry writes kind, ref, head and the time of the next try to the ship state and the line says 'tried again at HH:MM by the keeper'; clear_retry removes it when the send succeeds; due_retries is what the keeper's pass runs again through the same gates."
+    proof: "tests/test_g19_273_network_retry.py"
