@@ -2076,6 +2076,11 @@ rules:
     cost: "2026-12-27: four of eight blocked rows waited for a green run, a passed check, a merged pull request or a fix on main that nobody read again."
     do: "Name what the row waits for as 'pull request N', 'run N', 'commit HASH' or a row id; slotfill.released frees it when the run is green, the commit is on main, the pull request merged or the row done."
     proof: "tests/test_slotfill.py"
+  - id: loop.nothing-left-to-do-closes-with-proof
+    dont: "Let a row whose verify job said 'nothing left to do' wait for a change in its text, with one note to Zero as its only way out."
+    cost: "2026-12-27 09:58: 5 rows the plan calls open (G19.183, G19.202, G19.224, G19.225, G19.226) were marked closed in the keeper's state and got no job."
+    do: "The verify order asks for `ROWS: ID=done verified: merge commit HASH on main` or `ROWS: ID=open:<what is missing>`; a proof main has closes the row (rule plan_flip); without one the row gets one job a day (slotfill._answered), never a note as the release."
+    proof: "tests/test_slotfill.py"
   - id: session.an-alarm-never-promises-the-repair
     dont: "Write into an alarm line that the repair happens by itself ('the keeper starts them this tick') without reading whether it can."
     cost: "2026-12-27 06:11-10:01: the SLOTS EMPTY alarm said five times 'N startable row(s), the keeper starts them this tick' while no row could start. Zero read the promise and acknowledged; the owner found the standstill at 09:57."
