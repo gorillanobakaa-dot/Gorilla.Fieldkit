@@ -1478,6 +1478,27 @@ def test_a_closed_batch_branch_with_every_member_merged_is_not_lost_but_a_real_o
     assert [x.split(":")[0] for x in found] == ["LOST #3"] and "status --lost 3" in found[0]
 
 
+def test_g19_459_a_closed_batch_of_real_merges_is_not_lost_while_its_members_are_open_or_merged(world):
+    """2026-12-27 18:36: batch #3648 was closed after one member was dropped; its ten other members were open and merged
+    20 minutes later in the next batch. The daily rule called it lost ("lacks 39 commits") and wrote a repair row. The
+    test before this one built a batch of one plain commit; a real one merges each member's own commits in."""
+    bare = world["bare"]
+    main = git(bare, "rev-parse", "main")
+
+    def tree(parents, msg):
+        return git(bare, "commit-tree", "main^{tree}", *[x for p in parents for x in ("-p", p)], "-m", msg)
+    tip = main
+    for n in (50, 51):
+        work = tree([tree([main], f"work of {n}, first commit")], f"work of {n}, second commit")
+        tip = tree([tip, work], f"Merge PR #{n} (a-{n}) into the batch")
+    git(bare, "update-ref", "refs/pull/1/head", tip)
+    gh = ClosedGH([(1, tip, "night/batch-1")])
+    gh.states = {50: "MERGED", 51: "OPEN"}
+    assert _found(world["repo"], gh) == []
+    gh.states = {50: "MERGED", 51: "CLOSED"}                      # a member nobody carries: the loss is still named
+    assert [x.split(":")[0] for x in _found(world["repo"], gh)] == ["LOST #1"]
+
+
 def test_g19_298_members_of_a_stuck_or_infra_red_batch_get_a_row_and_go_on(world):
     repo, gh = world["repo"], world["gh"]
     batch.release_members(repo, gh, [{"pr": 7, "head": "h7"}, {"pr": 8, "head": "h8"}], 99, "ci-runner-dns")
