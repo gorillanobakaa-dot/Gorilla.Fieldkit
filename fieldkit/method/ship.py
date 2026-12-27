@@ -239,10 +239,7 @@ def queue_push(repo=".", base="main", **kw):
     return push(repo, base, preflight=lambda r, b: _preflight(r, b, at="batch"), **kw)
 
 
-NETWORK_WAIT_S = 300                                   # the waiter's limit only; the work stays queued
-
-
-def push(repo=".", base="main", tries=None, wait_s=NETWORK_WAIT_S, sleep=time.sleep, mandate=_mandate, preflight=_preflight):
+def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, preflight=_preflight):
     began = time.monotonic()
     lock = stale_lock(repo)
     if lock:
@@ -276,9 +273,8 @@ def push(repo=".", base="main", tries=None, wait_s=NETWORK_WAIT_S, sleep=time.sl
                     next="re-point rules/proofs.yaml at the enforcer's current line (`fieldkit rules lint`), commit, push")
     # an unattended push reaches here only through the hard line, which asked the mandate first; here it is logged
     verdict, why, mpath = mandate("push", repo_path=repo)
-    delay, last, waited, n = 2, "", 0, 0
-    while True:
-        n += 1
+    delay, last = 2, ""
+    for _ in range(tries):
         r = git(repo, "push", "-u", "origin", st["branch"], env=ship_env())
         if r.returncode == 0:
             note_push(repo, st["branch"], began)
@@ -289,13 +285,9 @@ def push(repo=".", base="main", tries=None, wait_s=NETWORK_WAIT_S, sleep=time.sl
         if refused_not_network(last):
             return dict(st, ok=False, pushed=False, error=last[-1500:],
                         next="the push was refused, not lost: fieldkit ship status says why")
-        if waited >= wait_s or (tries and n >= tries):   # only the waiter gives up; a network error is never a refusal
-            break
-        sleep(delay)
-        waited += delay
-        delay = min(delay * 2, 60)
-    return dict(st, ok=False, pushed=False, queued=True, error=last[-300:],
-                next="only the network failed (nothing was refused): run `fieldkit ship %s --auto` again" % "push")
+        sleep(delay)                                   # network: 2, 4, 8, 16 s
+        delay *= 2
+    return dict(st, ok=False, pushed=False, error=last[-300:], next="the network kept failing: try again later")
 
 
 STRIKES_AT = 3                                         # STRIKES (rules/CORE.md; = strikes.LIMIT): own red commits per model
@@ -707,7 +699,7 @@ def ship_env():
     return env
 
 
-def push_tag(repo=".", tag="", tries=None, wait_s=NETWORK_WAIT_S, sleep=time.sleep, mandate=_mandate, guard=None, hotfix="", gate=None):
+def push_tag(repo=".", tag="", tries=5, sleep=time.sleep, mandate=_mandate, guard=None, hotfix="", gate=None):
     """Push ONE new tag, never moved: allowed when a mandate's `tags:` pattern matches and its commit is on origin,
     and the tagged commit can publish (tagguard: version, release notes, page, CI, tag not on origin)."""
     if not tag or not _rev(repo, f"refs/tags/{tag}"):
@@ -735,9 +727,8 @@ def push_tag(repo=".", tag="", tries=None, wait_s=NETWORK_WAIT_S, sleep=time.sle
         return {"ok": False, "state": "not-release-ready", "tag": tag, "rows": g["rows"],
                 "error": "; ".join(f"{x['check']}: {x['say']}" for x in bad),
                 "next": bad[0]["run"] or f"fieldkit ship release-ready {tag}"}
-    delay, last, waited, n = 2, "", 0, 0
-    while True:
-        n += 1
+    delay, last = 2, ""
+    for _ in range(tries):
         from . import shipjournal as sj
         how, r = sj.guarded(sj.journal_path(repo), "tag-send", tag,
                             lambda: bool(git(repo, "ls-remote", "--tags", "origin", f"refs/tags/{tag}",
@@ -750,13 +741,9 @@ def push_tag(repo=".", tag="", tries=None, wait_s=NETWORK_WAIT_S, sleep=time.sle
         if refused_not_network(last):
             return {"ok": False, "state": "refused", "tag": tag, "error": last[-1500:],
                     "next": f"nothing was forced; read the reason with: fieldkit ship status {tag}"}
-        if waited >= wait_s or (tries and n >= tries):
-            break
         sleep(delay)
-        waited += delay
-        delay = min(delay * 2, 60)
-    return {"ok": False, "state": "network", "tag": tag, "queued": True, "error": last[-300:],
-            "next": f"only the network failed: run the same tag command again; the journal adopts a tag already sent"}
+        delay *= 2
+    return {"ok": False, "state": "network", "tag": tag, "error": last[-300:], "next": "try again later"}
 
 
 def release_is_empty(repo, extra, tag=""):
