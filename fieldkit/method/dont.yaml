@@ -2381,3 +2381,8 @@ rules:
     cost: "2026-12-27 18:11: the look started five jobs (183 CPU-seconds, 531 programs: the jobs' work folders) and rested 25 minutes for it. The jobs ended at 18:17; one of eight places worked until 18:36. Looks that started nothing cost 6 CPU-seconds each."
     do: "keeper._resting_part bills a look that started a job under 'keeper slot look: jobs started' (hog check still sees the cost); the look itself rests only for what looking costs."
     proof: "tests/test_keeper_train_look.py"
+  - id: gate.a-number-that-stops-work-says-its-measurement
+    dont: "Add a typed number that stops or delays work (a wait, a limit, a count, an age) with no reason beside it."
+    cost: "2026-12-27 sweep (plan row G19.249): fieldkit/ holds 346 such numbers; 314 have no measurement, owner order, date or row beside them, and the keeper, merge train and autopilot waited on them with nobody able to say why."
+    do: "Write beside the number how it was measured, the owner order, a date or a plan row, or the words not measured. `fieldkit lessons brakes` lists every brake with file and line and exits 3 for a new one with no reason; the old ones are named in fieldkit/method/brakes_baseline.txt and leave it as G19.250 to G19.252 give them a reason."
+    proof: "tests/test_typed_brakes.py"

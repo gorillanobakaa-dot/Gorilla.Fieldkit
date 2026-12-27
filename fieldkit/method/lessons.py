@@ -457,7 +457,7 @@ def main(argv=None, prog="fieldkit lessons"):
     import argparse
     ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n\n")[0])
     ap.add_argument("action", choices=["record", "check", "rate", "add", "collect", "causes", "fixcheck", "slip", "mistake",
-                                           "dont", "learned"])
+                                           "dont", "learned", "brakes"])
     ap.add_argument("text", nargs="*", help="add: the lesson, what failed and what fixed it ('-' reads stdin)")
     ap.add_argument("--session", help="add: the file name (default: the agent's session id, else this folder)")
     ap.add_argument("--log", help="record: the red log file ('-' for stdin)")
@@ -505,6 +505,13 @@ def main(argv=None, prog="fieldkit lessons"):
         return 0
     if a.action == "learned":
         return _cmd_learned(a)
+    if a.action == "brakes":
+        from . import brakes
+        rows = brakes.scan()
+        known = brakes.baseline()
+        fresh = brakes.new_bare(rows, known)
+        print(json.dumps({"brakes": rows, "new_without_reason": fresh}) if a.json else "\n".join(brakes.lines(rows, known)))
+        return 3 if fresh else 0
     if a.action == "mistake":
         from . import mistakes
         if len(a.text) != 1:
