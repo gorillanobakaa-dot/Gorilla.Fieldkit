@@ -2386,3 +2386,8 @@ rules:
     cost: "2026-12-27: a job got seven rows, did one and said blocked:not-reached for six. All seven stood behind its pull request 3634 as 'waits for the merge'. At 19:30, 48 of 117 open rows waited on a pull request that was not theirs; 1 to 2 of 8 job places worked for hours."
     do: "slotfill.own_request(job, row): the job's word about THAT row counts first (done or partly with a number waits on that number; blocked waits on nothing); the job's one pr field counts only when the job said nothing about the row."
     proof: "tests/test_row_rechecked_before_start.py"
+  - id: message.the-woken-mark-comes-after-the-send
+    dont: "Mark a note woken before the cap, the rate limit or the cost guard decide, skip every note older than a day for ever, or read a failed scan as nothing waiting."
+    cost: "2026-12-27 whole-code audit W159, W163, W164, W165: a note held back in one pass was never offered again; a failed scan wrote no line."
+    do: "Mark a note woken only when its wake was sent; a held note waits for the next pass. Only the first run skips history. A failed scan writes a line to ears/scan.log."
+    proof: "tests/test_ear_wake.py"
