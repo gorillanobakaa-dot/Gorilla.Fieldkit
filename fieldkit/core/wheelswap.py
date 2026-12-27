@@ -17,6 +17,7 @@ from fieldkit import proc as fkproc
 from fieldkit.core import nowindow
 
 STAGE = "fieldkit-next"
+KEPT = ("fk.exe", "fieldkit.exe", "pfind.exe", "fk", "fieldkit", "pfind")
 TRIES, PAUSE_S = 20, 0.1          # a scanner or a starting program holds a file for a moment
 
 
@@ -62,6 +63,8 @@ def _pairs(site, old, new, stage):
         there = Path(os.path.normpath(site / s))
         rows.append((there, Path(os.path.normpath(root / s)), _held(there, aside)))
     for s in {s for d in old for s in _scripts(d)} - set(fresh):
+        if Path(s).name in KEPT:              # G19.238: a record without fk, fieldkit or pfind never takes them away
+            continue
         there = Path(os.path.normpath(site / s))
         rows.append((there, None, _held(there, aside)))
     return rows

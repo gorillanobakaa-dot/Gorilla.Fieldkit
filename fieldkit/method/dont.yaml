@@ -395,6 +395,11 @@ rules:
     do: "The job that ends a reason deletes its note. A note names the role (orchestrator, worker, helper); fieldkit models menu names the model."
     proof: "open: no check reads a memory folder"
   # ---- tools ---------------------------------------------------------------------------------------------------------
+  - id: tool.a-launcher-name-is-never-empty
+    dont: "Let an update move fk, fieldkit or pfind aside because the new package record does not name them."
+    cost: "2026-12-27: fieldkit and fk were 'command not found' in every session; only NAME.held copies were left."
+    do: "wheelswap._pairs leaves a launcher in KEPT alone when the new record omits it; launcher_guard and editable keep pfind like fk. A missing launcher with a held copy is put back."
+    proof: "tests/test_wheelswap.py"
   - id: tool.find-before-build
     dont: "Write a tool, script or brief before searching the ones that exist; keep two tools that do nearly the same."
     cost: "About 1,700 tools, many in near-copies; the audit lists 976 rows to merge and 41 files plus 161 parts to delete."

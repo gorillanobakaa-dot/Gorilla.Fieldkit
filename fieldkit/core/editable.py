@@ -275,7 +275,7 @@ def stamp_gone(stamp=None):
     return src if src and not Path(src).is_dir() else None
 
 
-LAUNCHERS = ("fk.exe", "fieldkit.exe")
+LAUNCHERS = ("fk.exe", "fieldkit.exe", "pfind.exe")
 
 
 def _park_launchers(scripts=None):
