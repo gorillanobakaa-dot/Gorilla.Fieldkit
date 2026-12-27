@@ -1542,3 +1542,13 @@ def test_a_master_plan_file_that_is_gone_is_said_even_when_rows_were_read(tmp_pa
     here.write_text("x", encoding="utf-8")
     assert slotfill.plan_problem(str(here), rows) == ""
     assert slotfill.plan_problem(str(here), []).startswith("no plan row could be read")
+
+
+def test_g19_241_a_green_run_or_a_commit_on_main_frees_the_row(env):
+    env.run_state = lambda n: {"52075470004": "success", "52075470005": "failure"}.get(n, "")
+    env.main_says = "yes"
+    assert slotfill.released(env, "F4", "waits for run 52075470004") == "run 52075470004 is green"
+    assert slotfill.released(env, "F4", "waits for run 52075470005") == "", "a red run keeps the row"
+    assert slotfill.released(env, "F4", "fixed in abcdef1") == "commit abcdef1 is on main"
+    env.main_says = "no"
+    assert slotfill.released(env, "F4", "fixed in abcdef1") == "", "not on main: the row waits"

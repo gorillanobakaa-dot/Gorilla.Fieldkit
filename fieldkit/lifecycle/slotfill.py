@@ -753,6 +753,7 @@ Nobody else reads a blocked row, so this job is its reader. Take the first step 
    `ROWS: {first}=blocked:<what you saw>, waits for pull request N` (or `waits for row ID`). The keeper reads that
    number and starts this row again when it is merged or done.
 
+Name what the row waits for so a program can read it: "pull request N", "run N", "commit HASH" or a row id.
 Never end with the earlier sentence alone. Say what you checked and what you saw.
 """
 
@@ -1059,6 +1060,8 @@ def _tell(p, text):
 
 RELEASE_PR = re.compile(r"(?:pull request|\bPR)\s*#?(\d{2,6})\b|#(\d{2,6})\b", re.I)
 RELEASE_ROW = re.compile(r"(?<![\w.])([A-Z]{1,3}\d+(?:\.\d+[a-z]?)+)(?![\w.])")
+RELEASE_RUN = re.compile(r"\brun\s*#?(\d{9,13})\b", re.I)
+RELEASE_COMMIT = re.compile(r"\b(?:commit|fixed in)\s+([0-9a-f]{7,40})\b", re.I)
 BLOCK_KEYS = ("blocked_job", "blocked_mark", "blocked_why", "blocked_n", "blocked_at", "blocked_open")
 
 
@@ -1068,6 +1071,13 @@ def released(p, row, why):
     for n in (int(a or b) for a, b in RELEASE_PR.findall(why)):
         if pr_state(p, n) == "MERGED":
             return f"pull request {n} is merged"
+    ask = getattr(p, "run_state", None)
+    for n in (RELEASE_RUN.findall(why) if ask else ()):
+        if ask(n) == "success":
+            return f"run {n} is green"
+    for sha in RELEASE_COMMIT.findall(why):
+        if p.on_main(commit=sha) == "yes":
+            return f"commit {sha} is on main"
     named = [i for i in RELEASE_ROW.findall(why) if i != row]
     if not named:
         return ""
