@@ -2491,3 +2491,8 @@ rules:
     cost: "2026-12-27: two proof rows of tests/emerge_mutations.yaml took a retry limit away. The tests looped until the time limit, the list ran 855 s and the proofs run on main ended red as 'refused' (168 lists clean, 1 not). A hang proves nothing and holds a machine."
     do: "The fake ends the run: tests/test_emerge.py Fixer and Said raise NeverEnds (a BaseException, the run cannot swallow it) past 40 rounds. Prove a limit's row with `fieldkit mutate --plan LIST -- TEST` and read CAUGHT, not a time-out."
     proof: "tests/test_emerge.py"
+  - id: loop.a-repair-on-a-side-branch-is-followed-to-its-merge
+    dont: "End a build at a stage whose repair was made on a side branch and print run this again."
+    cost: "2026-12-27 audit W140: the owner or Zero started the build again by hand after every repair of the installed copy."
+    do: "emerge.runner waits for the repair branch to reach origin/main (repair_merged), then runs the stage again in the same call; only the waiter gives up (merge_wait_s), nothing is cancelled."
+    proof: "tests/test_emerge.py"
