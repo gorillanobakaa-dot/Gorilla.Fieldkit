@@ -2627,11 +2627,20 @@ def rule_prompt_hung(p, cfg, st, ctx):
                             "next": "none: the next tick starts it again with the current code"})
     return [_act("prompt_hung", f"hung:{h['pid']}", f"stopped pid {h['pid']}: {h['proof']}", bool(h.get("stopped"))) for h in done]
 
+WAKE_URGENCY = ("RED", "FAILED", "HUNG", "STALLED", "UNHANDLED", "DIED", "SILENT", "ROTATING", "GHOST", "STALE")
+WAKE_LINES = 4   # Cowan 2001: Zero holds four things; the rest is counted, never dropped (the next tick says what stays open)
+
+
 def _wake_note(new):
-    """Pure: the one note to Zero for up to 5 findings, each cut at 140 characters. A finding marked `whole` comes first
-    and is not cut: the failed jobs of main are a list Zero must read to its end (G19.174)."""
-    first = sorted(new, key=lambda f: not f.get("whole"))[:5]
-    return "WAKE (keeper): " + " | ".join(f["line"] if f.get("whole") else f["line"][:140] for f in first)
+    """Pure: the one sorted note to Zero, most urgent first, at most WAKE_LINES findings, each cut at 140 characters.
+    A finding marked `whole` comes first and is not cut: the failed jobs of main are a list Zero must read to its end
+    (G19.174). The rest is counted in the last words (G19.233)."""
+    rank = lambda f: (not f.get("whole"), WAKE_URGENCY.index(f["state"]) if f.get("state") in WAKE_URGENCY else len(WAKE_URGENCY))  # noqa: E731
+    ordered = sorted(new, key=rank)
+    first = ordered[:WAKE_LINES]
+    more = len(ordered) - len(first)
+    return "WAKE (keeper): " + " | ".join(f["line"] if f.get("whole") else f["line"][:140] for f in first) \
+        + (f" | +{more} more stay queued in state/keeper" if more else "")
 
 
 def rule_wake(p, cfg, st, ctx):
