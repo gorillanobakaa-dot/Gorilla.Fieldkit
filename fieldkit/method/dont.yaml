@@ -2076,6 +2076,16 @@ rules:
     cost: "2026-12-26 14:41 to 2026-12-27 11:06 (plan row G19.232): no plan change of the keeper reached main. It wrote state DONE into docs/plan/rows, the push gate wants a finished row in docs/plan/done, and state/keeper/keeper.jsonl held 51 lines 'ship push: ... belongs in docs/plan/done'. Eleven rows were decided again every pass. Two of them (G19.202, G19.230) would have been shipped as DONE while main called them PARTLY: the pull request of G19.230 had itself written 'verified PARTLY against main' into the row."
     do: "The shipper moves each row to the folder its state names before the commit (planrows.tidy). A row main still calls PARTLY, written by the pull request or after it, gets a part note and stays open. A refused shipment never puts an old record over a newer job. Cookbook: plan-change-refused."
     proof: "tests/test_rowproof.py"
+  - id: code.a-reader-of-rules-asks-the-resolver
+    dont: "Read a file under rules/ from the folder the code is in (`ROOT = Path(__file__).resolve().parents[1]`): from a copied install that folder is site-packages and holds no rules/."
+    cost: "2026-12-27 05:38-10:37: Fieldkit ran as a copy in site-packages for five hours. `fieldkit rules hooks --held` crashed with FileNotFoundError site-packages/rules/song.yaml, so no session could read the hook notes held back for it. rules.py, rules_lint.py and rules_principles.py had asked rules_root since 2026-12-15 (G15.23); rules_song.py, memory_trace.py and rules_repos.py had not, and no test read the other readers."
+    do: "Write `ROOT = rules_root(Path(__file__).resolve().parents[1])` (fieldkit/core/rulesroot.py): a checkout answers itself, a copy answers the folder it was built from. tests/test_rules_readers_wheel.py reads every module and refuses the next reader of rules/ that keeps the folder of its code. Cookbook: rules-crash-from-a-copied-install."
+    proof: "tests/test_rules_readers_wheel.py"
+  - id: loop.a-note-is-not-a-release
+    dont: "Say a wait to one reader (a note to Zero) and call it ended."
+    cost: "2026-12-27: a helper listed about 20 notes and 30 parking states; many were told to one reader only."
+    do: "Every wake kind is named in fieldkit/lifecycle/wakes.yaml with ends_by: program, job or person; a program or job kind ends with no reader."
+    proof: "tests/test_wakes_named.py"
   - id: loop.started-means-a-living-process
     dont: "Judge a job's end in memory only, or read a plan row's header with a second reader that differs from the one the plan uses."
     cost: "2026-12-27 09:58: `keeper status` said 37 older jobs were still marked started (43 by 2026-12-27 on the ledger, every process gone or reused): settle() set `died` in memory and never wrote it. Row G19.132 had its state between quotation marks, the keeper read no state, and no job ever got it (G19.236)."
@@ -2091,3 +2101,8 @@ rules:
     cost: "2026-12-27: a test mandate from October ended in a day; every session got the renew command once a day for a week and one handed it to the owner as a chore, while the owner-wide mandate covered the repository for six more weeks."
     do: "A warning that sends someone to the owner first checks that the step changes something. `fieldkit mandate status` is silent for a covered mandate, or says NOT an owner step and names the doors that close with it. Cookbook: a-mandate-ends-soon."
     proof: "tests/test_mandate_upkeep.py"
+  - id: loop.a-passing-state-of-the-computer-is-not-the-rows-refusal
+    dont: "Mark a plan row refused, which is a wait of one hour, because the whole computer could not start a job for a moment: heat, a full room."
+    cost: "2026-12-27 11:29: the CPU read 86 to 88 °C during one keeper pass; thirteen rows (G19.245 to G19.259) were marked refused for one hour. At 11:40 it was 63 °C, seven of eight job places stood free and nothing started until Zero read state/keeper/keeper.json and typed `fieldkit queue retry`."
+    do: "A refusal that names the computer's state ('starts when it cools', 'no free slot') ends the pass and marks no row: the next pass tries again. Only a refusal of the row's own brief marks the row. Why rows wait: `fieldkit keeper status`, then the `rows` of state/keeper/keeper.json; free them: `fieldkit queue retry ROW --why WORDS`."
+    proof: "tests/test_slotfill.py"
