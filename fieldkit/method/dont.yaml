@@ -2181,6 +2181,11 @@ rules:
     cost: "2026-12-27: a helper listed about 20 notes and 30 parking states; many were told to one reader only."
     do: "Every wake kind is named in fieldkit/lifecycle/wakes.yaml with ends_by: program, job or person; a program or job kind ends with no reader."
     proof: "tests/test_wakes_named.py"
+  - id: loop.saying-it-again-is-not-a-repair
+    dont: "Repeat a note every hour and call the wait handled."
+    cost: "2026-12-13 Zero was idle 6 hours; the repair repeated the note every 60 minutes and SLOTS IDLE was said 168 times while the job places stood empty."
+    do: "A wake that repeats names repeat_min and after_repeat in wakes.yaml: what a program or job does when the second note finds the same state."
+    proof: "tests/test_wakes_named.py"
   - id: loop.started-means-a-living-process
     dont: "Judge a job's end in memory only, or read a plan row's header with a second reader that differs from the one the plan uses."
     cost: "2026-12-27 09:58: `keeper status` said 37 older jobs were still marked started (43 by 2026-12-27 on the ledger, every process gone or reused): settle() set `died` in memory and never wrote it. Row G19.132 had its state between quotation marks, the keeper read no state, and no job ever got it (G19.236)."
