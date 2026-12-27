@@ -2401,3 +2401,8 @@ rules:
     cost: "2026-12-27: a batch holds the same commits as its members, so every member clashed with its own batch and Zero's push was refused."
     do: "planrows.open_pr_rows leaves out pull requests whose branch starts with night/batch-; a real second request on the same id still counts."
     proof: "tests/test_planrows_duplicates.py"
+  - id: loop.a-refusal-gets-a-job-not-a-note
+    dont: "Say a refusal of the merge queue once per streak to one Zero session and leave it out of the status every reader sees."
+    cost: "2026-12-27 audit W34/W35: a stuck queue was told to Zero once; with no Zero it was a file only, and a refusal that lasted days showed nowhere."
+    do: "batch.open_refusals puts each standing refusal, its count and its age in `fieldkit ship batch status` on every call (stage 1); the repair job for a refused queue, a dropped pull request and an unchanged batch is the next stage of row G19.270."
+    proof: "tests/test_g19_270_refusal_status.py"
