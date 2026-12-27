@@ -1,4 +1,4 @@
-"""G19.196: the unpriced-session lines of the Python cost readers, caught without the built Rust program (the parity tests
+"""G19.196: (each test runs the readers as child programs on the made-up home fixture of the parity tests) the unpriced-session lines of the Python cost readers, caught without the built Rust program (the parity tests
 of test_session_parity_w1b.py skip when gorilla-audit is missing, and a mutation proof then proves nothing)."""
 import json
 import sys
