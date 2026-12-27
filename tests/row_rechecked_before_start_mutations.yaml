@@ -152,7 +152,7 @@
   "why": "a row the marking rule has judged, or one given back by hand, is never held for a mark"
 - "file": "fieldkit/lifecycle/slotfill.py"
   "swap":
-  - '    if t.get("status") != "done":'
+  - '    if not ended_done:'
   - '    if False:'
   "why": "a job that failed after its pull request merged frees the row"
 - file: fieldkit/lifecycle/slotfill.py

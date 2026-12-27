@@ -575,7 +575,8 @@ def own_request(t, row):
     pass read the job's one pr field for every row of the job. At 19:30, 48 of 117 open rows waited that way on a pull
     request that was not theirs, and nothing could start. The job's word about the row counts first: done or partly
     with a number waits on that number; blocked waits on nothing and is no "done with no pull request" either."""
-    if t.get("status") != "done":
+    ended_done = t.get("status") == "done"            # a job that runs, failed or was stopped speaks for no row
+    if not ended_done:
         return 0, False
     from . import batchrows
     said, detail = batchrows.outcomes(t.get("note") or "").get(row, ("", ""))
