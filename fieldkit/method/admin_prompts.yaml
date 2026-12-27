@@ -9,11 +9,7 @@ places:
   fieldkit/desk/ownership.py: {door: "may_ask_admin"}
   fieldkit/hdmi/run.py: {door: text}
   fieldkit/kits/elevate.py: {door: "may_ask_admin"}
-  fieldkit/kits/hdmi_harness/win/system.py: {door: "may_ask_admin"}
-  fieldkit/kits/nettriage.py: {door: "may_ask_admin"}
   fieldkit/laptop/cpu.py: {door: "may_ask_admin"}
-  fieldkit/network/radios.py: {door: "may_ask_admin"}
-  fieldkit/network/triage.py: {door: "may_ask_admin"}
   fieldkit/power/audit.py: {door: text}
   fieldkit/psua/desktop_launcher.py: {door: text}
   fieldkit/review.py: {door: text}
@@ -21,3 +17,4 @@ places:
   fieldkit/who/setup.py: {door: text}
   fieldkit/win11/run.py: {door: "may_ask_admin"}
   fieldkit/who/askedadmin.py: {door: text}
+  fieldkit/core/adminask.py: {door: "may_ask_admin"}

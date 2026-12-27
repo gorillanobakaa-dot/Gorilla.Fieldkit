@@ -13,3 +13,9 @@ def may_ask_admin():
         return bool(sys.stdin and sys.stdin.isatty())
     except (ValueError, OSError):
         return False
+
+
+def shell_runas(exe, params, cwd=None):
+    """ShellExecuteW "runas" behind the door; 5 (access denied, <= 32 like every refusal) when no person is at a terminal."""
+    import ctypes
+    return (may_ask_admin() and ctypes.windll.shell32.ShellExecuteW(None, "runas", exe, params, cwd, 1)) or 5

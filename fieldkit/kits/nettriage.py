@@ -708,13 +708,9 @@ def elevate_and_run(ps_cmd: str, why: str) -> int:
         out = ps(ps_cmd)
         print(out.strip())
         return 0
-    from fieldkit.core.adminask import may_ask_admin
-    if not may_ask_admin():
-        print("no person at a terminal: administrator rights are not asked for; nothing was run")
-        return 3
+    from fieldkit.core.adminask import shell_runas
     try:
-        rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", "powershell.exe",
-                                                 f"-NoProfile -NoExit -Command \"{ps_cmd}\"", None, 1)
+        rc = shell_runas("powershell.exe", f"-NoProfile -NoExit -Command \"{ps_cmd}\"")
     except Exception as e:  # pragma: no cover
         print("could not open an elevated PowerShell:", e)
         return 3
