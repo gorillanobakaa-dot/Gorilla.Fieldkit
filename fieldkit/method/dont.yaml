@@ -1981,6 +1981,11 @@ rules:
     cost: "2026-12-26 20:35-20:43: round two ran the check before committing the repair; the check ran the old committed cleaner, the owner got the administrator prompt again and Zero stopped the job."
     do: "Commit the repair first, then run the check; after each repair commit again before the next run. Proof: the commit this rule came with."
     proof: "tests/test_aiclean_no_admin_prompt.py"
+  - id: gate.an-order-of-steps-never-refuses-the-everyday-use
+    dont: "Put an order-of-steps check (do A before B) in front of every use of a tool. A check written for one path (the clean slate of every AI tool before a lesson) must not refuse the everyday uses beside it (one tool alone, caches only, a lesson on a computer where nobody began that path), and a mark that never resets protects nothing after the first time."
+    cost: "2026-12-27 02:15: the first version of the clean order refused every real clean (one tool, tidy, leftovers, uninstall) and every lesson start until a hand-typed mark; its own lesson end-to-end runs went red on Linux and Windows (4 jobs), and the marks stayed for ever after one cycle."
+    do: "Order only the path the order was written for; name in the code which uses stay free and test each of them; let the marks belong to one cycle (the lesson start clears them); begin nothing from a look-only command. Proof: tests/aiclean_order_mutations.yaml."
+    proof: "tests/test_aiclean_order.py"
   - id: ci.a-test-asks-nothing-of-the-real-computer
     dont: "Let a test or an end-to-end check lean on the computer it runs on: a real Desktop folder, or a temporary folder whose name is spelled one way."
     cost: "2026-12-27 01:13: the plugin manager's pull request was red on Windows twice over. A test brought in with the tool asked for the real Desktop, and a test runner has a made-up home without one. The end-to-end check compared folder names as text, and the runner's temporary folder has a short name (RUNNER~1) and a long one."
