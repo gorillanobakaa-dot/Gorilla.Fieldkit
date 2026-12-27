@@ -206,17 +206,20 @@ def budget(repo=".", since=None):
     last release's own tracks stand in for them (releases/notes/SINCE/). -> {chars, max, share, level, warn, fails}."""
     base = Path(repo) / "releases" / "notes"
     notes = base / str(since or "")
-    if not (since and (notes / "developer.md").is_file()):   # an unpublished tag has no notes: the newest that has
-        def _ver(p):
-            return tuple(int(x) if x.isdigit() else 0 for x in re.findall(r"\d+", p.name))
-        have = sorted((p for p in base.glob("v*") if (p / "developer.md").is_file()), key=_ver) if base.is_dir() else []
-        notes = have[-1] if have else notes
+
+    def _ver(p):
+        return tuple(int(x) if x.isdigit() else 0 for x in re.findall(r"\d+", p.name))
+    # the tracks of the NEXT version when written (both files), else the newest release's that has them
+    have = sorted((p for p in base.glob("v*") if (p / "developer.md").is_file()), key=_ver) if base.is_dir() else []
+    both = [p for p in have if (p / "layman.md").is_file()]
+    notes = (both or have or [notes])[-1]
     read = lambda n: (notes / n).read_text(encoding="utf-8") if (notes / n).is_file() else ""
     opening, lay, dev = read("opening.md"), read("layman.md"), read("developer.md")
     who = who_block(repo)
-    full = len(compose(opening, lay, dev, tools=tool_table(repo, since=since, level="full"), who=who))
+    extra = "\n\n".join(x for x in (defaults_section(repo), commands_section(repo)) if x)   # as `compose` does
+    full = len(compose(opening, lay, dev, extra, tools=tool_table(repo, since=since, level="full"), who=who))
     try:
-        _, _, level = fit(opening, lay, dev, tools_at=lambda lv: tool_table(repo, since=since, level=lv), who=who)
+        _, _, level = fit(opening, lay, dev, extra, tools_at=lambda lv: tool_table(repo, since=since, level=lv), who=who)
     except ValueError:
         level = None
     share = full / GITHUB_BODY_MAX
