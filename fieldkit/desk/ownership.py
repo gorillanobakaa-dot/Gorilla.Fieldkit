@@ -304,6 +304,20 @@ def _helper_actions(args):
     return None
 
 
+def _take_message(args):
+    """The message of a take, a drive take or the Explorer install; None when the drive confirmation was cancelled."""
+    if args.action == "take-drive":
+        target = target_path(args.path, drive=True)
+        if args.explorer and not _confirm_drive(target, args.recover_inaccessible):
+            return None
+        message = take(args.path, drive=True, recover_inaccessible=args.recover_inaccessible)
+    elif args.action == "take":
+        message = take(args.path)
+    else:
+        message = install_explorer()
+    return message
+
+
 def _run(args):
     if sys.platform != "win32":
         print("Take Ownership is available on Windows.")
@@ -313,15 +327,9 @@ def _run(args):
         done = _helper_actions(args)
         if done is not None:
             return done
-        if args.action == "take-drive":
-            target = target_path(args.path, drive=True)
-            if args.explorer and not _confirm_drive(target, args.recover_inaccessible):
-                return 2
-            message = take(args.path, drive=True, recover_inaccessible=args.recover_inaccessible)
-        elif args.action == "take":
-            message = take(args.path)
-        else:
-            message = install_explorer()
+        message = _take_message(args)
+        if message is None:
+            return 2
     except (OSError, ValueError, subprocess.SubprocessError, IndexError, StopIteration) as exc:
         cancelled = getattr(exc, "winerror", None) == 1223
         message, code = (CANCELLED, 2) if cancelled else (_plain_failure(exc), 3)
