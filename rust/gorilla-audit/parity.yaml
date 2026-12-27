@@ -1981,6 +1981,13 @@ commands:
       flag: stem
       proof: tests/test_session_parity_w4b.py::test_stem_is_the_same
       proven_by: tests/test_session_parity_w4b.py::test_stem_is_the_same
+    - id: rotate:fn:rotate._steps_owed
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_steps_owed
+      status: keep-python
+      wave: 4
+      why: 'it WRITES and STARTS: it runs the keeper tick, the auto-report to Zero, the watchguard and the next-order, and asks gh for each PR;
+        the read part (stop-refusal of the PreToolUse hook) is a Rust verb'
     - id: rotate:fn:rotate._surface_data
       kind: routine
       what: fieldkit/tokens/rotate.py::_surface_data
