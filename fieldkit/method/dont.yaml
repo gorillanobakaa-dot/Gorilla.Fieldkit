@@ -2051,3 +2051,8 @@ rules:
     cost: "2026-12-27 02:36: the wait ended in two seconds with exit 0 while the pull request was open; two changes waited for that merge and the session looked again by hand, because the router refuses a hand-made wait."
     do: "Run `fieldkit ship ci-wait PR --merged` in the background: it returns when the pull request reads MERGED or CLOSED. The router's refusal names it. Cookbook: repair-round."
     proof: "tests/test_autopilot_toolrouter.py"
+  - id: ci.a-held-job-says-why-before-anyone-waits-or-cancels
+    dont: "Wait in silence behind a GitHub job that does not end, or cancel it on time alone, because no command says why it is held."
+    cost: "2026-12-27 07:51-09:20: shard 6 of run 52077295182 sat 89 minutes in one step while its seven siblings took 2 to 14; the merge train stood behind it and the reason was put together by hand from four calls."
+    do: "Run `fk why-held RUN-or-PR` (fieldkit gh why): one line per unfinished job, WAITING, RUNNING, HELD or GONE, with the GitHub error text, the step, the age, the siblings' times, the bound passed and the clock time it ends by itself. `ship ci-wait` and the merge train print the same HELD line once per job. It only reads. Cookbook: release-held-by-a-red-run, step H9."
+    proof: "tests/test_gh_why.py"
