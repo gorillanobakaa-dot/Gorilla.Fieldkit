@@ -2406,3 +2406,8 @@ rules:
     cost: "2026-12-27: a batch holds the same commits as its members, so every member clashed with its own batch and Zero's push was refused."
     do: "planrows.open_pr_rows leaves out pull requests whose branch starts with night/batch-; a real second request on the same id still counts."
     proof: "tests/test_planrows_duplicates.py"
+  - id: session.a-repair-that-passed-here-runs-here-at-once
+    dont: "Leave a repair that passed its checks on this computer waiting for GitHub's tests and the merge train before the Fieldkit that RUNS here has it."
+    cost: "2026-12-27: the repair for 34 frozen plan rows was pushed at 21:19. The keeper ran the old code until the owner asked at 21:50 why nobody had put it into the local copy; job places stood at 52 % for two hours. Nothing had stopped Zero: no tool did it, so it depended on a model thinking of it."
+    do: "`fieldkit ship push --auto` on a fix/ branch calls fieldkit.core.livehere by itself: the product files run in the installed copy at once (uncommitted, main not moved, taken off again if a file does not read or Fieldkit does not start). By hand: `fieldkit installed live WORK-FOLDER`, `--list`, `--off NAME`. Owner files, rules, tests and merged lists wait for main."
+    proof: "tests/test_livehere.py"

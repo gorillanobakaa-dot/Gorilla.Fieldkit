@@ -1,0 +1,22 @@
+# Rules the live-here tool must hold (G19.475):
+#   fieldkit mutate --plan tests/livehere_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_livehere.py
+- file: fieldkit/core/livehere.py
+  swap:
+  - '    return path.startswith("fieldkit/") and not NEVER.search(path)'
+  - '    return path.startswith("fieldkit/")'
+  why: an owner file, a rules file or a merged list never runs here ahead of main
+- file: fieldkit/core/livehere.py
+  swap:
+  - '    if bad:'
+  - '    if False:'
+  why: a change that leaves a file unreadable, or a copy that does not start, is taken off again
+- file: fieldkit/core/livehere.py
+  swap:
+  - '    if not real or not branch.startswith("fix/"):'
+  - '    if not real:'
+  why: only a repair branch goes live by itself; new features wait for main
+- file: fieldkit/core/livehere.py
+  swap:
+  - '        rows += [r] if ahead else []'
+  - '        rows += [r]'
+  why: a change that reached main is forgotten, the list of live changes does not grow for ever
