@@ -22,7 +22,7 @@
   swap: ['    if not moved:', '    if False:']
   why: a fix run that committed nothing is not a fix
 - file: fieldkit/emerge/runner.py
-  swap: ['if not (fixable and self.allow_fix and n_fix < max_fix) or', 'if not (fixable and self.allow_fix) or']
+  swap: ['if not (fixable and self.allow_fix and n_fix < max_fix):', 'if not (fixable and self.allow_fix):']
   why: retries are bounded; past max_fix the run stops and the inbox gets it
 - file: fieldkit/emerge/runner.py
   swap: ['and sid not in self.spent_retried:', 'and False:']
