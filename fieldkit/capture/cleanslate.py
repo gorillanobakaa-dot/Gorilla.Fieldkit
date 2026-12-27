@@ -670,9 +670,11 @@ def _order_blocks(a):
     return bool(order.check("record"))
 
 
+def cmd_in_order(a):
+    return 3 if _order_blocks(a) else cmd(a)
+
+
 def cmd(a):
-    if _order_blocks(a):
-        return 3
     try:
         if getattr(a, "dispose", None):
             if a.dry_run or a.keep_last is not None or a.all or a.lookback or a.session:
