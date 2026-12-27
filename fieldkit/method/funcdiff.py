@@ -109,6 +109,11 @@ def _show(rows):
 
 def main(argv=None, prog="fieldkit funcs"):
     args = list(sys.argv[1:] if argv is None else argv)
+    if "-h" in args or "--help" in args:
+        print("fieldkit funcs BEFORE AFTER [--json]: SAME, MOVED (same body, new place or name), CHANGED (with the parts), "
+              "LOST, ADDED.\nBEFORE and AFTER: a file, or REF:PATH from git. Exit 0 nothing changed or lost, 3 CHANGED or "
+              "LOST (or NOT CHECKED), 2 wrong arguments.")
+        return 0
     as_json = "--json" in args
     args = [x for x in args if x != "--json"]
     if len(args) != 2:

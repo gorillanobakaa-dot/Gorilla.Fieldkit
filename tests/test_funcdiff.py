@@ -30,3 +30,8 @@ def test_cli_exit_three_on_change(tmp_path, capsys):
     b.write_text(BEFORE.replace("* 2", "* 3"), encoding="utf-8")
     assert funcdiff.main([str(a), str(b)]) == 3
     assert "CHANGED  b" in capsys.readouterr().out
+
+
+def test_help_is_help(capsys):
+    assert funcdiff.main(["--help"]) == 0 and "MOVED" in capsys.readouterr().out
+    assert funcdiff.main(["only-one"]) == 2
