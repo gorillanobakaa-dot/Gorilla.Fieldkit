@@ -2221,6 +2221,11 @@ rules:
     cost: "2026-12-27 11:29: the CPU read 86 to 88 °C during one keeper pass; thirteen rows (G19.245 to G19.259) were marked refused for one hour. At 11:40 it was 63 °C, seven of eight job places stood free and nothing started until Zero read state/keeper/keeper.json and typed `fieldkit queue retry`."
     do: "A refusal that names the computer's state ('starts when it cools', 'no free slot') ends the pass and marks no row: the next pass tries again. Only a refusal of the row's own brief marks the row. Why rows wait: `fieldkit keeper status`, then the `rows` of state/keeper/keeper.json; free them: `fieldkit queue retry ROW --why WORDS`."
     proof: "tests/test_slotfill.py"
+  - id: ci.an-install-step-has-its-cache-step
+    dont: "Add a job step that runs pip install in a workflow with no pip cache step right before it."
+    cost: "2026-12-27 audit: 189 install lines in e2e.yml and the 8 jobs of message-sweep.yml downloaded every dependency again, unlike tests.yml."
+    do: "Put `uses: ./.github/actions/pip-cache` directly before each install step."
+    proof: "tests/test_g19_327_pip_cache.py"
   - id: message.an-alarm-line-says-the-starters-own-state
     dont: "Write an alarm line that says more than the starter's own state says."
     cost: "2026-12-27: the line promised 19 starts while the starter said all 17 open rows wait; the same untrue line came for 'cannot start now' and 'no open row'."

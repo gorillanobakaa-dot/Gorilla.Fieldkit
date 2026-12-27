@@ -5,7 +5,7 @@ costguard:
   wake:
     cache_ttl_s: 3600          # the prompt cache lives this long after the last call; older = cold
     live_s: 120                # written to this recently = working now: a note to it is not a wake
-    max_tokens: 100000         # above this a COLD wake is refused (idle longer than cache_ttl_s)
+    max_tokens: 100000         # above this a COLD wake is refused (idle longer than cache_ttl_s); not measured (G19.330 W198)
     warm_max_tokens: 400000    # a WARM session (idle under cache_ttl_s) is woken up to this: it re-reads from the
                                # cache at about a tenth of the price (owner yes, 2026-12-13, inbox 470)
     expensive: ["opus", "fable", "mythos"]   # a cold session on one of these is never woken, whatever its size
@@ -18,14 +18,14 @@ costguard:
     max_per_day: 6             # more than this in 24 h: the work is written down and waits, nothing is started
     wall_min: 0                # no clock stops a job that works (owner, 2026-12-22); a stuck one is still found
     plan: P59
-  fallback_price_per_mtok: 20  # a model with no published price is estimated at this (dollars per million tokens)
+  fallback_price_per_mtok: 20  # a model with no published price is estimated at this (dollars per million tokens); not measured (G19.330 W204: a later row sets it from the highest published price)
   billing: api                 # api = dollars are real money, the caps below apply; subscription = a flat plan (Claude
                                # Max): a dollar cap means nothing, so no cap or velocity brake ever trips (memory
                                # max-plan-not-api-credits; set "billing": "subscription" in fieldkit.local.json)
   caps:
     daily_usd: 0               # per provider; 0 = no cap, the default (owner, 2026-12-11)
     monthly_usd: 0
-    velocity_factor: 3         # today above this many times the average day of the last week trips the breaker
+    velocity_factor: 3         # not measured (G19.330 W199); today above this many times the average day of the last week trips the breaker
     velocity_min_usd: 5        # ... but never for less than this
     velocity_min_days: 3       # ... and only with this many earlier days to compare with
     cache_s: 600               # how long a spend reading is reused
