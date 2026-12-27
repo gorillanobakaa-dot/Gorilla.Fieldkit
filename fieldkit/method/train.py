@@ -309,6 +309,14 @@ class GH:
             return "none", f"CI unreadable (gh): {str(exc)[:160]}"
         return ci_verdict(checks, sha, workflows=workflows, slug=self.slug)
 
+    def finished_checks(self, sha):
+        """G19.278: how many check runs of `sha` have finished: the progress of a queued run. None = unreadable."""
+        try:
+            return sum(1 for c in self._ci_pages(f"commits/{sha}/check-runs?per_page=100", "check_runs")
+                       if c.get("completed_at"))
+        except (RuntimeError, ValueError):
+            return None
+
     def ci_started_after(self, sha, since):
         """True when a CI run for exactly `sha` started after ISO time `since` (main's head commit date): that run
         merged the then-current main, so it tested this combination. Unreadable -> False (fail closed)."""
