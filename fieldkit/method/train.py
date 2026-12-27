@@ -50,6 +50,7 @@ import time
 from pathlib import Path
 
 from ..core import ghhidden
+from ..github import replaced
 from . import emit
 from . import mergeproof as mp
 from . import planonly, strikes
@@ -307,6 +308,14 @@ class GH:
         except (RuntimeError, ValueError) as exc:
             return "none", f"CI unreadable (gh): {str(exc)[:160]}"
         return ci_verdict(checks, sha, workflows=workflows, slug=self.slug)
+
+    def finished_checks(self, sha):
+        """G19.278: how many check runs of `sha` have finished: the progress of a queued run. None = unreadable."""
+        try:
+            return sum(1 for c in self._ci_pages(f"commits/{sha}/check-runs?per_page=100", "check_runs")
+                       if c.get("completed_at"))
+        except (RuntimeError, ValueError):
+            return None
 
     def ci_started_after(self, sha, since):
         """True when a CI run for exactly `sha` started after ISO time `since` (main's head commit date): that run
@@ -1583,6 +1592,8 @@ def wait_main(gh, sha=None, max_wait_s=3600, base="main", sleep=time.sleep, cloc
     while True:
         runs = gh._json("run", "list", "-R", gh.slug, "--branch", base, "--event", "push",
                         "--limit", "100", "--json", "databaseId,status,conclusion,headSha,url,workflowName") or []
+        # G19.235: a replaced run is followed forward like a cancelled one
+        runs = replaced.mark(runs, replaced.view_jobs(gh), label="cancelled")
         state, run = main_cover_all(runs, sha)
         if state != "pending" or clock() >= end:
             break

@@ -39,6 +39,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python .github/ci_rate.py start
       - name: record the open-PR reads once
+        id: snap
         continue-on-error: true      # a failed snapshot only means the jobs read GitHub live
         shell: bash
         env:
@@ -53,6 +54,12 @@ jobs:
           path: ${{ runner.temp }}/gh-snapshot
           if-no-files-found: ignore
           retention-days: 1
+      - name: say it when the snapshot failed
+        if: steps.snap.outcome == 'failure'
+        shell: bash
+        run: |
+          echo "::warning title=fallback::gh-snapshot failed; every job reads GitHub live"
+          echo "fallback gh-snapshot: failed, jobs read GitHub live" >> "$GITHUB_STEP_SUMMARY"
       - name: GitHub API budget (end)
         if: always()
         shell: bash
@@ -873,11 +880,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python .github/ci_rate.py start
       - name: the run's one GitHub snapshot
+        id: snapdl
         continue-on-error: true      # missing = this job reads GitHub live (the fallback, never a skip)
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: gh-snapshot
           path: ${{ runner.temp }}/gh-snapshot
+      - name: say it when the snapshot is missing
+        if: steps.snapdl.outcome == 'failure'
+        shell: bash
+        run: |
+          echo "::warning title=fallback::gh-snapshot missing; this job reads GitHub live"
+          echo "fallback gh-snapshot: missing, this job reads GitHub live" >> "$GITHUB_STEP_SUMMARY"
       - run: python .github/e2e/ship_batch_collect.py
         env:
           GH_TOKEN: ${{ github.token }}
@@ -908,11 +922,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python .github/ci_rate.py start
       - name: the run's one GitHub snapshot
+        id: snapdl
         continue-on-error: true      # missing = this job reads GitHub live (the fallback, never a skip)
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: gh-snapshot
           path: ${{ runner.temp }}/gh-snapshot
+      - name: say it when the snapshot is missing
+        if: steps.snapdl.outcome == 'failure'
+        shell: bash
+        run: |
+          echo "::warning title=fallback::gh-snapshot missing; this job reads GitHub live"
+          echo "fallback gh-snapshot: missing, this job reads GitHub live" >> "$GITHUB_STEP_SUMMARY"
       - run: python .github/e2e/ship_batch_collect.py
         env:
           GH_TOKEN: ${{ github.token }}
@@ -943,11 +964,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python .github/ci_rate.py start
       - name: the run's one GitHub snapshot
+        id: snapdl
         continue-on-error: true      # missing = this job reads GitHub live (the fallback, never a skip)
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: gh-snapshot
           path: ${{ runner.temp }}/gh-snapshot
+      - name: say it when the snapshot is missing
+        if: steps.snapdl.outcome == 'failure'
+        shell: bash
+        run: |
+          echo "::warning title=fallback::gh-snapshot missing; this job reads GitHub live"
+          echo "fallback gh-snapshot: missing, this job reads GitHub live" >> "$GITHUB_STEP_SUMMARY"
       - run: python .github/e2e/ship_batch_select.py
         env:
           GH_TOKEN: ${{ github.token }}
@@ -978,11 +1006,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python .github/ci_rate.py start
       - name: the run's one GitHub snapshot
+        id: snapdl
         continue-on-error: true      # missing = this job reads GitHub live (the fallback, never a skip)
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: gh-snapshot
           path: ${{ runner.temp }}/gh-snapshot
+      - name: say it when the snapshot is missing
+        if: steps.snapdl.outcome == 'failure'
+        shell: bash
+        run: |
+          echo "::warning title=fallback::gh-snapshot missing; this job reads GitHub live"
+          echo "fallback gh-snapshot: missing, this job reads GitHub live" >> "$GITHUB_STEP_SUMMARY"
       - run: python .github/e2e/ship_batch_select.py
         env:
           GH_TOKEN: ${{ github.token }}
@@ -1153,3 +1188,31 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/who_startup.py
+  e2e-who-asked-admin-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-who-asked-admin-linux')
+    name: e2e-who-asked-admin-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/who_asked_admin.py
+  e2e-who-asked-admin-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-who-asked-admin-windows')
+    name: e2e-who-asked-admin-windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/who_asked_admin.py

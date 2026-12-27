@@ -591,8 +591,11 @@ def test_the_keeper_timer_never_stops_a_pass_on_time():
     # limit of its own still gets the old default
     assert "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>" in schedule.task_xml(r"C:\py\python.exe", r"C:\fk", user="u")
     assert "TimeoutStartSec=infinity" in schedule.systemd_units("/usr/bin/python3", "/opt/fk")[0]
-    assert "<ExecutionTimeLimit>PT5M</ExecutionTimeLimit>" in schedule.task_xml(
+    # G19.277: no default limit at all; only a job that names one gets it
+    assert "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>" in schedule.task_xml(
         r"C:\py\python.exe", r"C:\fk", user="u", job={k: v for k, v in schedule.NET.items() if k != "limit"})
+    assert "<ExecutionTimeLimit>PT5M</ExecutionTimeLimit>" in schedule.task_xml(
+        r"C:\py\python.exe", r"C:\fk", user="u", job={**schedule.NET, "limit": 5})
 
 
 def test_an_older_installed_timer_is_rewritten_by_an_update(tmp_path):
@@ -1531,7 +1534,17 @@ def test_a_row_whose_job_found_nothing_left_to_do_gets_no_second_paid_job(env):
     st = _run(env, rows, 60)
     st = _run(env, st["rows"], 360)
     assert not _f4(env)
-    assert len([w for w in env.woken if "row F4 gets no new job" in w]) == 1, "Zero is told once, with the job's words"
+    assert not [w for w in env.woken if "row F4 gets no new job" in w], "G19.232: no note to Zero is the release"
+
+
+def test_g19_232_nothing_left_closes_with_proof_and_gets_one_job_a_day_without(env):
+    assert "merge commit HASH on main" in slotfill.VERIFY_TEXT and "ROWS: ID=open:" in slotfill.VERIFY_TEXT
+    rows = _answered_once(env, "already fixed on main; no change needed")
+    st = _run(env, rows, 60)
+    assert not _f4(env), "inside the day the answer holds"
+    st["rows"]["F4"]["answered_at"] -= slotfill.AGAIN_AFTER_TRIES_S + 1
+    _run(env, st["rows"], 120)
+    assert _f4(env), "a day later the row gets one job with the verify sentence"
 
 
 def test_an_answered_row_whose_text_changed_is_new_work(env):

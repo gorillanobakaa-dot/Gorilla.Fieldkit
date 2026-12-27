@@ -203,6 +203,44 @@ def expiry_lines(today=None, paths=None):
     return out
 
 
+def renewal_asks(today=None, paths=None):
+    """G19.268: [(key, path, ends, days left)] for each mandate in force that ends within WARN_DAYS and that no longer
+    mandate covers: the owner's one step. The key (stem + end date) is asked once, whatever the pass count."""
+    from . import mandate as M
+    today = today or date.today()
+    paths = M.mandates() if paths is None else paths
+    states = {p: M.verify(p, today) for p in paths}
+    out = []
+    for p in paths:
+        ends = _ends(p)
+        if ends is None or not states[p][0] or (ends - today).days > WARN_DAYS:
+            continue
+        if not _keepers(p, paths, states, today):
+            out.append((f"{p.stem}:{ends}", p, ends, (ends - today).days))
+    return out
+
+
+def ask_renewal_once(asked, add, today=None, paths=None):
+    """One inbox item per end date, on the first look inside the warning window. The end date stays the owner's guard:
+    nothing here moves it. `asked` is a dict the caller keeps; a refused add is not remembered, so the next pass asks
+    again. -> the keys asked now."""
+    done = []
+    for key, p, ends, left in renewal_asks(today, paths):
+        if key in asked:
+            continue
+        r = add(f"Renew mandate {p.stem} (ends {ends})", f"{left} day(s) left; no longer mandate covers its repositories",
+                f"fieldkit mandate renew {p}", kind="hardline", plain=True, project="Fieldkit",
+                what=f"The permission to push ends on {ends}. Past that day every push stops until you renew it.",
+                if_approve="You type yes and your passphrase; pushes go on for another period.",
+                if_leave="On the end date every push is refused until you renew.",
+                explain={"plain": "Renew the push permission before it ends", "approve_effect": "pushes go on",
+                         "leave_effect": f"pushes stop on {ends}", "owner_only_because": "typed yes and passphrase"})
+        if (r or {}).get("n"):
+            asked[key] = left
+            done.append(key)
+    return done
+
+
 def warning(today=None, paths=None):
     """The whole warning as ONE line ("" when nothing ends soon)."""
     return " | ".join(expiry_lines(today, paths))

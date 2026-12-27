@@ -106,10 +106,11 @@ def read_batches(repo):
 
 def read_main_red(gh, repos, now):
     """-> minutes the oldest still-open red spell of a default branch has lasted (0 = none red)."""
-    from . import ghspeed
+    from . import ghspeed, replaced
     worst = 0
     for repo in repos:
         runs, _cut = ghspeed.read_runs(gh, repo, ghspeed.windows(now - 3 * ghspeed.DAY, now))
+        runs = replaced.mark(runs, replaced.api_jobs(gh, repo))
         for start, end, _wf, _run in ghspeed.red_main(runs, ghspeed.default_branch(gh, repo)):
             if end is None:
                 worst = max(worst, int((now - start) // 60))
@@ -433,11 +434,29 @@ def send_zero(text):
     seat = net.zero_of(net.load_net())
     if not seat:
         raise ValueError("no Zero on the net")
-    net.send(f"keeper@{net.machine()}", text, to=seat)
+    r = net.send(f"keeper@{net.machine()}", text, to=seat)
+    return str(((r or {}).get("entry") or {}).get("id") or "")      # the ladder (alarmladder.py) follows this note
 
 
 def alarm_text(r):
     return f"KPI ALARM {r['name']}: {r['text']}. Responsible: {r['actor']}. `fk kpi` shows all nine."
+
+
+def send_alarms(res, state, send, now, d):
+    """Send each new alarm to Zero once; the ladder (alarmladder.py) follows the note. A failed send waits for the next pass."""
+    for r in res["kpis"]:
+        if r["status"] == "alarm" and not state[r["id"]].get("sent"):
+            try:
+                note = send(alarm_text(r))
+                state[r["id"]]["sent"] = now
+                try:
+                    from . import alarmladder
+                    alarmladder.told(r["id"], r["text"], str(note or ""), now, d)
+                except Exception:  # noqa: BLE001 - the note went out; a diary that fails is not a reason to send it twice
+                    pass
+                res["sent"].append(r["id"])
+            except Exception as e:  # noqa: BLE001 - no net: the alarm waits for the next pass
+                res["not_sent"].append(f"{r['id']}: {e}"[:200])
 
 
 def run(ports, cfg=None, now=None, send=send_zero):
@@ -457,14 +476,8 @@ def run(ports, cfg=None, now=None, send=send_zero):
         res["reuse_saved_min"] = cireuse.saved_minutes(now=now)
     except Exception:  # noqa: BLE001 - a missing number never costs the nine KPIs
         res["reuse_saved_min"] = None
-    for r in res["kpis"]:
-        if r["status"] == "alarm" and not state[r["id"]].get("sent"):
-            try:
-                send(alarm_text(r))
-                state[r["id"]]["sent"] = now
-                res["sent"].append(r["id"])
-            except Exception as e:  # noqa: BLE001 - no net: the alarm waits for the next pass
-                res["not_sent"].append(f"{r['id']}: {e}"[:200])
+    send_alarms(res, state, send, now, d)
+    res["owner_told"] = ladder_tick(res, now, d) if send is send_zero else []      # a test sender never speaks
     for name, data in (("state.json", state), ("kpi.json", res)):
         tmp = d / (name + ".tmp")
         tmp.write_text(json.dumps(data, default=str), encoding="utf-8", newline="\n")
@@ -472,6 +485,20 @@ def run(ports, cfg=None, now=None, send=send_zero):
     with open(d / f"{time.strftime('%Y-%m-%d', time.gmtime(now))}.jsonl", "a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps({"at": now, **{r["id"]: [r["value"], r["status"]] for r in res["kpis"]}}, default=str) + "\n")
     return res
+
+
+def ladder_tick(res, now, d, say=None, inbox_add=None):
+    """The alarm ladder (alarmladder.py): an alarm the AI left alone is said and filed for the owner. Never costs a pass."""
+    try:
+        from . import alarmladder
+        if say is None:
+            from ..watchdog import speak as say
+        if inbox_add is None:
+            inbox_add = alarmladder.owner_item
+        alarms = {r["id"]: r["text"] for r in res["kpis"] if r["status"] == "alarm"}
+        return alarmladder.tick(alarms, now, say, inbox_add, d)
+    except Exception:  # noqa: BLE001 - the nine KPIs are saved whatever the ladder does
+        return []
 
 
 def keeper_due(cfg, now):
@@ -520,7 +547,7 @@ def render(res):
     return "\n".join(L)
 
 
-LOCAL_WORDS = {"where": "where", "compare": "where", "batch": "where", "seconds": "wherecheck", "rows": "wherecheck",
+LOCAL_WORDS = {"alarms": "alarmladder", "chain": "alarmladder", "where": "where", "compare": "where", "batch": "where", "seconds": "wherecheck", "rows": "wherecheck",
                "refusals": "refusalrate"}
 
 

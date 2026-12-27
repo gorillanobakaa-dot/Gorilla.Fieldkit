@@ -1,0 +1,67 @@
+# G19.234, the keeper's gh login: every rule must be CAUGHT when broken:
+#   fieldkit mutate --plan tests/keeper_redfix_login_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_keeper_redfix_login.py
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'env = ship.ship_env() '
+  - 'env = None '
+  why: the strikes judge gets the harness's login
+- file: fieldkit/method/strikes.py
+  swap:
+  - 'timeout=120, env=env)'
+  - 'timeout=120)'
+  why: the login reaches gh run list
+- file: fieldkit/method/strikes.py
+  swap:
+  - 'timeout=300, env=env)'
+  - 'timeout=300)'
+  why: the login reaches gh run view
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'if st.get("gh_blind"):'
+  - 'if False:'
+  why: one finding, not one failure line each pass
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'if str(e).startswith("gh "):'
+  - 'if False:'
+  why: a pull request not judged is asked again
+- file: fieldkit/github/findings.py
+  swap:
+  - 'keeper.slots_alarm_text(), keeper.gh_blind_text()'
+  - 'keeper.slots_alarm_text(), ""'
+  why: findings exits 3 and names the cause
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'st.pop("gh_blind", None)'
+  - 'pass'
+  why: the finding clears when reads work again
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '    if spawn or env.get("FIELDKIT_AUTOPILOT") != "1":'
+  - '    if True:'
+  why: inside an unattended run the hook asks the scheduler, it starts no pass with the hidden login
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        spawn = hook_start(spawn, os.environ)'
+  - '        pass'
+  why: the hook really takes the start it was told to use
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '    schedule.run_now(JOB)'
+  - '    pass'
+  why: the scheduler is asked for the pass
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'return flag == "off" or bool(env.get("FIELDKIT_JOB_DIR")) or bool(testing and flag != "on")'
+  - 'return flag == "off" or bool(env.get("FIELDKIT_JOB_DIR") or env.get("FIELDKIT_AUTOPILOT") == "1") or bool(testing and flag != "on")'
+  why: an unattended run does not switch the hook off, so a job's report still fills its place at once and the watchdog lives
+- file: fieldkit/method/strikes.py
+  swap:
+  - 'raise RuntimeError("gh run list: no answer in 120 s (asked again next time)") from None'
+  - 'raise'
+  why: a read with no answer is named as a GitHub read, so the pull request is asked again
+- file: fieldkit/method/strikes.py
+  swap:
+  - 'return []                       # no answer: unread, the red is unproven'
+  - 'raise'
+  why: a log with no answer leaves the red unproven
