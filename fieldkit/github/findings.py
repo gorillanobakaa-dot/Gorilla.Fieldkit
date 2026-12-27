@@ -102,16 +102,20 @@ def _open_numbers():
         return None
 
 
+def _close_gone(rows, live):
+    """G19.306: a question whose inbox item is no longer open (answered, replaced) leaves the count."""
+    for r in rows:
+        if live is not None and isinstance(r.get("asked"), int) and r["asked"] not in live and r["status"] == "open":
+            r.update(asked=None, answered="closed")
+
+
 def ask_owner(rows, add_item=None, open_numbers=None):
     """File inbox items (kind roadblock) for the costliest unasked owner decisions, up to MAX_ASKED open at once.
     -> the ids asked now. Mutates `rows`. The same id is never asked twice while its question is open."""
     if add_item is None:
         from fieldkit.autopilot import inbox
         add_item = inbox.add
-    live = _open_numbers() if open_numbers is None else open_numbers
-    for r in rows:      # G19.306: a question whose inbox item is no longer open (answered, replaced) leaves the count
-        if live is not None and isinstance(r.get("asked"), int) and r["asked"] not in live and r["status"] == "open":
-            r.update(asked=None, answered="closed")
+    _close_gone(rows, _open_numbers() if open_numbers is None else open_numbers)
     open_now = sum(1 for r in rows if r.get("asked") and r["status"] == "open")
     out = []
     for r in sorted((r for r in rows if _wants_ask(r)), key=lambda r: -float(r.get("cost_per_day") or 0)):
