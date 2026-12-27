@@ -2688,14 +2688,7 @@ def rule_wake(p, cfg, st, ctx):
                                 "a headless job starts when the finding is old enough", False))
     after = float(cfg.get("headless_after_min", 45)) * 60
     red_after = float(cfg.get("red_after_min", 5)) * 60  # item 3: a red PR waits one keeper tick for Zero, then the keeper acts
-    if "max_per_day" in cfg:
-        day = int(cfg["max_per_day"])
-    else:                                                 # G19.263 W53: a missing key is the measured default, said, never silently 0
-        day = WAKE_PER_DAY_DEFAULT
-        out.append(_act("wake", "config", f"max_per_day is missing in keeper.yaml: using the default {day} headless wake jobs per 24 h", False))
-    for k in [k for k, v in st["woken"].items() if v == "capped" and ctx["now"] - st.setdefault("capped_at", {}).get(k, 0) >= 86400]:
-        del st["woken"][k]                                # G19.263 W6: a capped finding opens again when its 24 h window has rolled
-        st["capped_at"].pop(k, None)
+    day = _wake_day(cfg, st, ctx, out)
     spent = sum(1 for v in st["woken"].values() if ctx["now"] - (watch._t(v) or 0) < 86400)
     for f in found:
         age = ctx["now"] - st["wake"][f["key"]]
@@ -2728,6 +2721,21 @@ def rule_wake(p, cfg, st, ctx):
         out.append(_start(p, "red_fix" if red else "wake", f["key"], bp, f"woke a headless {cfg.get('model', 'sonnet')} job for {f['key']}", ctx,
                           model=cfg.get("model", "sonnet")))
     return out
+
+
+def _wake_day(cfg, st, ctx, out):
+    """G19.263: the daily wake limit (a missing key is the measured default, said once per pass) and the reopening of
+    findings capped more than 24 h ago: a cap queues a finding for the next window, it never drops it."""
+    if "max_per_day" in cfg:
+        day = int(cfg["max_per_day"])
+    else:
+        day = WAKE_PER_DAY_DEFAULT
+        out.append(_act("wake", "config", f"max_per_day is missing in keeper.yaml: using the default {day} headless wake jobs per 24 h", False))
+    at = st.setdefault("capped_at", {})
+    for k in [k for k, v in st["woken"].items() if v == "capped" and ctx["now"] - at.get(k, 0) >= 86400]:
+        del st["woken"][k]
+        at.pop(k, None)
+    return day
 
 
 def _last_place_for_main(st, ctx, reserve):

@@ -184,6 +184,11 @@ rules:
     cost: "24 of 87 open rows held until somebody edited their text, 2 of 4 job places empty (2026-12-23, 12:20)."
     do: "Read the job's own reason: not reached means the row goes to the next job with no try lost; the brief names the word (blocked:not-reached)."
     proof: tests/test_row_never_reached.py
+  - id: loop.a-cap-queues-it-never-drops
+    dont: "Store a finding over the daily cap as 'capped' and never look at it again, or let a missing config key mean 0 jobs with no word."
+    cost: "keeper.jsonl 6 to 27 Dec 2026: 3,005 lines 'stays for Zero', 574 'nobody asked for in 24 h', 328 'headless wake jobs in 24 h' (audit G19.231)."
+    do: "The cap limits one day's spend only: a capped finding opens again when its 24 h window rolls (keeper._wake_day), and a missing max_per_day uses the default and says so in the log."
+    proof: tests/test_zero_autoreport.py
   - id: loop.a-sent-back-job-is-followed
     dont: "Leave a job the reviewer sent back with nobody to do the second round."
     cost: "2026-12-23, the ledger: 12 jobs ended failed with the reviewer's send-back in 21 hours and no rule followed them; three had no later job at all, one for 17 hours. The restart rule took only a failed acceptance command, and only with work left in a job folder that was already gone."
