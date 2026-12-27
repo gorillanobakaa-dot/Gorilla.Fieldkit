@@ -2858,8 +2858,6 @@ def slots_alarm(p, cfg, st, ctx):
     with contextlib.suppress(OSError):
         alarm_file().write_text(json.dumps({"line": line, "since": since}), encoding="utf-8")
     ctx["wake"].insert(0, {"key": "slots-empty", "state": "STALLED", "line": line, "next": "fk queue; fk keeper tick"})
-    if alarm_unacted(st, ctx):
-        write_unacted_row(line, ctx["now"])
 
 
 SLOW_RULE_CPU_S = 1.0
@@ -3065,6 +3063,8 @@ def _tick(p=None, cfg=None, now=None, dry=False):
                 read_ci(cache, prs, lambda sha: p.ci_state(sha))
                 mark("read_ci")
                 slots_alarm(p, cfg, st, ctx)
+                if alarm_unacted(st, ctx) and slots_alarm_text():
+                    write_unacted_row(slots_alarm_text(), ctx["now"])
                 mark("slots_alarm")
             rc = cfg["rules"].get(name) or {}
             if not rc.get("enabled"):
