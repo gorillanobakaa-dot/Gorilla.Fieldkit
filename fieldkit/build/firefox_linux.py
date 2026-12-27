@@ -45,7 +45,7 @@ def _v(ctx, key):
 
 def _run(cmd, cwd=None, env=None, timeout=None):
     r = fkproc.run([str(c) for c in cmd], cwd=cwd, env=env, capture_output=True, text=True,
-                       encoding="utf-8", errors="replace", timeout=timeout)
+                       encoding="utf-8", errors="replace", timeout=timeout, moving=True)   # G19.316: the limit counts time with no progress
     return r.returncode, r.stdout + r.stderr
 
 
@@ -131,7 +131,7 @@ def stage_deps(ctx, which=_toolchain_which, free_gb=_free_gb, ram_gb=_ram_gb):
     rows.append({"check": f"RAM >= {MIN_RAM_GB} GB", "ok": ram >= MIN_RAM_GB, "detail": f"{ram:.0f} GB"})
     ok = not missing and disk >= MIN_GB and ram >= MIN_RAM_GB
     detail = "fit to build" if ok else ("missing: " + ", ".join(missing) if missing else "") + \
-        (f" disk {disk:.0f} GB < {MIN_GB}" if disk < MIN_GB else "") + (f" RAM {ram:.0f} GB < {MIN_RAM_GB}" if ram < MIN_RAM_GB else "")
+        (f" disk {disk:.0f} GB free, {MIN_GB} GB needed ({NEED_GB} GB for a whole build): free space with `fieldkit size find` and `fieldkit size recycle`, then run the stage again" if disk < MIN_GB else "") + (f" RAM {ram:.0f} GB < {MIN_RAM_GB}" if ram < MIN_RAM_GB else "")
     return {"ok": ok, "rows": rows, "missing": missing, "detail": detail.strip()}
 
 
