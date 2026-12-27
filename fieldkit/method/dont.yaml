@@ -980,7 +980,7 @@ rules:
     cost: "2026-12-25: the stall alarm said no merge for 474 min and started a paid diagnosis job; the only PR waiting was minutes old, the rest of the time the queue was empty."
     do: "Start the clock when the waiting work was first seen ready, never before the last finish. An empty queue is no stall."
     proof: tests/test_flaky_auto.py
-  - id: report.cut-short-is-not-complete
+  - id: message.cut-short-is-not-complete
     dont: "Stop a listing at its page cap, or a crawl at its round cap, and report it as complete or say nothing."
     cost: "2026-12-27 audit W167/W170/W171: the analytics crawl paused with a backlog nothing resumed, and a 60-page listing read as whole."
     do: "Keep the budget; say CUT SHORT or PAUSED in the status line with the rounds a full crawl needs."
