@@ -62,10 +62,10 @@ def show(title, lines, platform=None, start=None, which=shutil.which):
     title, body = title[:TITLE_MAX], "\n".join(x for x in lines if x)
     env = dict(os.environ, FK_ALARM_TITLE=title, FK_ALARM_BODY=body[:BODY_MAX])
     args = cmd if platform == "win32" else cmd + [title, body]
-    flags = {"creationflags": 0x08000000} if platform == "win32" else {}     # no console window
     try:
-        (start or subprocess.Popen)(args, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                    stderr=subprocess.DEVNULL, **flags)
+        from .. import proc                               # the one door that never opens a console window
+        (start or proc.Popen)(args, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL)
     except Exception as e:  # noqa: BLE001 - an alarm is never lost to its own display
         return f"not-shown: {type(e).__name__}: {str(e)[:80]}"
     return "shown"
