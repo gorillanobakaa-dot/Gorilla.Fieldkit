@@ -366,6 +366,18 @@ procedures:
       - {id: R5, does: "When a pull request is on the merge train, wait for its merge with `fieldkit ship ci-wait PR --merged` in the background (`--merge` ends when tests are green), and read the minutes of `fieldkit ship batch status` as the words of the newest started run, which may be old, because the company wait counts from one first sight per pull request whoever asks.", say: {es: "Si una solicitud está en el tren de fusión, espera su fusión con `fieldkit ship ci-wait PR --merged` en segundo plano.", it: "Se una richiesta è sul treno di unione, aspetta la sua unione con `fieldkit ship ci-wait PR --merged` in background.", pt: "Se um pedido está no trem de fusão, espere a fusão com `fieldkit ship ci-wait PR --merged` em segundo plano.", ro: "Dacă o cerere e pe trenul de îmbinare, așteaptă îmbinarea cu `fieldkit ship ci-wait PR --merged` în fundal."},
          uses: github/preflight, check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_train_fresh.py]}
 
+  - id: alarm-nobody-acted-on
+    title: "An empty-places alarm stood an hour with no job"
+    steps:
+      - {id: A1, does: "Run `fieldkit keeper status`, read the places line and the alarm line, and repair the cause the repair row in state/gaps/rows names (why no row can start).", say: {es: "Ejecuta `fieldkit keeper status`, lee la línea de plazas y de alarma y repara la causa que nombra la fila de reparación.", it: "Esegui `fieldkit keeper status`, leggi la riga dei posti e dell'allarme e ripara la causa indicata dalla riga di riparazione.", pt: "Execute `fieldkit keeper status`, leia a linha de lugares e do alarme e repare a causa que a linha de reparo nomeia.", ro: "Rulează `fieldkit keeper status`, citește linia locurilor și a alarmei și repară cauza numită în rândul de reparație."},
+         uses: github/preflight, check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_keeper_alarm_acted.py]}
+
+  - id: places-stand-empty
+    title: "Job places are used below 80 percent while rows are open"
+    steps:
+      - {id: P1, does: "Run `fieldkit keeper status`, read the places line and the alarm line, and repair the cause the repair row in state/gaps/rows names (why no row can start).", say: {es: "Ejecuta `fieldkit keeper status`, lee la línea de plazas y de alarma y repara la causa que nombra la fila de reparación.", it: "Esegui `fieldkit keeper status`, leggi la riga dei posti e dell'allarme e ripara la causa indicata dalla riga di riparazione.", pt: "Execute `fieldkit keeper status`, leia a linha de lugares e do alarme e repare a causa que a linha de reparo nomeia.", ro: "Rulează `fieldkit keeper status`, citește linia locurilor și a alarmei și repară cauza numită în rândul de reparație."},
+         uses: github/preflight, check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_keeper_place_day.py]}
+
   - id: quiet-round
     title: "A loop part whose input did not change starts no program"
     steps:
@@ -606,3 +618,11 @@ procedures:
          run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: B2, enforced_by: [ci:test_train_merged_line.py]}
       - {id: B2, does: "Run the train once, which first asks GitHub about each opened batch with no end and writes the late line.", say: {es: "Ejecuta el tren una vez, que primero pregunta a GitHub por cada lote abierto sin final y escribe la línea tardía.", it: "Esegui il treno una volta, che prima chiede a GitHub di ogni lotto aperto senza fine e scrive la riga tardiva.", pt: "Execute o comboio uma vez, que primeiro pergunta ao GitHub por cada lote aberto sem fim e escreve a linha tardia.", ro: "Rulează trenul o dată, care întâi întreabă GitHub despre fiecare lot deschis fără sfârșit și scrie rândul întârziat."},
          run: "fieldkit ship batch run", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_train_merged_line.py]}
+
+  - id: left-out-for-one-file
+    title: "The merge train leaves pull requests out, each time for a conflict in the same file"
+    steps:
+      - {id: L1, does: "Ask the train which pull requests it left out and for which file, since the same file named three times is a file every change appends to.",
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: L2, enforced_by: [ci:test_mergedriver.py]}
+      - {id: L2, does: "Check that the merge driver is installed in this clone and names that file, and when it does not, add the file to FILES in fieldkit/method/mergedriver.py and to .gitattributes with a test.",
+         run: "fieldkit merge-driver check", check: "fieldkit merge-driver check", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_mergedriver.py]}

@@ -75,6 +75,14 @@ def test_a_launcher_the_new_version_dropped_goes(tmp_path):
     assert not (tmp_path / "Scripts" / "gone.exe").exists()
 
 
+def test_a_new_record_without_launchers_leaves_every_launcher_in_place(tmp_path):
+    site = _copy(tmp_path, "1", "old", scripts=("fk.exe", "fieldkit.exe", "pfind.exe"))
+    (tmp_path / "stage").mkdir()
+    rows = wheelswap._pairs(site, [site / "fieldkit-1.dist-info"], _copy(tmp_path / "n", "2", "new", scripts=()).parent / "site-packages" / "fieldkit-2.dist-info", tmp_path / "stage")
+    named = {r[0].name for r in rows}
+    assert not named & {"fk.exe", "fieldkit.exe", "pfind.exe"}
+
+
 @pytest.mark.parametrize("how,word", [({"build": 1}, "could not build"), ({"starts": 1}, "does not start"),
                                       ({"make": lambda p: _copy(p, "2", "new", scripts=())}, "elsewhere")])
 def test_a_new_copy_that_is_no_good_leaves_the_old_one(tmp_path, how, word):
