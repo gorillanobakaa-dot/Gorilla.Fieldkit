@@ -383,7 +383,7 @@ rules:
     cost: "A reader of three refusals had to guess the step to take (audit W192-W194, 2026-12-27)."
     do: "Every refusal of a push says the exact command to type next."
     proof: tests/test_mandate_owner_wide.py
-  - id: message.a-refusal-names-the-way-out
+  - id: message.a-release-refusal-names-the-fix
     dont: "Refuse or block a call, a release or a tool use and name only what is missing or broken."
     cost: "A broken hook, a timed-out guard and two release refusals stopped work with no next step (audit W210, W214, W217, W218, 2026-12-27)."
     do: "Keep the refusal and add the fix sentence: what to run or restore, then retry."
