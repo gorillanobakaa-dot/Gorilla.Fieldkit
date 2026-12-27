@@ -523,6 +523,7 @@ class Ports(HookPorts):
 
     def half_written(self):
         from ..core import heldfile, settings
+        heldfile.settle_parked()                           # G19.317: a parked NAME.new goes in place once its holder is gone
         return heldfile.sweep_half_written([settings.state_root() / "state", Path.home() / ".fieldkit"])
 
     # GitHub

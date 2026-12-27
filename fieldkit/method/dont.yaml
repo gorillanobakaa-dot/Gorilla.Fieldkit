@@ -2406,6 +2406,11 @@ rules:
     cost: "2026-12-27 whole-code audit W159, W163, W164, W165: a note held back in one pass was never offered again; a failed scan wrote no line."
     do: "Mark a note woken only when its wake was sent; a held note waits for the next pass. Only the first run skips history. A failed scan writes a line to ears/scan.log."
     proof: "tests/test_ear_wake.py"
+  - id: code.a-promise-of-the-next-run-has-code-behind-it
+    dont: "Print 'it is put in place at the next run' (or 'tried again later') when no code of a next run does it."
+    cost: "2026-12-27 audit W156: a file held open got its new text parked in NAME.new with that promise, and nothing ever moved it; the change stayed unsaved."
+    do: "Every promised later step has a caller: heldfile.settle_parked runs in the keeper's daily pass, puts each parked NAME.new in place once its holder is gone and journals 'settled'."
+    proof: "tests/test_heldfile.py"
   - id: gate.a-batch-is-not-a-second-user-of-a-row-id
     dont: "Count the merge train's own batch pull request as a second user of a plan row id."
     cost: "2026-12-27: a batch holds the same commits as its members, so every member clashed with its own batch and Zero's push was refused."
