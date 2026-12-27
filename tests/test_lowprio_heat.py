@@ -136,6 +136,41 @@ def test_child_is_gone_within_two_seconds_of_the_parent():
                 pass
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="the job object is the Windows way; Linux has its own test above")
+def test_the_job_is_told_to_end_its_programs_when_it_closes(monkeypatch):
+    """The real test above is skipped where the test run itself sits in a job that forbids leaving (GitHub's Windows
+    machines), so there nothing saw this flag go (audit of 2026-12-27). Here the system calls are made up and the
+    flags the job is given are read."""
+    import ctypes
+    given = {}
+
+    class Call:
+        def __init__(self, name):
+            self.name = name
+
+        def __call__(self, *args):
+            if self.name == "SetInformationJobObject":
+                given["class"], given["flags"] = args[1], args[2]._obj.Basic.LimitFlags
+            return 1
+
+    class Kernel:
+        def __getattr__(self, name):
+            return self.__dict__.setdefault(name, Call(name))
+
+    class Dlls:
+        kernel32 = Kernel()
+
+    monkeypatch.setattr(ctypes, "windll", Dlls())
+    monkeypatch.setattr(lowprio, "_outer_allows_breakaway", lambda: True)
+    monkeypatch.setattr(lowprio, "_job", None)
+    monkeypatch.setattr(lowprio, "_active", False)
+    monkeypatch.delenv("FIELDKIT_KILL_ON_CLOSE", raising=False)
+    assert lowprio.kill_on_close() is True
+    assert given["class"] == 9                                           # the extended limits
+    assert given["flags"] & lowprio.KILL_ON_JOB_CLOSE, "closing the window must end the programs under it"
+    assert given["flags"] & lowprio.BREAKAWAY_OK, "a daemon must still be able to leave the job"
+
+
 def test_daemons_leave_the_job(monkeypatch):
     from fieldkit import proc
     monkeypatch.setattr(sys, "platform", "win32")
