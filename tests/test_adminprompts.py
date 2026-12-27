@@ -2,7 +2,7 @@ from fieldkit.method import adminprompts
 
 
 def _tree(tmp_path, listed, code):
-    (tmp_path / "fieldkit" / "method").mkdir(parents=True)
+    (tmp_path / "fieldkit" / "method").mkdir(parents=True, exist_ok=True)
     (tmp_path / "fieldkit" / "method" / "admin_prompts.yaml").write_text(
         "places:\n" + "".join("  %s: {door: none}\n" % f for f in listed), encoding="utf-8")
     for name, text in code.items():
