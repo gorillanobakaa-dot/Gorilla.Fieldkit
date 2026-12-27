@@ -577,6 +577,12 @@ procedures:
       enforced_by:
       - gate:release-gate
 
+  - id: work-waits-for-one-reader
+    title: "A wake kind says what ends the wait"
+    steps:
+      - {id: Q1, does: "Before a keeper rule sends a new kind of wake, add it to fieldkit/lifecycle/wakes.yaml with ends_by: program, job or person; a program or job kind needs a step that ends it with no reader.", say: {es: "Antes de que una regla envíe un nuevo tipo de aviso, añádelo a wakes.yaml con ends_by: program, job o person.", it: "Prima che una regola invii un nuovo tipo di avviso, aggiungilo a wakes.yaml con ends_by: program, job o person.", pt: "Antes de uma regra enviar um novo tipo de aviso, adicione-o a wakes.yaml com ends_by: program, job ou person.", ro: "Înainte ca o regulă să trimită un nou tip de alertă, adaug-o în wakes.yaml cu ends_by: program, job sau person."},
+         uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_wakes_named.py]}
+
   - id: keeper-row-never-seen
     title: "An open plan row never gets a job, or old jobs still say started: read what the keeper names and why"
     steps:
