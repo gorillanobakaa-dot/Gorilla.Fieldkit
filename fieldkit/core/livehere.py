@@ -67,31 +67,44 @@ def _fits(tree, patch, git):
     return "already" if not back else (err.splitlines() or ["the lines differ"])[0][:160]
 
 
+def _taken(work, tree, base, git):
+    """-> (branch name, the product files it changed against main, the patch file git wrote for them)."""
+    name = git(work, "rev-parse", "--abbrev-ref", "HEAD")[1] or "work"
+    files = [f for f in git(work, "diff", "--name-only", f"{base}...HEAD")[1].splitlines() if takes(f)]
+    patch = folder(tree) / (re.sub(r"[^A-Za-z0-9._-]+", "-", name) + ".patch")
+    if files:
+        git(work, "diff", "--binary", f"--output={patch}", f"{base}...HEAD", "--", *files)   # git writes it: no byte is lost
+    return name, files, patch
+
+
+def _applied(tree, patch, files, smoke, git):
+    """Apply, then prove the copy still reads and starts. -> '' or why it was taken off again."""
+    git(tree, "apply", str(patch))
+    bad = _unreadable(tree, files) or ("" if smoke(tree)[0] else "fieldkit does not start")
+    if bad:
+        git(tree, "apply", "--reverse", str(patch))
+    return bad
+
+
 def go_live(work, tree=None, base="origin/main", git=installed._git, smoke=None, now=None):
     """Apply what `work` changed in product files to the installed tree. -> one line, LIVE HERE ... or NOT LIVE HERE ...
     Never raises on a refusal; the installed tree is as before whenever the line says NOT."""
     tree = installed.locate() if tree is None else tree
     if not tree or Path(tree).resolve() == Path(work).resolve():
         return f"{NOT}: no installed copy apart from this folder"
-    name = git(work, "rev-parse", "--abbrev-ref", "HEAD")[1] or "work"
-    files = [f for f in git(work, "diff", "--name-only", f"{base}...HEAD")[1].splitlines() if takes(f)]
+    name, files, patch = _taken(work, tree, base, git)
     if not files:
         return f"{NOT}: this change holds no product file (owner files, rules, tests and merged lists wait for main)"
-    patch = folder(tree) / (re.sub(r"[^A-Za-z0-9._-]+", "-", name) + ".patch")
-    git(work, "diff", "--binary", f"--output={patch}", f"{base}...HEAD", "--", *files)   # git writes it: no byte is lost
     fit = _fits(tree, patch, git)
-    row = {"name": name, "files": files, "patch": str(patch), "at": time.time() if now is None else now}
-    if fit == "already":
-        _keep(tree, [r for r in entries(tree) if r["name"] != name] + [row])
-        return f"{LIVE}: already in the installed copy ({len(files)} file(s))"
-    if fit != "yes":
+    if fit not in ("yes", "already"):
         return f"{NOT}: the change does not fit the installed copy ({fit}); it arrives with the merge"
-    git(tree, "apply", str(patch))
-    bad = _unreadable(tree, files) or ("" if (smoke or (lambda t: (True, "")))(tree)[0] else "fieldkit does not start")
+    bad = _applied(tree, patch, files, smoke or (lambda t: (True, "")), git) if fit == "yes" else ""
     if bad:
-        git(tree, "apply", "--reverse", str(patch))
         return f"{NOT}: taken off again, {bad}"
-    _keep(tree, [r for r in entries(tree) if r["name"] != name] + [row])
+    _keep(tree, [r for r in entries(tree) if r["name"] != name]
+          + [{"name": name, "files": files, "patch": str(patch), "at": time.time() if now is None else now}])
+    if fit == "already":
+        return f"{LIVE}: already in the installed copy ({len(files)} file(s))"
     return f"{LIVE}: {len(files)} file(s) of {name} run on this computer now; undo: fieldkit installed live --off {name}"
 
 
