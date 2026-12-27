@@ -56,11 +56,11 @@ def show(title, lines, platform=None, start=None, which=shutil.which):
     """Ask the system to show the notice. -> "shown" when the program was started, else "not-shown: why". Never raises,
     never waits for the notice to close."""
     platform = platform or sys.platform
-    if start is None and os.environ.get("FIELDKIT_ALARM_SCREEN") == "off":     # a person's switch; the tests set it too
-        return "not-shown: switched off (FIELDKIT_ALARM_SCREEN=off)"
     cmd = command(platform, which)
     if not cmd:
         return "not-shown: this system has no notice program (notify-send or osascript)"
+    if start is None and os.environ.get("FIELDKIT_ALARM_SCREEN") == "off":     # a person's switch; the tests set it too
+        return "not-shown: switched off (FIELDKIT_ALARM_SCREEN=off)"
     title, body = title[:TITLE_MAX], "\n".join(x for x in lines if x)
     env = dict(os.environ, FK_ALARM_TITLE=title, FK_ALARM_BODY=body[:BODY_MAX])
     args = cmd if platform == "win32" else cmd + [title, body]
