@@ -2226,6 +2226,11 @@ rules:
     cost: "2026-12-27 11:31 to 14:48: three merge batches left out seven pull requests (3544, 3547, 3549, 3551, 3556, 3561, 3565) for 'a real conflict in projects/fieldkit/cookbook.yaml'. Each had only added its own procedure. A session had to update every branch by hand, and the next merge broke the rest again."
     do: "Name the file in fieldkit/method/mergedriver.py FILES and in .gitattributes: entries merge by their id, both sides' new entries are kept, one entry changed two ways still conflicts. projects/*/cookbook.yaml merges procedure by procedure. Measure first: `fieldkit ship batch status` lists the left-out pull requests with the file."
     proof: "tests/test_mergedriver.py"
+  - id: loop.a-waiting-repair-keeps-one-place-not-all
+    dont: "Hold every free job place for one repair that found no place in the pass before: the repair needs one."
+    cost: "2026-12-27 16:36 to 17:03: the keeper's state said a repair waits (repair_waits). The look for free places started nothing for 27 minutes; seven of eight job places stood free with 44 audit rows ready to start. The owner asked how long it would take."
+    do: "A waiting repair keeps the last free place (fieldkit/lifecycle/keeper.py refill: free places <= 1); with two or more free the queue and the plan start jobs. Measure first: `fieldkit keeper status` (places busy) and the keeper state's repair_waits."
+    proof: "tests/test_keeper_refill_rows.py"
   - id: loop.a-free-job-place-never-waits-for-a-rest
     dont: "Let the rest of a loop (its processor budget) also hold the cheap thing only that loop does: starting a waiting job in a free place."
     cost: "2026-12-27 15:00-15:30: a keeper round of 236 CPU-seconds rested 33 minutes. Seven of eight job places stood free with 128 plan rows open; the pass asked for at a job's end rested too. The same had happened to the merge train on 2026-12-26 (51 minutes, 10 pull requests queued) and was repaired for the train only."
