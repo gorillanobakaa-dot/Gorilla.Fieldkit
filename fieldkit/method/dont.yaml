@@ -2386,3 +2386,8 @@ rules:
     cost: "2026-12-27 20:44: the keeper raised SLOTS IDLE (2 of 8 job places busy, 116 rows open). Zero had ended its turn at 20:37 to wait for GitHub; the alarm sat in the room and the hook file, nothing started a turn, and the owner asked at 20:46 why the warning was ignored."
     do: "`fieldkit zero listen` in the background: it ends when the keeper's diary gets a line that wakes Zero, and a background command that ends starts the agent's turn. The stop hook refuses Zero's stop once while no listener runs (fieldkit/zero/listen.py, fieldkit/tokens/rotate.py)."
     proof: "tests/test_zero_listen.py"
+  - id: loop.a-job-of-several-rows-is-read-row-by-row
+    dont: "Read one field of a job (its pull request) as the answer for every row the job was given."
+    cost: "2026-12-27: a job got seven rows, did one and said blocked:not-reached for six. All seven stood behind its pull request 3634 as 'waits for the merge'. At 19:30, 48 of 117 open rows waited on a pull request that was not theirs; 1 to 2 of 8 job places worked for hours."
+    do: "slotfill.own_request(job, row): the job's word about THAT row counts first (done or partly with a number waits on that number; blocked waits on nothing); the job's one pr field counts only when the job said nothing about the row."
+    proof: "tests/test_row_rechecked_before_start.py"
