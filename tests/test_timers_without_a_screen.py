@@ -192,3 +192,15 @@ def test_a_jobs_report_starts_one_keeper_pass_through_the_scheduler(monkeypatch,
     assert say() == 0 and started == ["Fieldkit keeper"]
     monkeypatch.setenv("FIELDKIT_KEEPER_HOOK", "off")
     assert say() == 0 and started == ["Fieldkit keeper"]         # switched off: nothing more
+
+
+def test_run_now_is_false_while_the_loop_rests(monkeypatch):
+    """G19.465: run_now said True for a loop with minutes of rest left."""
+    from fieldkit.hog import registry
+    seen = []
+    run = lambda cmd, **kw: seen.append(cmd) or types.SimpleNamespace(returncode=0)
+    monkeypatch.setattr(registry, "rest_line", lambda name: "keeper tick: resting 5 min 0 s more")
+    assert keeper.JOB["loop"] == "keeper tick"
+    assert schedule.run_now(keeper.JOB, "win32", run) is False and seen == []
+    monkeypatch.setattr(registry, "rest_line", lambda name: "")
+    assert schedule.run_now(keeper.JOB, "win32", run) is True and len(seen) == 1
