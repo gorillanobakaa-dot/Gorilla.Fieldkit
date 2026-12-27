@@ -77,6 +77,15 @@ def list_repos(client, owner):
     return sorted(out)
 
 
+def _run_row(r, status_name):
+    return {"id": r["id"], "node_id": r.get("node_id", ""), "workflow": r.get("name") or "",
+            "branch": r.get("head_branch") or "", "sha": r.get("head_sha") or "",
+            "event": r.get("event") or "", "created": r.get("created_at") or "",
+            "attempt": r.get("run_attempt") or 1, "conclusion": r.get("conclusion") or status_name,
+            "pr": ((r.get("pull_requests") or [{}])[0] or {}).get("number") or "",
+            "url": r.get("html_url") or ""}
+
+
 class Listing(list):
     """The runs found; `cut` is True when a listing hit MAX_PAGES, so older runs may be missing."""
     cut = False
@@ -97,14 +106,7 @@ def list_new_runs(client, repo, above):
                 break
             runs = body.get("workflow_runs") or []
             fresh = [r for r in runs if r.get("id", 0) > above]
-            for r in fresh:
-                seen[r["id"]] = {
-                    "id": r["id"], "node_id": r.get("node_id", ""), "workflow": r.get("name") or "",
-                    "branch": r.get("head_branch") or "", "sha": r.get("head_sha") or "",
-                    "event": r.get("event") or "", "created": r.get("created_at") or "",
-                    "attempt": r.get("run_attempt") or 1, "conclusion": r.get("conclusion") or status_name,
-                    "pr": ((r.get("pull_requests") or [{}])[0] or {}).get("number") or "",
-                    "url": r.get("html_url") or ""}
+            seen.update({r["id"]: _run_row(r, status_name) for r in fresh})
             if len(fresh) < len(runs) or len(runs) < 100:
                 break
             if page == MAX_PAGES:
