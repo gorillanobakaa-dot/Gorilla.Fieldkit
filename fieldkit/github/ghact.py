@@ -147,6 +147,10 @@ def update(n, repo, gh=None, act=None, dry=False):
     base = {"action": "update", "repo": repo, "target": int(n), "head": p["head"]}
     if p["state"] != "open":
         return record({**base, "result": "refused", "why": f"#{n} is {'merged' if p['merged'] else p['state']}", "next": "fk gh pr"})
+    from fieldkit.method import batch
+    if b := batch.in_open_batch(".", n):               # G19.468: a merged member's branch is not touched while its batch is tested
+        return record({**base, "result": "refused", "why": f"#{n} is in batch #{b}, which is still being tested; a merge of "
+                       "main on its branch would only put a red head on work that is merging", "next": f"fk gh pr {b}"})
     ms = (p["mergeable_state"] or "").lower()
     if ms == "dirty":
         return record({**base, "result": "refused", "why": "it conflicts with main: GitHub cannot merge main in by itself",

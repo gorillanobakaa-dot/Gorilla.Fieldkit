@@ -1053,7 +1053,19 @@ def settle_merged(repo, gh):
     return wrote
 
 
-NOBODYS = ("unproven", "flake")       # ci-wait's words for a red no member is blamed for
+def in_open_batch(repo, n):
+    """G19.468: -> the number of the open batch that carries pull request `n`, else 0. Read from the journal (opened,
+    no merged/closed-batch line yet); a journal that cannot be read says 0 (the caller then acts as before)."""
+    try:
+        rows = read_journal(repo)
+    except (OSError, ValueError):
+        return 0
+    ended = {x.get("pr") for x in rows if x["kind"] in ("merged", "closed-batch")}
+    return next((x["pr"] for x in reversed(rows) if x["kind"] == "opened" and x.get("pr") not in ended
+                 and int(n) in (x.get("members") or [])), 0)
+
+
+NOBODYS = ("unproven", "flake")      # ci-wait's words for a red no member is blamed for
 
 
 def rerun_nobodys(repo, gh, n, b, was, waiter, sleep=time.sleep):
