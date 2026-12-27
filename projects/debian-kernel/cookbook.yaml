@@ -14,6 +14,7 @@ params:
   good: "the release string of the kernel that worked before, as `uname -r` printed it"
   debs: "the .deb files the collect stage wrote (linux-image and linux-headers of {v})"
 programs:
+  python: "Python 3, the one Fieldkit runs on"
   sudo: "the Debian sudo package; an install changes /boot"
   dpkg: "the Debian package tool, on every Debian system"
   apt-get: "the Debian package tool, on every Debian system"
@@ -66,10 +67,7 @@ procedures:
       - {id: I1, does: "Install the packages of the new kernel next to the one that works now.", say: {es: "Instala los paquetes del kernel nuevo junto al que funciona ahora.", it: "Installa i pacchetti del nuovo kernel accanto a quello che funziona ora.", pt: "Instale os pacotes do kernel novo ao lado do que funciona agora.", ro: "Instalează pachetele noului kernel lângă cel care merge acum."}, run: "sudo dpkg -i {debs}",
          check: "test -e /boot/vmlinuz-{kver}", systems: [linux], next: I2, enforced_by: [gap:G15.4]}
       - {id: I2, does: "Restart into the new kernel and confirm it is the one running.", say: {es: "Reinicia con el kernel nuevo y confirma que es el que corre.", it: "Riavvia con il nuovo kernel e conferma che è quello in esecuzione.", pt: "Reinicie com o kernel novo e confirme que é o que está rodando.", ro: "Repornește cu noul kernel și confirmă că acela rulează."}, run: "sudo systemctl reboot",
-         check: "test \"$(uname -r)\" = {kver}", systems: [linux], next: I3, enforced_by: [gap:G15.4]}
-      - {id: I3, does: "Write the install page for the new kernel (nothing is published): compose it, then check it.", say: {es: "Escribe la página de instalación del kernel nuevo (no se publica nada): compónla y compruébala.", it: "Scrivi la pagina di installazione del nuovo kernel (non si pubblica nulla): componila e controllala.", pt: "Escreva a página de instalação do kernel novo (nada é publicado): componha e verifique.", ro: "Scrie pagina de instalare a kernelului nou (nu se publică nimic): compune-o și verific-o."},
-         run: "fieldkit release-page compose --opening docs/opening.md --layman docs/FOR-EVERYONE.md --developer docs/FOR-DEVELOPERS.md --out docs/page.md",
-         check: "fieldkit release-page check docs/page.md", systems: [linux], next: null, enforced_by: [gate:release-gate]}
+         check: "test \"$(uname -r)\" = {kver}", systems: [linux], next: null, enforced_by: [gap:G15.4]}
 
   - id: roll-back
     title: "Go back to the kernel that worked"
@@ -91,6 +89,15 @@ procedures:
       - {id: C2, uses: github/commit, systems: [linux], next: C3}
       - {id: C3, uses: github/privacy, systems: [linux], next: C4}
       - {id: C4, uses: github/merge, systems: [linux], next: null}
+
+  - id: release-page
+    title: "Write the page for a kernel version (nothing is published)"
+    steps:
+      - {id: K1, does: "Make the version's notes first: python toolbox/dual-track-doc-generator/dual_track.py release prep, then release render --validate (they write releases/notes/v{v}/layman.md and developer.md), then write releases/notes/v{v}/opening.md: what it is, should you get it, why it matters.", say: {es: "Haz primero las notas de la versión con dual_track.py (release prep, release render --validate) y escribe releases/notes/v{v}/opening.md: qué es, si debes tenerlo, por qué importa.", it: "Prima fai le note della versione con dual_track.py (release prep, release render --validate) e scrivi releases/notes/v{v}/opening.md: cos'è, se ti serve, perché conta.", pt: "Primeiro faça as notas da versão com dual_track.py (release prep, release render --validate) e escreva releases/notes/v{v}/opening.md: o que é, se você deve obter, por que importa.", ro: "Întâi fă notele versiunii cu dual_track.py (release prep, release render --validate) și scrie releases/notes/v{v}/opening.md: ce este, dacă îl vrei, de ce contează."},
+         run: "python toolbox/dual-track-doc-generator/dual_track.py release render --validate", check: "test -s releases/notes/v{v}/opening.md", systems: [linux], next: K2, enforced_by: [gate:release-gate]}
+      - {id: K2, does: "Compose the page from those three files, then check it.", say: {es: "Compón la página con esos tres archivos y compruébala.", it: "Componi la pagina con quei tre file e controllala.", pt: "Componha a página com esses três arquivos e verifique.", ro: "Compune pagina din cele trei fișiere și verific-o."},
+         run: "fieldkit release-page compose --opening releases/notes/v{v}/opening.md --layman releases/notes/v{v}/layman.md --developer releases/notes/v{v}/developer.md --out releases/notes/v{v}/page.md",
+         check: "fieldkit release-page check releases/notes/v{v}/page.md", systems: [linux], next: null, enforced_by: [gate:release-gate]}
 
   - id: document-two-tracks
     title: 'Write the two documents: one for everyone, one for developers'

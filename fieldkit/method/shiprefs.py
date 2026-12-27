@@ -65,7 +65,7 @@ def pr_lookup(gh, slug, name):
         return None, f"unreadable gh output: {e}"
 
 
-BULK_LIMIT = 1000
+BULK_LIMIT = 5000   # G19.301 (W112): was 1000, so a repository with 1000 pull requests ever asked branch by branch
 
 
 def pr_index(gh, slug):

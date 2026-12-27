@@ -4457,9 +4457,9 @@ def _main(argv=None):
     if args[:1] in (["connect"], ["join"], ["reconnect"]):   # top-level human shortcut: `fieldkit connect [to] [SSID]`
         from .network import cli as network_cli
         return network_cli.shortcut_main("connect", args[1:], prog=f"fieldkit {args[0]}")
-    if args[:2] == ["zero", "anchor"]:                # what Zero keeps across compaction (fieldkit/zero/anchor.py)
-        from .zero import anchor
-        return anchor.main(args[2:])
+    if args[:2] in (["zero", "anchor"], ["zero", "listen"]):   # what Zero keeps across compaction (fieldkit/zero/anchor.py);
+        import importlib                              # G19.469: a keeper alarm starts a stopped Zero (fieldkit/zero/listen.py)
+        return importlib.import_module(f"fieldkit.zero.{args[1]}").main(args[2:])
     if args[:1] == ["zero"] and args[1:2] in (["on"], ["off"]) and set(args[2:]) <= {"-h", "--help"}:   # the Zero switch (G13.11 part 10)
         from .zero import switch
         return switch.main(args[1])

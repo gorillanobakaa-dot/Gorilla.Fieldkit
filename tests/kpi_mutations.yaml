@@ -17,3 +17,9 @@
 - file: fieldkit/github/kpi.py
   swap: ['bool(fd))', 'False)']
   why: a finding open over a day raises no alarm
+- file: fieldkit/github/kpi.py
+  swap: ['state[r["id"]].pop("sent", None)', 'pass']
+  why: G19.478 a standing alarm whose new episode has no note is never sent again; the owner hears the AI could not be told
+- file: fieldkit/github/alarmladder.py
+  swap: ['return c.get("open") is not None and not c.get("told")', 'return False']
+  why: G19.478 an open episode with no note is not seen as untold

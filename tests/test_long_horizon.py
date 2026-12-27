@@ -29,6 +29,8 @@ def iso(tmp_path, monkeypatch):
     monkeypatch.setattr(goal_fresh, "WORKTREES", False)      # these tests run workers in their own repo; R13 has its own file
     monkeypatch.setattr(runbook, "JOBS", tmp_path / "jobs")
     monkeypatch.setenv("FIELDKIT_AUTOPILOT_STATE", str(st))
+    from fieldkit import admission                       # G19.288: two lanes whatever the CI runner measures
+    monkeypatch.setattr(admission, "base_slots", lambda **kw: 2)
     monkeypatch.setenv("FIELDKIT_CLAUDE_EXE", FAKE)
     for k, v in (("GIT_AUTHOR_NAME", "t"), ("GIT_AUTHOR_EMAIL", "t@t"), ("GIT_COMMITTER_NAME", "t"),
                  ("GIT_COMMITTER_EMAIL", "t@t")):
@@ -722,7 +724,7 @@ def test_startable_rules():
                           limit=2) == ["j2"]
     assert goal.startable(st(j1=("running", pjob("j1", a, ["src"])), j2=("queued", pjob("j2", a, ["./src/x"]))),
                           limit=2) == []
-    assert goal.max_workers({}) == 2 and goal.max_workers({"max_workers": 4}) == 4
+    assert goal.max_workers({}, cores=8, ram_gb=16) == 2 and goal.max_workers({"max_workers": 4}) == 4
     asks = st(j1=("queued", {**pjob("j1", a, ["src"]), "waits_on": ["q1"]}))
     assert goal.startable(asks) == [] and goal.startable({**asks, "answers": {"q1": "yes"}}) == ["j1"]
 
