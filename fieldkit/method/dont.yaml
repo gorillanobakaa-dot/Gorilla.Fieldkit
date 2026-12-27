@@ -775,6 +775,11 @@ rules:
     cost: "2026-12-24: two paid jobs repaired requests 3011 and 3059 while the batch that held them merged."
     do: "Read the member list of the open batch first. Only a batch that is red or in conflict gives its members back."
     proof: "tests/test_one_job_per_pr.py"
+  - id: loop.a-request-whose-commits-are-in-main-is-closed
+    dont: "Let a pull request stay open and red when every commit of its own is already in main (a merge of main on its branch is not one)."
+    cost: "2026-12-27: request 3577 merged inside a batch, a later update made its head red, and the keeper woke Zero three times."
+    do: "batch.emptied closes such a member before the batch is built (batch.collect_unmerged); one git call for all members."
+    proof: "tests/test_batch_emptied.py"
   - id: loop.once-is-counted-on-the-work
     dont: "Write \"only once\" on the id of a job when each new try gets a new id."
     cost: "2026-12-24: a finished row was started again every hour (15:05, 16:10, 17:15, 18:20); each job answered that the work was already on main, and none of them could end it."
@@ -2321,6 +2326,11 @@ rules:
     cost: "2026-12-27 audit: the fan control test skill stopped after each PASS for a yes; the autopilot skill left unsure items in a report, so leftovers piled up."
     do: "The page names the one push command where the mandate covers the repository (and says why the yes stays where it does not). An unsure item goes to a check that decides, and becomes a keeper finding."
     proof: "tests/test_skills.py"
+  - id: loop.a-reader-reads-the-tail-not-the-whole-history
+    dont: "Write the same unchanged reason for a pull request at every pass, or read the whole growing journal to find one recent value."
+    cost: "2026-12-27 audit (W115, W149): 10,755 of 17,456 journal rows (62 percent) were `not-collected` again; every pass read the whole 3.8 MB file."
+    do: "journal_left writes a not-collected row only when the pull request's reason is new; company_wait reads the tail first (TAIL_ROWS) and the whole journal only when the tail is full and shows nothing."
+    proof: "tests/test_batch.py"
   - id: loop.a-loss-that-is-printed-starts-a-repair
     dont: "Print LOST pull requests in a status and let nothing else read them."
     cost: "2026-12-27 audit W150: `ship batch status` showed LOST #3470 and #3370 and nothing brought them back; lost_heads was called by the status print alone."
@@ -2391,3 +2401,8 @@ rules:
     cost: "2026-12-27 whole-code audit W154, W155, W157, W166: a 12 hour kill of the full browser build, a 20 GB floor and a 128 MiB unpack cap that named no number and no way past."
     do: "fieldkit.proc.run(..., timeout=N, moving=True): N seconds without progress. A refusal prints the number met, the number needed and the command or variable that moves it."
     proof: "tests/test_firefox_linux.py"
+  - id: gate.a-batch-is-not-a-second-user-of-a-row-id
+    dont: "Count the merge train's own batch pull request as a second user of a plan row id."
+    cost: "2026-12-27: a batch holds the same commits as its members, so every member clashed with its own batch and Zero's push was refused."
+    do: "planrows.open_pr_rows leaves out pull requests whose branch starts with night/batch-; a real second request on the same id still counts."
+    proof: "tests/test_planrows_duplicates.py"

@@ -338,8 +338,8 @@
   why: the journal writes its own `at`, so the wait's start must have another name or the train crashes
 - file: fieldkit/method/batch.py
   swap:
-  - '             if x.get("kind") == "company-wait" and x.get("pr") == pr and "seen" in x]'
-  - '             if x.get("kind") == "company-wait" and "seen" in x]'
+  - '        return [x["seen"] for x in rows if x.get("kind") == "company-wait" and x.get("pr") == pr and "seen" in x]'
+  - '        return [x["seen"] for x in rows if x.get("kind") == "company-wait" and "seen" in x]'
   why: each pull request has its own first sight
 - file: fieldkit/method/batch.py
   swap:
