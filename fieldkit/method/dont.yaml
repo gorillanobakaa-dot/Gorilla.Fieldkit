@@ -363,6 +363,11 @@ rules:
     cost: "Every launch of a queue of side sessions waited the whole 2 s window, once per job (audit W145, 2026-12-27)."
     do: "Poll the process and return as soon as it has lived long enough; the window is only the longest wait."
     proof: tests/test_antigravity_session_start_ide.py
+  - id: guard.a-widened-guard-is-tested-with-its-real-callers
+    dont: "Widen a guard to read one more environment variable and test it only with the old variable."
+    cost: "PR 3549 would have switched off the job-end slot refill: every headless job carries FIELDKIT_AUTOPILOT=1 and the test did not set it (2026-12-27)."
+    do: "Every variable a guard reads is stripped by each caller that must still run (keeper.REFILL_STRIPS), and a test reads the guard and fails on a variable the table lacks; the refill test sets the environment a headless job carries."
+    proof: tests/test_lifecycle_keeper.py
   - id: message.next-command-runs
     dont: "Print a NEXT command that fails as printed (a missing --repo, a verb that does not exist, wrong flag order)."
     cost: "One wasted call per red change, on every red change (2026-12-22)."

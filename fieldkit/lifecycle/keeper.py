@@ -3374,6 +3374,9 @@ DUE_S = 300          # a tick is due when the last one is this old
 DEAD_S = 1800        # the timer counts as dead when nothing ticked for this long while work is open
 
 
+REFILL_STRIPS = ("FIELDKIT_JOB_DIR",)  # G19.311: what `task report` removes before it asks hook_off (the job itself carries it)
+
+
 def hook_off(env):
     """True when a hook starts no keeper pass here: switched off, inside a job, or on a computer that only tests (pytest,
     a CI runner) unless the test says FIELDKIT_KEEPER_HOOK=on. 2026-12-23, main red (run 51315273834): the end-to-end
