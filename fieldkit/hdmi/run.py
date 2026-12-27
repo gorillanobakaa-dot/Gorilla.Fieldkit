@@ -57,16 +57,24 @@ def run(command, extra=(), path=None, runner=fkproc.run, admin=None):
     if not Path(argv[1]).is_file():
         raise FileNotFoundError(f"{argv[1]} is not here: fieldkit gather --only hdmi-harness")
     if elevate and not (w11.is_admin() if admin is None else admin):
-        fd, out = tempfile.mkstemp(prefix="fieldkit-hdmi-", suffix=".txt")
-        os.close(fd)
-        try:
-            r = runner(w11.elevated_wrapper(argv, out), capture_output=True, text=True)
-            text = Path(out).read_text(encoding="utf-8", errors="replace") if Path(out).is_file() else ""
-        finally:
-            try:
-                os.unlink(out)
-            except OSError:
-                pass
-        return r.returncode, (text + (r.stderr or "")).strip()
+        return _run_elevated(argv, command, runner)
     r = runner(argv, capture_output=True, text=True)
     return r.returncode, ((r.stdout or "") + (r.stderr or "")).strip()
+
+
+def _run_elevated(argv, command, runner):
+    """The prompt behind the one door: nobody at a terminal, no click and not elevated = nobody is asked."""
+    from fieldkit.core.adminask import may_ask_admin, refusal
+    if not may_ask_admin():
+        return 4, refusal("hdmi " + command, "fieldkit hdmi " + command)
+    fd, out = tempfile.mkstemp(prefix="fieldkit-hdmi-", suffix=".txt")
+    os.close(fd)
+    try:
+        r = runner(w11.elevated_wrapper(argv, out), capture_output=True, text=True)
+        text = Path(out).read_text(encoding="utf-8", errors="replace") if Path(out).is_file() else ""
+    finally:
+        try:
+            os.unlink(out)
+        except OSError:
+            pass
+    return r.returncode, (text + (r.stderr or "")).strip()

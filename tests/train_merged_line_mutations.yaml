@@ -1,0 +1,32 @@
+# Every batch the train opened gets its end in the journal: every rule must be CAUGHT when broken:
+#   fieldkit mutate --plan tests/train_merged_line_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_train_merged_line.py
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if p.get("state") == "MERGED":'
+  - '        if False:'
+  why: a batch GitHub merged later gets its merged line
+- file: fieldkit/method/batch.py
+  swap:
+  - '        elif p.get("state") == "CLOSED":'
+  - '        elif False:'
+  why: a batch closed on GitHub gets its end, so it is not asked about for ever
+- file: fieldkit/method/batch.py
+  swap:
+  - '    ended = {x.get("pr") for x in rows if x["kind"] in ("merged", "closed-batch")}'
+  - '    ended = set()'
+  why: a batch that has its end is not asked about and not written twice
+- file: fieldkit/method/batch.py
+  swap:
+  - 'wrote.append(journal(repo, "merged", pr=n, members=x.get("members") or [], dropped=[], late=True,'
+  - 'wrote.append(journal(repo, "merged", pr=n, members=[], dropped=[], late=True,'
+  why: the late line names the members the batch carried
+- file: fieldkit/method/batch.py
+  swap:
+  - '        note_opened(repo, n, b["branch"], members)'
+  - '        pass'
+  why: the train notes the batch it opened before it waits
+- file: fieldkit/method/batch.py
+  swap:
+  - '    settle_merged(repo, gh)                              # a batch GitHub merged after the last run gave up waiting'
+  - '    pass'
+  why: the next run of the train writes the merge it did not see

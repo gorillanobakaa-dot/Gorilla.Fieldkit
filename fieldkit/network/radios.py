@@ -1026,9 +1026,10 @@ def _elevated_windows_switch(plans: dict[str, list[str]], on: bool) -> tuple[int
         out = run_ps(script_text, timeout=45)
         return 0, out
     ps_arg = f"-NoProfile -ExecutionPolicy Bypass -Command \"& '{sp}' *> '{log}'\""
-    rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", "powershell.exe", ps_arg, None, 1)
+    from fieldkit.core.adminask import declined, shell_runas
+    rc = shell_runas("powershell.exe", ps_arg)
     if rc <= 32:
-        return 2, f"UAC prompt declined or failed (code {rc})"
+        return 2, declined(rc)
     deadline = time.time() + 60
     while time.time() < deadline:
         if log.is_file():
