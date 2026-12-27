@@ -1,0 +1,7 @@
+# fieldkit mutate --plan tests/funcdiff_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_funcdiff.py
+- file: fieldkit/method/funcdiff.py
+  swap: ['c["const " + repr(n.value)] += 1', 'pass']
+  why: a changed constant must be named
+- file: fieldkit/method/funcdiff.py
+  swap: ['_body_key(f) == key', 'False']
+  why: a pure move must be found
