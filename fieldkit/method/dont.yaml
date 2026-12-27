@@ -2226,3 +2226,8 @@ rules:
     cost: "2026-12-27 audit: a dead worker's lock blocked until its age passed; an unreadable lock let a second worker start."
     do: "The lock holds the PID and start time of its holder (mandate/jobs.write_lock, stamp_lock). Busy means that process lives; a dead holder frees the lock at once with one log line; an unreadable lock is busy."
     proof: "tests/test_orchestrate_work.py"
+  - id: gate.slow-is-not-failed-and-unchecked-is-not-passed
+    dont: "Count a push gate that ran past its typed timeout as failed, a gate that only printed a NOTE as passed, or an error reading cores, memory or temperature as one worker."
+    cost: "2026-12-27 audit (W107, W110, W111, W113): a slow scan refused a push, a NOTE-only gate showed ok though it checked nothing, and a failed machine read dropped the pool to one worker."
+    do: "A gate that times out runs once more at twice the time (cap 600 s) and refuses only on a second timeout; a NOTE-only result prints UNCH, not ok; a failed machine read keeps two workers and says so once; an import or path error in a new test is a NOTE, an assertion still refuses."
+    proof: "tests/test_g19_300_slow_gate.py"
