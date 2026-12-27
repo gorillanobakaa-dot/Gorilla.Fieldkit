@@ -1108,9 +1108,10 @@ NO_CI_GRACE_S = 600
 HELD_LOOK_S = 300           # a wait looks for a held job at most this often (two reads of GitHub)
 
 
-def _held_look(gh, head, said, look_at, ready, clock):
+def _held_look(gh, head, said, look_at, state, clock):
     """-> when to look next; at most every HELD_LOOK_S, and only on the real gh once the wait has begun."""
-    if not (ready and clock() >= look_at):
+    shared, waited = state
+    if shared is None or not waited or clock() < look_at:
         return look_at
     _say_held(gh, head, said)
     return clock() + HELD_LOOK_S
@@ -1137,7 +1138,7 @@ def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
     shared = gh.board if hasattr(gh, "board") and getattr(gh, "run", None) is fkproc.run else None
     said, look_at = set(), start + HELD_LOOK_S
     while True:
-        look_at = _held_look(gh, head, said, look_at, shared is not None and waited, clock)     # G19.230
+        look_at = _held_look(gh, head, said, look_at, (shared, waited), clock)     # G19.230
         if shared is not None and waited:
             from . import ciwatch
             if ciwatch.pr_hint(shared(), n, head) == "pending":
