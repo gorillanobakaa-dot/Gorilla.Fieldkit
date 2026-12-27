@@ -6,3 +6,9 @@
 - file: fieldkit/project/templates/fordevelopers.yaml
   swap: ['path: docs/FOR-DEVELOPERS.md', 'path: docs/FOR-DEV.md']
   why: a new project gets the developer document under the name the cookbook step writes
+- file: projects/gorilla-opencode/cookbook.yaml
+  swap: ['next: R1C, enforced_by: [gate:ship-push]', 'next: R2, enforced_by: [gate:ship-push]']
+  why: the Gorilla OpenCode release composes the page before the built-in table is added
+- file: projects/debian-kernel/cookbook.yaml
+  swap: ['next: I3, enforced_by: [gap:G15.4]', 'next: null, enforced_by: [gap:G15.4]']
+  why: the debian-kernel install ends with the composed page
