@@ -358,6 +358,11 @@ rules:
     cost: "3 extra commands per refused push to find the one line that mattered; a job note cut at 300 characters lost its done-rows line and finished rows were started again (2026-12-21, 2026-12-22)."
     do: "The output trimmer always keeps FAIL, FIX, NEXT, error and refusal lines. State goes in a state file with fields, never in the tail of a note."
     proof: tests/test_output_budget.py
+  - id: loop.poll-for-the-fact-not-the-full-grace
+    dont: "Sleep a fixed grace window before checking that a launched program lives."
+    cost: "Every launch of a queue of side sessions waited the whole 2 s window, once per job (audit W145, 2026-12-27)."
+    do: "Poll the process and return as soon as it has lived long enough; the window is only the longest wait."
+    proof: tests/test_antigravity_session_start_ide.py
   - id: message.next-command-runs
     dont: "Print a NEXT command that fails as printed (a missing --repo, a verb that does not exist, wrong flag order)."
     cost: "One wasted call per red change, on every red change (2026-12-22)."
