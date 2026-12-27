@@ -176,8 +176,6 @@ jobs:
     timeout-minutes: 120     # the same backstop as a shard: only for a job GitHub itself cannot end
     strategy:
       fail-fast: false
-      # how many at once, never which: after a merge main takes at most 6 machines here, so pull requests keep theirs
-      max-parallel: ${{ github.event_name == 'push' && 6 || 16 }}
       matrix:
         include: ${{ fromJSON(needs.selection.outputs.e2e_pack) }}
     runs-on: ${{ matrix.os }}
@@ -205,9 +203,6 @@ jobs:
       # a failing PR shard stops its siblings: the verdict is red already (inbox 465); main, tags and a merge batch run
       # every shard: 30 pull requests wait for a batch, and one red round must name every fault, not the first
       fail-fast: ${{ contains('pull_request merge_group', github.event_name) && !startsWith(github.head_ref, 'night/batch-') }}
-      # how many at once, never which: after a merge main takes half its machines at a time (2026-12-22: 91 of 121
-      # waiting jobs were one main run, pull requests of 6-11 checks waited behind it)
-      max-parallel: ${{ github.event_name == 'push' && 8 || 16 }}
       matrix:
         shard: ${{ fromJSON(needs.selection.outputs.matrix_windows) }}
     runs-on: windows-latest
@@ -314,7 +309,6 @@ jobs:
       # a failing PR shard stops its siblings: the verdict is red already (inbox 465); main, tags and a merge batch run
       # every shard: 30 pull requests wait for a batch, and one red round must name every fault, not the first
       fail-fast: ${{ contains('pull_request merge_group', github.event_name) && !startsWith(github.head_ref, 'night/batch-') }}
-      max-parallel: ${{ github.event_name == 'push' && 8 || 16 }}      # as on Windows above
       matrix:
         shard: ${{ fromJSON(needs.selection.outputs.matrix_ubuntu) }}
     runs-on: ubuntu-latest

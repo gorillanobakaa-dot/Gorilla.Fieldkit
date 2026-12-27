@@ -204,9 +204,9 @@ def test_the_workflow_runs_the_packs_and_both_required_statuses_wait_for_them():
     run = gate["steps"][0]["run"]
     assert 'test -n "$PACK_SELECTED" && test "$PACK_RESULT" = success || exit 1' in run       # failure, cancelled, skipped: red
     assert 'test "$PACK_RESULT" = skipped || exit 1' in run                                   # no pack planned: it must not have run
-    for job in ("e2e-pack", "shard-windows-latest", "shard-ubuntu-latest"):                   # a cap on how many at once, on main only
-        cap = wf[job]["strategy"]["max-parallel"]
-        assert cap.startswith("${{ github.event_name == 'push' && ") and cap.endswith("|| 16 }}")
+    for job in ("e2e-pack", "shard-windows-latest", "shard-ubuntu-latest"):                   # no cap on how many at once (owner, 2026-12-27)
+        assert "max-parallel" not in wf[job]["strategy"], job
+        assert wf[job]["strategy"]["matrix"], job
 
 
 def test_a_red_pack_is_blamed_by_script_name_never_by_the_machine_it_shared():
