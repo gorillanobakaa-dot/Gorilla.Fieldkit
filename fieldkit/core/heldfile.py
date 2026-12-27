@@ -302,8 +302,9 @@ def settle_parked():
     try:
         with open(_log_path(), "rb") as f:
             f.seek(0, os.SEEK_END)
-            f.seek(max(0, f.tell() - PARKED_TAIL))
-            lines = f.read().decode("utf-8", "replace").splitlines()[1:]
+            start = max(0, f.tell() - PARKED_TAIL)
+            f.seek(start)
+            lines = f.read().decode("utf-8", "replace").splitlines()[bool(start):]     # a cut first line is dropped
     except OSError:
         return 0
     seen, n = set(), 0
