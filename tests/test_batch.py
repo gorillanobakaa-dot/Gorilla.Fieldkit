@@ -1533,8 +1533,13 @@ def test_a_closed_revert_and_a_pr_whose_files_are_equal_on_main_are_not_lost(wor
     bare = world["bare"]
     [(n, head)] = _closed_heads(bare, 1)
     assert _found(world["repo"], ClosedGH([(n, head, f"fix/x{n}", "Revert #5: it turned main red")])) == []
-    tree = git(bare, "rev-parse", "main^{tree}")
-    older = git(bare, "rev-parse", "main~1")                       # main's last change is a file this head also carries
-    same = git(bare, "commit-tree", tree, "-p", older, "-m", "same files as main")
+    base = git(bare, "rev-parse", "main")
+    listing = git(bare, "ls-tree", "main")
+    blob = subprocess.run(["git", "-C", str(bare), "hash-object", "-w", "--stdin"], input="the work\n",
+                          capture_output=True, text=True, check=True).stdout.strip()
+    tree = subprocess.run(["git", "-C", str(bare), "mktree"], input=listing + f"\n100644 blob {blob}\tg19467.txt\n",
+                          capture_output=True, text=True, check=True).stdout.strip()
+    same = git(bare, "commit-tree", tree, "-p", base, "-m", "a file that main gets by another pull request")
+    git(bare, "update-ref", "refs/heads/main", git(bare, "commit-tree", tree, "-p", base, "-m", "the same file, another pull request"))
     git(bare, "update-ref", "refs/pull/2/head", same)
     assert _found(world["repo"], ClosedGH([(2, same)])) == [], "no changed file differs from main: nothing is lost"
