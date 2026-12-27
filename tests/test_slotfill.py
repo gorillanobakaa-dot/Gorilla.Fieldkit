@@ -1559,6 +1559,19 @@ def test_a_job_that_says_the_row_is_still_open_answered_nothing(env):
     assert _f4(env)
 
 
+@pytest.mark.parametrize("state, starts", [("CLOSED", True), ("MERGED", False)])
+def test_nothing_left_said_about_a_request_that_was_closed_unmerged_is_no_answer(env, state, starts):
+    """2026-12-24: "nothing left to do" was said about the row's pull request, not about main. Closed without a merge,
+    the row is work again; merged, the answer holds. 2026-12-27: the proof row of this rule had no test of its own and
+    survived on main once the note to Zero that caught it by chance was gone (proofs run 52155039126)."""
+    rows = _answered_once(env, "already fixed in the pull request; no change needed")
+    env.led["J0"] = {"status": "done", "at": "2026-12-24 13:10:00", "brief": "state/briefs/row-F4.md",
+                     "pr": "https://github.com/o/r/pull/77", "note": "ROWS: F4=done:77"}
+    env.merged = {77: {"merged": state == "MERGED", "state": state, "sha": ""}}
+    _run(env, rows, 60)
+    assert bool(_f4(env)) is starts
+
+
 def test_a_master_plan_file_that_is_gone_is_said_even_when_rows_were_read(tmp_path):
     rows = [{"row": "F1", "what": "a row read from the files", "state": "OPEN"}]
     gone = tmp_path / "moved" / "plan.md"
@@ -1584,3 +1597,16 @@ def test_g19_241_a_green_run_or_a_commit_on_main_frees_the_row(env):
     assert slotfill.released(env, "F4", "fixed in abcdef1") == "commit abcdef1 is on main"
     env.main_says = "no"
     assert slotfill.released(env, "F4", "fixed in abcdef1") == "", "not on main: the row waits"
+
+
+def test_g19_246_a_repeated_idle_note_runs_the_alarm_ladder_and_a_working_pool_closes_it(env, monkeypatch):
+    from fieldkit.github import alarmladder
+    seen, closed = [], []
+    monkeypatch.setattr(alarmladder, "tick", lambda alarms, now, say, add, d=None, cfg=None: seen.append(dict(alarms)))
+    monkeypatch.setattr(alarmladder, "cleared", lambda cause, now, d=None: closed.append(cause))
+    env.wake_zero = lambda text: None
+    st, ctx = {}, {"now": NOW, "led": env.led}
+    slotfill._idle(env, st, ctx)
+    assert seen and list(seen[0]) == ["slots-idle"], "the note repeats, so its next step (the ladder) runs with it"
+    slotfill._idle_over(st, ctx)
+    assert closed == ["slots-idle"] and "slots_idle" not in st, "a pool that works closes the alarm"

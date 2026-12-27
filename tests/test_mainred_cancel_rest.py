@@ -93,3 +93,17 @@ def test_the_keeper_rule_does_not_cancel_when_the_switch_is_off(monkeypatch):
     monkeypatch.setattr(mainred, "cancel_rest", lambda gh, now=None, **k: calls.append(now) or [])
     mainred.rule_main_red(_P(object()), {"cancel_rest": False}, {}, {"now": 5, "wake": []})
     assert calls == []
+
+
+def test_g19_291_a_red_main_past_its_fix_jobs_names_and_starts_the_next_actor():
+    r = {"state": "red", "first_red": "abcdef123456", "last_green": "0123456789ab", "url": "u"}
+    seen = {"mainred:0123456789ab": {"at": 1, "job": "T-1", "n": 3}}
+    ctx = {"now": 9, "wake": [], "led": {"T-1": {"status": "failed"}}}
+    assert mainred.due(r, seen, 9, 24, ctx["led"], 3) == ""                    # the cap holds: no fourth job
+    mainred._say_cap_reached(r, seen, ctx, 3)
+    assert len(ctx["wake"]) == 1 and "Zero is the next actor" in ctx["wake"][0]["line"]
+    mainred._say_cap_reached(r, seen, ctx, 3)
+    assert len(ctx["wake"]) == 1                                               # once per streak
+    ctx2 = {"now": 9, "wake": [], "led": {"T-1": {"status": "started"}}}
+    mainred._say_cap_reached(r, {"mainred:0123456789ab": {"n": 3, "job": "T-1"}}, ctx2, 3)
+    assert ctx2["wake"] == []                                                  # a running job needs no actor

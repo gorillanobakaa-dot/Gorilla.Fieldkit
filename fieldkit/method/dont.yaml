@@ -403,6 +403,11 @@ rules:
     cost: "The STALL line said GitHub holds the jobs back; a runner or label fault gives the same numbers (audit W182, 2026-12-27)."
     do: "Say what was measured, name the threshold used, and say may be for the cause."
     proof: tests/test_ghnow.py
+  - id: ci.a-typed-try-count-is-a-backoff-with-a-deadline
+    dont: "Retry a lookup a typed number of times with no wait that grows, then fall back to the full cost."
+    cost: "A short API outage ran all sixteen release shards for one tag (audit W187, 2026-12-27)."
+    do: "Back off (5, 10, 20... seconds, capped) until a deadline; only then fall back, and say so in a warning."
+    proof: tests/test_g19_328_lookup_backoff.py
   - id: message.next-command-runs
     dont: "Print a NEXT command that fails as printed (a missing --repo, a verb that does not exist, wrong flag order)."
     cost: "One wasted call per red change, on every red change (2026-12-22)."
@@ -2321,6 +2326,16 @@ rules:
     cost: "2026-12-27 audit W150: `ship batch status` showed LOST #3470 and #3370 and nothing brought them back; lost_heads was called by the status print alone."
     do: "The keeper's daily rule (rule_lost_prs) writes one repair row per lost pull request and a `lost-handled` journal line, so it is started once."
     proof: "tests/test_g19_295_lost_handled.py"
+  - id: ci.a-proof-row-must-fail-for-one-reason-every-time
+    dont: "Leave a proof row whose break no test can see any more (a change made the broken line the default), or whose test passes or fails by the order of commits made in the same second."
+    cost: "2026-12-27 18:44: proofs run 52143692037 on main ended red on two rows, 80 minutes after the run before was red on another. One row took `limit: 0` out of the comms check; since G19.277 (merged 16:58) no limit is the default, so nothing changed. The other broke --first-parent in .github/ci_file_proof.py; its test made eight commits in one second, and `git log -5` then named them in an order of chance. A red proofs run holds the release check (left-red)."
+    do: "A change that makes a value the default rewrites the proof rows that removed that value, in the same change: break the default instead. A test that reads git's order sets each commit's time (GIT_COMMITTER_DATE) and asserts that the broken command really gives the wrong answer in its case. Before sending: `fieldkit mutate --plan LIST -- python -m pytest ...` for every list that names a file you changed."
+    proof: "tests/test_cireuse.py"
+  - id: loop.a-cap-reached-names-the-next-actor
+    dont: "Stop at the cap of fix jobs for a red main and print nothing: main stays red with nobody repairing."
+    cost: "2026-12-27 audit W122: after the third fix job of a streak `_again` returned False for good."
+    do: "The cap stays a cost limit; when it is reached with main still red, mainred._say_cap_reached names the next actor once per streak (a revert is tried first by rule_main_revert)."
+    proof: "tests/test_mainred_cancel_rest.py"
   - id: ci.a-measurement-step-never-fails-the-job-and-a-comment-matches-its-number
     dont: "Say a CI reader never fails a job and let a missing gh or a timeout raise out of it; or write a comment that promises headroom the number does not hold."
     cost: "2026-12-27 audit (W130, W133): `.github/ci_rate.py` raised on a timeout though its docstring says it never fails; ci.yaml promised 15 percent headroom beside reserve 0."
@@ -2356,3 +2371,18 @@ rules:
     cost: "2026-12-27: a job got seven rows, did one and said blocked:not-reached for six. All seven stood behind its pull request 3634 as 'waits for the merge'. At 19:30, 48 of 117 open rows waited on a pull request that was not theirs; 1 to 2 of 8 job places worked for hours."
     do: "slotfill.own_request(job, row): the job's word about THAT row counts first (done or partly with a number waits on that number; blocked waits on nothing); the job's one pr field counts only when the job said nothing about the row."
     proof: "tests/test_row_rechecked_before_start.py"
+  - id: session.a-turn-never-ends-with-steps-of-its-own-list-left
+    dont: "End a turn to wait for a check while steps of your own task list are not begun, or exempt the coordinating session from every end check because it lives long."
+    cost: "2026-12-27 18:54-19:26: Zero ended its turn with two steps not begun and stood idle for 32 minutes; the check it waited for ran in the background anyway. The stop hook passed it: the permanent Zero was exempt from the worker's end check (an open pull request) and nothing read what Zero had itself listed. The owner had asked for this guard for two months."
+    do: "fieldkit/zero/owed.py reads the session's own task list from the newest part of its record (8 ms on a 132 MB record); the stop hook (fieldkit/tokens/rotate.py _zero_steps_left) refuses Zero's stop once and names the steps. The second stop passes: say which step waits for the owner or a running check, and why. Start waits in the background and begin the next step."
+    proof: "tests/test_zero_owed.py"
+  - id: gate.ask-the-mandate-before-the-owner
+    dont: "Send a line the owner-wide mandate already names to a new owner inbox item, or let a gate fix text say to ask first for something the gate itself already passes."
+    cost: "2026-12-27 audit W108: the license-line gate passes a program the mandate line names, but its fix text sent every finding to the inbox; owner-only guard files (W106) stay the owner's by hard line, the mandate does not name paths."
+    do: "A program the line sysinternals-license names passes with no inbox item; only a new name changes the owner's line and is asked once. Guard files stay refused without an approved item."
+    proof: "tests/test_who_license.py"
+  - id: loop.starting-work-is-not-billed-as-looking
+    dont: "Rest a look for free job places by what the jobs it started cost."
+    cost: "2026-12-27 18:11: the look started five jobs (183 CPU-seconds, 531 programs: the jobs' work folders) and rested 25 minutes for it. The jobs ended at 18:17; one of eight places worked until 18:36. Looks that started nothing cost 6 CPU-seconds each."
+    do: "keeper._resting_part bills a look that started a job under 'keeper slot look: jobs started' (hog check still sees the cost); the look itself rests only for what looking costs."
+    proof: "tests/test_keeper_train_look.py"

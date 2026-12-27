@@ -1247,7 +1247,7 @@ def rule_slot_fill(p, cfg, st, ctx):
     ok, why = p.admit(ctx["led"], None)
     st["slots_next"] = next_words(ok, why, [], 0) if not ok else st.get("slots_next", "")
     if not ok:
-        st.pop("slots_idle", None)                   # a full pool is working: the next empty period is a new one
+        _idle_over(st, ctx)                          # a full pool is working: the next empty period is a new one
         return []
     rows = st.setdefault("rows", {})
     out = []
@@ -1410,7 +1410,7 @@ def rule_slot_fill(p, cfg, st, ctx):
                            **{k: old[k] for k in ("verify", "again_done", "reset_at", "looked", *BLOCK_KEYS) if old.get(k)},
                            **({"verified": ctx["now"]} if old.get("hits") else {})}   # one verify, then a worker
             keeper.persist(st)
-            st.pop("slots_idle", None)
+            _idle_over(st, ctx)
             out.append(a)
             keeper.after_start(p, ctx)               # P59: the next free slot is filled in this same pass
             continue
@@ -1454,6 +1454,28 @@ def _plan_alarm(p, st, ctx):
         return [keeper._act("slot_fill", "plan", f"plan alarm NOT sent ({e}); tried again next tick"[:200], False)]
 
 
+def _idle_over(st, ctx):
+    """The pool works again: the idle period ends and its alarm closes on the ladder (a cause gone closes it)."""
+    if st.pop("slots_idle", None) is None:
+        return
+    try:
+        from ..github import alarmladder
+        alarmladder.cleared("slots-idle", ctx["now"])
+    except Exception:  # noqa: BLE001 - a diary that fails never stops a start
+        pass
+
+
+def _idle_ladder(msg, now):
+    """G19.246: the note repeats, so its next step runs with it: the alarm ladder (voice and owner inbox, at most once an
+    hour, alarmladder.yaml) climbs while the same idle period stands. Never costs the pass."""
+    try:
+        from ..github import alarmladder
+        from ..watchdog import speak
+        alarmladder.tick({"slots-idle": msg[:200]}, now, speak, alarmladder.owner_item)
+    except Exception:  # noqa: BLE001 - the note to Zero already went out
+        pass
+
+
 def _idle(p, st, ctx, cfg=None):
     """A free slot and nothing to start: Zero hears it, and again every rewake_min while the pool stays empty
     (P112: a single note Zero missed left the pool empty for 6 h with 79 open rows). A note that failed is retried."""
@@ -1476,6 +1498,7 @@ def _idle(p, st, ctx, cfg=None):
         if wake:
             wake(msg)
         st["slots_idle"] = ctx["now"]
+        _idle_ladder(msg, ctx["now"])
         return [keeper._act("slot_fill", "idle", f"woke Zero: {msg[:120]}")]
     except Exception as e:  # noqa: BLE001
         return [keeper._act("slot_fill", "idle", f"note to Zero NOT sent ({e}); tried again next tick"[:200], False)]
