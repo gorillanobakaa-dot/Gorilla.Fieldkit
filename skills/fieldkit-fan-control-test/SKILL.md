@@ -63,7 +63,7 @@ The CSV is written at the end; for a live view read `C:\ProgramData\TPFanControl
 - 70 C (CompileTarget) is where full speed STARTS, not a ceiling. The ceiling is the build guard: fieldkit guard /
   every build-harness build refuses unless the fan is in Compile/Gorilla mode and runs the governor at
   thermal.build_target 67 (about 70 C).
-- PASS -> ask the owner before pushing (a yes per push). FAIL/ABORT -> the script already rolled back; fix from the CSV.
+- PASS -> push at once with `fieldkit ship push --auto`: the owner-wide mandate covers pushes, so no yes per push, and the run goes on. (If `fieldkit mandate status --repo .` does not name this repository, the yes stays for it: one inbox item, then continue.) FAIL/ABORT -> the script already rolled back; fix from the CSV.
 
 ## 4. Known facts about this laptop
 
