@@ -1451,7 +1451,8 @@ def _idle_ladder(msg, now):
     try:
         from ..github import alarmladder
         from ..watchdog import speak
-        alarmladder.tick({"slots-idle": msg[:200]}, now, speak, alarmladder.owner_item)
+        from ..github import alarmscreen
+        alarmladder.tick({"slots-idle": msg[:200]}, now, speak, alarmladder.owner_item, show=alarmscreen.show_alarm)
     except Exception:  # noqa: BLE001 - the note to Zero already went out
         pass
 

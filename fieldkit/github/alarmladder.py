@@ -247,7 +247,19 @@ def _settle(alarms, now, d, green):
             opened(cause, text, now, d)
 
 
-def tick(alarms, now, say, inbox_add, d=None, cfg=None, green=None):
+def _on_screen(show, cause, words, now, d):
+    """G19.470: the same alarm on the screen, for a person who cannot hear it. What happened goes on the diary line."""
+    if not show:
+        return
+    try:
+        seen = str(show(cause, words))
+    except Exception as e:  # noqa: BLE001 - the voice and the inbox already carry it
+        seen = f"not-shown: {type(e).__name__}: {str(e)[:80]}"
+    with _lock(d):
+        record("owner-shown" if seen == "shown" else "owner-not-shown", cause, now, d, text=words, screen=seen)
+
+
+def tick(alarms, now, say, inbox_add, d=None, cfg=None, green=None, show=None):
     """One keeper pass. `alarms` = {cause: text with the numbers} of the alarms standing now. `green` = the causes proven
     gone (None: every cause not in `alarms`); an unreadable measurement ends nothing. An open one past escalate_min with no
     action is said and filed; a standing alarm with no episode (installed late, a failed write) gets one.
@@ -259,7 +271,9 @@ def tick(alarms, now, say, inbox_add, d=None, cfg=None, green=None):
         c = _state(d).get(cause)
         age = _due(c, now, cfg)
         if age is not None:
-            done = _tell_owner(cause, c, sentence(text, age, c.get("told", 0), bool(c.get("acted"))), age, now, say, inbox_add, d)
+            words = sentence(text, age, c.get("told", 0), bool(c.get("acted")))
+            done = _tell_owner(cause, c, words, age, now, say, inbox_add, d)
+            _on_screen(show, cause, words, now, d)
             with _lock(d):                               # reread: an action named while we spoke must survive
                 st = _state(d)
                 st[cause].update(done)

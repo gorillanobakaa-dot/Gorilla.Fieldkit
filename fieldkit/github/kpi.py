@@ -502,7 +502,8 @@ def ladder_tick(res, now, d, say=None, inbox_add=None):
             inbox_add = alarmladder.owner_item
         alarms = {r["id"]: r["text"] for r in res["kpis"] if r["status"] == "alarm"}
         green = {r["id"] for r in res["kpis"] if r["status"] == "green"}
-        return alarmladder.tick(alarms, now, say, inbox_add, d, green=green)
+        from . import alarmscreen
+        return alarmladder.tick(alarms, now, say, inbox_add, d, green=green, show=alarmscreen.show_alarm)
     except Exception:  # noqa: BLE001 - the nine KPIs are saved whatever the ladder does
         return []
 

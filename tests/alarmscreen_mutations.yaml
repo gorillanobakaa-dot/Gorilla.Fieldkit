@@ -1,0 +1,22 @@
+# G19.470 the alarm on the screen: each rule broken once, all must be CAUGHT.
+#   fieldkit mutate --plan tests/alarmscreen_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_alarmscreen.py
+- file: fieldkit/github/alarmladder.py
+  swap:
+  - '            _on_screen(show, cause, words, now, d)'
+  - '            pass'
+  why: a person who cannot hear the spoken alarm sees nothing (owner 2026-12-27)
+- file: fieldkit/github/alarmladder.py
+  swap:
+  - '        record("owner-shown" if seen == "shown" else "owner-not-shown", cause, now, d, text=words, screen=seen)'
+  - '        record("owner-shown", cause, now, d, text=words, screen=seen)'
+  why: a notice that could not be shown is written down as not shown
+- file: fieldkit/github/alarmscreen.py
+  swap:
+  - '    return w["title"][lang], [c["what"][lang], str(numbers or "").strip(), f"{w[''say_label''][lang]} {c[''say''][lang]}"]'
+  - '    return w["title"][lang], [c["what"][lang], str(numbers or "").strip(), ""]'
+  why: the notice must say what to tell the AI to get work going again
+- file: fieldkit/github/alarmscreen.py
+  swap:
+  - '    env = dict(os.environ, FK_ALARM_TITLE=title, FK_ALARM_BODY=body[:BODY_MAX])'
+  - '    env = dict(os.environ)'
+  why: the words reach the notice as data, never pasted into a script
