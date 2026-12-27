@@ -166,6 +166,8 @@ def cmd_task(argv):
     ap.add_argument("--again", nargs="?", const=True, default=False, metavar="WHY",
                     help="start: even though the same brief is started and unfinished; with WHY (8+ characters, "
                          "logged) also when it is already done (I-59: a step never runs twice by accident)")
+    ap.add_argument("--dropped", metavar="WHY", help="stop: an owner decision made the job needless; the keeper never "
+                                                     "restarts it or its row (G19.214)")
     ap.add_argument("--unpark", metavar="ID", help="start: owner only; a parked branch or PR the brief names may be "
                                                    "tried again (logged in state/parked.json)")
     ap.add_argument("--status", choices=list(tasks.STATUSES[1:]))
@@ -337,6 +339,8 @@ def cmd_task(argv):
         ev = jobadapters.stop(dict(t, agent=t.get("agent") or "claude"))     # the one registry (agent_jobs.yaml)
         if t.get("status") == "started" and ev.get("ok"):
             tasks.report(a.arg, "failed", note="closed by task stop")
+        if getattr(a, "dropped", None):
+            tasks._append({**(tasks.find(a.arg) or t), "id": a.arg, "dropped": a.dropped})
         print(json.dumps(ev, indent=1) if a.json else jobadapters.evidence_line(ev))
         print("NEXT: " + ("a process survived the forced kill: look at it by PID" if ev.get("left") else
                           "fieldkit task status"))

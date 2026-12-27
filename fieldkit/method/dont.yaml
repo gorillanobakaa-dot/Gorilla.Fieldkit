@@ -1936,3 +1936,8 @@ rules:
     cost: "2026-12-26: the release check refused 0.12.4 because the nightly test audit (proofs) was red. Zero found that one job lost its machine each night, the owner approved the repair, it merged, and Zero promised the release after the next run. The verdict of each red night had also printed 17 test lists with a line no test notices; nobody had read it. Three hours later the new run showed 24 of them. The owner had been told a time that could not be kept."
     do: "Read the verdict job of the red run first (`fieldkit gh log RUN`, the lines it prints before its exit code) and count every reason; say a time only for all of them. Cookbook: release-held-by-a-red-run, step H3."
     proof: "tests/test_redleft.py"
+  - id: loop.a-dropped-job-is-never-restarted
+    dont: "Stop a job an owner decision made needless and leave the keeper to read it as a failed job."
+    cost: "2026-12-26 22:12 and 22:16: the owner decided (inbox 702) that the AI cleaner comes in as built; the two jobs that rewrote it were stopped, the keeper read them as failed and started each again, costing a work folder, a branch and model time twice."
+    do: "Stop it with `fieldkit task stop ID --dropped WHY` the same turn; the newest job of a row that says dropped keeps the row taken (slotfill.taken_now) until a newer job exists."
+    proof: "tests/test_row_rechecked_before_start.py"
