@@ -1476,3 +1476,21 @@ def test_a_closed_batch_branch_with_every_member_merged_is_not_lost_but_a_real_o
     gh.states = {50: "MERGED", 51: "OPEN"}
     found = _found(world["repo"], gh)
     assert [x.split(":")[0] for x in found] == ["LOST #3"] and "status --lost 3" in found[0]
+
+
+def test_a_batch_merged_by_github_gets_its_merged_row(world):
+    """G19.294: auto-merge merged batch #7 after its run ended; no row said so, and an open one stays unwritten."""
+    repo = world["repo"]
+    batch.journal(repo, "built", branch="night/batch-a", head="h", members=[1, 2], left=[])
+    batch.journal(repo, "ci", pr=7, branch="night/batch-a", state="green")
+    batch.journal(repo, "built", branch="night/batch-b", head="h", members=[3], left=[])
+    batch.journal(repo, "ci", pr=8, branch="night/batch-b", state="green")
+
+    class GH:
+        def pr(self, n):
+            return {"state": "MERGED" if n == 7 else "OPEN"}
+
+    assert batch.note_merged(repo, GH()) == [7]
+    rows = [r for r in batch.read_journal(repo) if r["kind"] == "merged"]
+    assert [(r["pr"], r["members"]) for r in rows] == [(7, [1, 2])]
+    assert batch.note_merged(repo, GH()) == []          # written once
