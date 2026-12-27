@@ -149,6 +149,7 @@ aliases:
   cost.keep:    {run: "relapse archive", does: "copy every agent session log into one folder so the evidence survives the own cleanup of the agent (never deletes)"}
   ag-export:    {run: "antigravity export", does: "save the newest Antigravity session as a Markdown file on your Desktop (the app has no export button); add an ID or --out to choose"}
   gh-cache:     {run: "gh cache", does: "the GitHub Actions cache against its 10 GB limit; prune what no workflow makes"}
+  why-held:     {run: "gh why", does: "why a job on GitHub is held or still waiting, and when it ends by itself (reads only; never cancels)"}
   ci-now:       {run: "gh", does: "GitHub sitrep: what runs and what waits right now (same as fk gh)"}
   ci:           {run: "ship ci-wait", does: "wait for this branch's GitHub checks"}
   preflight:    {run: "ship preflight", does: "run the quick CI checks here, before you push"}

@@ -79,6 +79,83 @@ def test_an_old_expired_mandate_is_not_news_while_another_is_in_force(home):
     assert U.warning(TODAY) == ""
 
 
+# ---- a mandate a longer one covers (G19.237) ---------------------------------------------------------------------
+def trial(home, ends="2026-11-01", **change):
+    """A second, narrower mandate beside owner-wide: one repository of it, ending in three days."""
+    data = yaml.safe_load(yaml.safe_dump(GOOD))
+    data.update(expires=ends, repos={"Gorilla.Opencode": {}})
+    data.update(change)
+    return write_mandate(home, data, name="trial")
+
+
+def test_a_mandate_a_longer_one_covers_is_not_news(home):
+    """2026-12-27: a test mandate from October ended in a day, the owner-wide one named the same repository for six
+    more weeks, and every session was told "the owner renews it": a chore nobody needed."""
+    trial(home)
+    assert "the owner renews it with" in U.warning(TODAY)          # alone, it is the owner's step
+    short(home, ends="2026-11-20")                                 # owner-wide: the same repository, 22 more days
+    assert U.warning(TODAY) == ""
+
+
+def test_a_covered_mandate_names_only_the_doors_that_close_with_it(home):
+    f = trial(home, install={"budget_gb": 9}, repos={"Gorilla.Opencode": {"push": ["feat/*", "trial/*"]}})
+    short(home, ends="2026-11-20")
+    w = U.warning(TODAY)
+    assert "trial ends 2026-11-01 (3 day(s) left): NOT an owner step" in w
+    assert "owner-wide covers its repositories until 2026-11-20" in w
+    assert "push trial/* in Gorilla.Opencode" in w and "installs up to 9 GB" in w
+    assert "feat/*" not in w and "the owner renews it with" not in w
+    assert f"fieldkit mandate renew {f}" in w and "\n" not in w
+
+
+def test_a_longer_mandate_that_ends_inside_the_window_too_covers_nothing(home):
+    trial(home)
+    short(home, ends="2026-11-03")                                 # five days: it needs the owner as well
+    w = U.warning(TODAY)
+    assert w.count("the owner renews it with") == 2 and "NOT an owner step" not in w
+
+
+def test_a_repository_the_longer_mandate_does_not_name_keeps_the_owner_step(home):
+    trial(home, repos={"Gorilla.Opencode": {}, "only-here": {}})
+    short(home, ends="2026-11-20")
+    assert "trial ends 2026-11-01 (3 day(s) left): the owner renews it with" in U.warning(TODAY)
+
+
+def test_a_stopped_longer_mandate_covers_nothing(home):
+    trial(home)
+    M.stop(short(home, ends="2026-11-20"))
+    assert "trial ends 2026-11-01 (3 day(s) left): the owner renews it with" in U.warning(TODAY)
+
+
+def test_own_doors_are_what_no_other_mandate_allows():
+    mine = dict(GOOD, mac={"air": "MacBook Air"}, repos={"Gorilla.Opencode": {
+        "tags": ["v*", "t*"], "merge_to_main": {"when": ["tests_on:windows"], "how": "pull-request"}}})
+    assert U.own_doors(mine, [GOOD]) == ["tag t* in Gorilla.Opencode",
+                                         "merge into Gorilla.Opencode main when tests_on:windows", "access to a Mac"]
+    assert U.own_doors(GOOD, [GOOD]) == []
+
+
+def test_a_part_the_longer_mandate_lacks_is_named_and_the_line_is_said(home):
+    """Review, 2026-12-27: the doors were compared from a fixed list (patterns, merge, budget, Mac, approvals, release),
+    so an ending mandate holding any other part (a needed program, an owner step, a setting of one repository) went
+    silent beside a longer one that lacks it: a door closed with no word. Every part is compared now."""
+    trial(home, needs={"program": "a license the tests use"}, repos={"Gorilla.Opencode": {"test": "fast"}})
+    short(home, ends="2026-11-20")
+    w = U.warning(TODAY)
+    assert "trial ends 2026-11-01 (3 day(s) left): NOT an owner step" in w
+    assert "its part needs" in w and "its part test in Gorilla.Opencode" in w
+    assert "its part never" not in w and "its part scope" not in w            # held identically: not named
+
+
+def test_the_install_part_is_compared_whole():
+    assert U.own_doors(dict(GOOD, install={"budget_gb": 5, "license": ["one program"]}), [GOOD]) == ["its part install"]
+    assert U.own_doors(dict(GOOD, install={"budget_gb": 9, "license": ["one program"]}), [GOOD]) == [
+        "installs up to 9 GB", "its part install"]
+    assert U.own_doors(dict(GOOD, install={"budget_gb": 2}), [GOOD]) == []    # a smaller budget closes nothing
+    assert U.own_doors({k: v for k, v in GOOD.items() if k != "install"}, [GOOD]) == []
+    assert U.own_doors(dict(GOOD, never=["force_push", "tag_move"]), [GOOD]) == ["its part never"]
+
+
 def test_a_stopped_or_unsealed_mandate_gets_no_renew_line(home):
     f = short(home)
     M.stop(f)

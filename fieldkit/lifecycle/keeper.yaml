@@ -42,6 +42,8 @@ rules:
     max_rounds: 1         # a second send-back of the same job is said once; Zero reads the finding
   waiting_start:          # a job `task start` saved because the computer was hot (lifecycle/waiting.py), oldest first
     enabled: true
+  dead_jobs:              # G19.236: a job marked started whose process is gone (or is now another program) is written
+    enabled: true         # `died` in the ledger. Proof only, never age; no process id or another computer: left and named
   queue_start:            # the first unstarted brief of the queue file, when the router has a free slot
     enabled: true
     file: state/coordination/QUEUE.yaml    # one brief path per line (`- path`), oldest first; `fk queue` edits it
