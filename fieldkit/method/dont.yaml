@@ -184,6 +184,11 @@ rules:
     cost: "24 of 87 open rows held until somebody edited their text, 2 of 4 job places empty (2026-12-23, 12:20)."
     do: "Read the job's own reason: not reached means the row goes to the next job with no try lost; the brief names the word (blocked:not-reached)."
     proof: tests/test_row_never_reached.py
+  - id: loop.a-mark-is-read-again
+    dont: "Mark a job done for the keeper because its note names an owner item, and never read that item again."
+    cost: "keeper.rule_died_restart (audit G19.231, W5): a blocked job naming an inbox item stayed marked for ever, whatever the owner answered."
+    do: "The mark records the item number (st owner_wait); each pass reads the item again, and when it is no longer open the mark clears and the job restarts (keeper._reopen_owner_waits)."
+    proof: tests/test_no_double_jobs.py
   - id: loop.a-sent-back-job-is-followed
     dont: "Leave a job the reviewer sent back with nobody to do the second round."
     cost: "2026-12-23, the ledger: 12 jobs ended failed with the reviewer's send-back in 21 hours and no rule followed them; three had no later job at all, one for 17 hours. The restart rule took only a failed acceptance command, and only with work left in a job folder that was already gone."
