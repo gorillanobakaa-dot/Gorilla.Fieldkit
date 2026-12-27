@@ -2066,3 +2066,8 @@ rules:
     cost: "2026-12-27 02:36: the wait ended in two seconds with exit 0 while the pull request was open; two changes waited for that merge and the session looked again by hand, because the router refuses a hand-made wait."
     do: "Run `fieldkit ship ci-wait PR --merged` in the background: it returns when the pull request reads MERGED or CLOSED. The router's refusal names it. Cookbook: repair-round."
     proof: "tests/test_autopilot_toolrouter.py"
+  - id: loop.started-means-a-living-process
+    dont: "Judge a job's end in memory only, or read a plan row's header with a second reader that differs from the one the plan uses."
+    cost: "2026-12-27 09:58: `keeper status` said 37 older jobs were still marked started (43 by 2026-12-27 on the ledger, every process gone or reused): settle() set `died` in memory and never wrote it. Row G19.132 had its state between quotation marks, the keeper read no state, and no job ever got it (G19.236)."
+    do: "Write the verdict to the ledger, once, on proof from the process itself (not running, or born at another time), never on age. Read a row header as planrows reads it. Name in `keeper status` what is left and why: no process id, another computer, a row with no readable state."
+    proof: "tests/test_keeper_started_means_alive.py"

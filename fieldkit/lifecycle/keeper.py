@@ -181,6 +181,92 @@ def places_line(led, cap=None, live=None):
     return f"{live} of {cap} job place(s) busy{more}"
 
 
+def _process_gone(t, alive, born):
+    """Proof only, never age: this computer's job whose recorded process is not running, or whose number another program
+    has now. A job with no process id, a job elsewhere, an unreadable answer and a job under check are not proof."""
+    from . import jobpid
+    if t.get("status") != "started" or t.get("on") != "here" or t.get("checking") or tasks.being_checked(t.get("id")):
+        return False
+    try:
+        pid = int(t.get("pid") or 0)
+        return pid > 0 and (not alive(pid) or jobpid.reused(t, born))
+    except (OSError, TypeError, ValueError):
+        return False
+
+
+def rule_dead_jobs(p, cfg, st, ctx):
+    """G19.236: settle() judged a gone job `died` in memory only, so the ledger file called it started for ever
+    (2026-12-27: 43 such jobs). The verdict is written here, once per job. Nothing is stopped or started."""
+    records = getattr(p, "job_records", None)            # a port that reads no ledger marks nothing
+    if not records:
+        return []
+    gone = {i: t for i, t in records().items() if _process_gone(t, p.job_alive, p.job_born)}
+    if not gone:
+        return []
+    tasks.settle(gone, alive=lambda pid: False)          # how each one ended: its log, merged PR, checkpoint, login
+    dead = [i for i, t in gone.items() if t.get("status") == "died" and not _names_a_pull_request(t)]
+    for i in dead:
+        tasks._append({"id": i, "status": "died", "answer": gone[i].get("answer", ""), "source": "keeper"})
+    if not dead:
+        return []
+    return [_act("dead_jobs", f"dead:{dead[0]}", f"{len(dead)} job(s) marked died in the ledger, their process is gone: "
+                 f"{_names(dead)}. NEXT: fieldkit task status")]
+
+
+def _names(ids, most=8):
+    return ", ".join(ids[:most]) + (f" and {len(ids) - most} more" if len(ids) > most else "")
+
+
+def _names_a_pull_request(t):
+    """A gone job whose log names a pull request is not written `died`: tasks.settle judges it again on every read and
+    closes it `done` when that pull request merges. A pass that cannot read GitHub would else write `died` for good."""
+    return bool(t.get("pr") or tasks.merged_pr(t.get("log"), merged=lambda url: True))
+
+
+def _why_left(t):
+    """-> why a job that holds no place stays marked started."""
+    if t.get("on") not in (None, "", "here"):
+        return f"it runs on {t['on']}: that computer reports it"
+    if not t.get("pid"):
+        return "no process id was recorded"
+    if _names_a_pull_request(t):
+        return "it names a pull request that is not merged yet (it closes as done when that merges)"
+    return "its end is not judged yet (the next keeper pass does that)"
+
+
+def left_marked_line(led, live):
+    """Name each job still marked started that holds no place, by reason. '' when there is none."""
+    why = {}
+    for i, t in led.items():
+        if t.get("status") == "started" and i not in live:
+            why.setdefault(_why_left(t), []).append(i)
+    return "".join(f"left marked started, {k}: {_names(v)}\n" for k, v in why.items())
+
+
+def unread_rows_line(rows):
+    """Name the plan rows no job can ever get: the reader finds no state word, so the keeper never lists them."""
+    ids = [r["row"] for r in rows if not r["state"]]
+    if not ids:
+        return ""
+    return (f"{len(ids)} plan row(s) have a `state:` line the keeper cannot read, so no job gets them: {_names(ids)}. "
+            f"NEXT: fieldkit plan row {ids[0]}\n")
+
+
+def _row_files(repo):
+    """-> the row files as origin/main has them, else as this folder has them."""
+    from . import slotfill
+    if not repo:
+        return []
+    rows = slotfill.main_file_rows(repo)
+    return slotfill.file_rows(Path(repo) / slotfill.ROWS_REL) if rows is None else rows
+
+
+def _status_notes(led, port):
+    from . import routing
+    live = {t["id"] for t in routing.running(led)}
+    return left_marked_line(led, live) + unread_rows_line(_row_files(getattr(port, "repo", None)))
+
+
 def place_use(led, now, cap, hours=2.0, live=None):
     """Pure: -> (used, offered) place-minutes of the last `hours`. A job counts from its start to its report; a job
     still marked started counts to `now` only when it holds a place (`live`: its ids), so the older jobs the ledger
@@ -329,6 +415,17 @@ class Ports(HookPorts):
         self._gh = None
 
     # tasks
+    def job_records(self):                               # rule dead_jobs: the ledger as written, not yet judged
+        return tasks.ledger()
+
+    def job_alive(self, pid):
+        from . import jobpid
+        return jobpid._pid_alive(pid)
+
+    def job_born(self, pid, how):
+        from ..core import proc as coreproc
+        return coreproc.create_time(pid, how)
+
     def _inbox_sig(self):
         """Name, size and time of each cable note and of the ledger file: the source of ingest(). Reads no note."""
         from ..peers import link
@@ -2685,6 +2782,7 @@ RULES = {
     "main_red": rule_main_red,
     "waiting_start": rule_waiting_start,
     "batch_join": rule_batch_join,
+    "dead_jobs": rule_dead_jobs,
     "plan_flip": rule_plan_flip,
     "job_truth": rule_job_truth,
     "master_copy": rule_master_copy,
@@ -3203,10 +3301,12 @@ def stop_guard(led=None, timer=None, now=None):
 def _status(as_json):
     led = tasks.ledger()
     from ..hog import registry as _hog
-    d = {"timer": Ports().timer_state(), "running": [t["id"] for t in led.values() if t.get("status") == "started"],
+    port = Ports()
+    d = {"timer": port.timer_state(), "running": [t["id"] for t in led.values() if t.get("status") == "started"],
          "last": last_actions(5), "rest": _hog.rest_line("keeper tick")}
     print(json.dumps(d, indent=1, ensure_ascii=False) if as_json else
           f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n" +
+          _status_notes(led, port) +
           (d["rest"] + "\n" if d["rest"] else "") +
           "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
     return 0

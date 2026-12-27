@@ -120,11 +120,12 @@ def master_rows(text):
 
 def row_of_text(row_id, txt):
     """-> one row from the text of its docs/plan/rows/<ID>.md file."""
+    from .. import planrows
     m = re.match(r"---\s*\n(.*?)\n---\s*\n?(.*)", txt, re.S)
     head, body = (m.group(1), m.group(2)) if m else ("", txt)
     st = re.search(r"^state:\s*(.*)$", head, re.M)
     what = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
-    return {"row": row_id, "repo": "Fieldkit", "state": _word(st.group(1)) if st else "", "line": "", "what": what,
+    return {"row": row_id, "repo": "Fieldkit", "state": _word(planrows._unquoted(st.group(1).strip())) if st else "", "line": "", "what": what,
             "judged": judged(body)}
 
 
