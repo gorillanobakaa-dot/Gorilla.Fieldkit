@@ -2056,3 +2056,8 @@ rules:
     cost: "2026-12-27 02:36: the wait ended in two seconds with exit 0 while the pull request was open; two changes waited for that merge and the session looked again by hand, because the router refuses a hand-made wait."
     do: "Run `fieldkit ship ci-wait PR --merged` in the background: it returns when the pull request reads MERGED or CLOSED. The router's refusal names it. Cookbook: repair-round."
     proof: "tests/test_autopilot_toolrouter.py"
+  - id: loop.a-passing-state-of-the-computer-is-not-the-rows-refusal
+    dont: "Mark a plan row refused, which is a wait of one hour, because the whole computer could not start a job for a moment: heat, a full room."
+    cost: "2026-12-27 11:29: the CPU read 86 to 88 °C during one keeper pass; thirteen rows (G19.245 to G19.259) were marked refused for one hour. At 11:40 it was 63 °C, seven of eight job places stood free and nothing started until Zero read state/keeper/keeper.json and typed `fieldkit queue retry`."
+    do: "A refusal that names the computer's state ('starts when it cools', 'no free slot') ends the pass and marks no row: the next pass tries again. Only a refusal of the row's own brief marks the row. Why rows wait: `fieldkit keeper status`, then the `rows` of state/keeper/keeper.json; free them: `fieldkit queue retry ROW --why WORDS`."
+    proof: "tests/test_slotfill.py"

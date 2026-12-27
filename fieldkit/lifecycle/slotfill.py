@@ -1275,8 +1275,8 @@ def rule_slot_fill(p, cfg, st, ctx):
             out.append(a)
             keeper.after_start(p, ctx)               # P59: the next free slot is filled in this same pass
             continue
-        if "no free slot" in a["what"]:
-            return out + [a]
+        if "no free slot" in a["what"] or "starts when it cools" in a["what"]:
+            return out + [a]                         # the computer's state, not the row's: no row is marked, the next pass tries again
         if "AlreadyDone" in a["what"]:
             for i in ids:
                 rows[i] = {**(rows.get(i) or {}), "closed": ctx["now"], "kind": "done", "why": "already done",

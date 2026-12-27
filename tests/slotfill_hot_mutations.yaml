@@ -1,0 +1,7 @@
+# G19.451: the swap must make tests/test_slotfill.py fail
+#   fieldkit mutate --plan tests/slotfill_hot_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_slotfill.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '        if "no free slot" in a["what"] or "starts when it cools" in a["what"]:'
+  - '        if "no free slot" in a["what"]:'
+  why: a start refused for heat marks no row refused
