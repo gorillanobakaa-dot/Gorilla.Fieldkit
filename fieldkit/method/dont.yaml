@@ -2121,3 +2121,8 @@ rules:
     cost: "2026-12-27 11:29: the CPU read 86 to 88 °C during one keeper pass; thirteen rows (G19.245 to G19.259) were marked refused for one hour. At 11:40 it was 63 °C, seven of eight job places stood free and nothing started until Zero read state/keeper/keeper.json and typed `fieldkit queue retry`."
     do: "A refusal that names the computer's state ('starts when it cools', 'no free slot') ends the pass and marks no row: the next pass tries again. Only a refusal of the row's own brief marks the row. Why rows wait: `fieldkit keeper status`, then the `rows` of state/keeper/keeper.json; free them: `fieldkit queue retry ROW --why WORDS`."
     proof: "tests/test_slotfill.py"
+  - id: ci.a-proof-row-fails-in-seconds-not-at-a-deadline
+    dont: "Write a test whose swapped code is found only when a long deadline runs out (a child that sleeps 300 s under a 120 s deadline): the proof runner's own limit is near and the row is REFUSED on a slow machine."
+    cost: "2026-12-27 10:39: the scheduled proofs run 52096267314 refused the row 'the container ignores the caller's proof' (19 lists clean, 1 not). The same row had passed twice an hour before. The red run blocked release 0.12.4 at the check left-red for four hours."
+    do: "The program the test starts ends by itself in seconds, so the swapped code gives a wrong answer fast (status ok, not stalled). A deadline is the last resort, never the way a proof row is caught."
+    proof: "tests/test_dead_test_worker.py"
