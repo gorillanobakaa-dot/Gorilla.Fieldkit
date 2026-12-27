@@ -132,6 +132,41 @@ def test_wheel_installs_without_e_and_stamps_the_commit(tmp_path, capsys):
     assert "install FAILED" in capsys.readouterr().out and not (tmp_path / "s2.json").exists()
 
 
+def test_a_made_up_install_never_writes_this_computers_stamp(tmp_path, monkeypatch):
+    """2026-12-27 05:59: tests/test_sync_update.py (sync.reinstall -> wheel, a made-up pip, no stamp named) wrote the
+    real fieldkit-wheel.json with its own pytest folder as the source; the installed fk lost its checkout."""
+    import sys
+    from pathlib import Path
+    main = _repo(tmp_path / "main", "new")
+    real = Path(sys.prefix) / "fieldkit-wheel.json"
+    assert editable.stamp_path() != real, "tests/conftest.py gives the tests a stamp of their own"
+    own = tmp_path / "own.json"
+    monkeypatch.setenv("FIELDKIT_WHEEL_STAMP", str(own))
+    assert editable.stamp_path() == own
+    assert editable.wheel(main, run=_ran(0, out="abc123\n")) == 0
+    assert not own.exists(), "a run that installed nothing writes nothing down"
+    assert editable.wheel(main, run=_ran(0, out="abc123\n"), stamp=own) == 0      # a test of the stamp names its file
+    assert editable.read_stamp(own)["source"] == str(main)
+
+
+def test_doctor_names_a_stamp_whose_folder_is_gone(tmp_path):
+    main = _repo(tmp_path / "main", "new")
+    gone = str(tmp_path / "pytest-1662" / "here")
+    assert editable.stamp_gone({"source": gone}) == gone
+    assert editable.stamp_gone({"source": str(main)}) is None and editable.stamp_gone({}) is None
+    row = editable.stale(root=main, mode=("wheel", None), stamp={"source": gone, "commit": None})
+    assert "a folder that is gone" in row["detail"] and gone in row["detail"]
+    assert "a folder that is gone" not in editable.stale(root=main, mode=("wheel", None), stamp={"source": str(main)})["detail"]
+    # asked by the wheel itself, with no checkout beside the code: until 2026-12-27 the doctor said nothing there
+    site = tmp_path / "site-packages"
+    site.mkdir()
+    lost = editable.stale(root=site, mode=("wheel", None), stamp={"source": gone, "commit": None})
+    assert lost["ok"] is False and gone in lost["detail"] and lost["mode"] == "wheel"
+    assert "pip install" in lost["install"] and " -e " not in lost["install"]
+    assert editable.stale(root=site, mode=("wheel", None), stamp={"source": str(main)}) is None
+    assert editable.stale(root=site, mode=("editable", None), stamp={"source": gone}) is None
+
+
 def test_where_antigravity_is_the_installers_put_in_a_wheel_never_editable(tmp_path):
     src = _repo(tmp_path / "src", "new")
     seen = []
@@ -182,11 +217,20 @@ def test_an_update_never_turns_a_wheel_back_into_editable(tmp_path, monkeypatch)
 
 
 def test_a_wheel_rebuilds_from_the_folder_in_its_stamp(tmp_path, monkeypatch):
-    stamp, seen = tmp_path / "stamp.json", []
-    stamp.write_text('{"source": "SRC-FOLDER"}', encoding="utf-8")
+    import json
+    stamp, seen, src = tmp_path / "stamp.json", [], tmp_path / "SRC-FOLDER"
+    src.mkdir()
+    stamp.write_text(json.dumps({"source": str(src)}), encoding="utf-8")
     monkeypatch.setattr(editable, "main_checkout", lambda *a: None)
     assert editable.wheel(run=_ran(0, seen=seen), stamp=stamp) == 0
-    assert seen[0][-1] == "SRC-FOLDER"
+    assert seen[0][-1] == str(src)
+    # 2026-12-27: a stamp that names a folder that is gone sends pip nowhere; the folder with the rules is taken
+    from fieldkit.core import rulesroot
+    gone = tmp_path / "pytest-1662" / "here"
+    stamp.write_text(json.dumps({"source": str(gone)}), encoding="utf-8")
+    seen.clear()
+    assert editable.wheel(run=_ran(0, seen=seen), stamp=stamp) == 0
+    assert seen[0][-1] == str(rulesroot.rules_root(stamp={})) != str(gone)
 
 
 def test_repair_keeps_a_wheel_a_wheel(tmp_path, monkeypatch):

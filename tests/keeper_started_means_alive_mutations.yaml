@@ -1,0 +1,32 @@
+# Row G19.236, started means a living process. Every check must be CAUGHT when disabled:
+#   fieldkit mutate --plan tests/keeper_started_means_alive_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_keeper_started_means_alive.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '_word(planrows._unquoted(st.group(1).strip()))'
+  - '_word(st.group(1))'
+  why: a quoted state is read as no state and the row is never started
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'return pid > 0 and (not alive(pid) or jobpid.reused(t, born))'
+  - 'return pid > 0 and not alive(pid)'
+  why: a process number another program has now is taken for the job
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'or t.get("checking") or tasks.being_checked'
+  - 'or tasks.being_checked'
+  why: a job whose check still repairs it is marked died
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'tasks._append({"id": i, "status": "died"'
+  - 'dict({"id": i, "status": "died"'
+  why: the verdict stays in memory and the ledger says started for ever
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'ids = [r["row"] for r in rows if not r["state"]]'
+  - 'ids = []'
+  why: a row no job can get is not named
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - ' and not _names_a_pull_request(t)]'
+  - ']'
+  why: a gone job whose pull request merges later is written died for good
