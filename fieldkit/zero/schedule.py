@@ -56,14 +56,14 @@ def boundary(name, every):
 
 
 def _limit_xml(job):
-    """A job's `limit` in minutes (default 5); 0 = no limit. LONG HORIZON (2026-12-14): the keeper pass was stopped
+    """A job's `limit` in minutes (default 0 = no limit, G19.277: a job that waits or queues is never stopped on time alone). LONG HORIZON (2026-12-14): the keeper pass was stopped
     by Windows at 5 minutes while it started jobs, before it saved them, so the next pass started the same rows again."""
-    m = int(job.get("limit", 5))
+    m = int(job.get("limit", 0))
     return f"PT{m}M" if m > 0 else "PT0S"
 
 
 def _limit_systemd(job):
-    m = int(job.get("limit", 5))
+    m = int(job.get("limit", 0))
     return str(m * 60) if m > 0 else "infinity"
 
 

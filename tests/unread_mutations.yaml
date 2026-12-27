@@ -22,7 +22,7 @@
 - file: fieldkit/peers/unread_ledger.py
   swap: ["    return {s, bare, f\"#{bare}\"} if bare.isdigit() else {s}", "    return {s}"]
 - file: fieldkit/peers/unread_ledger.py
-  swap: ["        return 3 if unknown else (0 if n else 1)", "        return 0 if n else 1"]
+  swap: ["    return 3 if unknown else (0 if n else 1)", "    return 0 if n else 1"]
 - file: fieldkit/peers/unread_ledger.py
   swap: ["        old = last_turn is not None and r[\"ts\"] <= last_turn", "        old = False"]
 - file: fieldkit/peers/unread_ledger.py
