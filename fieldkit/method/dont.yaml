@@ -2466,3 +2466,8 @@ rules:
     cost: "2026-12-27 audit W56/W57: after 4 tries (2, 4, 8, 16 s) ship.push and push_tag gave up with no time and no record; nothing tried again."
     do: "ship.note_retry writes kind, ref, head and the time of the next try to the ship state and the line says 'tried again at HH:MM by the keeper'; clear_retry removes it when the send succeeds; due_retries is what the keeper's pass runs again through the same gates."
     proof: "tests/test_g19_273_network_retry.py"
+  - id: loop.a-standing-alarm-is-told-again-when-it-opens-again
+    dont: "Send an alarm to the AI once per episode of the measurement when the alarm ladder keeps episodes of its own: a cause that stands for weeks is told once and never again."
+    cost: "2026-12-27 22:17: red share (sent 2026-12-13), queue time (sent 2026-12-24) and old findings (sent 2026-12-17) were said to the owner as 'the AI could not be told' after 42 minutes; Zero had no note of any of them that day."
+    do: "kpi._untold_again asks alarmladder.untold: an open episode with no note is sent again, once."
+    proof: "tests/test_kpi.py"
