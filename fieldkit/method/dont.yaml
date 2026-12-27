@@ -2411,3 +2411,8 @@ rules:
     cost: "2026-12-27 audit W18: the lifecycle skill said a job that needs Fable is parked; the code (tasks.py, risk score) already degrades it, so the page misled the next reader."
     do: "The job runs on the highest allowed model and the router log names why; the skill says the same. Only a missing model or a floor above the owner's ceiling parks."
     proof: "tests/test_g19_267_degrade_not_park.py"
+  - id: gate.a-proof-that-cannot-fail-is-no-proof
+    dont: "Write a proof step that is meant to fail (continue-on-error on a dirty fixture) and leave the job green whatever the step does."
+    cost: "2026-12-27 whole-code audit W81: action-proof.yml step `dirty` cannot fail the job by itself; only the step after it makes the proof real."
+    do: "Give the step an id and add a later step that fails unless its outcome is failure; a test reads the workflow and fails when that step is missing."
+    proof: "tests/test_g19_280_proof_asserts.py"
