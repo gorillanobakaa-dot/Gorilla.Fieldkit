@@ -1084,7 +1084,14 @@ class Ports(HookPorts):
             raise RuntimeError("no Zero on the net")
         from ..zero import net
         net.LOCK_WAIT_S = NET_LOCK_WAIT_S
-        pw.send(zero, text)
+        note = pw.send(zero, text)
+        cause = "slots-idle" if text.startswith("SLOTS IDLE") else "slots-empty" if text.startswith("SLOTS EMPTY") else ""
+        if cause and note:                                # G19.245: a read mark on this note is no action (alarmladder)
+            try:
+                from ..github import alarmladder
+                alarmladder.told(cause, text[:200], str(note), time.time())
+            except Exception:  # noqa: BLE001 - the note went out; the diary may fail
+                pass
 
     # the queue
     def queue(self, rel):

@@ -214,7 +214,8 @@ class Ports:
 
     def send(self, to, text):
         from ..zero import net
-        net.send(f"keeper@{net.machine()}", text, to=to)
+        r = net.send(f"keeper@{net.machine()}", text, to=to)
+        return str(((r or {}).get("entry") or {}).get("id") or "")
 
     def zero(self):
         from ..zero import net
