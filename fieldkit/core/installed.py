@@ -498,9 +498,11 @@ def _wheel_level(run=fkproc.run, check=None, fix=None, tree=None):
     if check is None and editable.install_mode()[0] != "wheel":
         return ""                                      # editable: the folder IS the code; nothing to rebuild
     if tree is not None:                               # only the folder the wheel is built from moves it
-        src = editable.read_stamp().get("source")
+        stamp = editable.read_stamp()
+        src = stamp.get("source")
+        gone = editable.stamp_gone(stamp)              # a dead stamp is a fault, never "nothing to rebuild" (G19.256)
         try:
-            if not src or Path(src).resolve() != Path(tree).resolve():
+            if not gone and (not src or Path(src).resolve() != Path(tree).resolve()):
                 return ""
         except OSError:
             return ""
@@ -508,7 +510,7 @@ def _wheel_level(run=fkproc.run, check=None, fix=None, tree=None):
     if not row or row.get("mode") != "wheel":
         return ""
     code = (fix or editable.repair)(row, run=run)
-    return "; wheel rebuilt (it ran " + row["detail"].split("built from ")[-1].split(",")[0] + ")" + (" FAILED" if code else "")
+    return (f"; install stamp named {gone}, which is gone" if tree is not None and gone else "") + "; wheel rebuilt (it ran " + row["detail"].split("built from ")[-1].split(",")[0] + ")" + (" FAILED" if code else "")
 
 
 def _dirty_in_the_way(tree, row):
