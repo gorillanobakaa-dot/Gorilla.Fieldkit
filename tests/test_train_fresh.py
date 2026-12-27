@@ -87,7 +87,7 @@ def test_company_wait_first_sight_is_written_once_per_pull_request_whoever_asks(
     pol = {"company_min": 10}
     assert batch.company_wait(".", 7, pol, now=1000) == 10        # the train asks first
     assert batch.company_wait(".", 8, pol, now=1100) == 10        # another pull request has its own clock
-    assert batch.company_wait(".", 7, pol, now=1000 + 300) == 5   # the status reader asks: no new first sight
+    assert batch.company_wait(".", 7, pol, now=1000 + 300) == 5   # a later train run asks again: no new first sight
     assert batch.company_wait(".", 7, pol, now=1000 + 540) == 1
     rows = [x for x in batch.read_journal(".") if x.get("kind") == "company-wait"]
     assert sorted(x["pr"] for x in rows) == [7, 8], rows          # case is there: one row each, never a restart
