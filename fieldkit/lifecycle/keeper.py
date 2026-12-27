@@ -1390,18 +1390,54 @@ def _green_waiting(p, now):
     return d, batchwatch.waiting_of(prs, p.parked)
 
 
-def _resting_look():
-    """The scheduled run of a resting keeper: the train look, billed and rested under its own name. Never raises."""
+SLOT_LOOK = "keeper slot look"        # its own loop in loops.jsonl: its cost rests only itself
+
+
+def slot_look(p=None, cfg=None, now=None):
+    """What a resting keeper still does for the job places: a free place -> the starters of a pass (refill), nothing
+    else of a round. 2026-12-27 15:17: a round of 236 CPU-seconds rested 33 minutes; seven of eight places stood free
+    with 128 plan rows open, and the pass asked for at a job's end (G18.115) rested too. -> the actions taken."""
+    cfg = cfg or load()
+    now = time.time() if now is None else now
+    p = p or Ports()
+    if not getattr(p, "free_slots", None):
+        return []
+    with lock(now) as held:
+        if not held:
+            return []
+        st = load_state()
+        led = p.ledger()
+        if p.free_slots(led) <= 0:
+            return []
+        ctx = {"led": led, "prs": [], "ci": lambda sha: ("none", "not read by the slot look"), "now": now,
+               "stamp": _stamp(now), "hours": cfg["hours"], "wake": [], "retry": [], "actions": [], "watch": [],
+               "dry": False, "own": st.setdefault("own", {}),
+               "model_jobs_per_day": cfg.get("model_jobs_per_day", MODEL_JOBS_PER_DAY)}
+        refill(p, cfg, st, ctx)
+        if ctx["actions"]:
+            save_state(st)
+            journal(p, ctx["actions"], now)
+        return ctx["actions"]
+
+
+def _resting_part(name, look):
+    """One look of a resting keeper, billed and rested under its own name. Never raises."""
     from ..hog import registry as _hog
-    if _hog.rest_left(TRAIN_LOOK):
+    if _hog.rest_left(name):
         return
     _hog.count_children()
     try:
-        for a in train_look():
+        for a in look():
             print(f"keeper {a['rule']}: {a['what']}")
-    except Exception as e:  # noqa: BLE001 - GitHub did not answer: the next timer run asks again
-        print(f"keeper: the train look failed ({type(e).__name__}: {str(e)[:160]})")
-    _hog.note_loop(TRAIN_LOOK)
+    except Exception as e:  # noqa: BLE001 - GitHub or git did not answer: the next timer run asks again
+        print(f"{name}: failed ({type(e).__name__}: {str(e)[:160]})")
+    _hog.note_loop(name)
+
+
+def _resting_look():
+    """The scheduled run of a resting keeper: green pull requests and free job places never wait for the rest to end."""
+    _resting_part(TRAIN_LOOK, lambda: train_look())
+    _resting_part(SLOT_LOOK, lambda: slot_look())
 
 
 def _green_unmerged(cfg, st, ctx, waiting):
