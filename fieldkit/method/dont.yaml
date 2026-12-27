@@ -2271,6 +2271,11 @@ rules:
     cost: "2026-12-27 audit W139, W141: one typed cap of 6 fixes counted every stage together; a stage past its budget ended the build in an inbox item no other reader could resume."
     do: "The cap is the recipe's per-stage max_fix, with the count per stage in the report. A spent budget re-runs the stage once on a fresh read of the recipe; only a second failure reaches the inbox."
     proof: "tests/test_emerge.py"
+  - id: message.a-refusal-names-the-way-out
+    dont: "Refuse a model without the one fact it needs next: the folder of its own job, why every push reads as mandated, where a limit is written."
+    cost: "2026-12-27 audit (W137, W138, W146): a model stopped at a wrong-checkout refusal, an unreadable covered list and a subagent limit with no path to change it."
+    do: "The wrong-checkout refusal names the job's own folder, an unreadable covered list says so and names `fieldkit mandate doctor` (it still refuses), the launch refusal names the policy file and key and says to ask Zero."
+    proof: "tests/test_g19_303_refusal_way.py"
   - id: message.a-skill-never-asks-what-the-mandate-answers
     dont: "Write in a skill page a yes per push the owner-wide mandate already gives, or an item left to a report nobody reads."
     cost: "2026-12-27 audit: the fan control test skill stopped after each PASS for a yes; the autopilot skill left unsure items in a report, so leftovers piled up."
