@@ -18,4 +18,4 @@ def test_list_is_four_lines_and_loses_nothing():
 
 def test_waits_from_skills_and_mandate_are_listed():
     ids = {w["id"] for w in pw.waits()}
-    assert {"mandate-ends", "old-mac-sudo"} <= ids
+    assert {"mandate-ends", "old-mac-sudo", "auto-accept-off"} <= ids

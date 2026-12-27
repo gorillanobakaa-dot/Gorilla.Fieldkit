@@ -220,3 +220,11 @@ def test_in_progress_without_a_runner_is_waiting_not_busy(fake):
     w = snap()["runners"]["windows"]
     assert w["busy"] == 1
     assert w["waiting"] == 30 + 9
+
+
+def test_g19_325_the_stall_line_names_its_threshold_and_does_not_blame_github_as_fact(fake):
+    fake(_account_scenario(time.time(), 1, 0, 0, 30, 30))
+    v = snap()["verdict"]
+    assert v.startswith("STALL:")
+    assert f"{ghnow.STALL_MIN} min or more" in v and "may be holding them back" in v
+    assert "GitHub is holding" not in v

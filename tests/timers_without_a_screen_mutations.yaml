@@ -63,6 +63,6 @@
   why: a job's report starts the pass that fills its place
 - file: fieldkit/lifecycle/__init__.py
   swap:
-  - '        if not keeper.hook_off({k: v for k, v in os.environ.items() if k != "FIELDKIT_JOB_DIR"}):     # next beat'
+  - '        if not keeper.hook_off({k: v for k, v in os.environ.items() if k not in keeper.REFILL_STRIPS}):     # next beat'
   - '        if True:     # next beat'
   why: a computer that only tests, or a switched-off keeper, starts no pass from a report

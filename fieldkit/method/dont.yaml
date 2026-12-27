@@ -363,6 +363,26 @@ rules:
     cost: "Every launch of a queue of side sessions waited the whole 2 s window, once per job (audit W145, 2026-12-27)."
     do: "Poll the process and return as soon as it has lived long enough; the window is only the longest wait."
     proof: tests/test_antigravity_session_start_ide.py
+  - id: guard.a-widened-guard-is-tested-with-its-real-callers
+    dont: "Widen a guard to read one more environment variable and test it only with the old variable."
+    cost: "PR 3549 would have switched off the job-end slot refill: every headless job carries FIELDKIT_AUTOPILOT=1 and the test did not set it (2026-12-27)."
+    do: "Every variable a guard reads is stripped by each caller that must still run (keeper.REFILL_STRIPS), and a test reads the guard and fails on a variable the table lacks; the refill test sets the environment a headless job carries."
+    proof: tests/test_lifecycle_keeper.py
+  - id: guard.an-unreadable-keep-list-offers-nothing
+    dont: "Pass over the error of reading who Zero is and go on with a keep list that lacks Zero's session."
+    cost: "Zero's own session could be offered for cleanup when the read failed (audit W160, 2026-12-27)."
+    do: "Keep apart no list here (not installed) and the list is here and cannot be read; the second offers nothing (KeepIds.unreadable)."
+    proof: tests/test_aiclean.py
+  - id: message.a-push-refusal-names-the-next-command
+    dont: "Refuse a push and say only what did not happen."
+    cost: "A reader of three refusals had to guess the step to take (audit W192-W194, 2026-12-27)."
+    do: "Every refusal of a push says the exact command to type next."
+    proof: tests/test_mandate_owner_wide.py
+  - id: message.a-line-states-only-what-was-measured
+    dont: "State a cause as fact in a status line when the check only sees its effect."
+    cost: "The STALL line said GitHub holds the jobs back; a runner or label fault gives the same numbers (audit W182, 2026-12-27)."
+    do: "Say what was measured, name the threshold used, and say may be for the cause."
+    proof: tests/test_ghnow.py
   - id: message.next-command-runs
     dont: "Print a NEXT command that fails as printed (a missing --repo, a verb that does not exist, wrong flag order)."
     cost: "One wasted call per red change, on every red change (2026-12-22)."
@@ -2186,3 +2206,8 @@ rules:
     cost: "2026-12-27 audit: five refusals of the cost and model guards read to a model as a full stop."
     do: "Every refusal of costguard, models and subslots names when new jobs start again or the step that helps."
     proof: "tests/test_g19_329_cost_refusals.py"
+  - id: message.a-passed-over-error-leaves-one-line
+    dont: "Swallow the error of a save (`except: pass`) so the next start meets the same fault with no trace."
+    cost: "2026-12-27 audit W201: a failed save of a model's unavailable hold was dropped; the next start tried the same limited model."
+    do: "Keep the record for the run, say the failure once on stderr, and mark the record saved: false."
+    proof: "tests/test_g19_331_hold_unsaved.py"
