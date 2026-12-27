@@ -86,14 +86,14 @@ def outcomes(text):
 
 def whole(text):
     """-> {row: (word, the WHOLE reason)}: what the job wrote after `row=word:` up to the next row's word or the end of
-    the line, at most WHY_MAX letters. `outcomes` keeps the first word only (a pull request number, a short reason)."""
+    the line, whole (G19.288 W95: never cut; only the wake line is cut to WHY_MAX). `outcomes` keeps the first word only."""
     out = dict(outcomes(text))
     for line in re.findall(r"ROWS:([^\n]*)", text or ""):
         found = list(SAID.finditer(line))
         for m, nxt in zip(found, found[1:] + [None]):
             tail = line[m.end(2):nxt.start() if nxt else len(line)]
             if tail.startswith(":"):
-                out[m.group(1)] = (m.group(2).lower(), tail[1:].lstrip("#").strip()[:WHY_MAX].strip())
+                out[m.group(1)] = (m.group(2).lower(), tail[1:].lstrip("#").strip())
     return out
 
 
