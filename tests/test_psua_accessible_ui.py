@@ -56,7 +56,11 @@ class AccessibleUiTests(unittest.TestCase):
             with patch.object(desktop_launcher, "_windows_desktop") as system_desktop:
                 self.assertEqual(desktop_launcher.resolve_desktop_dir(fixture), fixture / "Desktop")
             system_desktop.assert_not_called()
-        self.assertTrue(desktop_launcher.resolve_desktop_dir().is_dir())
+            # the person's own profile: the system is asked and its answer is taken. (The original asked for the real
+            # Desktop of this computer; a test runner has a made-up home with no Desktop in it.)
+            with patch.object(desktop_launcher, "_windows_desktop", return_value=fixture) as system_desktop:
+                self.assertEqual(desktop_launcher.resolve_desktop_dir(), fixture)
+            system_desktop.assert_called_once()
 
     def test_mark_all_is_idempotent_and_skips_protected_items(self) -> None:
         items = [

@@ -1976,3 +1976,8 @@ rules:
     cost: "2026-12-26 20:35-20:43: round two ran the check before committing the repair; the check ran the old committed cleaner, the owner got the administrator prompt again and Zero stopped the job."
     do: "Commit the repair first, then run the check; after each repair commit again before the next run. Proof: the commit this rule came with."
     proof: "tests/test_aiclean_no_admin_prompt.py"
+  - id: ci.a-test-asks-nothing-of-the-real-computer
+    dont: "Let a test or an end-to-end check lean on the computer it runs on: a real Desktop folder, or a temporary folder whose name is spelled one way."
+    cost: "2026-12-27 01:13: the plugin manager's pull request was red on Windows twice over. A test brought in with the tool asked for the real Desktop, and a test runner has a made-up home without one. The end-to-end check compared folder names as text, and the runner's temporary folder has a short name (RUNNER~1) and a long one."
+    do: "Hand the test its own folder and patch the lookup of the system (assert the lookup was asked and its answer taken); compare folders by their resolved long names (Path.resolve, os.path.realpath)."
+    proof: "tests/test_psua_accessible_ui.py"

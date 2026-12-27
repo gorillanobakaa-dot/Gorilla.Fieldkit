@@ -9,7 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-d = Path(tempfile.mkdtemp(prefix="psua-e2e-"))
+d = Path(tempfile.mkdtemp(prefix="psua-e2e-")).resolve()      # the long name: a runner's temp folder has a short one too
 sb = str(d / "sandbox")
 env = dict(os.environ, FIELDKIT_HOME=str(d / "home"), HOME=str(d), USERPROFILE=str(d))
 out = []
@@ -43,7 +43,7 @@ def step(name, ok, note=""):
 
 
 def inside(item):
-    return any(os.path.abspath(str(v)).lower().startswith(sb.lower()) for k, v in item.items() if "path" in k.lower() and v)
+    return any(os.path.realpath(str(v)).lower().startswith(sb.lower()) for k, v in item.items() if "path" in k.lower() and v)
 
 
 def end():
