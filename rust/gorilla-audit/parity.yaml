@@ -2065,6 +2065,13 @@ commands:
       status: keep-python
       wave: 4
       why: 'it WRITES: it rewrites the Zero anchor and the Zero seat''s mark file, and appends verdicts.jsonl'
+    - id: rotate:fn:rotate._zero_steps_left
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_zero_steps_left
+      status: keep-python
+      wave: 4
+      why: 'it WRITES and STARTS: it runs the keeper tick, the auto-report to Zero, the watchguard and the next-order, and asks gh for each PR;
+        the read part (stop-refusal of the PreToolUse hook) is a Rust verb'
     - id: rotate:fn:rotate.agent_rule
       kind: routine
       what: fieldkit/tokens/rotate.py::agent_rule
