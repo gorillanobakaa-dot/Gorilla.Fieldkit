@@ -442,10 +442,10 @@ def test_the_batch_brief_asks_for_the_rows_line(env):
     assert "ROWS: R1=done R2=partly:PR_NUMBER" in env.started[0][0].read_text(encoding="utf-8")
 
 
-def test_the_brief_sends_github_reads_to_zero_not_the_owner_inbox():
+def test_the_brief_sends_github_reads_to_the_keeper_not_zero_or_the_owner_inbox():
     """G17.80 (3): inbox 649 asked the owner for a GitHub download Zero's session could make."""
     text = slotfill.brief_text({"row": "R1", "repo": "Fieldkit", "what": "a row", "state": "TODO"})
-    assert "ask Zero through the net, `fieldkit zero send" in text and "never the owner's inbox" in text
+    assert "need: run N" in text and "needs-answers.txt" in text and "ask Zero" not in text
 
 
 def test_a_retry_brief_differs_from_the_first_so_it_is_not_refused_as_already_done(env):
@@ -1610,3 +1610,17 @@ def test_g19_246_a_repeated_idle_note_runs_the_alarm_ladder_and_a_working_pool_c
     assert seen and list(seen[0]) == ["slots-idle"], "the note repeats, so its next step (the ladder) runs with it"
     slotfill._idle_over(st, ctx)
     assert closed == ["slots-idle"] and "slots_idle" not in st, "a pool that works closes the alarm"
+
+
+def test_g19_265_the_keeper_answers_a_read_the_job_asked_for(tmp_path):
+    from fieldkit.lifecycle import needs
+    (tmp_path / "needs.txt").write_text("noise\nneed: run 7\nneed: pull request 9\nneed: run 7\n", encoding="utf-8")
+    asked = []
+
+    def ask(kind, n):
+        asked.append((kind, n))
+        return {"state": "MERGED"} if kind == "pull request" else None
+    assert needs.answer_folder(tmp_path, ask) == 2 and needs.answer_folder(tmp_path, ask) == 0
+    assert asked == [("run", "7"), ("pull request", "9")]
+    out = (tmp_path / "needs-answers.txt").read_text(encoding="utf-8")
+    assert 'pull request 9 = {"state": "MERGED"}' in out and "run 7 = unreadable" in out

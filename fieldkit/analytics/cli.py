@@ -60,15 +60,29 @@ def _when(reset):
     return time.strftime("%H:%M", time.localtime(reset)) if reset else "later"
 
 
+def _paused_lines(res, budget):
+    """The status line of a paused crawl (a resume job) and how many rounds are left at this pace."""
+    left = sum(r.get("left", 0) for r in res["repos"])
+    done = sum(r.get("done_now", 0) for r in res["repos"])
+    more = -(-left // done) if done and res["paused"] else 0
+    res["rounds_needed"] = more
+    if not res["paused"]:
+        return []
+    pace = f" (about {more} more round(s) at {done} runs per round of {budget} calls)" if more else ""
+    return [f"PAUSED: {left} run(s) queued, {len(res['not_reached'])} repositories not reached; a resume job: "
+            f"fieldkit analytics run --wait N{pace}"]
+
+
 def cmd_collect(a, root):
     client = Client(budget=a.budget, reserve=a.reserve)
     repos = _repos(client, a.repos)
     res = collect_mod.collect(repos, root, client=client, logs=not a.no_logs)
     lines = [f"  {r['repo']:<45} runs {r.get('runs', 0):>4}  jobs {r.get('jobs', 0):>5}  up to run "
              f"{r.get('watermark', '-')}" + (f"  PAUSED: {r['paused']}" if r.get("paused") else "")
+             + (f"  CUT: listing stopped at {collect_mod.MAX_PAGES} pages, older runs not collected"
+                if r.get("cut") else "")
              for r in res["repos"]]
-    lines.append(f"calls {res['calls']} (+{res['free_304']} free 304), waited {res['waited_s']} s; "
-                 f"{len(res['not_reached'])} repositories not reached yet")
+    lines += _paused_lines(res, a.budget)
     nxt = (f"resume after {_when(res['reset'])}: fieldkit analytics run" if res["paused"]
            else "fieldkit analytics classify")
     return res, lines, nxt
@@ -156,6 +170,7 @@ def cmd_run(a, root, sleep=time.sleep, clock=time.time):
         lines += l3
     if res["paused"]:
         n2 = nxt
+        lines.append(f"PAUSED, not finished after {rounds} wait round(s): resume with `fieldkit analytics run`")
     return data, lines, n2
 
 
