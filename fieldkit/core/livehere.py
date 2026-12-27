@@ -151,7 +151,7 @@ def _pr_look(tree, name, run=None):
     try:
         from fieldkit import proc as fkproc
         r = (run or fkproc.run)(["gh", "pr", "list", "--head", name, "--state", "open", "--limit", "1", "--json",
-                                 "statusCheckRollup"], cwd=str(tree), capture_output=True, text=True, timeout=60)
+                                 "statusCheckRollup"], cwd=str(tree), capture_output=True, text=True)
         checks = (json.loads(r.stdout or "[]") or [{}])[0].get("statusCheckRollup") or []
     except Exception:  # noqa: BLE001 - GitHub not read: the change stays
         return ""
