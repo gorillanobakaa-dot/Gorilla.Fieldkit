@@ -59,6 +59,7 @@ MODEL_ALIASES = {
     "gemini-4-carbon-medium": "gemini-4-carbon-medium",
 }
 START_GRACE = 2.0
+LIVE_ENOUGH = 1.0  # seconds a launched process must live before the launch counts as started
 
 
 def validate_ls_address(address: str) -> tuple[str, int]:
@@ -965,15 +966,20 @@ def start_session(
     return {"ok": True, "session_mode": session_mode, "argv": argv, **rot_rec}
 
 
-def _spawn_cli_process(argv: list[str], title: str, cwd: str, *, popen=None, grace: float = START_GRACE):
+def _spawn_cli_process(argv: list[str], title: str, cwd: str, *, popen=None, grace: float = START_GRACE,
+                       sleep=time.sleep, clock=time.monotonic):
     """Launch a visible `agy` CLI process and verify it survives the startup grace window."""
     if popen is not None:
         proc = popen(argv)
     else:
         launch_argv, kw = launch_visible_argv(argv, title, cwd=cwd)
         proc = fkproc.Popen(launch_argv, **kw)
-    if grace > 0:
-        time.sleep(grace)
+    # G19.308: poll for the fact (the process is alive) instead of sleeping the whole grace window: a queue of
+    # launches waited START_GRACE once per job. A process that lived LIVE_ENOUGH seconds has started; one that
+    # exits sooner is read below.
+    end = clock() + min(grace, LIVE_ENOUGH)
+    while grace > 0 and proc.poll() is None and clock() < end:
+        sleep(0.05)
     if proc.poll() not in (None, 0):
         raise RuntimeError(f"agy CLI exited immediately with code {proc.returncode}")
     return proc
