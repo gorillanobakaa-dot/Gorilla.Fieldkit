@@ -339,8 +339,10 @@ def start_pending(now=None, pol=None, start=None):
     live = [r for r in pend if r.get("hash") not in done and Path(r.get("brief") or "").is_file()]
     if live and today >= int(pol["fresh"]["max_per_day"]) and last_wait != len(live):
         log("waiting", now, count=len(live), oldest=live[0].get("hash"), why="daily limit of fresh jobs reached")  # G19.264 W96
-    for r in live:
+    for r in pend:
         h = r.get("hash")
+        if h in done or not Path(r.get("brief") or "").is_file():
+            continue
         if today >= int(pol["fresh"]["max_per_day"]):
             break
         try:
