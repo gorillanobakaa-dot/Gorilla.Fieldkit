@@ -2101,3 +2101,8 @@ rules:
     cost: "2026-12-27 11:29: the CPU read 86 to 88 °C during one keeper pass; thirteen rows (G19.245 to G19.259) were marked refused for one hour. At 11:40 it was 63 °C, seven of eight job places stood free and nothing started until Zero read state/keeper/keeper.json and typed `fieldkit queue retry`."
     do: "A refusal that names the computer's state ('starts when it cools', 'no free slot') ends the pass and marks no row: the next pass tries again. Only a refusal of the row's own brief marks the row. Why rows wait: `fieldkit keeper status`, then the `rows` of state/keeper/keeper.json; free them: `fieldkit queue retry ROW --why WORDS`."
     proof: "tests/test_slotfill.py"
+  - id: loop.a-free-job-place-never-waits-for-a-rest
+    dont: "Let the rest of a loop (its processor budget) also hold the cheap thing only that loop does: starting a waiting job in a free place."
+    cost: "2026-12-27 15:00-15:30: a keeper round of 236 CPU-seconds rested 33 minutes. Seven of eight job places stood free with 128 plan rows open; the pass asked for at a job's end rested too. The same had happened to the merge train on 2026-12-26 (51 minutes, 10 pull requests queued) and was repaired for the train only."
+    do: "A resting keeper still runs two small looks, each billed and rested under its own name: the train look and the slot look (the starters of a pass). The processor budget of the round stays. When a loop rests, list what only that loop does and ask of each: may it wait this long?"
+    proof: "tests/test_keeper_train_look.py"

@@ -1,0 +1,12 @@
+# Each swap must make tests/test_keeper_train_look.py fail (don't rule loop.a-free-job-place-never-waits-for-a-rest)
+#   fieldkit mutate --plan tests/keeper_slot_look_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_keeper_train_look.py
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '    _resting_part(SLOT_LOOK, lambda: slot_look())'
+  - '    pass'
+  why: a resting keeper no longer looks at the job places, so they stand free until the rest ends
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        if p.free_slots(led) <= 0:'
+  - '        if p.free_slots(led) >= 0:'
+  why: a free place is read as none, and nothing is started
