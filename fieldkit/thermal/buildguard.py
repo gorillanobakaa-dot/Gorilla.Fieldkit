@@ -15,6 +15,7 @@ is skipped there (no TPFanControl).
 import os
 import subprocess
 from fieldkit import proc as fkproc
+from fieldkit.core import heldfile
 import sys
 import threading
 import time
@@ -50,7 +51,7 @@ def write_hold(label, why, argv=None, cwd=None, home=None, now=None):
     p = _hold_dir(home) / f"{''.join(c if c.isalnum() or c in '-_' else '-' for c in label)}.json"
     tmp = p.with_suffix(f".{os.getpid()}.tmp")
     tmp.write_text(json.dumps(rec), encoding="utf-8")
-    os.replace(tmp, p)
+    heldfile.replace(tmp, p)
     return p
 
 
