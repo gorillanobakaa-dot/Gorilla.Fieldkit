@@ -264,3 +264,26 @@ def test_cli_argv_caller_effort_and_one_command_new_agy_job_without_replacing(tm
     ])
     assert rc == 0
     assert ss.is_rotated("caller-active-99") is None
+
+
+def test_g19_308_a_launch_returns_as_soon_as_the_process_is_alive():
+    from fieldkit.antigravity import session_start as ss
+
+    class Alive:
+        returncode = None
+
+        def poll(self):
+            return None
+
+    t = [0.0]
+    naps = []
+
+    def sleep(s):
+        naps.append(s)
+        t[0] += s
+
+    ss._spawn_cli_process(["x"], "t", ".", popen=lambda argv: Alive(), grace=ss.START_GRACE,
+                          sleep=sleep, clock=lambda: t[0])
+    assert naps, "the wait was polled"
+    assert t[0] < ss.START_GRACE, "it did not sleep the whole grace window"
+    assert t[0] <= ss.LIVE_ENOUGH + 0.06

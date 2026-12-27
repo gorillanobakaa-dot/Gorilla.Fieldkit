@@ -1396,6 +1396,9 @@ def windows_sid():
 
 
 def windows_runas(command):
+    from fieldkit.core.adminask import may_ask_admin, refusal
+    if not may_ask_admin():
+        raise OSError(refusal("capture profiles", "fieldkit capture profiles"))
     from ctypes import wintypes
 
     class ShellExecuteInfo(ctypes.Structure):

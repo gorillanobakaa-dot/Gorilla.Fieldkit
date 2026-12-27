@@ -15,5 +15,5 @@ def lines(rows=None, shown=SHOWN):
     rows = waits() if rows is None else list(rows)
     out = [f"{w['what']} -> {w['ends']}" for w in rows[:shown]]
     if len(rows) > shown:
-        out[-1] = f"+{len(rows) - shown + 1} more waits for a person (fieldkit lifecycle person-waits)"
+        out[-1] = f"+{len(rows) - shown + 1} more waits for a person (all in fieldkit/lifecycle/person_waits.yaml)"
     return out

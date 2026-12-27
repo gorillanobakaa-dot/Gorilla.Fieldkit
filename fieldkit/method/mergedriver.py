@@ -64,10 +64,14 @@ FILES = {
     "docs/plan/done/*.md": "planrow",                 # a finished row (G19.166)
     # every lesson adds a line at the end (2026-12-25: PR 3308, alone in the queue, so nothing merged for 50 minutes)
     "rules/memory_trace.yaml": "trace",
+    # every repair adds a procedure at the end of its project's cookbook (2026-12-27: three batches in a row left out
+    # 3544, 3547, 3549, 3551, 3556, 3561, 3565 for "a real conflict in projects/fieldkit/cookbook.yaml")
+    "projects/*/cookbook.yaml": "cookbook",
 }
 STARTS = {"trace": re.compile(r"^([A-Za-z0-9][\w.-]*):"),
           "cards": re.compile(r"^- id:\s*(\S+)"), "groups": re.compile(r"^  - name:\s*(\S+)"),
           "signatures": re.compile(r"^- id:\s*(\S+)"), "dont": re.compile(r"^  - id:\s*(\S+)"),
+          "cookbook": re.compile(r"^  - id:\s*(\S+)"),    # one procedure; its steps sit deeper and stay inside it
           "parity": re.compile(r"^(    - id: .+|  [a-z][\w-]*:)$")}      # a capability row, or the head of a command
 # one line per entry, keyed by the id the line starts with
 ROWS = {"plan": re.compile(r"^\|\s*([A-Z]{1,3}-?\d[\w.]*)\s*\|"), "plain": re.compile(r"^([a-z][a-z-]*:[^|]+)\|")}
@@ -81,7 +85,7 @@ SETS = {"testmap": re.compile(r"""^- \{?["']?glob["']?:\s*["']?([^"',}\s]+)"""),
         "mutations": re.compile(r"""^- \{?["']?file["']?:\s*["']?([^"',}\s]+)""")}
 # the top-level key that holds a file's list of entries, and the field that names one entry
 LISTS = {"cards": ("tools", "id"), "groups": ("groups", "name"), "signatures": ("signatures", "id"),
-         "dont": ("rules", "id")}
+         "dont": ("rules", "id"), "cookbook": ("procedures", "id")}
 SCRIPT = "fieldkit/method/mergedriver.py"
 
 

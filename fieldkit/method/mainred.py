@@ -22,6 +22,8 @@ import os
 import re
 from pathlib import Path
 
+from ..github import replaced
+
 WORKFLOW = "tests.yml"
 RED = ("failure", "timed_out", "startup_failure")
 MERGE = re.compile(r"Merge pull request #(\d+)")
@@ -225,6 +227,7 @@ def read(gh):
     """-> judge() of main's runs, with `merges` when red. `gh`: fieldkit.method.train.GH."""
     runs = gh._json("run", "list", "-R", gh.slug, "--workflow", WORKFLOW, "--branch", "main", "--limit", "200", "--json",
                     "status,conclusion,headSha,url,event,attempt,databaseId") or []
+    runs = replaced.mark(runs, replaced.view_jobs(gh))      # G19.235: the newer run decides for a replaced one
     out = judge([r for r in runs if r.get("event") != "pull_request"], failed_shas())
     out["merges"] = []
     out.update(_failed_jobs_when_red(gh, runs, out))        # also when no green run is among the last 200
