@@ -103,8 +103,10 @@ def run_cmd(write=False, start=False, undo=False, wait=120.0, base=None, run=fkp
         (d / "security-log-before.json").write_text(json.dumps({"before": before, "t": time.strftime("%Y-%m-%dT%H:%M:%S")}),
                                                      encoding="utf-8")
     res.update(status="written", script=str(f))
-    if not start:
-        return res, 0
+    return _launch(f, p, res, base, run, popen, wait) if start else (res, 0)
+
+
+def _launch(f, p, res, base, run, popen, wait):
     (popen or fkproc.Popen)(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(f)])
     end = time.time() + wait
     while time.time() < end and read_result(base) is None:   # waits for the one UAC click, bounded
