@@ -1896,6 +1896,11 @@ rules:
     cost: "2026-12-26: two branches each wrote row G19.184, one finished (the resting keeper) and one open (the law pack). The files lay in two folders, so git saw no conflict; every reader would have shown one row and hidden the other. It was seen by eye while repairing another conflict, and cost a renamed row and one more CI run."
     do: "`fieldkit plan rows --dups` fails on a number that lies in docs/plan/rows and in docs/plan/done (planrows.twice). The push gate plan-rows-place refuses the branch, and the same check runs in the merge train's test run, so two green branches that clash are stopped there. Give the newer row the next free number with git mv."
     proof: "tests/test_planrows_duplicates.py"
+  - id: data.a-row-number-is-free-on-open-pull-requests-too
+    dont: "Take a plan row number that main does not hold and call it free: another open pull request may add the same one, and each branch alone passes."
+    do: "The push gate plan-rows-place reads the row files open pull requests add (planrows.open_pr_rows, one `gh pr list`) and refuses a new row id one of them adds, naming the next free id; `fieldkit plan rows --dups` names such a pair too. An unreadable GitHub list skips the check."
+    cost: "2026-12-26 23:18: two open pull requests added G19.205 with different subjects; Zero found it by reading both."
+    proof: "tests/test_planrows_duplicates.py"
   - id: data.a-count-the-owner-asks-for-is-one-command
     dont: "Answer 'what did the harness learn' by counting git by hand in a session, or build a second counter beside `fieldkit lessons`."
     cost: "2026-12-26: the owner asked whether experience reaches the harness and could not see it; Zero counted 88 rules and 57 cookbook steps by hand from git."
@@ -1976,3 +1981,13 @@ rules:
     cost: "2026-12-26 20:35-20:43: round two ran the check before committing the repair; the check ran the old committed cleaner, the owner got the administrator prompt again and Zero stopped the job."
     do: "Commit the repair first, then run the check; after each repair commit again before the next run. Proof: the commit this rule came with."
     proof: "tests/test_aiclean_no_admin_prompt.py"
+  - id: ci.a-test-asks-nothing-of-the-real-computer
+    dont: "Let a test or an end-to-end check lean on the computer it runs on: a real Desktop folder, or a temporary folder whose name is spelled one way."
+    cost: "2026-12-27 01:13: the plugin manager's pull request was red on Windows twice over. A test brought in with the tool asked for the real Desktop, and a test runner has a made-up home without one. The end-to-end check compared folder names as text, and the runner's temporary folder has a short name (RUNNER~1) and a long one."
+    do: "Hand the test its own folder and patch the lookup of the system (assert the lookup was asked and its answer taken); compare folders by their resolved long names (Path.resolve, os.path.realpath)."
+    proof: "tests/test_psua_accessible_ui.py"
+  - id: loop.a-dropped-job-is-never-restarted
+    dont: "Stop a job an owner decision made needless and leave the keeper to read it as a failed job."
+    cost: "2026-12-26 22:12 and 22:16: the owner decided (inbox 702) that the AI cleaner comes in as built; the two jobs that rewrote it were stopped, the keeper read them as failed and started each again, costing a work folder, a branch and model time twice."
+    do: "Stop it with `fieldkit task stop ID --dropped WHY` the same turn; the newest job of a row that says dropped keeps the row taken (slotfill.taken_now) until a newer job exists."
+    proof: "tests/test_row_rechecked_before_start.py"

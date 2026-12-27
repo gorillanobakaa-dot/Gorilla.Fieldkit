@@ -1,0 +1,7 @@
+problem: Plugins and skills pile up in six AI coding programs, each adds to every conversation's cost, and removing one by hand loses it for good.
+without_it: A person pays for tools they never use, or deletes the wrong folder and cannot get it back.
+analogy: A cupboard with a list on the door, a labelled box for each thing you put away, and a note of where it came from.
+it_term: plugin and skill inventory with backup, pause, remove and restore, and a cost estimate
+protects_against: Hidden cost and lost work from hand removal; every change keeps a copy and a journal.
+how_it_works: It reads the plugin and skill folders of each program, shows them with an estimated dollar cost, and acts only on the ones you pick. Backup and pause keep a copy; undo reads the journal and puts it back.
+limits: Dollar figures are estimates from public prices. It never removes anything without --yes or a confirmation on screen. A plugin a program manages itself is removed through that program's own command.
