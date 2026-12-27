@@ -52,12 +52,12 @@ class CostReportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp)
             _write_log(home, ".claude/projects/one.jsonl", [
-                claude("claude-sonnet-4-5", "known", 0),
-                claude("claude-sonnet-4-5", "known", 100_000),
+                claude("claude-sonnet-4-6", "known", 0),
+                claude("claude-sonnet-4-6", "known", 100_000),
                 claude("unknown-sonnet", "unknown", 100),
-                claude("claude-sonnet-4-5", "future", 100_000, future),
+                claude("claude-sonnet-4-6", "future", 100_000, future),
             ])
-            _write_log(home, ".claude/projects/two.jsonl", [claude("claude-sonnet-4-5", "known", 0)])
+            _write_log(home, ".claude/projects/two.jsonl", [claude("claude-sonnet-4-6", "known", 0)])
 
             usage = codex(100_000)
             unrelated = codex(200_000)
