@@ -19,6 +19,7 @@ params:
 programs:
   python: "Python 3, the one Fieldkit runs on"
   claude: "Claude Code, which checks a plugin folder (claude.com/claude-code)"
+  gh: "GitHub's own command line program (cli.github.com), the one fieldkit gh uses"
 procedures:
   - id: change
     title: "Change Fieldkit and get it merged"
@@ -73,6 +74,13 @@ procedures:
          run: "fieldkit gh log {run}", check: "fieldkit gh log {run}", systems: [linux, windows, macos], next: W2, enforced_by: [ci:test_cihang.py]}
       - {id: W2, does: "Give that test its answer without a keyboard (pass it in or mock the asking), and push.", say: {es: "Dale a esa prueba su respuesta sin teclado y sube el cambio.", it: "Dai a quel test la risposta senza tastiera e pubblica.", pt: "Dê a esse teste a resposta sem teclado e envie.", ro: "Dă testului răspunsul fără tastatură și trimite."},
          uses: github/merge, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cihang.py]}
+  - id: red-twice-on-different-tests
+    title: "A pull request is red again on a different test: get every failure in one run"
+    steps:
+      - {id: R1, does: "Start one whole test run on the branch, which does not stop at the first failure the way a pull request's run does.", say: {es: "Inicia una ejecución completa de pruebas en la rama, que no se detiene en el primer fallo.", it: "Avvia un'esecuzione completa dei test sul ramo, che non si ferma al primo errore.", pt: "Inicie uma execução completa dos testes no ramo, que não para na primeira falha.", ro: "Pornește o rulare completă a testelor pe ramură, care nu se oprește la prima eroare."},
+         run: "gh workflow run tests.yml --ref {name}", check: "fieldkit gh pr {pr}", systems: [linux, windows, macos], next: R2, enforced_by: [{none: "a model or a person starts the run; the don't list names when"}]}
+      - {id: R2, does: "Wait for that run in the background, then repair everything it names in one push.", say: {es: "Espera esa ejecución en segundo plano y repara todo lo que nombra en un solo envío.", it: "Attendi quell'esecuzione in background e ripara tutto ciò che nomina in un solo invio.", pt: "Aguarde essa execução em segundo plano e repare tudo o que ela nomeia em um só envio.", ro: "Așteaptă rularea în fundal și repară tot ce numește într-o singură trimitere."},
+         run: "fieldkit ship ci-wait --run {run}", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [{none: "the wait reports; the repair is the model's work"}]}
   - id: check-said-fine-without-looking
     title: "A check said OK and had read nothing: find the failed read and make it speak"
     steps:
@@ -445,6 +453,20 @@ procedures:
          run: "fieldkit gh runs --since 72h", check: "fieldkit ship release-ready v{v}", systems: [linux, windows], next: H3, enforced_by: [ci:test_mutate_stops_what_a_test_started.py]}
       - {id: H3, does: "Before a time is said to anyone, read what the verdict job of the red run printed and count every reason it gives, because a lost machine and a list of weak tests can be red in the same run.", say: {es: "Antes de decir una hora a nadie, lee lo que imprimió el trabajo de veredicto de la ejecución en rojo y cuenta cada motivo, porque una máquina perdida y una lista de pruebas débiles pueden estar en rojo en la misma ejecución.", it: "Prima di dire un orario a qualcuno, leggi ciò che ha stampato il lavoro di verdetto dell'esecuzione rossa e conta ogni motivo, perché una macchina persa e una lista di test deboli possono essere rosse nella stessa esecuzione.", pt: "Antes de dizer uma hora a alguém, leia o que o trabalho de veredicto da execução vermelha imprimiu e conte cada motivo, porque uma máquina perdida e uma lista de testes fracos podem estar vermelhas na mesma execução.", ro: "Înainte să spui cuiva o oră, citește ce a tipărit lucrarea de verdict a rulării roșii și numără fiecare motiv, pentru că o mașină pierdută și o listă de teste slabe pot fi roșii în aceeași rulare."},
          run: "fieldkit gh log {run}", check: "fieldkit ship release-ready v{v}", systems: [linux, windows], next: null, enforced_by: [ci:test_redleft.py]}
+
+  - id: ai-clean-slate
+    title: "Start a clean lesson: see what 83 AI tools left on this computer, clean one tool or all, and put it back if needed"
+    steps:
+      - {id: A0, does: "Before starting the cleaner from a script, a gate or a send-off check, know that it never asks for administrator rights by itself: only a person at a terminal types --elevate, and with CI, PYTEST_CURRENT_TEST or FIELDKIT_SWEEP_MARK set, or no terminal, asking is refused.", say: {es: "El limpiador nunca pide derechos de administrador por sí solo: solo una persona en una terminal escribe --elevate.", it: "Il pulitore non chiede mai da solo i diritti di amministratore: solo una persona in un terminale scrive --elevate.", pt: "O limpador nunca pede direitos de administrador sozinho: só uma pessoa num terminal escreve --elevate.", ro: "Curățătorul nu cere singur drepturi de administrator: doar o persoană la un terminal scrie --elevate."},
+         run: "fieldkit aiclean map --preview", check: "fieldkit aiclean map --preview", systems: [linux, windows], next: A1, enforced_by: [ci:test_aiclean_no_admin_prompt.py]}
+      - {id: A1, does: "List the AI tools the cleaner knows (the catalog, nothing is scanned, nothing is written).", say: {es: "Lista las herramientas de IA que conoce el limpiador (el catálogo; no se escanea ni se escribe nada).", it: "Elenca gli strumenti di IA che il pulitore conosce (il catalogo; non si scansiona né si scrive nulla).", pt: "Liste as ferramentas de IA que o limpador conhece (o catálogo; nada é varrido nem escrito).", ro: "Listează uneltele AI pe care le știe curățătorul (catalogul; nu se scanează și nu se scrie nimic)."},
+         run: "fieldkit aiclean map --preview", check: "fieldkit aiclean map --preview", systems: [linux, windows], next: A2, enforced_by: [ci:test_aiclean.py]}
+      - {id: A2, does: "Preview the clean slate for one tool alone (cursor here), then for all: the list and the size, nothing moves.", say: {es: "Previsualiza la limpieza para una sola herramienta (aquí cursor) y luego para todas: la lista y el tamaño, nada se mueve.", it: "Anteprima della pulizia per un solo strumento (qui cursor) e poi per tutti: elenco e dimensione, nulla si sposta.", pt: "Pré-visualize a limpeza de uma só ferramenta (aqui cursor) e depois de todas: a lista e o tamanho, nada se move.", ro: "Previzualizează curățarea pentru o singură unealtă (aici cursor) și apoi pentru toate: lista și mărimea, nu se mută nimic."},
+         run: "fieldkit aiclean slate --only cursor --preview", check: "fieldkit aiclean slate --only cursor --preview", systems: [linux, windows], next: A3, enforced_by: [ci:test_aiclean.py]}
+      - {id: A3, does: "Clean for real, where the cleaner shows the list again, asks one yes and moves everything to the Recycle Bin or Trash.", say: {es: "Limpia de verdad: el limpiador muestra la lista otra vez y pide un sí; todo va a la Papelera. Después graba la lección.", it: "Pulisci davvero: il pulitore mostra di nuovo l'elenco e chiede un sì; tutto va nel Cestino. Poi registra la lezione.", pt: "Limpe de verdade: o limpador mostra a lista outra vez e pede um sim; tudo vai para a Reciclagem. Depois grave a lição.", ro: "Curăță pe bune: curățătorul arată din nou lista și cere un da; totul merge în Coșul de reciclare. Apoi înregistrează lecția."},
+         run: "fieldkit aiclean slate", check: "fieldkit aiclean map --preview", systems: [linux, windows], next: A4, enforced_by: [ci:test_aiclean.py]}
+      - {id: A4, does: "To put it back, open the menu and choose undo, or restore from the Recycle Bin or Trash by hand.", say: {es: "Para devolverlo, abre el menú y elige deshacer, o restaura a mano desde la Papelera.", it: "Per rimetterlo a posto, apri il menu e scegli annulla, oppure ripristina a mano dal Cestino.", pt: "Para repor, abra o menu e escolha desfazer, ou restaure à mão da Reciclagem.", ro: "Ca să pui totul la loc, deschide meniul și alege anulare, sau restaurează manual din Coșul de reciclare."},
+         run: "fieldkit aiclean menu", check: "fieldkit aiclean map --preview", systems: [linux, windows], next: null, enforced_by: [ci:test_aiclean.py]}
 
   - id: document-two-tracks
     title: 'Write the two documents: one for everyone, one for developers'

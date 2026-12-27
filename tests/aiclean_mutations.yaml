@@ -1,0 +1,19 @@
+# The AI cleaner's door (G19.197): every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/aiclean_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_aiclean.py
+- file: fieldkit/aiclean/cli.py
+  swap: ['"slate": ["--do", "slate"]', '"slate": ["--do", "tidy"]']
+  why: the clean-slate verb must run the clean slate, not another cleaning
+- file: fieldkit/aiclean/cli.py
+  swap: ['return mapper.main(["--list"] + [x for x in rest if x != "--preview"])', 'return mapper.main(rest)']
+  why: map --preview only lists the catalog; it must never scan the computer
+- file: fieldkit/aiclean/cli.py
+  swap: ['        return 2', '        return 0']
+  why: a wrong verb exits 2 and changes nothing
+- file: fieldkit/aiclean/mapper.py
+  swap: ["    if not may_ask_admin():\n        return False\n", "    if False:\n        return False\n"]
+  why: try_elevate must return at once when asking is not allowed (no terminal, CI, test or sweep mark)
+  tests: tests/test_aiclean_no_admin_prompt.py
+- file: fieldkit/aiclean/mapper.py
+  swap: ['if a.elevate and not (a.list', 'if not (a.list']
+  why: asking for administrator rights is opt-in, never the default of a start
+  tests: tests/test_aiclean_no_admin_prompt.py

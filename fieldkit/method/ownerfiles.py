@@ -11,6 +11,7 @@ from ..autopilot import inbox
 from ..autopilot.hardlines import ENFORCING
 
 CITED = re.compile(r"^Owner-approved: inbox (\d+)\s*$", re.M)
+OWNER_LISTS = ("fieldkit/method/codegate_proven.yaml",)    # data that lets code past a check: the owner's yes, by name
 
 
 def approved_text(numbers):
@@ -20,7 +21,7 @@ def approved_text(numbers):
 
 def finding(files, messages, text_of=approved_text):
     """-> None, or the line that names every owner-only file no approved item names."""
-    mine = [f for f in files if ENFORCING.fullmatch(f)]
+    mine = [f for f in files if ENFORCING.fullmatch(f) or f in OWNER_LISTS]
     if not mine:
         return None
     text = text_of({int(n) for n in CITED.findall(messages)})

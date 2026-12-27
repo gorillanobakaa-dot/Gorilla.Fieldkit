@@ -444,8 +444,23 @@ rules:
   - id: code.a-function-fits-one-head
     dont: "Let a function grow branch by branch, or switch a complexity limit on for the whole repository in one day."
     cost: "2026-12-23, measured: 3,021 of 15,897 functions in fieldkit/ (19 %) hold more than 10 branches, 107 more than 50, the largest 811 (buildh/cli.py run). A whole-repository limit of 10 would refuse every push the day it lands."
-    do: "A new or changed function stays at 10 branches or fewer, or is split by what it decides. The gate judges only what the change touches; old code is cut down by trim rows, largest first."
+    do: "A new or changed function stays at 10 branches or fewer, or is split by what it decides. The gate judges only what the change touches; old code is cut down by trim rows, largest first. The limit is there to stop convoluted new code where a short one does the job. A proven tool moved in whole comes in as it was built: the owner lists its folder in codegate_proven.yaml with four facts (clean, sane, working, was a simpler way tried)."
     proof: "tests/test_codegate.py"
+  - id: code.a-proven-tool-is-never-rewritten-to-pass-a-limit
+    dont: "Rewrite a proven tool, above all one that deletes files, so that it passes a length limit."
+    cost: "2026-12-26: to pass the 10-branch limit two jobs split 98 functions of the owner's AI cleaner in under 20 minutes. About 830 working parts changed where a pure move changes none; review found 2 faults at once (the picker lost its copy and open keys, the remover could lose the names it deleted). The owner asked why his tool was being changed at all."
+    do: "Answer four questions with facts: is the code clean, is it sane, does it work, was a simpler way tried. If it stands, the owner lists it in codegate_proven.yaml and it comes in byte for byte. Shortening is not a goal (owner 2026-12-26): working code stays as long as it needs; a function there is changed only when a fault or a new need touches it, compared before and after."
+    proof: "tests/test_codegate.py"
+  - id: ci.a-change-red-twice-on-different-tests-gets-one-whole-run
+    dont: "Repair a pull request one red test at a time when each round names a different test."
+    cost: "2026-12-26 22:20-23:25: the pull request that brought the AI cleaner in (a whole tool, 1,250 lines of tests) was red three times in a row, each time on tests the round before had not reached. A pull request's tests stop at the first failure (.github/ci_tests.py stop_after), so each round hid the next. Three rounds, about an hour, and the owner asked why it was not merged."
+    do: "When a change brings in a whole tool, or a pull request is red a second time on a different test, start one whole run that does not stop: `gh workflow run tests.yml --ref BRANCH`, wait with `fieldkit ship ci-wait --run RUN`, then repair everything it names in one push. Cookbook: red-twice-on-different-tests."
+    proof: ".github/ci_tests.py"
+  - id: owner.a-rule-put-to-the-owner-says-what-of-theirs-it-will-refuse
+    dont: "Ask the owner to approve a rule, limit or check and say only what it is meant to improve."
+    cost: "2026-12-23 the 10-branch limit was approved as a way to prune code. Nobody said it would refuse the owner's own proven cleaner; on 2026-12-26 it did, and a night went into rewriting a tool that worked. A person who is handed a list of approvals cannot see that on their own."
+    do: "Every rule put to the owner names, counted, which of their existing tools and files it will refuse the day it lands, and what happens to them. No count, no approval item. Plan row G19.205 makes the inbox refuse such an item."
+    proof: "docs/plan/rows/G19.205.md"
   - id: code.standard-library-first
     dont: "Add a package or a crate for what the standard library does in under 50 lines, or leave a crate's default features on."
     cost: "What it protects, measured 2026-12-23: 6 of the 7 Rust tools have no outside crate and build with no network. Every dependency is download and build minutes on every CI run and one more party that can change what runs (rules: THREAT MODEL)."
@@ -1941,3 +1956,18 @@ rules:
     cost: "2026-12-26: the release check refused 0.12.4 because the nightly test audit (proofs) was red. Zero found that one job lost its machine each night, the owner approved the repair, it merged, and Zero promised the release after the next run. The verdict of each red night had also printed 17 test lists with a line no test notices; nobody had read it. Three hours later the new run showed 24 of them. The owner had been told a time that could not be kept."
     do: "Read the verdict job of the red run first (`fieldkit gh log RUN`, the lines it prints before its exit code) and count every reason; say a time only for all of them. Cookbook: release-held-by-a-red-run, step H3."
     proof: "tests/test_redleft.py"
+  - id: tool.a-tool-built-beside-fieldkit-gets-its-fold-in-row-the-same-day
+    dont: "Build a tool in a folder beside Fieldkit (a toolbox, the Desktop, a scratch folder) and leave it there with only short names on one laptop."
+    cost: "2026-12-26: the cleaner of 83 AI tools (version 30, 13 files) lived in the Toolbox while Fieldkit carried an older cleaner of 10 apps. The names fk ai-map and fk ai-slate worked on one laptop only, no harness was named for cleaning, and a person reading the list never found them. Folding it in (G19.197) took a whole job."
+    do: "The day a tool is built beside Fieldkit, open a plan row to fold it in (`fieldkit plan rows`), with the date and the part that is left; the row names the larger tool as the one that wins. Cookbook: ai-clean-slate."
+    proof: "tests/test_aiclean.py"
+  - id: tool.a-started-tool-never-raises-an-administrator-prompt
+    dont: "Let a tool that a model, a gate, a send-off check or a test starts ask Windows for administrator rights."
+    cost: "2026-12-26 20:26-20:35: the send-off check of the new cleaner short names started the cleaner in a copy; each start called try_elevate and the owner saw the administrator prompt again and again until Zero stopped the job."
+    do: "Asking is a person's choice at a real terminal: opt-in switch --elevate, and the asking function says no when stdin is not a terminal or CI, PYTEST_CURRENT_TEST or FIELDKIT_SWEEP_MARK is set (mapper.may_ask_admin). Cookbook: ai-clean-slate, step A0."
+    proof: "tests/test_aiclean_no_admin_prompt.py"
+  - id: gate.the-send-off-check-runs-the-committed-state
+    dont: "Run the send-off check (`fieldkit ship preflight`) before committing a repair: it works on a copy of the COMMITTED state, so an uncommitted repair is not in what it runs."
+    cost: "2026-12-26 20:35-20:43: round two ran the check before committing the repair; the check ran the old committed cleaner, the owner got the administrator prompt again and Zero stopped the job."
+    do: "Commit the repair first, then run the check; after each repair commit again before the next run. Proof: the commit this rule came with."
+    proof: "tests/test_aiclean_no_admin_prompt.py"

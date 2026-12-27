@@ -21,6 +21,7 @@ ALLOWED = {
     "inbox_index.py": "full-screen keys, emptied before the screen by its own flush",
     "ui/theme.py": "picker keys, emptied by asking.flush_typed", "sessioncontrol/pick.py": "picker keys, emptied by asking.flush_typed",
     "kits/hdmi_harness/fix.py": "keep or revert keys, emptied by asking.flush_typed",
+    "aiclean/pick.py": "picker keys, emptied by asking.flush_typed",
 }
 KEYS = {"getwch", "getch", "get_wch"}
 

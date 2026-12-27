@@ -274,6 +274,17 @@ aliases:
   lesson-stop:  {run: "capture off --distill", does: "stop the lesson and distill what was recorded"}
   lesson-state: {run: "capture state", does: "is a lesson recording, for which lesson, until when"}
 
+  # the clean-slate harness: the 83-tool AI cleaner (fieldkit/aiclean, G19.197)
+  ai-map:       {run: "aiclean map", does: "map every AI tool on this computer: where each keeps its files (read-only; --preview lists the 83 known tools)"}
+  ai-clean:     {run: "aiclean menu", does: "the AI cleaner menu: shows what each choice frees, asks YES"}
+  ai-slate:     {run: "aiclean slate", does: "clean slate for every AI tool (--preview shows the list; --only ID cleans one tool alone)"}
+  ai-tidy:      {run: "aiclean tidy", does: "caches and logs of AI tools only"}
+  ai-leftovers: {run: "aiclean leftovers", does: "what uninstalled AI tools left behind"}
+  ai-uninstall: {run: "aiclean uninstall", does: "uninstall AI tools you pick, every trace"}
+  clean-cursor: {run: "aiclean slate --only cursor", does: "clean slate for Cursor only (--preview first)"}
+  cursor-clean: {run: "aiclean slate --only cursor", does: "clean slate for Cursor only (--preview first)"}
+  clean-antigravity-cli: {run: "aiclean slate --only antigravity-cli", does: "clean slate for the Antigravity CLI only (--preview first)"}
+  antigravity-cli-clean: {run: "aiclean slate --only antigravity-cli", does: "clean slate for the Antigravity CLI only (--preview first)"}
   # AI profile cleaners (unified with clean slate; 10 apps)
   claude:               {run: "capture clean claude", does: "preview, list targets, or clean slate Claude Code and Claude Desktop"}
   claude-code:          {run: "capture clean claude", does: "preview, list targets, or clean slate Claude Code and Claude Desktop"}

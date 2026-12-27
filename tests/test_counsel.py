@@ -211,6 +211,8 @@ RUNG_OK = {
     "fieldkit/lifecycle/routing.py": "_rung_of reads the owner's routing ceiling (a start rung, not a stronger model)",
     "fieldkit/method/strikes.py": "_rung journals a strike-driven rung change; the choice is models.climb",
     "fieldkit/peers/link_heal.py": "rung() is a link-repair step, nothing to do with models",
+    "fieldkit/aiclean/cleaner.py": "pick_models lists downloaded model files for the person to delete (the AI cleaner, "
+                                   "moved in as built); it picks no model to run",
     "fieldkit/lifecycle/modelpolicy.py": "climbs / _rung read the owner's signed policy to allow or refuse the model a "
                                          "worker start asked for; it picks no model (I-56)",
 }
