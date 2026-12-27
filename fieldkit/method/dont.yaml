@@ -2406,3 +2406,8 @@ rules:
     cost: "2026-12-27: a batch holds the same commits as its members, so every member clashed with its own batch and Zero's push was refused."
     do: "planrows.open_pr_rows leaves out pull requests whose branch starts with night/batch-; a real second request on the same id still counts."
     proof: "tests/test_planrows_duplicates.py"
+  - id: gate.ask-the-mandate-before-the-owner
+    dont: "Leave a pull request held for a missing required check with a Board note as its only signal, or send a protection change to the owner without reading what the mandate says."
+    cost: "2026-12-27 audit W39/W82: a pull request whose base had no required check stayed open until the owner changed settings; only a Board line said so."
+    do: "ship.note_base_wait writes the held pull request with its first date; `ship status` says 'waits for a required check on BASE since DATE'; the push clears it when the base requires the checks. A change that adds protection is the mandate's (shipdoctor.covered); one that removes it stays the owner's item: the mandate has no door for it."
+    proof: "tests/test_g19_272_base_wait.py"
