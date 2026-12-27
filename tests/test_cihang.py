@@ -468,3 +468,22 @@ def test_ci_tests_writes_no_receipt_without_a_report(tmp_path, monkeypatch, caps
     assert not proof.exists()
     rc[0] = 0                                           # even a green exit code proves nothing without a report
     assert ci._main(["ci_tests.py", "BASE"]) != 0 and not proof.exists()
+
+
+def test_the_stall_watch_goes_on_after_one_sample_raised():
+    """G19.218: a sample that raised ended the watch thread for good, so a hung test was never named."""
+    import io
+    from fieldkit.method import cistall
+
+    calls = []
+
+    class Dog:
+        def tick(self):
+            calls.append(1)
+            if len(calls) == 1:
+                raise OSError("a process read failed")
+
+    out = io.StringIO()
+    cistall.watch(Dog(), 0, sleep=lambda s: None, rounds=3, out=out)
+    assert len(calls) == 3
+    assert out.getvalue().count("goes on") == 1
