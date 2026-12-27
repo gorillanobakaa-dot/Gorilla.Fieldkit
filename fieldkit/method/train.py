@@ -1635,6 +1635,13 @@ def wait_merged(gh, n, max_wait_s=3600, sleep=time.sleep, clock=time.monotonic):
                 next=f"run ci-wait {n} --merged again in the background")
 
 
+def _waiter(a):
+    """The wait ci-wait runs: --merged (G19.223) wakes at the merge, --merge --direct merges here, else wait and merge."""
+    if a.merged:
+        return lambda gh, a: wait_merged(gh, a.pr, a.max_wait * 60)
+    return _direct_merge if a.merge and a.direct else _wait_and_merge
+
+
 def run_on_main(gh, run_id, base="main"):
     """-> the head commit a workflow run tested when it is a push run on `base`, else ""."""
     d = gh._json("api", f"repos/{gh.slug}/actions/runs/{run_id}") or {}
@@ -2288,10 +2295,6 @@ def main(argv=None, prog="fieldkit ship"):
                 r = wait_run(gh_, int(rid), a.max_wait * 60)
                 emit(r, a.json, lambda d: [f"{d['pr']} {d['branch']}: {d['state'].upper()} - {d.get('why', '')}"])
                 return 0 if r["ok"] else 1
-            if a.merged and a.pr:                     # G19.223: the wake at the merge itself
-                r = wait_merged(gh_, a.pr, a.max_wait * 60)
-                emit(r, a.json, _ci_wait_lines)
-                return 0 if r["ok"] else 3
             if a.pr and a.pr < RUN_ID_FROM and not a.sha and a.pr > newest_pr_number(gh_) > 0:
                 print(f"{a.pr} is above this repository's newest pull request: it looks like a workflow run id.\n"
                       f"NEXT: fieldkit ship ci-wait --run {a.pr}", file=sys.stderr if not a.json else sys.stdout)
@@ -2304,7 +2307,7 @@ def main(argv=None, prog="fieldkit ship"):
             if a.pr >= RUN_ID_FROM:
                 a.pr = pr_of_run(gh_, a.pr)
             ci_wake.begin(a.pr, _who())
-            r = (_direct_merge if a.merge and a.direct else _wait_and_merge)(gh_, a)
+            r = _waiter(a)(gh_, a)
             r["reuse"] = _reuse_line(gh_, r)          # G12.4: ran / reused / minutes saved, said on every verdict
             ci_wake.end(a.pr, _who(), r)
             emit(r, a.json, _ci_wait_lines)
