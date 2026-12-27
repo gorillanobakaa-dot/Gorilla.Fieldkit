@@ -378,3 +378,26 @@ def test_draft_fill_reads_the_tag_back(tmp_path, monkeypatch):
     monkeypatch.setattr(releasedraft, "_draft", lambda gh, tag: row)
     with pytest.raises(rc.Refused, match="untagged-abc"):
         releasedraft.fill(GH(), "v1.0", "T", page, [], lambda: None)
+
+
+def test_a_local_proof_counts_only_sealed_and_from_the_host_the_policy_names(tmp_path):
+    """The audit of 2026-12-27: with this check switched off no test went red."""
+    import json
+    spec, candidate = {"host": "laptop-one", "kind": "pkg"}, {"local_proofs": {"mac": "mac-proof.json"}}
+
+    def write(**change):
+        proof = {"host": "laptop-one", "version": "1.0", "checks": {"installs": True}}
+        proof["seal"] = rc.seal(proof)
+        proof.update(change)
+        (tmp_path / "mac-proof.json").write_text(json.dumps(proof), encoding="utf-8")
+
+    with pytest.raises(rc.Refused, match="proof file is missing"):
+        rc.local_proof(spec, "mac", tmp_path, candidate)
+    write()
+    assert rc.local_proof(spec, "mac", tmp_path, candidate)["version"] == "1.0"
+    write(version="2.0")                                        # changed after it was sealed
+    with pytest.raises(rc.Refused, match="not sealed by host laptop-one"):
+        rc.local_proof(spec, "mac", tmp_path, candidate)
+    write()
+    with pytest.raises(rc.Refused, match="not sealed by host laptop-two"):   # a true seal, of another computer
+        rc.local_proof(dict(spec, host="laptop-two"), "mac", tmp_path, candidate)
