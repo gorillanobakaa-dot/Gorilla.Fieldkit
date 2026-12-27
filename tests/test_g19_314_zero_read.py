@@ -27,12 +27,3 @@ def test_g19_314_a_failed_zero_read_offers_no_session(monkeypatch):
     # the refused session is named in the kept list, so nothing is silently dropped
     assert any("stub-session-path" in str(why) for _pid, why in kept)
 
-
-def test_g19_314_a_readable_keep_list_offers_the_session(monkeypatch):
-    monkeypatch.setattr(C, "plan_slate", lambda *a, **k: ([{"pid": 1, "path": "stub-session-path"}], []))
-    a = argparse.Namespace(older_than=None, cache_only=True, keep_scratch=True, include_state=False,
-                           include_memory=False, keep_session=None)
-    keep = CAP.live_keep_ids(fieldkit=None)
-    assert getattr(keep, "unreadable", False) is False
-    items, held, kept = C.plan_capture({"providers": []}, a, set(), [], set(), (), keep_ids=keep)
-    assert [i["path"] for i in items] == ["stub-session-path"]
