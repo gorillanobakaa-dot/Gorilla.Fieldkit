@@ -64,7 +64,7 @@ def setup_practice_sandbox(sandbox_dir: Path) -> dict[str, Any]:
                 {
                     "timestamp": ts,
                     "message": {
-                        "model": "claude-sonnet-4-5",
+                        "model": "claude-sonnet-4-6",
                         "usage": {
                             "input_tokens": 1200,
                             "output_tokens": 450,
@@ -89,7 +89,7 @@ def setup_practice_sandbox(sandbox_dir: Path) -> dict[str, Any]:
                     "type": "event_msg",
                     "payload": {
                         "type": "token_count",
-                        "model": "codex",
+                        "model": "gpt-5.3-codex",
                         "info": {"last_token_usage": {"input_tokens": 900, "output_tokens": 300, "cached_input_tokens": 200}},
                     },
                 }

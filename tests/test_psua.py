@@ -18,7 +18,8 @@ from fieldkit.psua.desktop_launcher import write_portable_launchers
 from fieldkit.psua.discovery import build_agent_roots, discover_all
 from fieldkit.psua.icon_gen import generate_all_icons
 from fieldkit.psua.practice import setup_practice_sandbox
-from fieldkit.psua.pricing import calculate_cost_usd
+from fieldkit.lifecycle import scorecard_cost
+from fieldkit.psua.pricing import OVERHEAD_MODEL, estimate_api_value_usd, estimate_plugin_overhead_usd
 from fieldkit.psua.timeparse import build_horizon_ladder, parse_window
 from fieldkit.psua import ui
 
@@ -224,8 +225,16 @@ class TestPSUA(unittest.TestCase):
             self.assertTrue(Path(bundle["linux_launcher"]).exists())
 
     def test_pricing_math(self) -> None:
-        usd = calculate_cost_usd("claude-sonnet-4-5", input_tokens=1_000_000, output_tokens=0)
-        self.assertAlmostEqual(usd, 3.0, places=4)
+        table = scorecard_cost.prices()
+        want = table["claude-sonnet-4-6"][0]["input"]
+        self.assertAlmostEqual(estimate_api_value_usd("claude-sonnet-4-6", (1_000_000, 0, 0, 0)), want, places=4)
+        # the same model through the cost tool's own door gives the same figure
+        tok = {"input": 1_000_000, "output": 0, "cache_read": 0, "cache_write_5m": 0, "cache_write_1h": 0}
+        self.assertAlmostEqual(scorecard_cost.dollars(tok, scorecard_cost.price_of(table, "claude-sonnet-4-6")), want, places=4)
+        # a model the table lacks is unpriced, never a guess
+        self.assertIsNone(estimate_api_value_usd("no-such-model-1", (1_000_000, 0, 0, 0)))
+        self.assertIn(OVERHEAD_MODEL, table)
+        self.assertGreater(estimate_plugin_overhead_usd(1000, 100), 0.0)
 
     def test_practice_sandbox_discovery_analytics_actions_undo(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

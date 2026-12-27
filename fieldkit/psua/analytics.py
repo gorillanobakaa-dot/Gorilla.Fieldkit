@@ -14,7 +14,7 @@ from typing import Any
 from fieldkit.core import heldfile
 
 from .discovery import AGENT_LABELS, ALL_AGENTS, DiscoveredItem, ProgressCallback, ScanAborted, build_agent_roots, resolve_user_home
-from .pricing import REFERENCE_PRICE_SOURCES, estimate_api_value_usd, estimate_plugin_overhead_usd, load_pricing
+from .pricing import estimate_api_value_usd, estimate_plugin_overhead_usd, rates_checked, reference_sources
 from .timeparse import TimeWindow, build_horizon_ladder, describe_period, parse_window
 
 # In-memory file cache keyed by str(path) -> (mtime_ns, size, parsed_events_or_turns)
@@ -206,7 +206,6 @@ def compute_analytics(
     """Compute deduplicated MEASURED API value + Per-Provider breakdown across all 6 AI apps."""
     t0 = time.monotonic()
     now_ts = time.time()
-    pricing = load_pricing()
     primary = parse_window(window_spec)
     windows: list[TimeWindow] = [primary]
     if include_ladder:
@@ -280,7 +279,7 @@ def compute_analytics(
     events = [(record, estimate_api_value_usd(record.model, record.tokens)) for record in dedup_events.values() if record.timestamp >= min_cutoff]
     enabled_items = [i for i in items if i.status == "enabled"]
     est_tokens_per_turn = sum(i.est_context_tokens for i in enabled_items)
-    est_monthly_normal_usd = estimate_plugin_overhead_usd(est_tokens_per_turn, 3000, pricing=pricing)
+    est_monthly_normal_usd = estimate_plugin_overhead_usd(est_tokens_per_turn, 3000)
 
     # Pre-build per-provider inventory summary (always lists all 6 AI applications!)
     providers_summary: dict[str, dict[str, Any]] = {}
@@ -303,7 +302,7 @@ def compute_analytics(
             "skills_enabled": len(ag_on_skills),
             "skills_total": sum(1 for i in ag_items if i.kind == "skill"),
             "startup_tokens_per_msg": ag_tok,
-            "plugin_monthly_usd": estimate_plugin_overhead_usd(ag_tok, 3000, pricing=pricing),
+            "plugin_monthly_usd": estimate_plugin_overhead_usd(ag_tok, 3000),
         }
 
     results: list[dict[str, Any]] = []
@@ -361,7 +360,7 @@ def compute_analytics(
             ag_tok = providers_summary[ag]["startup_tokens_per_msg"]
             ag_turns = st.by_agent[ag]["activity_turns"]
             st.estimated_overhead_tokens += ag_tok * ag_turns
-            ag_ov = estimate_plugin_overhead_usd(ag_tok, ag_turns, pricing=pricing)
+            ag_ov = estimate_plugin_overhead_usd(ag_tok, ag_turns)
             st.by_agent[ag]["plugin_overhead_usd"] = ag_ov
             total_ov += ag_ov
         st.estimated_overhead_cost_usd = round(total_ov, 4)
@@ -387,8 +386,8 @@ def compute_analytics(
         "api_estimate": {
             "currency": "USD",
             "basis": "Published standard text token rates; Claude cache writes modeled at 5 minutes.",
-            "rates_checked": "2026-12-16",
-            "sources": REFERENCE_PRICE_SOURCES,
+            "rates_checked": rates_checked(),
+            "sources": reference_sources(),
         },
         "plugin_overhead": {"basis": "Inventory scenario, 95% cache reads and 5% writes. Do not add to API value."},
         "summary": {
@@ -501,7 +500,7 @@ def _write_csv_report(report: dict[str, Any], stream: Any) -> None:
             monthly_scenario_usd=item.get("est_usd_per_month"),
         )
     pricing = report.get("api_estimate", {})
-    for name, url in pricing.get("sources", REFERENCE_PRICE_SOURCES).items():
+    for name, url in pricing.get("sources", reference_sources()).items():
         write("price_reference", name=name, price_source=url, pricing_basis=pricing.get("basis"))
 
 
@@ -563,7 +562,7 @@ def _report_text(report: dict[str, Any], markdown: bool) -> str:
             period_rows.append((f"Last {describe_period(row['window'])}", f"{row['measured_calls']:,}", f"{priced_count:,}", value))
         lines.extend(_report_table(("Period", "Records", "Records priced", "API estimate (USD)"), period_rows, markdown))
     lines += ["", section("Reference rates"), ""]
-    for name, url in report.get("api_estimate", {}).get("sources", REFERENCE_PRICE_SOURCES).items():
+    for name, url in report.get("api_estimate", {}).get("sources", reference_sources()).items():
         lines.append(f"- [{name}]({url})" if markdown else f"{name} — {url}")
     lines += [
         "",
