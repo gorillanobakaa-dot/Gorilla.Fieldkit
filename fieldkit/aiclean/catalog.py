@@ -644,3 +644,13 @@ EXT_SCRATCH = ["tasks/*/checkpoints", "checkpoints", "tasks/*/attachments", "cac
 PROJECT_SCRATCH = [".claude/plans", ".claude/scratch", ".agent", ".antigravity", ".kiro/specs", ".cursor/plans",
                    ".codex/plans", ".gemini/tmp", ".aider.tags.cache.v4", ".aider.tags.cache.v3", ".roo/plans",
                    ".kilocode/plans", ".continue/sessions", ".opencode/plans", ".windsurf/plans", "scratch", "scratchpad"]
+
+
+def known_homes():
+    """Every home-relative place the catalog knows, as {home}/... (the one list the cleaners check against)."""
+    out = set()
+    for prov in PROVIDERS:
+        out.update(t for _o, _r, t in prov["paths"])
+    for rows in SCRATCH.values():
+        out.update(t for _o, t in rows)
+    return {t.replace("{HOME}", "{home}").replace("{XDATA}", "{xdata}") for t in out}
