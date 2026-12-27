@@ -309,18 +309,21 @@ def _own_branch(root, run=fkproc.run):
     return "" if rc else out.strip()
 
 
+PR_LIMIT = 5000   # one `gh pr list` asks for this many; a full answer may be cut, so it is never trusted (G19.222)
+
+
 def open_pr_rows(root, run=fkproc.run, but=""):
     """-> {row id: [open pull request numbers]} for the row files open pull requests add (one `gh pr list`), or None
     when GitHub cannot be read (G19.219: two branches took one number and only the second merge showed it). `but` = the
     branch that asks: its own pull request is left out (G19.221: the gate refused the second push of every such branch)."""
     import json
     try:
-        r = run(["gh", "pr", "list", "--state", "open", "--limit", "200", "--json", "number,files,headRefName"], cwd=str(root),
+        r = run(["gh", "pr", "list", "--state", "open", "--limit", str(PR_LIMIT), "--json", "number,files,headRefName"], cwd=str(root),
                 capture_output=True, text=True, encoding="utf-8", timeout=60, moving=True)
         prs = json.loads(r.stdout) if r.returncode == 0 else None
     except (OSError, ValueError, fkproc.subprocess.SubprocessError):
         prs = None
-    if prs is None:
+    if prs is None or len(prs) >= PR_LIMIT:   # a full list may hold only the first PR_LIMIT: NOT CHECKED, never "free"
         return None
     return _rows_added([pr for pr in prs if pr.get("headRefName") != but])
 

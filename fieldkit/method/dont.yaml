@@ -1901,6 +1901,11 @@ rules:
     do: "The push gate plan-rows-place reads the row files open pull requests add (planrows.open_pr_rows, one `gh pr list`) and refuses a new row id one of them adds, naming the next free id; `fieldkit plan rows --dups` names such a pair too. An unreadable GitHub list skips the check."
     cost: "2026-12-26 23:18: two open pull requests added G19.205 with different subjects; Zero found it by reading both."
     proof: "tests/test_planrows_duplicates.py"
+  - id: data.a-capped-pr-list-is-not-all-open-pull-requests
+    dont: "Read the open pull requests with a small `--limit` (200) and call a row number free: with 1,000 queued, those past the limit are never read."
+    do: "planrows.open_pr_rows asks for PR_LIMIT (5000) and a list that comes back full is NOT CHECKED (None), never trusted as whole."
+    cost: "2026-12-27 02:05: found reading the G19.219 check; two pull requests past the 200th could take one row number unseen."
+    proof: "tests/test_planrows_duplicates.py"
   - id: data.a-count-the-owner-asks-for-is-one-command
     dont: "Answer 'what did the harness learn' by counting git by hand in a session, or build a second counter beside `fieldkit lessons`."
     cost: "2026-12-26: the owner asked whether experience reaches the harness and could not see it; Zero counted 88 rules and 57 cookbook steps by hand from git."
