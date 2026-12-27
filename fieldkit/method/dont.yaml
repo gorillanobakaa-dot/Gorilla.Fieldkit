@@ -2176,3 +2176,8 @@ rules:
     cost: "2026-12-27 15:00-15:30: a keeper round of 236 CPU-seconds rested 33 minutes. Seven of eight job places stood free with 128 plan rows open; the pass asked for at a job's end rested too. The same had happened to the merge train on 2026-12-26 (51 minutes, 10 pull requests queued) and was repaired for the train only."
     do: "A resting keeper still runs two small looks, each billed and rested under its own name: the train look and the slot look (the starters of a pass). The processor budget of the round stays. When a loop rests, list what only that loop does and ask of each: may it wait this long?"
     proof: "tests/test_keeper_train_look.py"
+  - id: message.a-brake-says-when-it-ends
+    dont: "Refuse a job on cost or model grounds with a text that names neither the time it ends nor the next step."
+    cost: "2026-12-27 audit: five refusals of the cost and model guards read to a model as a full stop."
+    do: "Every refusal of costguard, models and subslots names when new jobs start again or the step that helps."
+    proof: "tests/test_g19_329_cost_refusals.py"
