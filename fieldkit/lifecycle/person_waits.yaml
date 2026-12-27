@@ -1,0 +1,21 @@
+# G19.254: every wait that only a person ends, and the one command or act that ends it. Most urgent first.
+# A hard line or an owner decision stays as it is: this list only NAMES what releases it.
+waits:
+  - id: parked-branch
+    what: a branch parked after failed CI rounds (fieldkit/method/strikes.py)
+    ends: the owner runs `fieldkit strikes unpark ID --note WHY`
+  - id: owner-files
+    what: a change to a guard, hook or rules file
+    ends: an approved inbox item cited in the commit (`fieldkit inbox list`)
+  - id: hardline-item
+    what: an inbox item of kind hardline
+    ends: the owner answers it (`fk inbox show N`)
+  - id: hold-file
+    what: a HOLD file that stops a job or release
+    ends: the program that wrote it is gone, or the owner removes it (its PID is in the file)
+  - id: budget
+    what: the money line or a spend guard lock
+    ends: the owner allows more with `fieldkit models allow`
+  - id: dropped-row
+    what: a plan row dropped by an owner decision
+    ends: nothing by itself; a newer owner decision or `fieldkit plan row ID --state OPEN`
