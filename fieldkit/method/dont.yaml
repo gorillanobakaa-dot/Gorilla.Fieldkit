@@ -2056,3 +2056,8 @@ rules:
     cost: "2026-12-27 02:36: the wait ended in two seconds with exit 0 while the pull request was open; two changes waited for that merge and the session looked again by hand, because the router refuses a hand-made wait."
     do: "Run `fieldkit ship ci-wait PR --merged` in the background: it returns when the pull request reads MERGED or CLOSED. The router's refusal names it. Cookbook: repair-round."
     proof: "tests/test_autopilot_toolrouter.py"
+  - id: loop.a-note-is-not-a-release
+    dont: "Say a wait to one reader (a note to Zero) and call it ended."
+    cost: "2026-12-27: a helper listed about 20 notes and 30 parking states; many were told to one reader only."
+    do: "Every wake kind is named in fieldkit/lifecycle/wakes.yaml with ends_by: program, job or person; a program or job kind ends with no reader."
+    proof: "tests/test_wakes_named.py"
