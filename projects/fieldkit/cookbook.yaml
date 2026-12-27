@@ -7,7 +7,6 @@ params:
   name: "a short branch name for the change, e.g. cookbook-steps"
   v: "the version being released, e.g. 0.1.174 (no leading v)"
   id: "the id of a message on the agent net, e.g. M20261227-0001"
-  row: "the plan row or the commit that did the work, e.g. G19.229"
   picture: "the picture of the icon (a plain solid background), from the image model or the user"
   out: "the folder the icon set goes to"
   pictures: "a folder or one file with your own pictures (logo, drawing, photo, old icon), e.g. C:/Users/you/Pictures/mylogo.png"
