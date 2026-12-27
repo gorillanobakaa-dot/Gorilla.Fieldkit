@@ -62,8 +62,9 @@ tool router. Never hand the owner a GORILLA_OWNER_APPROVED line per push: that f
 Then the pull request with the host's tools: open it, wait for CI (`fieldkit wait` or the host's events), merge only
 when green (the mandate's merge_to_main: ci_green, by pull request). A repository the mandate does not name needs the
 owner's yes again. A clone whose hook does not ask the gate: `fieldkit mandate install-hooks` (preview), `--yes`.
-Expiry: 3 days before, one line in `mandate status` / `mandate start` / the prompt hook; the owner runs `fieldkit
-mandate renew FILE.yaml` (the approve screen, typed yes + passphrase).
+Expiry: 7 days before, one line in `mandate status` / `mandate start` / the prompt hook; the owner runs `fieldkit
+mandate renew FILE.yaml` (the approve screen, typed yes + passphrase). A mandate whose repositories a longer one
+names is silent or says `NOT an owner step` with the doors that close: never hand the owner that renewal as a chore.
 The renewed pair reaches the other computer by itself: the renewal runs `fieldkit mandate share`, whose files land
 there in the scratch root (`link-*/NAME-N.yaml`, `NAME-M.seal`; link.log says where) and whose link verb
 mandate-receive (cable only) runs `fieldkit mandate receive FILE.yaml FILE.seal` there. It installs ONLY a pair the
