@@ -2446,3 +2446,8 @@ rules:
     cost: "2026-12-27 21:08: Zero answered a keeper alarm with a plan row. The alarm had ended by itself two minutes earlier, and the program said 'ALARM STAYS OPEN: a bare ack is no action'. Zero typed the same answer twice more and read the state file to find out."
     do: "alarmladder.answered tells three cases apart: action, bare, ended. An ended alarm says that it ended and asks nothing; the diary keeps what was done in every case."
     proof: "tests/test_alarmladder.py"
+  - id: loop.run-now-says-no-while-the-loop-rests
+    dont: "Answer yes to 'start this loop now' while the loop's own rest (hog rest_left) has minutes left."
+    cost: "2026-12-27: schedule.run_now answered True for a resting loop; the round the scheduler started was skipped by the rest rule and nobody was told."
+    do: "schedule.run_now asks registry.rest_line first and returns False with that line on stderr; every caller gets the one answer."
+    proof: "tests/test_timers_without_a_screen.py"

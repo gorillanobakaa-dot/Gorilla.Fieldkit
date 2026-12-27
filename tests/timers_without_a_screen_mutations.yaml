@@ -66,3 +66,8 @@
   - '        if not keeper.hook_off({k: v for k, v in os.environ.items() if k not in keeper.REFILL_STRIPS}):     # next beat'
   - '        if True:     # next beat'
   why: a computer that only tests, or a switched-off keeper, starts no pass from a report
+- file: fieldkit/zero/schedule.py
+  swap:
+  - '        if line:'
+  - '        if False:'
+  why: run_now says yes for a loop that still rests, and its round is skipped in silence
