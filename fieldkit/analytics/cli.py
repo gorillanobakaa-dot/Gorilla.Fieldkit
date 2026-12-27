@@ -66,7 +66,17 @@ def cmd_collect(a, root):
     res = collect_mod.collect(repos, root, client=client, logs=not a.no_logs)
     lines = [f"  {r['repo']:<45} runs {r.get('runs', 0):>4}  jobs {r.get('jobs', 0):>5}  up to run "
              f"{r.get('watermark', '-')}" + (f"  PAUSED: {r['paused']}" if r.get("paused") else "")
+             + (f"  CUT: listing stopped at {collect_mod.MAX_PAGES} pages, older runs not collected"
+                if r.get("cut") else "")
              for r in res["repos"]]
+    left = sum(r.get("left", 0) for r in res["repos"])
+    done = sum(r.get("done_now", 0) for r in res["repos"])
+    if res["paused"]:
+        more = -(-left // done) if done else 0
+        lines.append(f"PAUSED: {left} run(s) queued, {len(res['not_reached'])} repositories not reached; a resume "
+                     f"job: fieldkit analytics run --wait N" + (f" (about {more} more round(s) at this pace of "
+                     f"{done} runs per round of {a.budget} calls)" if more else ""))
+    res["rounds_needed"] = (-(-left // done) if done else 0) if res["paused"] else 0
     lines.append(f"calls {res['calls']} (+{res['free_304']} free 304), waited {res['waited_s']} s; "
                  f"{len(res['not_reached'])} repositories not reached yet")
     nxt = (f"resume after {_when(res['reset'])}: fieldkit analytics run" if res["paused"]
@@ -156,6 +166,7 @@ def cmd_run(a, root, sleep=time.sleep, clock=time.time):
         lines += l3
     if res["paused"]:
         n2 = nxt
+        lines.append(f"PAUSED, not finished after {rounds} wait round(s): resume with `fieldkit analytics run`")
     return data, lines, n2
 
 
