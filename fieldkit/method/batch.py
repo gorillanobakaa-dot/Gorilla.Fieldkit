@@ -937,6 +937,15 @@ def _reasons(p):
     return shippreflight.reasons(p.get("preflight") or {})
 
 
+def open_refusals(repo, now=None):
+    """G19.270: the refusals that still stand, each with its count and its age, read on every status call (the note to
+    Zero is said once per streak; the status says it for every reader, every time). -> [line]."""
+    now = time.time() if now is None else now
+    return [f"REFUSED ({state}) {v['times']} times since {time.strftime('%Y-%m-%d %H:%M', time.localtime(v.get('since') or now))}"
+            f" ({int((now - (v.get('since') or now)) / 60)} min): {k}"
+            for state, rows in sorted(_refusals(repo).items()) for k, v in sorted(rows.items())]
+
+
 def _due(now):
     return [k for k, v in now.items() if v["times"] >= REPEAT and not v["told"]]
 
@@ -950,7 +959,8 @@ def told_zero_once(repo, state, reasons, tell=None):
         return []
     streaks = _refusals(repo)
     old = streaks.get(state, {})
-    now = {k: {"times": old.get(k, {}).get("times", 0) + 1, "told": old.get(k, {}).get("told", False)} for k in reasons}
+    now = {k: {"times": old.get(k, {}).get("times", 0) + 1, "told": old.get(k, {}).get("told", False),
+               "since": old.get(k, {}).get("since", time.time())} for k in reasons}
     streaks[state] = now
     _keep_refusals(repo, streaks)
     due = _due(now)
@@ -1535,7 +1545,8 @@ def status(repo=".", gh=None):
     from . import batchwatch
     found = _lost_or_why(gh, repo) if gh else {"lost": [], "not_checked": []}
     return {"ok": not found["not_checked"], "rows": len(rows), "last": last,
-            "left_out": [r for r in rows if r["kind"] == "left-out"][-10:], "run": batchwatch.last_run(), **found}
+            "left_out": [r for r in rows if r["kind"] == "left-out"][-10:], "run": batchwatch.last_run(),
+            "refusals": open_refusals(repo), **found}
 
 
 def _status_gh(repo):
@@ -1553,7 +1564,7 @@ def _lost_lines(d):
 
 def status_lines(d):
     out = [f"{x['kind']} {json.dumps({k: v for k, v in x.items() if k != 'kind'})}" for x in d["last"]] or ["no batch yet"]
-    out += _lost_lines(d)
+    out += _lost_lines(d) + list(d.get("refusals") or [])
     run = d.get("run")
     if run:                                                # G18.90: what the newest started run said, also when it left no row
         out.append(f"newest started run: pid {run['pid']}, {'running' if run['alive'] else 'ended'}; its output: {run['log']}")
