@@ -1,0 +1,18 @@
+# One entry per wake kind the keeper can send to Zero (row G19.233, step A3).
+# ends_by: who ends the wait without a reader: program (a step of the keeper), job (a started job), person (Zero or the owner).
+# state: now = how it ends today; target = what row G19.233 stage 2 builds for kinds that can end by program or job.
+kinds:
+  red-unproven: {ends_by: job, now: person, line: "a red pull request nobody can attribute"}
+  batchred: {ends_by: program, now: person, line: "a merge batch went red; the keeper drops the named member"}
+  unmerged: {ends_by: program, now: person, line: "a stale unmerged branch"}
+  stale_checkout: {ends_by: program, now: person, line: "a checkout behind green main: fast-forward it"}
+  timer_failed: {ends_by: job, now: person, line: "a timer of ours ended with a fault"}
+  ghost: {ends_by: program, now: person, line: "a job with no process"}
+  rotating: {ends_by: program, now: person, line: "a station rotates; successor brief path"}
+  silent: {ends_by: person, now: person, line: "a station is silent; only Zero decides"}
+  hung: {ends_by: person, now: person, line: "a hung child; never killed on time alone"}
+  tidy: {ends_by: program, now: person, line: "leftovers to tidy"}
+  price: {ends_by: job, now: person, line: "a model price changed"}
+  unpriced: {ends_by: job, now: person, line: "a model has no price"}
+  slots-empty: {ends_by: program, now: person, line: "job places stand empty: the keeper fills them"}
+  aar: {ends_by: person, now: person, line: "a draft after-action review was written"}
