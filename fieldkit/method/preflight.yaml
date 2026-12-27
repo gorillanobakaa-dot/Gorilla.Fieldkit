@@ -569,3 +569,13 @@ file_only_reasons:
   test_watchdog_fold.py: "reads aliases and watchdog cards for one finished fold; same reason as test_check_fold.py"
   test_winadmin.py: "runs the Windows admin menu with typed answers; only its last check reads a file, the list of commands in fieldkit/cli.py"
   test_zero_fold.py: "reads tools.yaml for one finished fold; same reason as test_check_fold.py"
+
+- id: admin-prompts
+  what: every file with a Windows administrator-prompt call (runas, -Verb RunAs) is on the list fieldkit/method/admin_prompts.yaml
+  fn: fieldkit.method.adminprompts:gate
+  when: ["fieldkit/**/*.py", "fieldkit/method/admin_prompts.yaml"]
+  reads: ["fieldkit/**/*.py", "fieldkit/method/admin_prompts.yaml"]
+  fix: "python -m fieldkit.method.adminprompts shows the file; put it behind mapper.may_ask_admin and list it in fieldkit/method/admin_prompts.yaml"
+  source: "G19.202, 2026-12-26: the cleaner's send-off check raised the administrator prompt for 9 minutes"
+  at: push
+  timeout: 20
