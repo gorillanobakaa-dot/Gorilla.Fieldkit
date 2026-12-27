@@ -58,5 +58,5 @@ def test_g19_318_no_install_keeps_its_cause(monkeypatch):
     def boom():
         raise OSError("disk gone")
     monkeypatch.setattr(install, "find_install", boom)
-    c = producers.Context("T-none")
+    c = producers.Context("T-none", owner="", workdir="", steps=[])   # no task file on disk: nothing else is read
     assert c.install is None and c.install_error == "OSError: disk gone"
