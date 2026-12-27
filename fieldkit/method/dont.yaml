@@ -2256,3 +2256,13 @@ rules:
     cost: "2026-12-27 audit: the fan control test skill stopped after each PASS for a yes; the autopilot skill left unsure items in a report, so leftovers piled up."
     do: "The page names the one push command where the mandate covers the repository (and says why the yes stays where it does not). An unsure item goes to a check that decides, and becomes a keeper finding."
     proof: "tests/test_skills.py"
+  - id: loop.a-count-is-not-a-reason-to-end-a-goal
+    dont: "End a goal as blocked on a count (three planner failures, two empty plans, 200 rounds)."
+    cost: "2026-12-27 whole-code audit W1, W3, W48: one passing planner error ended a months-long goal for good."
+    do: "A planner failure or an empty plan is a wait with a growing backoff; a goal is held only when a run of rounds changed nothing, and the status says so."
+    proof: "tests/test_goal_g19_261.py"
+  - id: tool.an-empty-answer-is-not-nothing-to-do
+    dont: "Return an empty string or None for a fault (a stamp whose folder is gone) that the caller reads as nothing to rebuild."
+    cost: "2026-12-27 whole-code audit W24, W65: the installed copy ran old code while every merge sat unused, and the doctor said nothing."
+    do: "Return the reason (the stamp names FOLDER, which is gone); the doctor shows a FAIL row and the update rebuilds from the folder that has the rules."
+    proof: "tests/test_editable.py"
