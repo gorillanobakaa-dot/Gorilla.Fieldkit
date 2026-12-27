@@ -405,3 +405,17 @@ def test_g17_88_a_job_that_rested_takes_its_slot_back_in_its_turn(tmp_path, monk
         assert not first.exists()                                         # held again only after the earlier one left
         assert [h["label"] for h in A.holders(tmp_path)] == ["waiter"]
     assert A.holders(tmp_path) == [] and A.waiting(tmp_path) == []
+
+
+def test_g19_282_no_wait_means_queued_and_a_drop_names_the_next_step(tmp_path, monkeypatch, capsys):
+    other = A.try_take(1, "test", "suite", tmp_path)
+    monkeypatch.setattr(A, "base_slots", lambda local=None: 1)
+    monkeypatch.setattr(A, "POLL_S", 0.01)
+    assert A.run(["x"], wait=0.05, root=tmp_path, call=lambda *a, **k: 0) == 75
+    assert "NEXT: run the same command again without --wait" in capsys.readouterr().out
+    other.release()
+
+
+def test_g19_282_a_slots_setting_above_the_limit_is_said(capsys):
+    assert A.base_slots({"admission": {"slots": 99}}, cores=4, ram_gb=16) == 2
+    assert "slots 99 is above the limit 16" in capsys.readouterr().err

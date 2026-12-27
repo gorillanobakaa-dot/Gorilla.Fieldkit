@@ -2051,6 +2051,11 @@ rules:
     cost: "2026-12-24 02:11 (commit e388748a7, pull request 2997): the test audit got max-parallel 10 'to leave machines for the pull requests', eleven days after the owner had measured 40 jobs at once and settled a working limit of 34. Each whole audit run of 24 parts waited in three waves; on 2026-12-27 a night of three audit rounds held release 0.12.4 for hours while about 24 machines stood idle. The owner found it by asking."
     do: "Write no cap (owner, 2026-12-27): GitHub shares the account's machines among the jobs that wait. Where a count is needed (the parts of a whole run), take the working limit from fieldkit/github/limits.yaml, as .github/ci_proofs.py machines() does. tests/test_gh_limits.py refuses any max-parallel in a workflow (docs/DONT-BE-A-CUNT.md)."
     proof: "tests/test_gh_limits.py"
+  - id: ci.a-job-ends-on-no-progress-not-on-minutes
+    dont: "End a CI wait of a batch on a typed count of hours while its checks still finish."
+    cost: "2026-12-27 whole-code audit W97 (and 2026-12-23: a 20-minute job cap reddened a batch of 31): a longer queued run ended as timeout."
+    do: "batch.progress_wait waits in chunks and goes on while more checks finished than at the last look; no progress ends only the waiter, the PR stays open."
+    proof: "tests/test_g19_278_progress_wait.py"
   - id: ci.no-number-of-this-run-in-a-test-name
     dont: "Put a value that differs from process to process (os.getpid(), a time, a random number, a temp path) into a parametrized test case: it becomes part of the test's name."
     cost: "2026-12-27 03:28: tests/test_stopguard.py had the case (os.getpid(), ...). CI runs four workers; each collected a different test name, pytest ended with 'Different tests were collected' before any test ran, and 14 shards of the audit repair went red. The push gate that runs new tests once uses one worker and saw nothing."
@@ -2211,3 +2216,13 @@ rules:
     cost: "2026-12-27 audit W201: a failed save of a model's unavailable hold was dropped; the next start tried the same limited model."
     do: "Keep the record for the run, say the failure once on stderr, and mark the record saved: false."
     proof: "tests/test_g19_331_hold_unsaved.py"
+  - id: loop.a-drop-names-the-next-step
+    dont: "End a heavy run that got no slot with one status line and exit 75, or accept a slots setting above the limit with no word."
+    cost: "2026-12-27 whole-code audit (G19.282): a model read the NOT RUN line, found no next step and moved on; a setting of 99 was ignored silently."
+    do: "The drop line carries a NEXT line (run again without --wait, `fieldkit admit status`); a setting above MAX_SLOTS prints one line saying the limit and what is used."
+    proof: "tests/test_admission.py"
+  - id: loop.a-lock-names-its-process
+    dont: "Call a job lock busy by the age of its file only, or let an unreadable lock count as free."
+    cost: "2026-12-27 audit: a dead worker's lock blocked until its age passed; an unreadable lock let a second worker start."
+    do: "The lock holds the PID and start time of its holder (mandate/jobs.write_lock, stamp_lock). Busy means that process lives; a dead holder frees the lock at once with one log line; an unreadable lock is busy."
+    proof: "tests/test_orchestrate_work.py"
