@@ -2141,6 +2141,11 @@ rules:
     cost: "2026-12-27 06:11-10:05: 2 of 8 job places ran while 17 open rows waited. 8 rows were held as 'blocked: waits for a change in the row's text' after ONE job said so; 4 of those reasons had already come true (the pull request named was merged). Zero got 76 to 1,078 wake lines a day (18-27 Dec) and acknowledged five 'slots idle' alarms without an action. Place use over ten days: 8 to 68 percent."
     do: "A row a job calls blocked gets a second job at once (fieldkit/lifecycle/slotfill.py _look_again). When two jobs agree the keeper looks again once a day, and at once when the pull request or row the reason names is merged or done (released). `fk queue retry ROW --why WORDS` frees it by hand. Every wait names what ends it without a reader."
     proof: "tests/test_slotfill.py"
+  - id: loop.an-order-never-says-wait-for-one-reader
+    dont: "Tell a job in its order to ask Zero for a GitHub read it cannot make."
+    cost: "2026-12-27 (audit W7): the order sent every such job to wait for one reader."
+    do: "The job writes `need: run N` or `need: pull request N` into needs.txt in its job folder; the keeper (rule job_needs, lifecycle/needs.py) reads GitHub with its own login and writes needs-answers.txt."
+    proof: "tests/test_slotfill.py"
   - id: loop.a-wait-names-what-ends-it
     dont: "Write a blocked reason a program cannot read ('waits for a change', 'waits for the check')."
     cost: "2026-12-27: four of eight blocked rows waited for a green run, a passed check, a merged pull request or a fix on main that nobody read again."
