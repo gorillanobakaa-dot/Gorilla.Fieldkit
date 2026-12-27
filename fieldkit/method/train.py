@@ -1618,6 +1618,30 @@ def wait_run(gh, run_id, max_wait_s=3600, sleep=time.sleep, clock=time.monotonic
                 next=f"read it: gh run view {run_id} --log-failed")
 
 
+def wait_merged(gh, n, max_wait_s=3600, sleep=time.sleep, clock=time.monotonic):
+    """G19.223 `ship ci-wait N --merged`: wait until PR `n` reads MERGED or CLOSED, whatever its checks do (the merge
+    train merges it, nobody else wakes the session). ok only on MERGED. Only the waiter gives up (state pending)."""
+    end = clock() + max_wait_s
+    while True:
+        pr = gh.pr(n) or {}
+        state = str(pr.get("state") or "")
+        if state in ("MERGED", "CLOSED") or clock() >= end:
+            break
+        sleep(max(0, min(RUN_POLL_S, end - clock())))
+    out = {"pr": n, "branch": pr.get("headRefName", ""), "head": pr.get("headRefOid", ""), "log": []}
+    if state in ("MERGED", "CLOSED"):
+        return dict(out, ok=state == "MERGED", state=state.lower(), why=f"#{n} is {state}", next="go on to the next step")
+    return dict(out, ok=False, state="pending", why=f"#{n} is still {state or 'unreadable'}",
+                next=f"run ci-wait {n} --merged again in the background")
+
+
+def _waiter(a):
+    """The wait ci-wait runs: --merged (G19.223) wakes at the merge, --merge --direct merges here, else wait and merge."""
+    if a.merged:
+        return lambda gh, a: wait_merged(gh, a.pr, a.max_wait * 60)
+    return _direct_merge if a.merge and a.direct else _wait_and_merge
+
+
 def run_on_main(gh, run_id, base="main"):
     """-> the head commit a workflow run tested when it is a push run on `base`, else ""."""
     d = gh._json("api", f"repos/{gh.slug}/actions/runs/{run_id}") or {}
@@ -2217,6 +2241,7 @@ def main(argv=None, prog="fieldkit ship"):
     ap.add_argument("action", choices=["ready", "train", "overlap", "freeze", "unfreeze", "ci-wait"])
     ap.add_argument("pr", nargs="?", help="ready, ci-wait: the PR's number or web address (ci-wait: or a run id of that PR)")
     ap.add_argument("--merge", action="store_true", help="ci-wait: merge on green (--match-head-commit)")
+    ap.add_argument("--merged", action="store_true", help="ci-wait: wake when the PR is MERGED or CLOSED (a train PR)")
     ap.add_argument("--direct", action="store_true", help="ci-wait --merge: merge here now, even where the merge train "
                                                            "would take the PR; never under a batch in its tests that "
                                                            "changes the same file")
@@ -2282,7 +2307,7 @@ def main(argv=None, prog="fieldkit ship"):
             if a.pr >= RUN_ID_FROM:
                 a.pr = pr_of_run(gh_, a.pr)
             ci_wake.begin(a.pr, _who())
-            r = (_direct_merge if a.merge and a.direct else _wait_and_merge)(gh_, a)
+            r = _waiter(a)(gh_, a)
             r["reuse"] = _reuse_line(gh_, r)          # G12.4: ran / reused / minutes saved, said on every verdict
             ci_wake.end(a.pr, _who(), r)
             emit(r, a.json, _ci_wait_lines)
