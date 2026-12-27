@@ -1,0 +1,21 @@
+# G19.198: the app cleaner takes its folders from the AI catalog and stops on one it cannot trust
+#   fieldkit mutate --plan tests/one_catalog_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_one_catalog_of_ai_folders.py
+- file: fieldkit/capture/profiles.yaml
+  swap: ['env_parent: GEMINI_CLI_HOME, catalog: gemini-cli/home', 'env: GEMINI_CLI_HOME, default: "{home}/.gemini", own: "typed here"']
+  why: a folder typed in the profile no longer follows the catalog
+- file: fieldkit/aiclean/catalog.py
+  swap: ['at("home", home("S", ".bob"))', 'at("home", home("S", ".bobide"))']
+  why: a changed catalog folder changes what is cleaned, so the known list must notice
+- file: fieldkit/aiclean/catalog.py
+  swap: ['    if len(hits) != 1:', '    if not hits:']
+  why: a name given to two folders is refused, never guessed
+- file: fieldkit/aiclean/catalog.py
+  swap: ['    if not PLACE_RX.fullmatch(hits[0]):', '    if False:']
+  why: a whole home folder, a wildcard or a path that climbs out is never a root of the cleaner
+- file: fieldkit/capture/profiles.py
+  swap: ['    check_sources(profile, cfg.get("roots", []))', '    pass']
+  tests: ["tests/test_one_catalog_of_ai_folders.py::test_the_cleaner_checks_its_rows_before_it_selects"]
+  why: the cleaner itself refuses a row that names no source
+- file: fieldkit/capture/profiles.py
+  swap: ['        if bool(rdef.get("catalog")) == bool(rdef.get("own")):', '        if False:']
+  why: a root needs the catalog or a reason
