@@ -447,6 +447,11 @@ def send_alarms(res, state, send, now, d):
     for r in res["kpis"]:
         if r["status"] == "alarm" and not state[r["id"]].get("sent"):
             try:
+                from . import alarmladder
+                alarmladder.opened(r["id"], r["text"], now, d)     # the clock starts before the send: no Zero still reaches the owner
+            except Exception:  # noqa: BLE001 - the ladder's own tick opens it again
+                pass
+            try:
                 note = send(alarm_text(r))
                 state[r["id"]]["sent"] = now
                 try:
@@ -496,7 +501,8 @@ def ladder_tick(res, now, d, say=None, inbox_add=None):
         if inbox_add is None:
             inbox_add = alarmladder.owner_item
         alarms = {r["id"]: r["text"] for r in res["kpis"] if r["status"] == "alarm"}
-        return alarmladder.tick(alarms, now, say, inbox_add, d)
+        green = {r["id"] for r in res["kpis"] if r["status"] == "green"}
+        return alarmladder.tick(alarms, now, say, inbox_add, d, green=green)
     except Exception:  # noqa: BLE001 - the nine KPIs are saved whatever the ladder does
         return []
 
