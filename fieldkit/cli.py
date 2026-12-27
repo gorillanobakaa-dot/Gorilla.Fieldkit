@@ -4457,6 +4457,9 @@ def _main(argv=None):
     if args[:1] in (["connect"], ["join"], ["reconnect"]):   # top-level human shortcut: `fieldkit connect [to] [SSID]`
         from .network import cli as network_cli
         return network_cli.shortcut_main("connect", args[1:], prog=f"fieldkit {args[0]}")
+    if args[:2] == ["zero", "listen"]:                # G19.469: a keeper alarm starts a stopped Zero (fieldkit/zero/listen.py)
+        from .zero import listen
+        return listen.main(args[2:])
     if args[:2] == ["zero", "anchor"]:                # what Zero keeps across compaction (fieldkit/zero/anchor.py)
         from .zero import anchor
         return anchor.main(args[2:])

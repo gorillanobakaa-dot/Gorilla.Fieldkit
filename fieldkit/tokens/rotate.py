@@ -1573,8 +1573,8 @@ def _zero_steps_left(call):
     2026-12-27: Zero ended a turn with two steps not begun and stood idle for 32 minutes. -> 0."""
     tp, sent_back = call.get("transcript_path"), call.get("stop_hook_active")
     if tp and not sent_back:
-        from ..zero import owed
-        why = owed.refusal(tp)
+        from ..zero import listen, owed
+        why = " ".join(x for x in (owed.refusal(tp), listen.refusal()) if x)   # G19.469: and no stop without a listener
         if why:
             print(json.dumps({"decision": "block", "reason": why}))
     return 0
