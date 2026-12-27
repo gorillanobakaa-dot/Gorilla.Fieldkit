@@ -1299,6 +1299,8 @@ def prepare_alone(repo, gh):
         return {"state": "preparing-elsewhere"}
     try:
         return prepare_next(repo, gh)
+    except (RuntimeError, AttributeError, OSError) as e:    # the held answer is still given; the cause is shown
+        return {"state": "prepare-error", "why": str(e)[:200]}
     finally:
         lock.release()
 
