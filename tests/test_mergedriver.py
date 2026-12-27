@@ -596,3 +596,61 @@ def test_two_lessons_that_each_add_a_memory_trace_line_merge(tmp_path):
 
 def test_the_real_memory_trace_is_cut_into_every_entry_it_has():
     assert md._parses((ROOT / "rules/memory_trace.yaml").read_text("utf-8"), "trace")
+
+
+COOK = "projects/fieldkit/cookbook.yaml"
+
+
+def cook_repo(repo):
+    """The real Fieldkit cookbook, committed on main of the test clone."""
+    (repo / COOK).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / COOK, repo / COOK)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "the cookbook")
+    return repo / COOK
+
+
+def cook_procedure(pid):
+    """One more procedure at the end of the cookbook: where every repair writes."""
+    def edit(w):
+        p = w / COOK
+        t = p.read_text("utf-8")
+        new = (f'\n  - id: {pid}\n    title: "A test procedure {pid}"\n    steps:\n'
+               f'      - {{id: Z1, does: "Do {pid}.", run: "fieldkit doctor", systems: [linux, windows], next: null}}\n')
+        p.write_bytes((t.rstrip("\n") + "\n" + new).encode("utf-8"))
+    return edit
+
+
+def test_two_repairs_that_each_add_a_procedure_at_the_end_of_the_cookbook_merge(repo):
+    """2026-12-27: three merge batches in a row left pull requests out, "a real conflict in projects/fieldkit/
+    cookbook.yaml"; each had only added its own procedure after the last one."""
+    f = cook_repo(repo)
+    ids = [p["id"] for p in yaml.safe_load(f.read_text("utf-8"))["procedures"]]
+    branch(repo, "a", cook_procedure("zz-first-repair"))
+    branch(repo, "b", cook_procedure("zz-second-repair"))
+    git(repo, "merge", "-q", "--no-edit", "a")
+    r = git(repo, "merge", "--no-edit", "b", check=False)
+    assert r.returncode == 0, r.stdout + r.stderr                      # without the driver: CONFLICT at the end
+    text = f.read_text("utf-8")
+    after = [p["id"] for p in yaml.safe_load(text)["procedures"]]
+    assert "<<<<<<<" not in text and after[:len(ids)] == ids           # no procedure of main moved
+    assert sorted(after[len(ids):]) == ["zz-first-repair", "zz-second-repair"]
+    assert git(repo, "status", "--porcelain").stdout == ""
+
+
+def test_one_procedure_changed_two_ways_still_conflicts(repo):
+    f = cook_repo(repo)
+    first = yaml.safe_load(f.read_text("utf-8"))["procedures"][0]["id"]
+
+    def change(words):
+        def edit(w):
+            p = w / COOK
+            t = p.read_text("utf-8")
+            at = t.index("\n", t.index(f"  - id: {first}\n")) + 1
+            p.write_bytes((t[:at] + f"    note: {words}\n" + t[at:]).encode("utf-8"))
+        return edit
+    branch(repo, "a", change("one reading"))
+    branch(repo, "b", change("another reading"))
+    git(repo, "merge", "-q", "--no-edit", "a")
+    assert git(repo, "merge", "--no-edit", "b", check=False).returncode != 0
+    assert "<<<<<<<" in f.read_text("utf-8")
