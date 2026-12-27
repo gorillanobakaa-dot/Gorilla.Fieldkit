@@ -853,6 +853,13 @@ def windows_of_others():
     return lambda: list(_WINDOWS[0].others) if _WINDOWS else []
 
 
+# STOP GUARD (2026-12-27, G19.206, fieldkit/method/stopguard.py): from here on this process can stop only a program
+# that started after the run began. A made-up program list that missed one reader let a test stop every program of
+# the CI user, the GitHub runner included, each night the audit broke the line that protects them.
+from fieldkit.method import stopguard as _stopguard  # noqa: E402
+_stopguard.install()
+
+
 def _hidden_console():
     """Before every test on Windows: this process has a console its children share. A run started without one, or whose
     console a test took away, opened a window for each program a later test started by itself (2026-12-24, one test in
@@ -877,6 +884,9 @@ def pytest_runtest_setup(item):
 @pytest.hookimpl(wrapper=True)
 def pytest_runtest_teardown(item, nextitem):
     result = yield
+    refused = _stopguard.take()
+    if refused:
+        pytest.fail(_stopguard.report(item.nodeid, refused), pytrace=False)
     from fieldkit.method import leakguard, restrace
     held = item.stash.get(_RES_KEY, None)
     if held is not None and os.environ.get("RUNNER_TEMP"):

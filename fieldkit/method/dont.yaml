@@ -1961,6 +1961,11 @@ rules:
     cost: "2026-12-26 18:40: Zero joined the short-waits change into the release notes change while the merge train already carried the first in a batch. When the batch merged, the second had two merge bases: `ship update` refused it, GitHub called it conflicting, and it took a hand merge and a third test run, about 25 minutes, with a release waiting."
     do: "Changes of one job that must land together are pushed as one from the start: `fieldkit ship push --auto --job NAME --hold` on each, without --hold on the last. A change the train already holds is left to the train."
     proof: "tests/test_train.py"
+  - id: ci.a-part-that-died-is-red-and-named
+    dont: "Count only the results that arrived, so a part whose machine died is missing from the verdict and nobody is told which lists were never judged."
+    cost: "2026-12-26: part 20 of 24 of the test audit lost its machine after 2 h 08 min. Its seven lists (costguard, heldfile, liveness, parity_map, releasecandidate, ship_overlap_live, triage_kind) had no result; the verdict said '173 run' of 180 picked and would have turned green without them once the weak tests were repaired. The repair of the same day (stop what a test started) was in that run and the machine was still lost."
+    do: "The verdict lays the picked list beside the results: a picked plan with no result is 'lost', red, and named (ci_proofs.lost). Each plan prints START and its name before it runs. Cookbook: release-held-by-a-red-run, step H4."
+    proof: "tests/test_ci_proofs.py"
   - id: ci.a-red-run-is-read-to-its-last-line-before-anyone-is-told-when
     dont: "Find one cause of a red run, repair it, and tell the owner the release follows the next run, without reading what the run's own verdict printed."
     cost: "2026-12-26: the release check refused 0.12.4 because the nightly test audit (proofs) was red. Zero found that one job lost its machine each night, the owner approved the repair, it merged, and Zero promised the release after the next run. The verdict of each red night had also printed 17 test lists with a line no test notices; nobody had read it. Three hours later the new run showed 24 of them. The owner had been told a time that could not be kept."
@@ -2001,6 +2006,16 @@ rules:
     cost: "2026-12-26 22:12 and 22:16: the owner decided (inbox 702) that the AI cleaner comes in as built; the two jobs that rewrote it were stopped, the keeper read them as failed and started each again, costing a work folder, a branch and model time twice."
     do: "Stop it with `fieldkit task stop ID --dropped WHY` the same turn; the newest job of a row that says dropped keeps the row taken (slotfill.taken_now) until a newer job exists."
     proof: "tests/test_row_rechecked_before_start.py"
+  - id: ci.a-lost-machine-is-found-by-one-rule-a-machine
+    dont: "Read the test code to guess which broken rule kills a CI machine, or start the whole audit again and hope the log survives."
+    cost: "2026-12-24 to 2026-12-27: the list tests/liveness_mutations.yaml lost its machine four nights. A lost machine keeps no log. The repair of 2026-12-26 (the proof runner stops what a test started) was in the fourth run and the machine was lost again; Zero then read test code for an hour and named no rule."
+    do: "Lay the picked lists of two lost parts side by side: the one list they share is the cause (ci_proofs.lost names them). Then run that list alone, one machine a rule: `gh workflow run proofs.yml -f only=LIST -f split=yes`; the one row with no result is the rule. Every proof carries a mark in its environment (FIELDKIT_PROOF_OF); what it left running is named in the verdict and stopped. Cookbook: release-held-by-a-red-run, step H5."
+    proof: "tests/test_ci_proofs.py"
+  - id: ci.a-test-stops-only-what-it-started
+    dont: "Give a test a made-up program list at ONE reader and call the real stopper: a second reader (fieldkit.proc.tree reads psutil itself; contain.psutil is a stand-in, a value set on it reaches nobody else) still reads the real computer."
+    cost: "2026-12-24 to 2026-12-27: tests/test_contain_ppid_reuse.py covered contain.psutil.Process only. Each night the audit broke the line 'never stop a protected program'; the test then got the tree of the real program 1 and stopped every program of the CI user, the GitHub runner included. Four nights one part of the audit lost its machine, left no log and release 0.12.4 waited. On a person's computer the same test would have closed everything they had open."
+    do: "A made-up list stands in front of every reader the code under test has (here also fieldkit.proc.tree), with numbers no real program can have. The stop guard (fieldkit/method/stopguard.py, put in place by tests/conftest.py) refuses any stop of a program older than the test run and fails the test by name. Found by one machine a rule (cookbook release-held-by-a-red-run, steps H5 and H6), then by reading the one test of the rule that had no result."
+    proof: "tests/test_stopguard.py"
   - id: gate.a-new-push-gate-is-tested-as-the-push-calls-it
     dont: "Test only the helper of a new push gate and merge it: the gate function that the push calls can still be wrong."
     cost: "2026-12-27 02:07-02:15: the gate that refuses a row number another open pull request adds (G19.219) merged with a test of its helper only. The gate never said which branch asked, so ten minutes later it refused the second push of pull request 3463 for the row that pull request itself adds. Every branch that adds a row would have been refused on its second push."

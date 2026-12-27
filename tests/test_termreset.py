@@ -69,5 +69,7 @@ def test_liveness_stop_pid_calls_restore(monkeypatch):
 
     monkeypatch.setattr(liveness, "_foreign", lambda p: False)
     monkeypatch.setattr(liveness.contain.psutil, "Process", lambda pid: P())
+    from fieldkit import proc
+    monkeypatch.setattr(proc, "tree", lambda pid: [P()])      # the tree reader too (G19.206): never the real program 123
     ok, _ = liveness.stop_pid(123, 1.0, same=lambda *a: True)
     assert ok and calls == [{"tty": "/dev/pts/1"}]
