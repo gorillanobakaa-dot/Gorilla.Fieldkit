@@ -169,6 +169,8 @@ INBOX_CALLERS = {
     "fieldkit/github/standing.py": "welcome with nobody present and no saved choice: ONE item (same title updates it), never a block; the choice is not a registry action",
     "fieldkit/github/ghcore.py": "_say_once: a login error or missing gh writes ONE line a day (kind=failed, the agent ledger); "
                                  "a stop only a person can lift, not an owner command asked mid-job",
+    "fieldkit/github/alarmladder.py": "the alarm ladder (owner order 2026-12-27): an alarm an AI left alone is told to the owner, "
+                                      "one item per cause; a notice after the fact, not an owner command asked mid-job",
     "fieldkit/method/shipdoctor.py": "ship doctor: a repository setting only the owner's GitHub login may change; "
                                      "a hard-line report after the check, not an owner command asked mid-job",
 }

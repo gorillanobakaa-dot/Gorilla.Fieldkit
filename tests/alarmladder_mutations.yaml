@@ -1,0 +1,27 @@
+# G19.229: each swap must make tests/test_alarmladder.py fail
+#   fieldkit mutate --plan tests/alarmladder_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_alarmladder.py
+- file: fieldkit/github/alarmladder.py
+  swap:
+  - 'if age < cfg["escalate_min"] or'
+  - 'if age < 0 or'
+  why: an alarm is told to the owner only after its 20 minutes
+- file: fieldkit/github/alarmladder.py
+  swap:
+  - '(spoke and now - spoke < cfg["repeat_min"] * 60)'
+  - '(False)'
+  why: the same cause is spoken at most once an hour
+- file: fieldkit/github/alarmladder.py
+  swap:
+  - '            ok = c.get("open") is not None and is_action(did)'
+  - '            ok = c.get("open") is not None'
+  why: a bare acknowledgement does not close an alarm
+- file: fieldkit/github/alarmladder.py
+  swap:
+  - '                if got != prev:'
+  - '                if False:'
+  why: a removed or changed line breaks the chain
+- file: fieldkit/github/alarmladder.py
+  swap:
+  - '    age = int((now - (c.get("acted") or c["open"])) // 60)'
+  - '    age = int((now - (c.get("acted") and now or c["open"])) // 60)'
+  why: a row number named does not silence a cause that still stands

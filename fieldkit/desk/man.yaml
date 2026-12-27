@@ -246,6 +246,29 @@ pages:
     errors:
     - when: 'Not undone: this was the owner''s decision'
       next: fk undo
+  alarms:
+    examples:
+    - args:
+      - alarms
+      - --show
+      out: 'alarms = alarms raised, acted on and ignored by the AI, since a time (reads the diary only) (full command: fieldkit kpi alarms)'
+    errors:
+    - when: 'ALARMS: 0 raised'
+      next: fk kpi
+    see:
+    - fk kpi
+    - fk alarm-chain
+  alarm-chain:
+    examples:
+    - args:
+      - alarm-chain
+      - --show
+      out: 'alarm-chain = walk the alarm diary; a removed or changed line is named (full command: fieldkit kpi chain)'
+    errors:
+    - when: 'CHAIN BROKEN'
+      next: fk alarms
+    see:
+    - fk alarms
   mainred:
     examples:
     - args:
@@ -912,6 +935,22 @@ pages:
     see:
     - fk who
     - fk busy
+    - fk startup
+  asked-admin:
+    folder: any folder; it only reads the record of program starts and writes nothing
+    examples:
+    - args:
+      - asked-admin
+      - --show
+      out: 'asked-admin = which program asked Windows for administrator rights, who started it, and with which command line
+        (full command: fieldkit who asked-admin)'
+    errors:
+    - when: it says NOT CHECKED (exit 3)
+      next: fk who-tools (Sysmon) or fieldkit power audit (the Security record); then ask again
+    - when: it names a Fieldkit file
+      next: put that file behind fieldkit.core.adminask.may_ask_admin and list it in fieldkit/method/admin_prompts.yaml
+    see:
+    - fk storm
     - fk startup
   startup:
     folder: any folder; it reads what starts with this computer and writes only its own remembered list
