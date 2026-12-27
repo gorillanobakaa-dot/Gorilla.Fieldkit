@@ -1,0 +1,42 @@
+# G19.234, the keeper's gh login: every rule must be CAUGHT when broken:
+#   fieldkit mutate --plan tests/keeper_redfix_login_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_keeper_redfix_login.py
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'env = ship.ship_env() '
+  - 'env = None '
+  why: the strikes judge gets the harness's login
+- file: fieldkit/method/strikes.py
+  swap:
+  - 'timeout=120, env=env)'
+  - 'timeout=120)'
+  why: the login reaches gh run list
+- file: fieldkit/method/strikes.py
+  swap:
+  - 'timeout=300, env=env)'
+  - 'timeout=300)'
+  why: the login reaches gh run view
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'if st.get("gh_blind"):'
+  - 'if False:'
+  why: one finding, not one failure line each pass
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'if str(e).startswith("gh "):'
+  - 'if False:'
+  why: a pull request not judged is asked again
+- file: fieldkit/github/findings.py
+  swap:
+  - 'keeper.slots_alarm_text(), keeper.gh_blind_text()'
+  - 'keeper.slots_alarm_text(), ""'
+  why: findings exits 3 and names the cause
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'st.pop("gh_blind", None)'
+  - 'pass'
+  why: the finding clears when reads work again
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'unattended = env.get("FIELDKIT_JOB_DIR") or env.get("FIELDKIT_AUTOPILOT") == "1"'
+  - 'unattended = env.get("FIELDKIT_JOB_DIR")'
+  why: a session hook inside an unattended run starts no keeper pass

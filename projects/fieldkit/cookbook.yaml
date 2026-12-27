@@ -550,3 +550,11 @@ procedures:
       next: null
       enforced_by:
       - gate:release-gate
+
+  - id: keeper-repair-has-no-github-login
+    title: "A red pull request is not repaired: the keeper could not read GitHub because it has no login"
+    steps:
+      - {id: G1, does: "Ask for the findings, where one line names why the keeper cannot read GitHub and the next command, and count by day the lines in state/keeper/keeper.jsonl that say gh auth login.", say: {es: "Pide los hallazgos, donde una línea dice por qué el guardián no puede leer GitHub y el siguiente comando, y cuenta por día las líneas de state/keeper/keeper.jsonl que dicen gh auth login.", it: "Chiedi i problemi trovati, dove una riga dice perché il custode non riesce a leggere GitHub e il comando successivo, e conta per giorno le righe di state/keeper/keeper.jsonl che dicono gh auth login.", pt: "Peça os problemas encontrados, onde uma linha diz porque o guardião não consegue ler o GitHub e o comando seguinte, e conte por dia as linhas de state/keeper/keeper.jsonl que dizem gh auth login.", ro: "Cere problemele găsite, unde o linie spune de ce paznicul nu poate citi GitHub și comanda următoare, și numără pe zile liniile din state/keeper/keeper.jsonl care spun gh auth login."},
+         run: "fieldkit gh findings", check: "fieldkit gh findings", systems: [linux, windows], next: G2, enforced_by: [ci:test_keeper_redfix_login.py]}
+      - {id: G2, does: "Do what the line says and let the keeper run one pass, so it judges the red pull request and the line goes away by itself when GitHub answers.", say: {es: "Haz lo que dice la línea y deja que el guardián haga una ronda, para que juzgue la solicitud en rojo y la línea desaparezca sola cuando GitHub responda.", it: "Fai ciò che dice la riga e lascia che il custode faccia un giro, così giudica la richiesta in rosso e la riga sparisce da sola quando GitHub risponde.", pt: "Faça o que a linha diz e deixe o guardião fazer uma ronda, para que julgue o pedido em vermelho e a linha desapareça sozinha quando o GitHub responder.", ro: "Fă ce spune linia și lasă paznicul să facă o rundă, ca să judece cererea roșie, iar linia să dispară singură când GitHub răspunde."},
+         run: "fieldkit keeper tick", check: "fieldkit gh findings", systems: [linux, windows], next: null, enforced_by: [ci:test_keeper_redfix_login.py]}
