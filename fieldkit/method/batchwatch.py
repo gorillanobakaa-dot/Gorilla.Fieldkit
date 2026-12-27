@@ -156,11 +156,15 @@ def last_run(alive=None):
     if alive is None:
         from . import ci_wake
         alive = ci_wake.pid_alive
-    log, tail = _dir() / RUN_LOG, []
+    log, tail, wrote = _dir() / RUN_LOG, [], None
     with contextlib.suppress(OSError), open(log, "rb") as f:
-        f.seek(max(0, log.stat().st_size - 2000))
-        tail = f.read().decode("utf-8", "replace").splitlines()[-5:]
-    return {"pid": pid, "alive": bool(alive(pid)), "log": str(log), "tail": tail}
+        start = max(0, log.stat().st_size - 2000)
+        f.seek(start)
+        lines = f.read().decode("utf-8", "replace").splitlines()
+        if start and lines:
+            lines = lines[1:]                  # G19.450: the seek lands inside a line; its first piece is a cut line
+        tail, wrote = lines[-5:], os.path.getmtime(log)
+    return {"pid": pid, "alive": bool(alive(pid)), "log": str(log), "tail": tail, "wrote": wrote}
 
 
 def observe(prs, parked=lambda b: False, now=None):

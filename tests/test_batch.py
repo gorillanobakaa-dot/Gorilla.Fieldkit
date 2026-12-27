@@ -1476,3 +1476,20 @@ def test_a_closed_batch_branch_with_every_member_merged_is_not_lost_but_a_real_o
     gh.states = {50: "MERGED", 51: "OPEN"}
     found = _found(world["repo"], gh)
     assert [x.split(":")[0] for x in found] == ["LOST #3"] and "status --lost 3" in found[0]
+
+
+def test_status_says_how_old_the_run_words_are_and_the_minutes_left_now(monkeypatch, tmp_path):
+    """G19.450: the run log's lines carry their age; a waiting PR's minutes are counted now, and looking writes no row."""
+    import time as _t
+    monkeypatch.setattr(batchwatch, "_dir", lambda: tmp_path)
+    (tmp_path / "batch-inflight.json").write_text('{"pid": 5}')
+    (tmp_path / batchwatch.RUN_LOG).write_bytes(b"x" * 3000 + b"\nwhole line\n")
+    run = batchwatch.last_run(alive=lambda p: False)
+    assert run["tail"] == ["whole line"], "the cut first piece of the seek is dropped"
+    assert _t.time() - run["wrote"] < 60
+    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0: [
+        {"kind": "company-wait", "pr": 7, "seen": 1000.0}, {"kind": "company-wait", "pr": 8, "seen": 1000.0},
+        {"kind": "merged", "pr": 8}])
+    assert batch.company_left(".", now=1000.0 + 240) == {7: 6}
+    out = batch.status_lines({"last": [], "run": {**run, "wrote": _t.time() - 300}, "company_left": {7: 6}})
+    assert any("last written 5 min ago" in x for x in out) and "#7 waits 6 min more for company" in " ".join(out)
