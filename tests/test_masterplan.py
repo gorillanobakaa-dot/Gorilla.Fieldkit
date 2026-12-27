@@ -67,6 +67,7 @@ def test_every_reader_of_the_plan_says_the_same_left_number(tmp_path):
     git(tmp_path, "commit", "-q", "-m", "rows")
     git(tmp_path, "update-ref", "refs/remotes/origin/main", "HEAD")
     states, where = core.rows_at(tmp_path)               # G1.3 stands only in the table of the plan
+    assert where == "origin/main" and states["G1.3"] == "OPEN"   # from origin/main itself, not the folder (G19.196)
     page = core.plan_summary(tmp_path, where, states)
     left = [mp.counts(tmp_path)["left"], plan_progress.report(tmp_path)["now"]["open"], page["left"]]
     assert where == "origin/main" and left == [4, 4, 4] and page["parked"] == 1

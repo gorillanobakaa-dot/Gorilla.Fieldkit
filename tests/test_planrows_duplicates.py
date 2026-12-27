@@ -88,3 +88,19 @@ def test_open_pr_rows_reads_added_row_files_and_none_when_gh_fails():
     bad = lambda *a, **k: types.SimpleNamespace(returncode=1, stdout="")
     assert planrows.open_pr_rows(".", ok) == {"G1.2": [7]}
     assert planrows.open_pr_rows(".", bad) is None
+
+
+def test_the_201st_open_pull_request_is_read_and_a_full_list_is_not_trusted():
+    """G19.222: the list asked for 200; a row added by the 201st pull request was never seen."""
+    import json
+    import types
+
+    def gh(total):
+        def run(cmd, **kw):
+            n = int(cmd[cmd.index("--limit") + 1])
+            prs = [{"number": i, "headRefName": f"b{i}", "files": [{"path": f"docs/plan/rows/G9.{i}.md", "additions": 1}]}
+                   for i in range(1, total + 1)][:n]
+            return types.SimpleNamespace(returncode=0, stdout=json.dumps(prs))
+        return run
+    assert planrows.open_pr_rows(".", gh(201))["G9.201"] == [201]
+    assert planrows.open_pr_rows(".", gh(planrows.PR_LIMIT + 1)) is None    # cut list: NOT CHECKED

@@ -40,3 +40,8 @@
   - 'open_pr_rows(root, run, but=_own_branch(root, run))'
   - 'open_pr_rows(root, run)'
   why: the push gate never says which branch asks, so the branch's own pull request clashes with it (G19.221)
+- file: fieldkit/planrows.py
+  swap:
+  - '"--limit", str(PR_LIMIT)'
+  - '"--limit", "200"'
+  why: open pull requests past the 200th are not read, so two can take one row number (G19.222)

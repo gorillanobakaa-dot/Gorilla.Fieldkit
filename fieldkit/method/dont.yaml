@@ -1901,6 +1901,11 @@ rules:
     do: "The push gate plan-rows-place reads the row files open pull requests add (planrows.open_pr_rows, one `gh pr list`) and refuses a new row id one of them adds, naming the next free id; `fieldkit plan rows --dups` names such a pair too. An unreadable GitHub list skips the check."
     cost: "2026-12-26 23:18: two open pull requests added G19.205 with different subjects; Zero found it by reading both."
     proof: "tests/test_planrows_duplicates.py"
+  - id: data.a-capped-pr-list-is-not-all-open-pull-requests
+    dont: "Read the open pull requests with a small `--limit` (200) and call a row number free: with 1,000 queued, those past the limit are never read."
+    do: "planrows.open_pr_rows asks for PR_LIMIT (5000) and a list that comes back full is NOT CHECKED (None), never trusted as whole."
+    cost: "2026-12-27 02:05: found reading the G19.219 check; two pull requests past the 200th could take one row number unseen."
+    proof: "tests/test_planrows_duplicates.py"
   - id: data.a-count-the-owner-asks-for-is-one-command
     dont: "Answer 'what did the harness learn' by counting git by hand in a session, or build a second counter beside `fieldkit lessons`."
     cost: "2026-12-26: the owner asked whether experience reaches the harness and could not see it; Zero counted 88 rules and 57 cookbook steps by hand from git."
@@ -1986,6 +1991,11 @@ rules:
     cost: "2026-12-26 20:35-20:43: round two ran the check before committing the repair; the check ran the old committed cleaner, the owner got the administrator prompt again and Zero stopped the job."
     do: "Commit the repair first, then run the check; after each repair commit again before the next run. Proof: the commit this rule came with."
     proof: "tests/test_aiclean_no_admin_prompt.py"
+  - id: session.a-cleaner-is-proven-by-the-places-not-by-its-own-word
+    dont: "Call a cleaner (or any tool that deletes) working after it was changed or brought in, because its preview matches the original's or because it printed that it cleaned."
+    cost: "2026-12-26: the AI cleaner was rewritten twice on its way into Fieldkit (about 830 changed parts where a move shows none, 2 faults); the owner had to order a real clean with a record before and a check after, because nothing in the harness could show that it still cleans everything."
+    do: "`fieldkit aiclean proof record` before the clean writes what every place of the preview list holds; `fieldkit aiclean proof check` after it names each place that still holds something and ends with 3. Cookbook: ai-clean-slate, steps A5 and A6."
+    proof: "tests/test_aiclean_proof.py"
   - id: gate.an-order-of-steps-never-refuses-the-everyday-use
     dont: "Put an order-of-steps check (do A before B) in front of every use of a tool. A check written for one path (the clean slate of every AI tool before a lesson) must not refuse the everyday uses beside it (one tool alone, caches only, a lesson on a computer where nobody began that path), and a mark that never resets protects nothing after the first time."
     cost: "2026-12-27 02:15: the first version of the clean order refused every real clean (one tool, tidy, leftovers, uninstall) and every lesson start until a hand-typed mark; its own lesson end-to-end runs went red on Linux and Windows (4 jobs), and the marks stayed for ever after one cycle."
