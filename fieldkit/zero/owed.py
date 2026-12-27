@@ -53,17 +53,22 @@ def _begin(items, inp):
         waits[0]["status"] = "in_progress"
 
 
+def _parts(line):
+    """The parts of one record line's message; [] for a line that is no JSON (the cut first line) or has no list."""
+    try:
+        content = (json.loads(line).get("message") or {}).get("content")
+    except ValueError:
+        return []
+    return [x for x in content if isinstance(x, dict)] if isinstance(content, list) else []
+
+
 def _calls(lines):
-    """The list-tool calls of a session record, oldest first. A line that is no JSON (the cut first line) is skipped."""
+    """The list-tool calls of a session record, oldest first."""
     for line in lines:
         if b'"tool_use"' not in line:
             continue
-        try:
-            content = (json.loads(line).get("message") or {}).get("content") or []
-        except ValueError:
-            continue
-        for part in content if isinstance(content, list) else []:
-            if isinstance(part, dict) and part.get("type") == "tool_use" and str(part.get("name") or "").endswith(PLAN_TOOLS):
+        for part in _parts(line):
+            if part.get("type") == "tool_use" and str(part.get("name") or "").endswith(PLAN_TOOLS):
                 yield part.get("input") or {}
 
 
