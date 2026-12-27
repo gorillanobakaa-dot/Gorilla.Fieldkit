@@ -2346,3 +2346,8 @@ rules:
     cost: "2026-12-27 17:45 (Zero's hand fill) and 18:06 (the keeper's look for free places): ten Sonnet jobs went to rows already merged, among them G19.253, 256, 261, 282, 325, 277, 288, 291, 294, 296. Each read the code and answered 'verified done, the fix is on main'. The look runs while the keeper rests, without the rule that marks rows; the check before a start let a MERGED pull request pass because 'the marking rule has the row'."
     do: "fieldkit/lifecycle/slotfill.py waits_mark: before a start, a row whose last keeper job ended done with a MERGED pull request waits until rule_plan_flip judged it (marked done, noted a part, or freed it). The reason shows in `fieldkit keeper status`. `fk queue retry ROW --why WORDS` starts it at once. A new starter that runs outside the whole pass asks the same check."
     proof: "tests/test_row_rechecked_before_start.py"
+  - id: ci.a-test-of-a-merge-builds-a-real-merge
+    dont: "Test a rule about merge commits (a batch, a branch that took main in) with one plain commit that carries the right subject line."
+    cost: "2026-12-27 18:36: the daily rule called closed batch 3648 lost ('lacks 39 commits') and 3579 too, and wrote a repair row for each; the members were open and merged 20 minutes later. The check read every commit below the batch, not the batch's own line; its test had built the batch as one commit with no second parent, so it passed. Same class the same day: the --first-parent proof in tests/test_cireuse.py."
+    do: "Build the shape git really makes: each member with commits of its own, merged in with two parents (git commit-tree -p LINE -p MEMBER). Read a branch's own line with --first-parent. fieldkit/method/batch.py _carried_elsewhere."
+    proof: "tests/test_batch.py"

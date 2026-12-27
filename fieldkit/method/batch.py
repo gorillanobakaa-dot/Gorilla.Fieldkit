@@ -1442,8 +1442,10 @@ BATCH_BRANCH = re.compile(r"(night/)?batch-")
 
 
 def _carried_elsewhere(gh, repo, head, ref):
-    """G19.224: a closed batch branch holds only `Merge PR #N` commits; it is no loss when each N is merged or open."""
-    subjects = mp._git(repo, "log", "--format=%s", head, "--not", ref).splitlines()
+    """G19.224: a closed batch branch holds only `Merge PR #N` commits; it is no loss when each N is merged or open.
+    Read on the branch's own line (--first-parent): a real batch commit is a merge, and the plain log also named every
+    commit of every member, so each closed batch was called lost (2026-12-27 18:36: #3648 "lacks 39 commits", #3579)."""
+    subjects = mp._git(repo, "log", "--first-parent", "--format=%s", head, "--not", ref).splitlines()
     members = [re.match(r"Merge PR #(\d+)\b", x) for x in subjects]
     return bool(members) and all(m and gh.pr(int(m.group(1))).get("state") in ("MERGED", "OPEN") for m in members)
 
