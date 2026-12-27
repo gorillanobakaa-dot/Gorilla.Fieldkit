@@ -1148,8 +1148,8 @@ def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
     shared = gh.board if hasattr(gh, "board") and getattr(gh, "run", None) is fkproc.run else None
     said, look_at = set(), start + HELD_LOOK_S
     while True:
-        look_at = _held_look(lambda: _say_held(gh, said, head=head), look_at, shared is not None and waited, clock)  # G19.230
         if shared is not None and waited:
+            look_at = _held_look(lambda: _say_held(gh, said, head=head), look_at, True, clock)     # G19.230
             from . import ciwatch
             if ciwatch.pr_hint(shared(), n, head) == "pending":
                 if end - clock() <= 0:

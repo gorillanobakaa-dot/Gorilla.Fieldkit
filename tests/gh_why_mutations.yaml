@@ -22,8 +22,8 @@
   why: a run GitHub no longer has is GONE, a failed read is NOT CHECKED
 - file: fieldkit/github/why.py
   swap:
-  - '        return 3'
-  - '        return 0'
+  - '    return 3 if res["held"] else'
+  - '    return 0 if res["held"] else'
   why: a held job exits 3
 - file: fieldkit/github/why.py
   swap:
@@ -37,13 +37,13 @@
   why: every running job has its annotations read, not the first four
 - file: fieldkit/github/why.py
   swap:
-  - '        failed = "" if nodes else " ".join((why or errors or "no answer").split())[:120]'
-  - '        failed = "" if nodes else []'
+  - '    failed = "" if nodes else _failure(d, why)'
+  - '    failed = "" if nodes else []'
   why: a failed annotation read is said, never taken for no annotation
 - file: fieldkit/github/why.py
   swap:
-  - '    return 1 if res["not_read"] else 0'
-  - '    return 0'
+  - 'else int(bool(res["not_read"]))'
+  - 'else 0'
   why: annotations that were not read never exit 0
 - file: fieldkit/github/why.py
   swap:
