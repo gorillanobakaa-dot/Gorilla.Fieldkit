@@ -42,6 +42,8 @@ def read(gh, repo):
         if len(rows) < 100:
             break
         page += 1
+    if page > 20:                                     # G19.323 W181: the totals below are of a part, and it is said
+        print(f"cache list of {repo} cut after {len(out)} entries (20 pages): totals are partial", file=sys.stderr)
     return out
 
 
