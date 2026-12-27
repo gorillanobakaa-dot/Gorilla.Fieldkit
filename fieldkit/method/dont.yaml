@@ -2051,3 +2051,8 @@ rules:
     cost: "2026-12-27 02:36: the wait ended in two seconds with exit 0 while the pull request was open; two changes waited for that merge and the session looked again by hand, because the router refuses a hand-made wait."
     do: "Run `fieldkit ship ci-wait PR --merged` in the background: it returns when the pull request reads MERGED or CLOSED. The router's refusal names it. Cookbook: repair-round."
     proof: "tests/test_autopilot_toolrouter.py"
+  - id: ci.a-replaced-main-run-is-not-red
+    dont: "Read a main run that names no failed test as a red main while a newer commit on main has its own run."
+    cost: "2026-12-27 09:40 (plan row G19.235, run 52087875470 at 995bd3e6): no test had failed. One job was cancelled at 'Set up job' (GitHub could not get an action, then the 10-minute job limit ended it), the two 'test (...)' jobs that only add up the results printed 'E2E: abandoned' and failed, and the run at the next head (52089086983) was already queued. The board said 'main red 4,154 min' and only fix/main-* branches could push."
+    do: "A cancelled job plus a newer run on a newer head of main means the run is replaced: the newer run decides, and the red minutes leave it out. A failed test stays red, and a cancelled job with no newer run is not replaced. Cookbook: main-red-by-a-replaced-run."
+    proof: "tests/test_main_replaced_run.py"

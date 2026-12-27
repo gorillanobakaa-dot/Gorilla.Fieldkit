@@ -106,10 +106,11 @@ def read_batches(repo):
 
 def read_main_red(gh, repos, now):
     """-> minutes the oldest still-open red spell of a default branch has lasted (0 = none red)."""
-    from . import ghspeed
+    from . import ghspeed, replaced
     worst = 0
     for repo in repos:
         runs, _cut = ghspeed.read_runs(gh, repo, ghspeed.windows(now - 3 * ghspeed.DAY, now))
+        runs = replaced.mark(runs, replaced.api_jobs(gh, repo))
         for start, end, _wf, _run in ghspeed.red_main(runs, ghspeed.default_branch(gh, repo)):
             if end is None:
                 worst = max(worst, int((now - start) // 60))
