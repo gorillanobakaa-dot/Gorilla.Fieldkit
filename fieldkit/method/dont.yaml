@@ -2406,3 +2406,8 @@ rules:
     cost: "2026-12-27: a batch holds the same commits as its members, so every member clashed with its own batch and Zero's push was refused."
     do: "planrows.open_pr_rows leaves out pull requests whose branch starts with night/batch-; a real second request on the same id still counts."
     proof: "tests/test_planrows_duplicates.py"
+  - id: report.verified-is-said-after-the-reading
+    dont: "Print a success line that says verified for a result the code never read (the CI run a release starts)."
+    cost: "2026-12-27 audit W216: releasepublish said RELEASE LIVE AND VERIFIED while it only printed a command to read the CI verdict later."
+    do: "Say what was read; when a verdict was not read, put 'CI not read' in the same line."
+    proof: "tests/test_buildh_releasepublish.py"
