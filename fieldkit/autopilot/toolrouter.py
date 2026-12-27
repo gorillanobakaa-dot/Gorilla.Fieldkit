@@ -1537,12 +1537,15 @@ def _effort_gap(tool, ti):
     return None if str(ti.get("effort") or "").lower() in EFFORT_OK else EFFORT_WHY
 
 
-def _standing_choice(ti):
+def _standing_choice(ti, helper=False):
     """G14.77 / G19.258: True when the model asked for is the owner's standing worker choice (models allow, or the active
     profile). A Sonnet/Haiku choice never equals a premium name: names are compared (YAML read) only for a premium choice."""
     try:
         from ..lifecycle import modelpolicy
-        w = modelpolicy.worker_choice()["model"]
+        wc = modelpolicy.worker_choice()
+        w = wc["model"]
+        if helper and str(wc.get("source") or "").startswith("models allow"):
+            return False          # the owner's one-day exception names worker sessions: helpers (Agent/Task) never get it
         return (not MODEL_OK.search(str(w))) and modelpolicy.canonical(w) == modelpolicy.canonical(ti.get("model"))
     except Exception:  # noqa: BLE001 - unreadable: the refusal stands
         return False
@@ -1570,7 +1573,7 @@ def _model_guard(call):
         from ..lifecycle import modelpolicy
         if modelpolicy.decide(ti)["grant"]:
             return None
-    if ti.get("model") and _standing_choice(ti):      # G19.258: a sub-agent too (the owner's `models allow` names workers)
+    if ti.get("model") and _standing_choice(ti, helper=not tool.endswith("start_session")):      # G19.258: a sub-agent too (the owner's `models allow` names workers)
         return None
     text = " ".join(str(ti.get(k) or "") for k in ("prompt", "title", "description", "brief"))
     if _REVIEW.search(text) or (_REPAIR.search(text) and _PARKED.search(text)):
