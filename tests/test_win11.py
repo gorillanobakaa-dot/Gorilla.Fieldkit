@@ -74,7 +74,8 @@ class Fake:
         return subprocess.CompletedProcess(argv, self.code, self.out, "")
 
 
-def test_an_elevated_run_is_waited_for_and_its_output_read(tmp_path):
+def test_an_elevated_run_is_waited_for_and_its_output_read(tmp_path, monkeypatch):
+    monkeypatch.setattr("fieldkit.core.adminask.may_ask_admin", lambda record=True: True)  # a person is at the terminal
     root = fixture_repo(tmp_path)
     fake = Fake(0, writes="backup written and verified\n12 services changed")
     code, text = run.run("services", "apply", {"profile": "light"}, root, runner=fake, admin=False)

@@ -41,6 +41,7 @@ def test_door_none_is_a_finding_and_a_claimed_door_must_be_called(tmp_path):
 
 def test_no_terminal_no_prompt(monkeypatch):
     from fieldkit.core import adminask
+    monkeypatch.setattr(adminask, "is_elevated", lambda: False)  # an elevated CI runner may always ask
     assert adminask.may_ask_admin() is False  # pytest mark is set
 
 

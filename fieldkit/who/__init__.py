@@ -262,7 +262,7 @@ def main(argv=None) -> int:
     st.add_argument("--write", action="store_true", help="write the one self-elevating script")
     st.add_argument("--run", action="store_true", help="write it, start it (one UAC prompt), read the result back")
     st.add_argument("--undo", action="store_true", help="back to the size recorded before the change")
-    for p in (ap, s, b, sm, su, c, lk, m, t, rc, tl, lc, st):
+    for p in (ap, s, b, sm, aa, su, c, lk, m, t, rc, tl, lc, st):
         p.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if not a.verb:
