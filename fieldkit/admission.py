@@ -67,6 +67,10 @@ def base_slots(local=None, cores=None, ram_gb=None):
         n = int((local.get("admission") or {}).get("slots"))
         if 1 <= n <= MAX_SLOTS:
             return n
+        if n > MAX_SLOTS:
+            print(f"ADMISSION  slots {n} is above the limit {MAX_SLOTS} (a slot is a lock file; more starve a "
+                  f"small computer): the default is used. Set a number from 1 to {MAX_SLOTS} in local settings.",
+                  file=sys.stderr)
     except (TypeError, ValueError):
         pass
     if cores is None or ram_gb is None:
@@ -506,7 +510,9 @@ def run(cmd, kind="other", label="", wait=None, root=None, call=fkproc.call, cwd
         with admitted(kind, label or " ".join(cmd)[:80], wait, root):
             return call(cmd, cwd=cwd, **std_handles()) if cwd else call(cmd, **std_handles())
     except TimeoutError as e:
-        print(f"ADMISSION  NOT RUN: {e}; nothing was started")
+        print(f"ADMISSION  NOT RUN: {e}; nothing was started\n"
+              "NEXT: run the same command again without --wait (it then queues until a slot is free); "
+              "`fieldkit admit status` shows who holds the slots and who waits")
         return 75
 
 
