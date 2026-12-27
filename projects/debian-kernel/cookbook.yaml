@@ -14,6 +14,7 @@ params:
   good: "the release string of the kernel that worked before, as `uname -r` printed it"
   debs: "the .deb files the collect stage wrote (linux-image and linux-headers of {v})"
 programs:
+  python: "Python 3, the one Fieldkit runs on"
   sudo: "the Debian sudo package; an install changes /boot"
   dpkg: "the Debian package tool, on every Debian system"
   apt-get: "the Debian package tool, on every Debian system"
