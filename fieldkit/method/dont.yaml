@@ -2481,3 +2481,8 @@ rules:
     cost: "2026-12-27 audit W34/W35: a stuck queue was told to Zero once; with no Zero it was a file only, and a refusal that lasted days showed nowhere."
     do: "batch.open_refusals puts each standing refusal, its count and its age in `fieldkit ship batch status` on every call (stage 1); the repair job for a refused queue, a dropped pull request and an unchanged batch is the next stage of row G19.270."
     proof: "tests/test_g19_270_refusal_status.py"
+  - id: ci.a-broken-limit-fails-the-test-it-never-hangs-it
+    dont: "Write a test of a retry limit whose fake never stops by itself, so taking the limit away loops forever."
+    cost: "2026-12-27: two proof rows of tests/emerge_mutations.yaml took a retry limit away. The tests looped until the time limit, the list ran 855 s and the proofs run on main ended red as 'refused' (168 lists clean, 1 not). A hang proves nothing and holds a machine."
+    do: "The fake ends the run: tests/test_emerge.py Fixer and Said raise NeverEnds (a BaseException, the run cannot swallow it) past 40 rounds. Prove a limit's row with `fieldkit mutate --plan LIST -- TEST` and read CAUGHT, not a time-out."
+    proof: "tests/test_emerge.py"
