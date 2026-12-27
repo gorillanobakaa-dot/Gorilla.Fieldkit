@@ -2126,3 +2126,8 @@ rules:
     cost: "2026-12-27 10:39: the scheduled proofs run 52096267314 refused the row 'the container ignores the caller's proof' (19 lists clean, 1 not). The same row had passed twice an hour before. The red run blocked release 0.12.4 at the check left-red for four hours."
     do: "The program the test starts ends by itself in seconds, so the swapped code gives a wrong answer fast (status ok, not stalled). A deadline is the last resort, never the way a proof row is caught."
     proof: "tests/test_dead_test_worker.py"
+  - id: ci.a-file-every-repair-appends-to-merges-by-entry
+    dont: "Leave a file that every repair appends to (a cookbook, a rule list) to git's line merge: two changes that each add an entry at the end always conflict, and the merge train leaves one out."
+    cost: "2026-12-27 11:31 to 14:48: three merge batches left out seven pull requests (3544, 3547, 3549, 3551, 3556, 3561, 3565) for 'a real conflict in projects/fieldkit/cookbook.yaml'. Each had only added its own procedure. A session had to update every branch by hand, and the next merge broke the rest again."
+    do: "Name the file in fieldkit/method/mergedriver.py FILES and in .gitattributes: entries merge by their id, both sides' new entries are kept, one entry changed two ways still conflicts. projects/*/cookbook.yaml merges procedure by procedure. Measure first: `fieldkit ship batch status` lists the left-out pull requests with the file."
+    proof: "tests/test_mergedriver.py"

@@ -610,3 +610,11 @@ procedures:
          run: "fieldkit doctor", check: "fieldkit doctor", systems: [linux, windows], next: W2, enforced_by: [ci:test_rulesroot.py]}
       - {id: W2, does: "Run the rules command again: every reader of rules/ now asks one place where the folder is, and a test refuses a new reader that looks beside its own code.", say: {es: "Ejecuta otra vez la orden de reglas: cada lector de rules/ pregunta ahora en un solo sitio dónde está la carpeta, y una prueba rechaza un lector nuevo que mire junto a su propio código.", it: "Esegui di nuovo il comando delle regole: ogni lettore di rules/ ora chiede in un solo posto dov'è la cartella, e un test rifiuta un nuovo lettore che guarda accanto al proprio codice.", pt: "Execute de novo o comando das regras: cada leitor de rules/ pergunta agora num só lugar onde está a pasta, e um teste recusa um leitor novo que olhe ao lado do próprio código.", ro: "Rulează din nou comanda de reguli: fiecare cititor al folderului rules/ întreabă acum într-un singur loc unde este folderul, iar un test refuză un cititor nou care caută lângă propriul cod."},
          run: "fieldkit rules hooks --held", check: "fieldkit rules hooks --held", systems: [linux, windows], next: null, enforced_by: [ci:test_rules_readers_wheel.py]}
+
+  - id: left-out-for-one-file
+    title: "The merge train leaves pull requests out, each time for a conflict in the same file"
+    steps:
+      - {id: L1, does: "Ask the train which pull requests it left out and for which file, since the same file named three times is a file every change appends to.",
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: L2, enforced_by: [ci:test_mergedriver.py]}
+      - {id: L2, does: "Check that the merge driver is installed in this clone and names that file, and when it does not, add the file to FILES in fieldkit/method/mergedriver.py and to .gitattributes with a test.",
+         run: "fieldkit merge-driver check", check: "fieldkit merge-driver check", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_mergedriver.py]}
