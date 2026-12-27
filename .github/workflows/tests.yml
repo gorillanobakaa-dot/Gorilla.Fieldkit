@@ -424,7 +424,7 @@ jobs:
           # selection already fetched the previous ci-durations (once per run) and handed it over in fieldkit-selection
           if [ -f sel/durations.json ]; then cp sel/durations.json durations.json
           else  # selection found none (or could not fetch): ask once more, so the history is never replaced by one run
-            python -m fieldkit ci durations fetch --out prev.json --repo "${{ github.repository }}" && [ -f prev.json ] && cp prev.json durations.json || true
+            python -m fieldkit ci durations fetch --out prev.json --repo "${{ github.repository }}" && [ -f prev.json ] && cp prev.json durations.json || echo "::warning title=fallback::ci-durations fetch failed; the shard split uses no timing data"
           fi
           # G12.1: with the hourly API budget used up there is no history to merge into; writing one run alone would
           # replace it. Skip the upload (a warning, not a red run): the next run merges as usual.
