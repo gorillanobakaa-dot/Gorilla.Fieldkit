@@ -358,6 +358,11 @@ rules:
     cost: "3 extra commands per refused push to find the one line that mattered; a job note cut at 300 characters lost its done-rows line and finished rows were started again (2026-12-21, 2026-12-22)."
     do: "The output trimmer always keeps FAIL, FIX, NEXT, error and refusal lines. State goes in a state file with fields, never in the tail of a note."
     proof: tests/test_output_budget.py
+  - id: message.a-line-states-only-what-was-measured
+    dont: "State a cause as fact in a status line when the check only sees its effect."
+    cost: "The STALL line said GitHub holds the jobs back; a runner or label fault gives the same numbers (audit W182, 2026-12-27)."
+    do: "Say what was measured, name the threshold used, and say may be for the cause."
+    proof: tests/test_ghnow.py
   - id: message.next-command-runs
     dont: "Print a NEXT command that fails as printed (a missing --repo, a verb that does not exist, wrong flag order)."
     cost: "One wasted call per red change, on every red change (2026-12-22)."
