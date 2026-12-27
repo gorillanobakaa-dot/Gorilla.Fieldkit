@@ -690,6 +690,23 @@ def _ladder(ids, did, out):
         pass
 
 
+def _mark_cmd(ap, a, out):
+    """ack, answer: mark the notes read; -> the exit code."""
+    if not a.ids:
+        ap.error(f"{a.action} needs at least one note id")
+    n = sum(mark(i, "acked" if a.action == "ack" else "answered", by=a.as_name) for i in a.ids)
+    d = load()
+    unknown = [i for i in a.ids if not known(i, d)]          # never silent: every id that named nothing is said
+    out(json.dumps({"changed": n, "unknown": unknown}) if a.json else
+        _w("marked_acked" if a.action == "ack" else "marked_answered", n=n)
+        + (_w("no_note", ids=", ".join(unknown)) if unknown else ""))
+    if not a.json:
+        out("NEXT: fieldkit peers unread check")
+        if a.action == "ack":
+            _ladder(a.ids, a.did, out)
+    return 3 if unknown else (0 if n else 1)
+
+
 def main(argv=None, out=print):
     ap = argparse.ArgumentParser(prog="fieldkit peers unread", description=__doc__.split("\n")[0])
     ap.add_argument("action", nargs="?", default="list", choices=["list", "check", "ack", "answer", "sync", "clean", "escalate"])
@@ -703,19 +720,7 @@ def main(argv=None, out=print):
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if a.action in ("ack", "answer"):
-        if not a.ids:
-            ap.error(f"{a.action} needs at least one note id")
-        n = sum(mark(i, "acked" if a.action == "ack" else "answered", by=a.as_name) for i in a.ids)
-        d = load()
-        unknown = [i for i in a.ids if not known(i, d)]          # never silent: every id that named nothing is said
-        out(json.dumps({"changed": n, "unknown": unknown}) if a.json else
-            _w("marked_acked" if a.action == "ack" else "marked_answered", n=n)
-            + (_w("no_note", ids=", ".join(unknown)) if unknown else ""))
-        if not a.json:
-            out("NEXT: fieldkit peers unread check")
-            if a.action == "ack":
-                _ladder(a.ids, a.did, out)
-        return 3 if unknown else (0 if n else 1)
+        return _mark_cmd(ap, a, out)
     if a.action == "escalate":
         sync()
         s = escalate()
