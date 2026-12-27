@@ -2386,3 +2386,8 @@ rules:
     cost: "2026-12-27: a job got seven rows, did one and said blocked:not-reached for six. All seven stood behind its pull request 3634 as 'waits for the merge'. At 19:30, 48 of 117 open rows waited on a pull request that was not theirs; 1 to 2 of 8 job places worked for hours."
     do: "slotfill.own_request(job, row): the job's word about THAT row counts first (done or partly with a number waits on that number; blocked waits on nothing); the job's one pr field counts only when the job said nothing about the row."
     proof: "tests/test_row_rechecked_before_start.py"
+  - id: loop.a-refusal-that-passes-holds-the-work
+    dont: "Refuse a build for a cause that passes (the heat governor down, a fan status stale) and leave nothing that starts it again."
+    cost: "2026-12-27 whole-code audit W14, W41: a refused build was lost; a person had to notice and start it again."
+    do: "A refused build writes a hold record (command, folder, why) and says 'held: starts when the heat governor is up'; buildguard.ready() lists the holds whose cause has passed. The refusal itself stays."
+    proof: "tests/test_buildguard.py"

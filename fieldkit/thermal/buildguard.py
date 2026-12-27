@@ -31,6 +31,60 @@ class BuildRefused(RuntimeError):
     pass
 
 
+HOLD_SAY = "held: starts when the heat governor is up"
+
+
+def _hold_dir(home=None):
+    """G19.276: where a refused build is written down (state/build-holds, one small JSON file per build)."""
+    from ..core import settings
+    d = (Path(home) if home else settings.state_root(settings.ROOT) / "state") / "build-holds"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def write_hold(label, why, argv=None, cwd=None, home=None, now=None):
+    """A refused build keeps its command, folder and reason, so a later pass can start it. -> the record's path."""
+    import json
+    rec = {"label": label, "why": why, "argv": list(argv if argv is not None else sys.argv), "cwd": str(cwd or os.getcwd()),
+           "at": now or time.time(), "pid": os.getpid()}
+    p = _hold_dir(home) / f"{''.join(c if c.isalnum() or c in '-_' else '-' for c in label)}.json"
+    tmp = p.with_suffix(f".{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(rec), encoding="utf-8")
+    os.replace(tmp, p)
+    return p
+
+
+def held(home=None):
+    """-> the written-down builds, oldest first; a record that cannot be read is skipped."""
+    import json
+    out = []
+    for p in sorted(_hold_dir(home).glob("*.json")):
+        try:
+            out.append(dict(json.loads(p.read_text(encoding="utf-8")), path=str(p)))
+        except (OSError, ValueError):
+            continue
+    return sorted(out, key=lambda r: r.get("at", 0))
+
+
+def ready(home=None, refusal_fn=None):
+    """-> the held builds whose cause has passed (the governor is up and the fan status fresh). Each keeper pass asks
+    this and starts them the normal way (`fieldkit emerge`). Reads only; nothing is started or deleted here."""
+    from . import keeper
+    if (refusal_fn or keeper.refusal)():
+        return []
+    ok, _msg = fan_check()
+    return held(home) if ok and not (fan_lost() if sys.platform == "win32" else None) else []
+
+
+def _refuse(label, why):
+    """Write the hold, then raise the refusal with the one line that says it will start by itself."""
+    try:
+        write_hold(label, why)
+    except OSError:
+        pass
+    raise BuildRefused(f"{why} ({HOLD_SAY})")
+
+
 def read_status(path=STATUS):
     try:
         text = Path(path).read_text(encoding="ascii", errors="replace")
@@ -162,14 +216,14 @@ def _governor(say, label, csv_dir, check_fan, sensor, rg):
         ok, msg = fan_check()
         say("  " + msg)
         if not ok:
-            raise BuildRefused(msg)
+            _refuse(label, msg)
     why = fan_lost() if sys.platform == "win32" else None
     if why:
-        raise BuildRefused(why)
+        _refuse(label, why)
     from . import keeper
     why = keeper.refusal()                                # 2026-11-02: no heavy job while the machine governor is down
     if why:
-        raise BuildRefused(why)
+        _refuse(label, why)
     from . import brake
     if sys.platform != "win32":
         # R11 (VAIO, 2026-11-03): the machine governor's brake pauses the children of every registered hold; without
