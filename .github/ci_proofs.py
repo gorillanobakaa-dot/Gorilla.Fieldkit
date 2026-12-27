@@ -1,6 +1,8 @@
 """Every proof plan (a *mutations*.yaml, in any folder) is run on GitHub, and only when something it depends on changed (G17.103).
 
     python .github/ci_proofs.py pick --ledger proofs.json --out picked.json [--most N] [--shards N]     the plans that need a run
+    python .github/ci_proofs.py pick ... --only tests/a_mutations.yaml[,...] [--split yes]   these plans alone, one machine each;
+                                                                       --split: one machine a rule (which rule kills a machine)
     python .github/ci_proofs.py run --picked picked.json --shard 3 --of 12 --out r3.json
     python .github/ci_proofs.py run --weak FOLDER --shard 1 --of 3 --out rw1.json       the rules still weak, on this system
     python .github/ci_proofs.py join --ledger proofs.json FOLDER                       exit 3 when a rule is held by no test
@@ -16,6 +18,7 @@ nightly coverage map), then on Windows, where the tests of Windows rules are not
 import argparse
 import hashlib
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -29,6 +32,8 @@ TEST = re.compile(r"tests/(?:\w+/)*test_\w+\.py(?:::\w+)?")
 JUDGED = ("CAUGHT", "SURVIVED", "REFUSED")
 OTHERS_MOST = 20               # the test files of a second look: a line that more files run is a line everybody loads
 TOTAL = re.compile(r"(\d+) caught, (\d+) survived, (\d+) refused")
+MARK = "FIELDKIT_PROOF_OF"     # in the environment of everything a proof starts: what it left running is found by it
+MACHINES_MOST = 200            # named plans run one machine a row; GitHub allows 256 jobs in one matrix
 
 
 def broken_files(text):
@@ -97,14 +102,77 @@ def pick(ledger, root=ROOT):
     return out
 
 
+def only(rows, names):
+    """-> the rows of the plans named in `names` (paths with commas between); every row when no plan is named."""
+    want = {n.strip() for n in (names or "").split(",") if n.strip()}
+    return [r for r in rows if r["plan"] in want] if want else rows
+
+
+def split(rows, root=ROOT):
+    """-> one row a rule, named PLAN#PLACE. 2026-12-27: the same plan lost its machine three nights and no log was left to
+    say which rule did it. Alone on a machine, the rule that kills it is the one row with no result."""
+    out = []
+    for r in rows:
+        n = len(re.findall(r"^- ", (root / r["plan"]).read_text(encoding="utf-8"), re.M))
+        out += [{**r, "plan": f"{r['plan']}#{i}"} for i in range(n)]
+    return out
+
+
+def rule_of(name):
+    """'tests/a_mutations.yaml#3' -> ('tests/a_mutations.yaml', 3); a whole plan -> (its name, None)."""
+    plan, _, at = name.rpartition("#")
+    return (plan, int(at)) if plan and at.isdigit() else (name, None)
+
+
+def one_rule(plan, at, folder, root=ROOT):
+    """-> the path of a plan in `folder` that holds only rule `at` of `plan`."""
+    one = Path(folder) / "one_mutations.yaml"
+    one.write_text(json.dumps([rules_of(plan, root)[at]]), encoding="utf-8")             # JSON is YAML
+    return str(one)
+
+
+def left_by(token):
+    """-> the programs that carry this proof's mark: started below it and still running after it ended. A child inherits
+    the mark, also one whose parent ended, so no list of parents is needed. A program that was given an environment of its
+    own does not carry the mark and is not found."""
+    try:
+        import psutil
+    except ImportError:
+        return []
+    out = []
+    for p in psutil.process_iter():
+        try:
+            if p.pid != os.getpid() and p.environ().get(MARK) == token:
+                out.append(p)
+        except (psutil.Error, OSError):                    # another user's program, or one that ended while it was read
+            pass
+    return out
+
+
+def stop_left(token):
+    """Stop what a proof left running. -> one line each: its number, the processor seconds it used, its command."""
+    lines = []
+    for p in left_by(token):
+        try:
+            lines.append(f"{p.pid} used {sum(p.cpu_times()[:2]):.0f} s: {' '.join(p.cmdline())[:160]}")
+            p.kill()
+        except Exception:  # noqa: BLE001 - it ended between the look and the stop
+            pass
+    return lines
+
+
 def prove(row, root=ROOT, run=subprocess.run):
-    """-> the row with how it went: clean, survived (a rule no test holds), refused (dead text) or red (cannot be judged here)."""
+    """-> the row with how it went: clean, survived (a rule no test holds), refused (dead text) or red (cannot be judged here).
+    left = what it left running, stopped here (a broken stop rule leaves programs; they cost the audit a machine a night)."""
     if not row["tests"]:
         return {**row, "state": "red", "lines": ["the plan names no test file: write its command in the first comment line"]}
-    began = time.time()
-    r = run([sys.executable, "-m", "fieldkit", "mutate", "--plan", row["plan"], "--", sys.executable, "-m", "pytest", "-q",
-             "-x", "-p", "no:cacheprovider", *row["tests"]], cwd=root, capture_output=True, text=True, encoding="utf-8",
-            errors="replace")
+    began, token = time.time(), f"{os.getpid()}-{time.time_ns()}"
+    plan, at = rule_of(row["plan"])
+    with tempfile.TemporaryDirectory(prefix="fk-proof-") as tmp:
+        r = run([sys.executable, "-m", "fieldkit", "mutate", "--plan", plan if at is None else one_rule(plan, at, tmp, root),
+                 "--", sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", *row["tests"]], cwd=root,
+                capture_output=True, text=True, encoding="utf-8", errors="replace", env={**os.environ, MARK: token})
+    left = stop_left(token)
     said = f"{r.stdout}\n{r.stderr}"
     total = TOTAL.search(said)
     caught, survived, refused = map(int, total.groups()) if total else (0, 0, 0)
@@ -114,7 +182,8 @@ def prove(row, root=ROOT, run=subprocess.run):
         lines = [x.strip()[:300] for x in said.splitlines() if x.strip()][-12:]
     judged = [x for x in said.splitlines() if x.startswith(JUDGED)]          # one line a rule, in the order of the plan
     weak = {str(i): x.strip()[:300] for i, x in enumerate(judged) if x.startswith("SURVIVED")}
-    return {**row, "state": state, "caught": caught, "lines": lines, "weak": weak, "seconds": round(time.time() - began)}
+    return {**row, "state": state, "caught": caught, "lines": lines, "weak": weak, "left": left,
+            "seconds": round(time.time() - began)}
 
 
 def rules_of(plan, root=ROOT):
@@ -189,12 +258,24 @@ def _write(path, data):
 
 
 def _pick(a):
-    rows = pick(_load(a.ledger))
+    rows = only(pick({} if a.only else _load(a.ledger)), a.only)      # a named plan runs, proven before or not
+    rows = split(rows) if a.split.lower() in ("yes", "true", "1") else rows
     print(f"PROOFS {len(rows)} plan(s) to run; the others were proven with the same text", file=sys.stderr)
     rows = rows[:a.most or None]
     _write(a.out, rows)
-    print("shards=" + json.dumps(list(range(1, min(a.shards, len(rows)) + 1))))         # the one line GitHub reads
+    of = min(len(rows), MACHINES_MOST) if a.only else a.shards
+    print("shards=" + json.dumps(list(range(1, min(of, len(rows)) + 1))))         # the two lines GitHub reads
+    print(f"of={max(of, 1)}")
     return 0
+
+
+def judge(row, weak, cmap):
+    """-> how one row went. A single rule (PLAN#PLACE) is run once: it is there to name what kills a machine."""
+    if rule_of(row["plan"])[1] is not None:
+        return row if weak else prove(row)
+    if weak:
+        return look_again(row, lambda _rule: row["tests"])
+    return look_again(prove(row), lambda rule: others(rule, row["tests"], cmap))
 
 
 def _run(a):
@@ -202,10 +283,9 @@ def _run(a):
     rows = [r for r in results_of(a.weak) if r.get("weak")] if a.weak else _load(a.picked)
     for row in rows[a.shard - 1::a.of]:
         print(f"START    {row['plan']}", flush=True)          # a machine that dies has named its plan in the log
-        done.append(look_again(row, lambda _rule: row["tests"]) if a.weak else
-                    look_again(prove(row), lambda rule: others(rule, row["tests"], cmap)))
+        done.append(judge(row, a.weak, cmap))
         print(f"{done[-1]['state'].upper():9}{row['plan']}  {done[-1].get('seconds', 0)} s", flush=True)
-        for x in done[-1]["lines"]:
+        for x in done[-1]["lines"] + [f"LEFT RUNNING, stopped: {x}" for x in done[-1].get("left") or []]:
             print("    " + x, flush=True)
         _write(a.out, done)
     return 0
@@ -219,6 +299,9 @@ def _join(a):
     print(f"PROOFS {len(results)} run: {len(results) - len(bad)} clean, {len(bad)} not")
     for r in sorted(bad, key=lambda r: (r["state"], r["plan"])):
         print(f"::warning file={r['plan']}::{r['state']}: {' | '.join(r['lines'])[:900]}")
+    for r in (r for r in results if r.get("left")):
+        print(f"::warning file={rule_of(r['plan'])[0]}::{r['plan']} left {len(r['left'])} program(s) running, stopped by "
+              f"the run: {' | '.join(r['left'])[:700]}")
     return 3 if any(r["state"] in ("survived", "refused", "lost") for r in bad) else 0
 
 
@@ -228,6 +311,8 @@ def main(argv=None):
     p = sub.add_parser("pick", help="choose the proof plans of this run and write them to --out")
     p.add_argument("--most", type=int, default=0)
     p.add_argument("--shards", type=int, default=1)
+    p.add_argument("--only", default="", help="run these plans alone (paths with commas between), one machine a row")
+    p.add_argument("--split", default="", help="yes: one row a rule, to find the rule that kills a machine")
     p.set_defaults(go=_pick)
     r = sub.add_parser("run", help="run one shard of the chosen plans")
     what = r.add_mutually_exclusive_group(required=True)

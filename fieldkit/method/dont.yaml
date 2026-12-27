@@ -1986,3 +1986,8 @@ rules:
     cost: "2026-12-26 22:12 and 22:16: the owner decided (inbox 702) that the AI cleaner comes in as built; the two jobs that rewrote it were stopped, the keeper read them as failed and started each again, costing a work folder, a branch and model time twice."
     do: "Stop it with `fieldkit task stop ID --dropped WHY` the same turn; the newest job of a row that says dropped keeps the row taken (slotfill.taken_now) until a newer job exists."
     proof: "tests/test_row_rechecked_before_start.py"
+  - id: ci.a-lost-machine-is-found-by-one-rule-a-machine
+    dont: "Read the test code to guess which broken rule kills a CI machine, or start the whole audit again and hope the log survives."
+    cost: "2026-12-24 to 2026-12-27: the list tests/liveness_mutations.yaml lost its machine four nights. A lost machine keeps no log. The repair of 2026-12-26 (the proof runner stops what a test started) was in the fourth run and the machine was lost again; Zero then read test code for an hour and named no rule."
+    do: "Lay the picked lists of two lost parts side by side: the one list they share is the cause (ci_proofs.lost names them). Then run that list alone, one machine a rule: `gh workflow run proofs.yml -f only=LIST -f split=yes`; the one row with no result is the rule. Every proof carries a mark in its environment (FIELDKIT_PROOF_OF); what it left running is named in the verdict and stopped. Cookbook: release-held-by-a-red-run, step H5."
+    proof: "tests/test_ci_proofs.py"
