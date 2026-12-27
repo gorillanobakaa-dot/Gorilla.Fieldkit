@@ -2260,7 +2260,7 @@ def _conflict_repairs(p, cfg, st, ctx):
     return out
 
 
-MODEL_JOBS_PER_DAY = 4
+MODEL_JOBS_PER_DAY = 4  # not measured (G19.250); a cost limit on wake jobs, config key model_jobs_per_day
 OWN_TITLE = "Decide what only a model can:"                # the title of a wake job, also of one started before `own` was kept
 UNASKED = ("died_restart", "job_truth", "wake", "pr_events", "throughput", "stale_checkout")  # model jobs nobody asked for; queue_start is work the owner queued
 
@@ -3052,7 +3052,7 @@ def is_open(p, cfg, led, prs, st):
     return False
 
 
-ALARM_AFTER_S = 600
+ALARM_AFTER_S = 600  # not measured (G19.250); the alarm only speaks, it stops no work; config key slots_alarm_s
 
 
 def alarm_file():
