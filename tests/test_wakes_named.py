@@ -1,0 +1,27 @@
+"""G19.253: every wake kind the keeper says is named in wakes.yaml with what ends it."""
+import re
+from pathlib import Path
+
+import yaml
+
+LC = Path(__file__).resolve().parent.parent / "fieldkit" / "lifecycle"
+ENDS = {"program", "job", "person"}
+
+
+def _kinds():
+    return yaml.safe_load((LC / "wakes.yaml").read_text(encoding="utf-8"))["kinds"]
+
+
+def test_every_wake_kind_says_what_ends_it():
+    named = _kinds()
+    sent = set()
+    for f in LC.glob("*.py"):
+        text = f.read_text(encoding="utf-8")
+        if 'ctx["wake"]' not in text:
+            continue
+        sent |= {a or b for a, b in re.findall(r'insert\(0, \{"key": "([\w-]+)"|"key": f?"([\w-]+)[:"]', text)}
+    assert {"batchred", "hung", "slots-empty"} <= sent, "the scan must find the known kinds"
+    missing = sorted(k for k in sent if k not in named)
+    assert not missing, f"wake kinds with no entry in wakes.yaml: {missing}"
+    for k, v in named.items():
+        assert v["ends_by"] in ENDS and v.get("how"), k
