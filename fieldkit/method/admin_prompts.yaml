@@ -14,6 +14,7 @@ places:
   fieldkit/network/radios.py: {door: none}
   fieldkit/network/triage.py: {door: none}
   fieldkit/power/audit.py: {door: none}
+  fieldkit/psua/desktop_launcher.py: {door: none}
   fieldkit/review.py: {door: none}
   fieldkit/review_view.py: {door: none}
   fieldkit/who/setup.py: {door: none}
