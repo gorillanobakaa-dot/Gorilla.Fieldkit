@@ -61,7 +61,7 @@ from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 GOALS = Path(os.environ.get("FIELDKIT_GOALS") or (_state_root(ROOT) / "state" / "goals"))
-MAX_ROUNDS = 200                     # planner calls per goal before it is called blocked
+MAX_ROUNDS = 0                       # 0 = no cap (G19.252): a goal ends on STALL_ROUNDS with no progress, never on a count; goal.json "max_rounds" is the goal's own choice
 IDLE_POLL = 10 * 60                  # how often a waiting goal looks at the inbox again
 PLANNER_BUDGET = {"turns": 80, "wall_minutes": 0, "cost_usd": 3.0}
 VERIFIER_BUDGET = {"turns": 60, "wall_minutes": 0, "cost_usd": 2.0}
@@ -1131,7 +1131,8 @@ def step(gid, claude=None, run_job=None, run=fkproc.run, inbox_add=None, inbox_i
         kind, stalled = stall_state(goal, st)
         if kind == "stall":
             return _finish(gid, st, "blocked", stalled, inbox_add)
-        if st["rounds"] >= int(goal.get("max_rounds", MAX_ROUNDS)):
+        cap = int(goal.get("max_rounds", MAX_ROUNDS))
+        if cap and st["rounds"] >= cap:
             return _finish(gid, st, "blocked", f"{st['rounds']} planner rounds without reaching the criteria", inbox_add)
         p, why = plan(gid, goal, st, claude, say)
         if p is None:
