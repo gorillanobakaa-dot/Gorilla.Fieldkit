@@ -2461,6 +2461,11 @@ rules:
     cost: "2026-12-27 audit: the GitHub run listing stopped at 60 pages and the older runs were silently not collected; a paused crawl was not shown as a resume job."
     do: "list_new_runs returns a Listing with cut=True and the collect row says CUT; cmd_collect prints PAUSED with the rounds still needed (cli._paused_lines)."
     proof: "tests/test_analytics.py"
+  - id: message.verified-is-said-after-the-reading
+    dont: "Print a success line that says verified for a result the code never read (the CI run a release starts)."
+    cost: "2026-12-27 audit W216: releasepublish said RELEASE LIVE AND VERIFIED while it only printed a command to read the CI verdict later."
+    do: "Say what was read; when a verdict was not read, put 'CI not read' in the same line."
+    proof: "tests/test_buildh_releasepublish.py"
   - id: loop.a-refused-model-degrades-it-never-parks
     dont: "Park a job in the owner inbox because it scored as needing a model above the ladder."
     cost: "2026-12-27 audit W18: the lifecycle skill said a job that needs Fable is parked; the code (tasks.py, risk score) already degrades it, so the page misled the next reader."
