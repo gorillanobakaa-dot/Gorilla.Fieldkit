@@ -107,6 +107,8 @@ def run_cmd(write=False, start=False, undo=False, wait=120.0, base=None, run=fkp
 
 
 def _launch(f, p, res, base, run, popen, wait):
+    if sys.platform != "win32":   # run_cmd stops earlier on Linux; the guard keeps this reader honest
+        return res, 0
     (popen or fkproc.Popen)(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(f)])
     end = time.time() + wait
     while time.time() < end and read_result(base) is None:   # waits for the one UAC click, bounded
