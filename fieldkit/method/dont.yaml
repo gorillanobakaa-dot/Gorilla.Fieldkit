@@ -2131,3 +2131,8 @@ rules:
     cost: "2026-12-27 11:31 to 14:48: three merge batches left out seven pull requests (3544, 3547, 3549, 3551, 3556, 3561, 3565) for 'a real conflict in projects/fieldkit/cookbook.yaml'. Each had only added its own procedure. A session had to update every branch by hand, and the next merge broke the rest again."
     do: "Name the file in fieldkit/method/mergedriver.py FILES and in .gitattributes: entries merge by their id, both sides' new entries are kept, one entry changed two ways still conflicts. projects/*/cookbook.yaml merges procedure by procedure. Measure first: `fieldkit ship batch status` lists the left-out pull requests with the file."
     proof: "tests/test_mergedriver.py"
+  - id: loop.a-drop-names-the-next-step
+    dont: "End a heavy run that got no slot with one status line and exit 75, or accept a slots setting above the limit with no word."
+    cost: "2026-12-27 whole-code audit (G19.282): a model read the NOT RUN line, found no next step and moved on; a setting of 99 was ignored silently."
+    do: "The drop line carries a NEXT line (run again without --wait, `fieldkit admit status`); a setting above MAX_SLOTS prints one line saying the limit and what is used."
+    proof: "tests/test_admission.py"

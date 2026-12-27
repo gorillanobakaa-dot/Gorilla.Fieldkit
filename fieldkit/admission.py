@@ -60,6 +60,12 @@ def _local():
         return {}
 
 
+def _say_too_many(n):
+    if n > MAX_SLOTS:
+        print(f"ADMISSION  slots {n} is above the limit {MAX_SLOTS} (a slot is a lock file; more starve a small "
+              f"computer): the default is used. Set a number from 1 to {MAX_SLOTS} in local settings.", file=sys.stderr)
+
+
 def base_slots(local=None, cores=None, ram_gb=None):
     """-> N for this computer, before the temperature rule."""
     local = _local() if local is None else local
@@ -67,10 +73,7 @@ def base_slots(local=None, cores=None, ram_gb=None):
         n = int((local.get("admission") or {}).get("slots"))
         if 1 <= n <= MAX_SLOTS:
             return n
-        if n > MAX_SLOTS:
-            print(f"ADMISSION  slots {n} is above the limit {MAX_SLOTS} (a slot is a lock file; more starve a "
-                  f"small computer): the default is used. Set a number from 1 to {MAX_SLOTS} in local settings.",
-                  file=sys.stderr)
+        _say_too_many(n)
     except (TypeError, ValueError):
         pass
     if cores is None or ram_gb is None:
