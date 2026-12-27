@@ -3,5 +3,5 @@ without_it: A person starting a clean lesson finds old chats of five tools still
 analogy: A cleaner who has a list of every room in 83 houses and shows you each pile before touching it.
 it_term: catalog-driven cleanup with a dry run
 protects_against: deleting the wrong folder, losing a running tool's files, and leaving a trace of a tool that was removed
-how_it_works: A catalog names where each of 83 tools keeps its files. The map reads those places, the preview lists what would move, and a yes moves it to the Recycle Bin or Trash.
-limits: It does not purge the Recycle Bin, never touches a tool that is running, and does not know a tool that is not in the catalog.
+how_it_works: A catalog names where each of 83 tools keeps its files. The map reads those places, the preview lists what would move, and a yes moves it to the Recycle Bin or Trash. A record before and a check after (`fieldkit aiclean proof`) show that every place on the list is gone.
+limits: It does not purge the Recycle Bin, leaves what a running tool touched in the last day (and lists it), and does not know a tool that is not in the catalog.
