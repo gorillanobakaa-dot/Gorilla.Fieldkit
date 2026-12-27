@@ -788,8 +788,14 @@ def budget_block(goal, st, now):
 
 
 # ---- one round --------------------------------------------------------------------------------------------------
-def max_workers(goal):
-    return max(1, int((goal or {}).get("max_workers") or MAX_WORKERS))
+def max_workers(goal, cores=None, ram_gb=None):
+    """G19.288 (W49): the goal file may raise it; else the lanes this computer holds (admission.base_slots: half the
+    cores, one per 4 GB, never above MAX_WORKERS), so a 2-core 4 GB laptop runs one lane, never two."""
+    said = int((goal or {}).get("max_workers") or 0)
+    if said:
+        return max(1, said)
+    from .. import admission
+    return max(1, min(MAX_WORKERS, admission.base_slots(local={}, cores=cores, ram_gb=ram_gb)))
 
 
 def _touches(s):
