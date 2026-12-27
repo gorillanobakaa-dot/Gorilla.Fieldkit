@@ -2431,3 +2431,8 @@ rules:
     cost: "2026-12-27 21:13: the keeper said a job place was free and nothing could be started, 34 rows 'all tries used'. 27 of today's open rows had one to three real tries: jobs of several rows did one row, said not-reached for the others, and each of those lost a try all the same. Four such starts froze a row for a day."
     do: "slotfill.real_tries(ledger, row, kept, counted): a job that never reached the row (batchrows.passed_over) or died before a model ran gives its try back; the ledger's count is the floor. Before telling a person 'nothing can be started', compare the kept number with the ledger."
     proof: "tests/test_row_rechecked_before_start.py"
+  - id: owner.a-refusal-never-names-a-fault-the-caller-did-not-make
+    dont: "Answer 'a bare ack is no action' to an answer that named its action, because the alarm is no longer open."
+    cost: "2026-12-27 21:08: Zero answered a keeper alarm with a plan row. The alarm had ended by itself two minutes earlier, and the program said 'ALARM STAYS OPEN: a bare ack is no action'. Zero typed the same answer twice more and read the state file to find out."
+    do: "alarmladder.answered tells three cases apart: action, bare, ended. An ended alarm says that it ended and asks nothing; the diary keeps what was done in every case."
+    proof: "tests/test_alarmladder.py"
