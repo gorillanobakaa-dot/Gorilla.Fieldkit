@@ -20,3 +20,8 @@
   - '                if got != prev:'
   - '                if False:'
   why: a removed or changed line breaks the chain
+- file: fieldkit/github/alarmladder.py
+  swap:
+  - '    age = int((now - (c.get("acted") or c["open"])) // 60)'
+  - '    age = int((now - (c.get("acted") and now or c["open"])) // 60)'
+  why: a row number named does not silence a cause that still stands

@@ -1,8 +1,10 @@
 """The keeper's alarm ladder (plan row G19.229): the owner hears every alarm an AI left alone. No model in it.
 
-An alarm of `fk kpi` goes to Zero as a note. A bare "acknowledged" does not close it: only `fieldkit net ack ID --did
-ROW-OR-COMMIT` does. An alarm still open `escalate_min` minutes after it was told, with no action, is said aloud by the
-alert voice and filed on the owner's inbox screen, in numbers only. Once per cause, then at most once an hour.
+An alarm of `fk kpi` goes to Zero as a note. A bare "acknowledged" changes nothing. `fieldkit net ack ID --did
+ROW-OR-COMMIT` records an action and starts the clock again; the alarm closes only when its cause is gone. An alarm whose
+cause still stands `escalate_min` minutes after it was told, or after the action named, is said aloud by the alert voice
+and filed on the owner's inbox screen, in numbers only (a row number is cheap to type: the cause decides, not the
+words). Once per cause, then at most once an hour.
 Every event is a line of alarms.jsonl; each line holds the SHA-256 of the line before, so a removed or changed line
 shows (`fk kpi chain`). Windows and Linux; the diary is read from the end or line by line.
 
@@ -123,14 +125,15 @@ def told(cause, text, note_id, now, d=None):
 
 
 def answered(ref, did, now, d=None):
-    """An ack of a note the keeper sent. -> "action" (alarm closed), "bare" (stays open) or "" (not an alarm note)."""
+    """An ack of a note the keeper sent. -> "action" (the clock starts again; the alarm closes when its cause is gone),
+    "bare" (nothing changes) or "" (not an alarm note)."""
     st = _state(d)
     for cause, c in st.items():
         if ref in c.get("notes", []):
             ok = c.get("open") is not None and is_action(did)
             record("action" if ok else "answer", cause, now, d, note=ref, did=str(did or "")[:200])
             if ok:
-                c["acted"], c["open"] = now, None
+                c["acted"] = now
             _save(st, d)
             return "action" if ok else "bare"
     return ""
@@ -145,19 +148,21 @@ def cleared(cause, now, d=None):
         _save(st, d)
 
 
-def sentence(cause_text, minutes, n_told):
-    return f"{cause_text} for {minutes} minutes, the AI was told {n_told} times"
+def sentence(cause_text, minutes, n_told, acted=False):
+    tail = " and named an action, the cause still stands" if acted else ""
+    return f"{cause_text} for {minutes} minutes, the AI was told {n_told} times{tail}"
 
 
 def _due(c, now, cfg):
-    """The minutes an open alarm with no action has stood, when the owner is due to hear of it; else None."""
-    if not c or c.get("open") is None or c.get("acted") is not None:
+    """The minutes an open alarm has stood, when the owner is due to hear of it; else None. An action named buys
+    escalate_min once more: a cause that still stands that long after it reaches the owner too."""
+    if not c or c.get("open") is None:
         return None
-    age = int((now - c["open"]) // 60)
+    age = int((now - (c.get("acted") or c["open"])) // 60)
     spoke = c.get("spoke")
     if age < cfg["escalate_min"] or (spoke and now - spoke < cfg["repeat_min"] * 60):
         return None
-    return age
+    return int((now - c["open"]) // 60)
 
 
 def _tell_owner(cause, c, words, age, now, say, inbox_add, d):
@@ -168,8 +173,9 @@ def _tell_owner(cause, c, words, age, now, say, inbox_add, d):
         words += f" (not spoken: {e})"[:80]
     if not c.get("escalated"):
         try:
+            did = "named an action, and the slow-down still stands after" if c.get("acted") else "and did nothing for"
             inbox_add("An alarm was left alone by the AI", words,
-                      f"An AI was told {c.get('told', 0)} times that work is slowing down, and did nothing for {age} minutes.")
+                      f"An AI was told {c.get('told', 0)} times that work is slowing down, {did} {age} minutes.")
         except Exception:  # noqa: BLE001 - the diary still says it was tried
             pass
         c["escalated"] = now
@@ -188,7 +194,8 @@ def tick(alarms, now, say, inbox_add, d=None, cfg=None):
     for cause, text in alarms.items():
         age = _due(st.get(cause), now, cfg)
         if age is not None:
-            _tell_owner(cause, st[cause], sentence(text, age, st[cause].get("told", 0)), age, now, say, inbox_add, d)
+            c = st[cause]
+            _tell_owner(cause, c, sentence(text, age, c.get("told", 0), bool(c.get("acted"))), age, now, say, inbox_add, d)
             out.append(cause)
     _save(st, d)
     return out

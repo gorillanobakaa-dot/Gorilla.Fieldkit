@@ -29,13 +29,26 @@ def test_a_bare_ack_leaves_the_alarm_open_and_the_owner_is_told_at_20_minutes(tm
     assert len(filed) == 1 and "20 minutes" in filed[0][2]
 
 
-def test_an_ack_with_a_row_id_closes_the_alarm_and_nothing_is_said(tmp_path):
+def test_an_action_and_a_cause_that_goes_away_closes_the_alarm_and_nothing_is_said(tmp_path):
     L.told(CAUSE, TEXT, "M1", 0, tmp_path)
     assert L.answered("M1", "plan row G19.229 opened", MIN, tmp_path) == "action"
     said, filed = [], []
-    assert _tick(tmp_path, 30, said, filed) == []
+    assert L.tick({}, 30 * MIN, said.append, lambda *a: filed.append(a), tmp_path) == []
     assert said == [] and filed == []
     assert L.counts(0, tmp_path) == {"raised": 1, "acted": 1, "ignored": 0}
+    assert json.loads(L.log_path(tmp_path).read_bytes().splitlines()[-1])["event"] == "cleared"
+
+
+def test_a_row_number_named_buys_20_minutes_then_a_cause_that_still_stands_reaches_the_owner(tmp_path):
+    """2026-12-27: a row number is cheap to type. The cause decides, not the words of the ack."""
+    L.told(CAUSE, TEXT, "M1", 0, tmp_path)
+    assert L.answered("M1", "G19.229", MIN, tmp_path) == "action"
+    said, filed = [], []
+    assert _tick(tmp_path, 20, said, filed) == []     # 19 minutes after the action: still inside what the action bought
+    assert said == []
+    assert _tick(tmp_path, 21, said, filed) == [CAUSE]
+    assert said == ["9 of 34 machines for 21 minutes, the AI was told 1 times and named an action, the cause still stands"]
+    assert len(filed) == 1 and "named an action, and the slow-down still stands after 21 minutes" in filed[0][2]
 
 
 def test_only_a_row_or_a_commit_is_an_action():

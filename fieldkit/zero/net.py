@@ -1392,6 +1392,8 @@ def ack(me, ref, now=None, did=""):
 
 def ack_lines(ref, me, e):
     stays = [f"ALARM STAYS OPEN: a bare ack is no action. NEXT: fieldkit net ack {ref} --did G12.3"] if e.get("alarm") == "bare" else []
+    if e.get("alarm") == "action":
+        stays = ["ALARM: the action is written down. It closes when its cause is gone; a cause that still stands reaches the owner."]
     return [f"ACKED {ref} as {me} (log seq {e['seq']})"] + stays
 
 
