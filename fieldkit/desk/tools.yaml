@@ -7882,7 +7882,7 @@ tools:
       - "pause before remove: a paused plugin comes back"
       - "undo puts back your last change"
     twice: "listing again reads the same folders and prints the same list; a second undo restores the change before it"
-  notes: "Brought in from the owner's Desktop copy (version 1.3.0), 2026-12-26 (G19.200). Standard library only. The journal, preferences and practice folder live in FIELDKIT_HOME/psua (default ~/.fieldkit/psua), never beside the code. Colours come from fieldkit/ui/palette.yaml (psua-amber). Prices: fieldkit/psua/pricing.json (one price table under the cost tool: G19.201). Never run remove, disable or keep-only on a real home to try it: use --sandbox."
+  notes: "Brought in from the owner's Desktop copy (version 1.3.0), 2026-12-26 (G19.200). Standard library only. The journal, preferences and practice folder live in FIELDKIT_HOME/psua (default ~/.fieldkit/psua), never beside the code. Colours come from fieldkit/ui/palette.yaml (psua-amber). Prices: the one table of the cost tool, fieldkit/tokens/prices.json (G19.201). Never run remove, disable or keep-only on a real home to try it: use --sandbox."
 
 - id: aiclean
   title: Map and clean the files of 83 AI tools, all at once or one tool alone, with a preview first
