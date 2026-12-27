@@ -100,7 +100,7 @@ def pr_state(pr, running_branches, waiting_branches):
 
 # ---- reading GitHub -----------------------------------------------------------------------------------------------
 # The transport, the rate limit and the repository list live in ghcore.py (the one door); the old names stay importable.
-from fieldkit.github import ghcore  # noqa: E402
+from fieldkit.github import ghcore, replaced  # noqa: E402
 from fieldkit.github.ghcore import Stop, rate  # noqa: E402
 
 
@@ -124,7 +124,7 @@ def read_repo(gh, full, since, want_recent, cool=lambda: None):
     if want_recent:
         d, _ = gh.json("api", "-X", "GET", f"repos/{full}/actions/runs", "-f", f"created=>={iso(since)}",
                        "-f", "per_page=100")
-        for run in (d or {}).get("workflow_runs") or []:
+        for run in replaced.mark((d or {}).get("workflow_runs"), replaced.api_jobs(gh, full)):      # G19.235
             if run.get("status") == "completed":
                 out["recent"].append({"name": run.get("name") or "", "branch": run.get("head_branch"),
                                       "event": run.get("event"), "conclusion": run.get("conclusion"),

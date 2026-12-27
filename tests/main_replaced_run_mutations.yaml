@@ -1,0 +1,52 @@
+# A replaced main run is no verdict (G19.235): every rule must be CAUGHT when broken:
+#   fieldkit mutate --plan tests/main_replaced_run_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_main_replaced_run.py
+- file: fieldkit/github/replaced.py
+  swap:
+  - '        if _candidate(out[i], out) and replaced(out[i], out, jobs_of(out[i])):'
+  - '        if False:'
+  why: a cancel with a newer run is replaced
+- file: fieldkit/github/replaced.py
+  swap:
+  - '            and newer_head(run, newer_runs) and cancel_only(jobs))'
+  - '            and cancel_only(jobs))'
+  why: a cancel with no newer run is not replaced
+- file: fieldkit/github/replaced.py
+  swap:
+  - '            and bool(_sha(run)) and bool(_sha(other)) and _sha(other) != _sha(run)'
+  - '            and bool(_sha(run))'
+  why: a newer run of the same head does not replace a run
+- file: fieldkit/github/replaced.py
+  swap:
+  - '        return bool(_failed_steps(job)) and _failed_steps(job) <= VERDICT_STEPS'
+  - '        return True'
+  why: a failed job stays red
+- file: fieldkit/github/replaced.py
+  swap:
+  - '        return _failed_steps(job) <= SETUP_STEPS'
+  - '        return True'
+  why: a cancelled job with a failed step of its own work stays red
+- file: fieldkit/github/replaced.py
+  swap:
+  - '    return any(j.get("conclusion") == "cancelled" for j in jobs) and all(_explained(j) for j in jobs)'
+  - '    return all(_explained(j) for j in jobs)'
+  why: with nothing cancelled, or no jobs read, the red stands
+- file: fieldkit/method/mainred.py
+  swap:
+  - '    runs = replaced.mark(runs, replaced.view_jobs(gh))      # G19.235: the newer run decides for a replaced one'
+  - '    runs = list(runs)'
+  why: the judge of main lets the newer run decide
+- file: fieldkit/github/kpi.py
+  swap:
+  - '        runs = replaced.mark(runs, replaced.api_jobs(gh, repo))'
+  - '        runs = list(runs)'
+  why: the red minutes leave replaced runs out
+- file: fieldkit/github/ghspeed.py
+  swap:
+  - '        runs = replaced.mark(runs, replaced.api_jobs(gh, repo))     # G19.235'
+  - '        runs = list(runs)'
+  why: the speed report, whose red minutes the board reuses, leaves replaced runs out
+- file: fieldkit/method/ciwatch.py
+  swap:
+  - '    if m.get("state") != "red":'
+  - '    if not m:'
+  why: the push gate says nothing while the newer run decides

@@ -22,7 +22,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from statistics import median
 
-from fieldkit.github import ghcore
+from fieldkit.github import ghcore, replaced
 from fieldkit.github.ghcore import Stop
 from fieldkit.github.ghnow import OS_NAMES, iso, runner_os, ts
 
@@ -291,6 +291,7 @@ def lookback(owner=None, repos=None, since_s=48 * 3600, gh=None, now=None):
     active = [x["nameWithOwner"] for x in rows if repos or (ts(x.get("pushedAt")) or 0) >= since]
     with ThreadPoolExecutor(max_workers=ghcore.READERS) as pool:
         runs = [r for chunk in pool.map(lambda n: list_runs(gh, n, since, pages=10), active) for r in chunk]
+    runs = replaced.mark(runs, replaced.api_jobs(gh))       # G19.235: a replaced run is not a red main
     done = sorted((r for r in runs if r["status"] == "completed"), key=lambda r: -(r["created"] or 0))
     sampled = done[:JOBS_PER_WINDOW]
     with ThreadPoolExecutor(max_workers=ghcore.READERS) as pool:
