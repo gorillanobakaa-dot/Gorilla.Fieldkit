@@ -121,11 +121,16 @@ def test_an_unreadable_domain_map_is_said(tmp_path):
 
 def test_the_form_of_git_does_not_depend_on_the_person(tmp_path):
     root = _repo(tmp_path)
+    _with_domains(root)
+    _write(root, "tests/test_new.py", "from fieldkit.peers import link\n\ndef test_new_one():\n    pass\n")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "the new test imports a peers module")
     _git(root, "config", "diff.noprefix", "true")
     _git(root, "config", "diff.mnemonicPrefix", "true")
     kinds = learned.learned(days=2, root=root)["kinds"]
     assert kinds["steps"]["by_harness"] == {"demo": 1}
-    assert [x["name"] for x in kinds["tests"]["newest"]] == ["test_new_one"]  # tests are read from the diff text itself
+    assert [x["name"] for x in kinds["tests"]["newest"]] == ["test_new_one"]  # the path comes from the a/ b/ diff header
+    assert kinds["tests"]["by_harness"] == {"devices": 1}
 
 
 def test_a_step_id_in_two_projects_counts_once_each(tmp_path):
