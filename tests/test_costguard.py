@@ -343,3 +343,22 @@ def test_a_sweep_searches_the_folders_once(tmp_path, monkeypatch):
     stations = {f"claude:{session(tmp_path, s, idle=60)[:8]}@H": {} for s in ("aaaaaaaa-1", "bbbbbbbb-1")}
     monkeypatch.setattr(cg, "transcript", lambda *a, **k: pytest.fail("searched for one session"))
     assert cg.sweep(NOW, stations) == []
+
+
+def test_g19_264_a_waiting_brief_is_swept_counted_and_a_failed_start_is_logged(tmp_path):
+    n = cg.policy()["fresh"]["max_per_day"]
+    ok = lambda *a: {"id": "T"}                                           # noqa: E731
+    for i in range(n + 1):
+        cg.fresh_job("abcdef12", f"task {i}", "x", NOW, start=ok)
+    cg.start_pending(NOW + 60, start=ok)
+    cg.start_pending(NOW + 120, start=ok)
+    waits = list(cg.rows("waiting"))
+    assert len(waits) == 1 and waits[0]["count"] == 1                     # counted once, not at every pass
+
+    def broken(*a):
+        raise RuntimeError("no place")
+    cg.start_pending(NOW + 90000, start=broken)
+    cg.start_pending(NOW + 90060, start=broken)
+    fails = list(cg.rows("start_failed"))
+    assert len(fails) == 1 and "no place" in fails[0]["error"]            # the reason is written, once a day
+    assert cg.start_pending(NOW + 90100, start=ok)                        # still pending: it starts when it can
