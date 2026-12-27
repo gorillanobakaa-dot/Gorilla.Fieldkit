@@ -80,7 +80,8 @@ with tempfile.TemporaryDirectory() as d:
                "--approve-effect", "It goes ahead.", "--drop-effect", "It is dropped.", "--leave-effect", "It waits.", "--ties-to", "Nothing.",
                "--recommend", "Approve: it is safe.", "--owner-only-because", "Only you hold the key.",
                "--story", "A pull request could merge without the check.", "--worst-case", "A broken change reaches main.",
-               "--undo", "Turn the check off again in the branch settings."], env)
+               "--undo", "Turn the check off again in the branch settings.",
+               "--refuses", "0 of the owner's tools: a fresh home holds none yet."], env)
     assert "APPROVED BY MANDATE" not in out and '"covers": "add-protection"' in out, out
     st = json.loads(run([fieldkit, "mandate", "inbox", "status", "--json"], env))
     assert st["doors"] == [] and st["open_items"] == 1, st
