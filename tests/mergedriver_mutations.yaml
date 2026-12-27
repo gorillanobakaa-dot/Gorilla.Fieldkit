@@ -79,8 +79,8 @@
   why: git must send the mutation files to the driver
 - file: fieldkit/method/mergedriver.py
   swap:
-  - '         "dont": ("rules", "id")}'
-  - '         "dont": ("rules", "dont")}'
+  - '         "dont": ("rules", "id"), "cookbook": ("procedures", "id")}'
+  - '         "dont": ("rules", "dont"), "cookbook": ("procedures", "id")}'
   why: the merged don't list must still hold every rule id once (2026-12-23, PR 2707 left out of the train)
 - file: .gitattributes
   swap:
