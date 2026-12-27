@@ -679,29 +679,52 @@ def _sync_said(n_open, always, as_json):
     return line
 
 
+def _ladder(ids, did, out):
+    """G19.245: a read mark is no action. A note of a keeper alarm stays an open alarm unless `did` names a row or commit."""
+    try:
+        from ..github import alarmladder
+        for i in ids:
+            if alarmladder.answered(i, did, time.time()) == "bare":
+                out(f"ALARM STAYS OPEN: a bare ack is no action. NEXT: fieldkit peers unread ack {i} --did G12.3")
+    except Exception:  # noqa: BLE001 - an ack is never lost to the ladder
+        pass
+
+
+def _marked_said(a, n, unknown, out):
+    out(json.dumps({"changed": n, "unknown": unknown}) if a.json else
+        _w("marked_acked" if a.action == "ack" else "marked_answered", n=n)
+        + (_w("no_note", ids=", ".join(unknown)) if unknown else ""))
+    if not a.json:
+        out("NEXT: fieldkit peers unread check")
+        if a.action == "ack":
+            _ladder(a.ids, a.did, out)
+
+
+def _mark_cmd(ap, a, out):
+    """ack, answer: mark the notes read; -> the exit code."""
+    if not a.ids:
+        ap.error(f"{a.action} needs at least one note id")
+    n = sum(mark(i, "acked" if a.action == "ack" else "answered", by=a.as_name) for i in a.ids)
+    d = load()
+    unknown = [i for i in a.ids if not known(i, d)]          # never silent: every id that named nothing is said
+    _marked_said(a, n, unknown, out)
+    return 3 if unknown else (0 if n else 1)
+
+
 def main(argv=None, out=print):
     ap = argparse.ArgumentParser(prog="fieldkit peers unread", description=__doc__.split("\n")[0])
     ap.add_argument("action", nargs="?", default="list", choices=["list", "check", "ack", "answer", "sync", "clean", "escalate"])
     ap.add_argument("ids", nargs="*", help="ack, answer: note ids (M-xxxx, #1234)")
     ap.add_argument("--station", help="list, check: only the notes this station owns")
     ap.add_argument("--as", dest="as_name", help="ack, answer: the owner whose copy is read (default: every owner)")
+    ap.add_argument("--did", default="", help="ack: the plan row or commit you acted with; a bare ack leaves a keeper alarm open")
     ap.add_argument("--all", action="store_true", help="list: closed rows too")
     ap.add_argument("--mine", action="store_true", help="list, check: only THIS session's notes, newest first, "
                     "machine chatter left out; the ack command comes with the ids")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if a.action in ("ack", "answer"):
-        if not a.ids:
-            ap.error(f"{a.action} needs at least one note id")
-        n = sum(mark(i, "acked" if a.action == "ack" else "answered", by=a.as_name) for i in a.ids)
-        d = load()
-        unknown = [i for i in a.ids if not known(i, d)]          # never silent: every id that named nothing is said
-        out(json.dumps({"changed": n, "unknown": unknown}) if a.json else
-            _w("marked_acked" if a.action == "ack" else "marked_answered", n=n)
-            + (_w("no_note", ids=", ".join(unknown)) if unknown else ""))
-        if not a.json:
-            out("NEXT: fieldkit peers unread check")
-        return 3 if unknown else (0 if n else 1)
+        return _mark_cmd(ap, a, out)
     if a.action == "escalate":
         sync()
         s = escalate()
