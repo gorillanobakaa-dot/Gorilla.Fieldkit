@@ -44,6 +44,10 @@ def _functions(tree):
     return out
 
 
+def _prompt_lines(text):
+    return [i for i, line in enumerate(text.splitlines(), 1) if PATTERN.search(line) and not line.lstrip().startswith(("def ", "#"))]
+
+
 def _bare_functions(text, skip):
     """Functions that hold a prompt call and never reach the door, unless named in `text_functions` (only text)."""
     try:
@@ -51,28 +55,31 @@ def _bare_functions(text, skip):
     except SyntaxError:
         return []
     bare = set()
-    for i, line in enumerate(text.splitlines(), 1):
-        if not PATTERN.search(line) or line.lstrip().startswith(("def ", "#")):
-            continue
+    for i in _prompt_lines(text):
         around = [f for f in funcs if f[0] <= i <= f[1]]
-        if around and not any(f[3] for f in around) and not any(f[2] in skip for f in around):
+        if around and not any(f[3] or f[2] in skip for f in around):
             bare.add(min(around, key=lambda f: f[1] - f[0])[2])
     return sorted(bare)
+
+
+def _one_door(f, row, text):
+    """The findings of one listed file."""
+    door = str(row.get("door", "none"))
+    if door == "none":
+        return ["%s can raise an administrator prompt and has no door: call may_ask_admin() first, or say door: text if it only holds text" % f]
+    if door == "text" or text is None:
+        return []
+    if not DOORS.search(text):
+        return ["%s lists door %r but the file never calls may_ask_admin" % (f, door)]
+    return ["%s: function %s starts an administrator prompt and never calls may_ask_admin (or list it under text_functions)" % (f, n)
+            for n in _bare_functions(text, set(row.get("text_functions") or ()))]
 
 
 def _door_lines(root, places):
     """What is wrong with the doors the list names: none, a claimed door never called, or a function with a prompt and no door."""
     out = []
     for f, row in sorted(places.items()):
-        row = row or {}
-        door, text = str(row.get("door", "none")), _text(root, f)
-        if door == "none":
-            out.append("%s can raise an administrator prompt and has no door: call may_ask_admin() first, or say door: text if it only holds text" % f)
-        elif door != "text" and text is not None and not DOORS.search(text):
-            out.append("%s lists door %r but the file never calls may_ask_admin" % (f, door))
-        elif door != "text" and text is not None:
-            out += ["%s: function %s starts an administrator prompt and never calls may_ask_admin (or list it under text_functions)" % (f, n)
-                    for n in _bare_functions(text, set(row.get("text_functions") or ()))]
+        out += _one_door(f, row or {}, _text(root, f))
     return out
 
 

@@ -77,6 +77,11 @@ def refusal(what, command):
             "NEXT: in your own terminal run: %s" % (what, command))
 
 
+def declined(rc):
+    """What a ShellExecute return <= 32 means: 5 = the door refused (nobody was asked), else Windows' own code."""
+    return "nobody was asked (no person at a terminal): run this in your own terminal" if rc == 5 else f"UAC prompt declined or failed (code {rc})"
+
+
 def shell_runas(exe, params, cwd=None):
     """ShellExecuteW "runas" behind the door; 5 (access denied, <= 32 like every refusal) when nobody was asked."""
     import ctypes
