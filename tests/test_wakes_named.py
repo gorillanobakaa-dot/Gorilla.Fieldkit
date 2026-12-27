@@ -27,3 +27,11 @@ def test_every_wake_kind_says_what_ends_it():
         assert v["ends_by"] in ENDS and v.get("how"), k
         # the text is read by a person: a plan code alone says nothing (owner: no internal codes)
         assert not re.search(r"\bG\d+\.\d+\b", v["how"]), f"{k}: how names a plan code, not what ends it"
+
+
+def test_a_repeated_wake_names_the_next_step():
+    """G19.246: a note said again must say what happens when it finds the same state; saying it is not a repair."""
+    named = _kinds()
+    assert named["slots-empty"].get("repeat_min"), "the case must be there: slots-empty repeats"
+    bad = sorted(k for k, v in named.items() if v.get("repeat_min") and not v.get("after_repeat"))
+    assert not bad, f"wake kinds that repeat with no after_repeat: {bad}"
