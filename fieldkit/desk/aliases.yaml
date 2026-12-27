@@ -34,6 +34,8 @@ aliases:
   queue:        {run: "plan queue", does: "what the keeper starts next; fk queue add BRIEF.md puts a job in line (a free slot is filled with no model)"}
   retry:        {run: "queue retry", does: "give plan rows their tries back: fk retry ROW --why WORDS"}
   # the GitHub fast path (G11.44)
+  alarms:       {run: "kpi alarms", does: "alarms raised, acted on and ignored by the AI, since a time (reads the diary only)"}
+  alarm-chain:  {run: "kpi chain", does: "walk the alarm diary; a removed or changed line is named"}
   mainred:      {run: "ci mainred", does: "is main green, and which merge broke it"}
   gen:          {run: "ci generated build", does: "rebuild the generated files (never committed)"}
   row:          {run: "plan row {id}", does: "read one plan row and what already happened to it, or set it (add --state S)"}

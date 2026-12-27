@@ -1379,8 +1379,15 @@ def _ledger(e, owners):
         pass
 
 
-def ack(me, ref, now=None):
-    return append("ack", me, ref=ref, now=now)
+def ack(me, ref, now=None, did=""):
+    """An ack. A note of a KPI alarm is closed only by `did` naming a plan row or a commit (alarmladder.answered)."""
+    e = append("ack", me, ref=ref, now=now)
+    try:
+        from ..github import alarmladder
+        e["alarm"] = alarmladder.answered(ref, did, time.time() if now is None else now)
+    except Exception:  # noqa: BLE001 - an ack is never lost to the ladder
+        pass
+    return e
 
 
 def rollcall(me, epoch=None, answer=None, channels=None, now=None):
@@ -2389,6 +2396,7 @@ def main(argv=None, prog="fieldkit zero"):
                         help=f"checkin: sitrep part, {label} (all four parts or the roll call says INCOMPLETE)")
     ap.add_argument("--off", action="store_true", help="checkin: this station signs off the net")
     ap.add_argument("--flash", action="store_true", help="send: FLASH precedence, never held")
+    ap.add_argument("--did", default="", help="ack: what was done, a plan row (G12.3) or a commit; closes a KPI alarm")
     ap.add_argument("--roadblock", action="store_true", help="send: the note is a roadblock: it gets a plan row too (so does "
                     "a note that begins with the word)")
     ap.add_argument("--no-ack", action="store_true", help="send: wants no ack")
@@ -2575,8 +2583,10 @@ def main(argv=None, prog="fieldkit zero"):
         if verb == "ack":
             if not a.rest:
                 ap.error("ack needs the message id")
-            e = ack(me, a.rest[0])
-            _emit(a, e, [f"ACKED {a.rest[0]} as {me} (log seq {e['seq']})"])
+            e = ack(me, a.rest[0], did=a.did)
+            _emit(a, e, [f"ACKED {a.rest[0]} as {me} (log seq {e['seq']})"]
+                  + (["ALARM STAYS OPEN: a bare ack is no action. NEXT: fieldkit net ack " + a.rest[0] + " --did G12.3"]
+                     if e.get("alarm") == "bare" else []))
             return OK
         if verb == "log":
             if a.verify:

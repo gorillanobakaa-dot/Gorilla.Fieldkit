@@ -4866,7 +4866,7 @@ tools:
   entry: [python, -m, fieldkit, kpi]
   path: ${FIELDKIT}/fieldkit/github/kpi.py
   inputs:
-    - {name: what, type: positional, required: false, help: "where = the narrowest place now; compare = before and after --at TIME; batch = one merge batch step by step (all from local files)"}
+    - {name: what, type: positional, required: false, help: "alarms = alarms raised, acted on, ignored; chain = check the alarm diary; where = the narrowest place now; compare = before and after --at TIME; batch = one merge batch step by step (all from local files)"}
     - {name: at, flag: --at, required: false, help: "compare: the moment of the change, YYYY-MM-DD HH:MM"}
     - {name: hours, flag: --hours, required: false, help: "length of a window (2)"}
     - {name: compute, flag: --compute, type: flag, required: false, help: "read now and send new alarms to Zero"}

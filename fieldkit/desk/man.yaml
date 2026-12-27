@@ -246,6 +246,29 @@ pages:
     errors:
     - when: 'Not undone: this was the owner''s decision'
       next: fk undo
+  alarms:
+    examples:
+    - args:
+      - alarms
+      - --show
+      out: 'alarms = alarms raised, acted on and ignored by the AI, since a time (reads the diary only) (full command: fieldkit kpi alarms)'
+    errors:
+    - when: 'ALARMS: 0 raised'
+      next: fk kpi
+    see:
+    - fk kpi
+    - fk alarm-chain
+  alarm-chain:
+    examples:
+    - args:
+      - alarm-chain
+      - --show
+      out: 'alarm-chain = walk the alarm diary; a removed or changed line is named (full command: fieldkit kpi chain)'
+    errors:
+    - when: 'CHAIN BROKEN'
+      next: fk alarms
+    see:
+    - fk alarms
   mainred:
     examples:
     - args:

@@ -2046,3 +2046,8 @@ rules:
     cost: "2026-12-27 02:36: the wait ended in two seconds with exit 0 while the pull request was open; two changes waited for that merge and the session looked again by hand, because the router refuses a hand-made wait."
     do: "Run `fieldkit ship ci-wait PR --merged` in the background: it returns when the pull request reads MERGED or CLOSED. The router's refusal names it. Cookbook: repair-round."
     proof: "tests/test_autopilot_toolrouter.py"
+  - id: message.an-alarm-nobody-acts-on-reaches-the-owner
+    dont: "Close a keeper alarm with a bare 'acknowledged', or let an alarm go only to an AI session and never to the owner."
+    cost: "2026-12-22 to 27: the machines alarm was raised 34 times, each acknowledged and left; a cap of 10 machines slowed every test run to about 3 times as long and the owner was never told."
+    do: "`fieldkit net ack ID --did ROW-OR-COMMIT` closes it; a bare ack leaves it open and, 20 minutes on, the alert voice and the owner's inbox say it in numbers (once per cause, then at most hourly). The diary is hash-chained: `fieldkit kpi chain`. Cookbook: an-alarm-left-alone."
+    proof: "tests/test_alarmladder.py"
