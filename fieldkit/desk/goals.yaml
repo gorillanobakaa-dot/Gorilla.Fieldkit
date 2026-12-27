@@ -503,6 +503,14 @@ goals:
   - find the Microsoft article about
   - cauta in documentatia Microsoft
   - Microsoft docs learn article PowerShell cmdlet win32 api driver Windows Server
+  psua:
+  - list my plugins and skills
+  - remove a plugin or skill
+  - pause a plugin or skill
+  - back up my plugins and skills
+  - what do my plugins and skills cost
+  - restore a removed plugin
+  - too many plugins and skills in Claude Codex Gemini
   lex-find:
   - what does the law say about
   - search UK legislation
