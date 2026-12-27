@@ -69,7 +69,7 @@ def test_no_diary_yet_and_a_diary_that_shrank_are_no_error(tmp_path, monkeypatch
     monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
     assert listen.listen(out=lambda w: None, sleep=lambda s: None, rounds=1) == 3
     f = tmp_path / "keeper.jsonl"
-    f.write_text("x" * 500 + "\n", encoding="utf-8")
+    f.write_bytes(b"x" * 500 + b"\n")
     lines, at = listen.added(f, 9000)
     assert at == 501 and len(lines) == 1, "a diary cut short is read from its start"
 
