@@ -87,6 +87,18 @@ def hotfix_limit():
     return limit
 
 
+def _cap_for(hotfix):
+    return hotfix_limit() if hotfix else 0
+
+
+def limit_in_force():
+    """The hotfix limit for a status line: the number, or the words that say the setting is broken."""
+    try:
+        return hotfix_limit()
+    except ConfigUnreadable as exc:
+        return f"unreadable: {exc}"
+
+
 def system_of(tag, systems=None):
     """The operating system a release tag is for: the first word after the version (v160.0.0-linux -> linux,
     v158.0-win64-build2 -> windows, macbook-air -> mac), mapped by releasegate.yaml systems; '' for a plain v1.2.3."""
@@ -271,7 +283,7 @@ def guard(slug, tag="", hotfix="", last=None, now=None, hours=None, *, platforms
     try:
         hours = min_hours() if hours is None else hours
         aliases = _cfg().get("systems") or {}
-        hotfix_cap = hotfix_limit() if hotfix else 0          # W221: a broken limit fails closed, never becomes 1
+        hotfix_cap = _cap_for(hotfix)                           # W221: a broken limit fails closed, never becomes 1
     except ConfigUnreadable as exc:
         return {"ok": False, "state": "gate-config-unreadable", "tag": tag, "error": str(exc),
                 "next": "fail closed: restore fieldkit/method/releasegate.yaml, then retry"}
