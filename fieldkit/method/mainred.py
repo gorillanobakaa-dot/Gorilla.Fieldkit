@@ -538,6 +538,24 @@ def rule_main_revert(p, r, ctx, seen):
     seen[key] = ctx["now"]
     return [keeper._act("main_red", key, f"main red: revert PR of #{t['pr']} ({t['sha']}): {why}", bool(ok))]
 
+def _say_cap_reached(r, seen, ctx, max_jobs):
+    """G19.291 (W122): the fix jobs of a red streak are spent and main is still red: name the next actor ONCE per streak
+    (the count stays a cost limit; no revert was possible, so Zero reads the log). No clock passes it."""
+    if r["state"] != "red":
+        return
+    rec = seen.get(f"mainred:{r['last_green'][:12] or r['first_red'][:12]}")
+    if not isinstance(rec, dict) or rec.get("n", 1) < max_jobs or job_running(rec, ctx.get("led")):
+        return
+    key = f"told:cap:{r['first_red']}"
+    if key in seen:
+        return
+    seen[key] = ctx["now"]
+    ctx["wake"].append({"key": f"mainred-cap:{r['first_red'][:8]}", "state": "RED", "whole": True,
+                        "line": f"main is red since {r['first_red'][:8]} and its {max_jobs} fix jobs are spent; no single merge "
+                                f"could be reverted. Zero is the next actor: read {r.get('url', '')}",
+                        "next": "fieldkit ship status; then a revert pull request of the culprit or `fk queue retry`"})
+
+
 def rule_main_red(p, cfg, st, ctx):
     """Keeper rule: one fix job per red streak of main."""
     from ..lifecycle import keeper
@@ -563,8 +581,10 @@ def rule_main_red(p, cfg, st, ctx):
         got = rule_main_revert(p, r, ctx, seen)
         if got:
             return got
-    key = due(r, seen, ctx["now"], float(cfg.get("again_h", 24)), ctx.get("led"), int(cfg.get("max_jobs_per_streak", 3)))
+    mj = int(cfg.get("max_jobs_per_streak", 3))
+    key = due(r, seen, ctx["now"], float(cfg.get("again_h", 24)), ctx.get("led"), mj)
     if not key:
+        _say_cap_reached(r, seen, ctx, mj)
         return []
     old = seen.get(key)
     n = (old.get("n", 1) + 1) if isinstance(old, dict) else (2 if old else 1)
