@@ -1350,7 +1350,8 @@ def test_status_names_a_closed_pr_whose_head_is_not_in_main(world):
     [(n, head)] = _closed_heads(world["bare"], 1)
     assert mp._git(world["repo"], "cat-file", "-e", head, check=False).returncode, "this clone does not hold it yet"
     assert _found(world["repo"], ClosedGH([(n, head), (6, world["gh"].head("main"))])) == [
-        f"LOST #1: closed, head {head[:9]} has 1 commit(s) main lacks"]
+        f"LOST #1: closed, head {head[:9]} has 1 commit(s) main lacks "
+        f"(see them: fieldkit ship batch status --lost {n})"]
 
 
 def test_status_asks_the_same_number_of_questions_for_a_long_list(world, monkeypatch):
