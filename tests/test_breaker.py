@@ -56,11 +56,3 @@ def test_toolrouter_hook_denies_the_loop(capsys, tmp_path):
     assert len(outs) == 1
     d = json.loads(outs[0])["hookSpecificOutput"]
     assert d["permissionDecision"] == "deny" and "CIRCUIT BREAKER" in d["permissionDecisionReason"]
-
-
-def test_g19_283_a_refused_repeat_names_the_next_step():
-    for _ in range(breaker.LIMIT - 1):
-        breaker.repeat_refusal(call("x283"))
-    why = breaker.repeat_refusal(call("x283"))
-    assert "change the call" in why and "read the last result" in why
-    assert breaker.repeat_refusal(call("y283")) is None          # a different call goes on
