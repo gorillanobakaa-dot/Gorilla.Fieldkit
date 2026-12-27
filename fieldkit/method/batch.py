@@ -161,7 +161,7 @@ class BatchGH(train.GH):
         """Pull requests closed since `day` (ISO date; default yesterday) that GitHub did not merge: [{number, headRefOid}]."""
         since = day or time.strftime("%Y-%m-%d", time.gmtime(time.time() - 86400))
         return self._json("pr", "list", "-R", self.slug, "--state", "closed", "--limit", str(self.CLOSED_PAGE), "--search",
-                          f"closed:>={since} is:unmerged", "--json", "number,headRefOid") or []
+                          f"closed:>={since} is:unmerged", "--json", "number,headRefOid,headRefName") or []
 
     def close(self, n, comment):
         rc, _, err = self._gh("pr", "close", str(n), "-R", self.slug, "--comment", comment)
@@ -1354,6 +1354,16 @@ def _lacking(repo, heads, ref):
     return out
 
 
+BATCH_BRANCH = re.compile(r"(night/)?batch-")
+
+
+def _carried_elsewhere(gh, repo, head, ref):
+    """G19.224: a closed batch branch holds only `Merge PR #N` commits; it is no loss when each N is merged or open."""
+    subjects = mp._git(repo, "log", "--format=%s", head, "--not", ref).splitlines()
+    members = [re.match(r"Merge PR #(\d+)\b", x) for x in subjects]
+    return bool(members) and all(m and gh.pr(int(m.group(1))).get("state") in ("MERGED", "OPEN") for m in members)
+
+
 def lost_heads(gh, repo, base="main", day=None):
     """G19.160: the pull requests closed since `day` without a GitHub merge, whose head has commits `base` lacks.
     -> {"lost": [{pr, head, ahead}], "not_checked": [{pr, why}]}; `pr` is None when the reason is about the whole list.
@@ -1370,8 +1380,11 @@ def lost_heads(gh, repo, base="main", day=None):
               for p in prs if p["headRefOid"] not in here]
     if len(prs) >= gh.CLOSED_PAGE:
         unread.append({"pr": None, "why": f"the list was cut at {len(prs)} closed pull requests; the rest were not looked at"})
-    return {"lost": [{"pr": p["number"], "head": p["headRefOid"], "ahead": ahead[p["headRefOid"]]}
-                     for p in prs if ahead.get(p["headRefOid"])], "not_checked": unread}
+    lost = [p for p in prs if ahead.get(p["headRefOid"])]
+    lost = [p for p in lost if not (BATCH_BRANCH.match(p.get("headRefName") or "")
+                                    and _carried_elsewhere(gh, repo, p["headRefOid"], ref))]
+    return {"lost": [{"pr": p["number"], "head": p["headRefOid"], "ahead": ahead[p["headRefOid"]]} for p in lost],
+            "not_checked": unread}
 
 
 def _lost_or_why(gh, repo):
@@ -1398,7 +1411,8 @@ def _status_gh(repo):
 
 def _lost_lines(d):
     """G19.160: closed, but the head is not in main. Not read is not clean, and it is no loss either."""
-    return [f"LOST #{x['pr']}: closed, head {x['head'][:9]} has {x['ahead']} commit(s) main lacks"
+    return [f"LOST #{x['pr']}: closed, head {x['head'][:9]} has {x['ahead']} commit(s) main lacks "
+            f"(see them: fieldkit ship batch status --lost {x['pr']})"
             for x in d.get("lost") or []] + [
             f"NOT CHECKED{'' if x['pr'] is None else ' #' + str(x['pr'])}: {x['why']}" for x in d.get("not_checked") or []]
 
@@ -1462,7 +1476,18 @@ def _run_alone(a, gh):
     return 0 if r["ok"] else 3
 
 
+def _show_lost(repo, n):
+    """`status --lost N`: the commits of closed pull request N that main lacks (it is fetched under GitHub's own name)."""
+    mp._git(repo, "fetch", "--quiet", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main",
+            f"refs/pull/{n}/head", check=False)
+    out = mp._git(repo, "log", "--oneline", "FETCH_HEAD", "--not", "refs/remotes/origin/main", check=False)
+    print(out.stdout if hasattr(out, "stdout") else out)
+    return 0
+
+
 def _status(a):
+    if a.lost:
+        return _show_lost(a.repo, a.lost)
     r = status(a.repo, _status_gh(a.repo))
     emit(r, a.json, status_lines)
     return 0 if r["ok"] else 3
@@ -1474,6 +1499,7 @@ def main(argv=None, prog="fieldkit ship batch"):
     ap.add_argument("--branches", nargs="+", help="local source branches for before-pr")
     ap.add_argument("--max", type=int, dest="max_n", help="at most N PRs in the batch")
     ap.add_argument("--only", type=int, nargs="*", help="only these PR numbers")
+    ap.add_argument("--lost", type=int, help="status: show the commits of this closed pull request that main lacks")
     ap.add_argument("--base", default="main")
     ap.add_argument("--repo", default=".")
     ap.add_argument("--json", action="store_true")
