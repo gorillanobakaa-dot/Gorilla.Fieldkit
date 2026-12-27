@@ -131,6 +131,7 @@ class BatchGH(train.GH):
                "labels,mergeable")
 
     def batch_prs(self):
+        # G19.251: 1000 = batch.yaml batch.max, one number; a full list means PRs past it wait for the next batch
         return self.keep_files(self._json("pr", "list", "-R", self.slug, "--state", "open", "--limit", "1000", "--json",
                                           self.BFIELDS + ",files"))
 
