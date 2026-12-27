@@ -29,6 +29,8 @@ def iso(tmp_path, monkeypatch):
     monkeypatch.setattr(goal_fresh, "WORKTREES", False)      # these tests run workers in their own repo; R13 has its own file
     monkeypatch.setattr(runbook, "JOBS", tmp_path / "jobs")
     monkeypatch.setenv("FIELDKIT_AUTOPILOT_STATE", str(st))
+    from fieldkit import admission                       # G19.288: two lanes whatever the CI runner measures
+    monkeypatch.setattr(admission, "base_slots", lambda **kw: 2)
     monkeypatch.setenv("FIELDKIT_CLAUDE_EXE", FAKE)
     for k, v in (("GIT_AUTHOR_NAME", "t"), ("GIT_AUTHOR_EMAIL", "t@t"), ("GIT_COMMITTER_NAME", "t"),
                  ("GIT_COMMITTER_EMAIL", "t@t")):
