@@ -19,6 +19,10 @@ def _inbox(tmp_path, monkeypatch):
         (tmp_path / "inbox" / f"{n:04d}-x.json").write_text(json.dumps(item), encoding="utf-8")
 
 
+def test_the_list_of_proven_tools_is_the_owners_file():
+    assert "codegate_proven.yaml" in ownerfiles.finding(["fieldkit/method/codegate_proven.yaml"], "a job lists itself")
+
+
 def test_an_owner_only_file_is_refused_and_named():
     assert GUARD in ownerfiles.finding(["README.md", GUARD], "faster")
     assert ownerfiles.finding(["README.md", "fieldkit/autopilot/goal.py", "tests/test_budget.py"], "") is None

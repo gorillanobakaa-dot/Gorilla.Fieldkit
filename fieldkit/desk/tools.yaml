@@ -4153,7 +4153,7 @@ tools:
 
 - id: clean-slate-audit
   title: "fk audit slate: One read-only clean-slate audit of the configured scratch folders"
-  harness: fieldkit
+  harness: clean-slate
   doors: {tui: null, tui_why: "it is a read-only audit of the scratch folders that prints what it found; it deletes nothing and needs no choice on screen"}
   entry: [python, -m, fieldkit, capture, audit]
   path: ${FIELDKIT}/fieldkit/capture/audit.py
@@ -4170,7 +4170,7 @@ tools:
 
 - id: capture-slate
   title: Show every folder where agents leave scripts (counts, absolute paths) and wipe them to the Recycle Bin
-  harness: fieldkit
+  harness: clean-slate
   doors: {tui: null, tui_why: "it prints every folder on one page and asks the person to type WIPE; one plan, one answer"}
   entry: [python, -m, fieldkit, capture, slate]
   path: ${FIELDKIT}/fieldkit/capture/slate.py
@@ -4190,7 +4190,7 @@ tools:
 
 - id: capture-clean
   title: Inventory temporary folders and agent session stores, preview capture scratch retention, or clean any of the 10 AI app profiles (Claude, Kiro, Gorilla OpenCode, Copilot, Bob, Qwen, Gemini, OpenCode, Antigravity, Codex)
-  harness: fieldkit
+  harness: clean-slate
   doors: {tui: null, tui_why: "it prints the plan with every folder first and asks for the confirmation in the terminal; one plan, one answer"}
   entry: [python, -m, fieldkit, capture, clean, --json]
   path: ${FIELDKIT}/fieldkit/capture/cleanslate.py
@@ -7856,3 +7856,40 @@ tools:
     linux: e2e-roadmap-linux
     windows: e2e-roadmap-windows
     darwin: e2e-roadmap-darwin
+
+- id: aiclean
+  title: Map and clean the files of 83 AI tools, all at once or one tool alone, with a preview first
+  harness: clean-slate
+  doors: {tui: "fk ai-clean"}
+  e2e: {windows: e2e-aiclean-windows, linux: e2e-aiclean-linux}
+  skill: skills/fieldkit-tools/SKILL.md
+  entry:
+  - python
+  - -m
+  - fieldkit
+  - aiclean
+  path: ${FIELDKIT}/fieldkit/aiclean/cli.py
+  inputs: []
+  effects:
+  - reads-files
+  - writes-files
+  - deletes-files
+  safety: reversible
+  output: own
+  platforms:
+  - windows
+  - linux
+  cost: slow
+  test:
+  - python
+  - -m
+  - pytest
+  - -q
+  - ${FIELDKIT}/tests/test_aiclean.py
+  person:
+    holds:
+    - which AI tool (or all of them)
+    - preview first, then yes
+    twice: the second run finds nothing more to move and says so; nothing is moved twice
+  modes:
+    undo: [python, -m, fieldkit, aiclean, menu]

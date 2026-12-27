@@ -116,6 +116,13 @@ A gate here must run offline, on Windows and Linux, in seconds, and give the sam
 | Counted limits | peak memory over the stated cap of a command; binary size over its cap | counted on the CI runner, same input every time | plan row G18.88 |
 | Dependency gate | a new name in `Cargo.toml`, `pyproject.toml` or a requirements file without its card | text check of the changed file against the list of known names | plan row G18.89 |
 
+The Python diff gate is there to stop convoluted new code where a short one does the job. A proven tool moved in
+whole is not rewritten to pass it: the owner lists its folder in `fieldkit/method/codegate_proven.yaml` with four
+facts (is it clean, is it sane, does it work, was a simpler way tried). Its files arrive as they were built and may
+not grow afterwards. Shortening is not a goal (owner 2026-12-26): code that works, behaves and can be run by a
+model stays as long as it needs. A function there is changed only when a fault or a new need touches it, and
+then the change is compared before and after (plan row G19.204).
+
 Lint names for the Rust table. In the `perf` group (deny the group): `box_collection`, `vec_init_then_push`,
 `large_enum_variant`. Pedantic, switched on by name: `inefficient_to_string`, `large_types_passed_by_value`,
 `trivially_copy_pass_by_ref`, `unnecessary_wraps`. Nursery, which can be wrong, so each gets an `allow` with a

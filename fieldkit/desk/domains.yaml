@@ -38,6 +38,13 @@ domains:
     ids: [peers, orchestrate, linkcheck, catchup, machine, mcp-remote, sync, task]
     harness: [peers]
     paths: [/fieldkit/peers/]
+  clean-slate:
+    # owner, 2026-12-26: the cleaner that knows 83 AI tools (fieldkit/aiclean) and the older clean-slate tools of
+    # fieldkit/capture are one harness, so a person looking for "clean" finds them together
+    title: Clean slate (map and clean the files of 83 AI tools, one tool alone or all, before recording a lesson)
+    ids: [aiclean, capture-clean, capture-slate, clean-slate-audit]
+    harness: [clean-slate]
+    paths: [/fieldkit/aiclean/]
   lawyer:
     # owner, 2026-12-09: law as a harness: UK legislation (legislation.gov.uk, Open Government Licence) searched offline
     # with the address to cite. The owner's own method and case material are personal and live in local/, never here.
