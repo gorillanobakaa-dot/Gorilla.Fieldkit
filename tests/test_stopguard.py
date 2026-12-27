@@ -29,9 +29,10 @@ def through(monkeypatch):
     (NOBODY, 100.0, 100.0, False),         # as old as the run: the run's own first process, or what started it
     (NOBODY, 100.5, 100.0, True),          # started after the run began
     (NOBODY, None, 100.0, False),          # its age cannot be read: another user's
-    (os.getpid(), None, 100.0, True),      # the test process may always end itself
+    ("me", None, 100.0, True),             # the test process may always end itself
 ])
 def test_only_a_program_younger_than_the_run_may_be_stopped(pid, created, since, may):
+    pid = os.getpid() if pid == "me" else pid      # read here: a number in the test's name differs in every worker
     assert stopguard.allowed(pid, created, since) is may
 
 
