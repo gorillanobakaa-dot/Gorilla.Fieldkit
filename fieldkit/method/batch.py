@@ -1573,15 +1573,19 @@ def _lost_lines(d):
             f"NOT CHECKED{'' if x['pr'] is None else ' #' + str(x['pr'])}: {x['why']}" for x in d.get("not_checked") or []]
 
 
+def _run_lines(run):
+    """G18.90: what the newest started run said, also when it left no row; G19.450: how old those words are."""
+    if not run:
+        return []
+    out = [f"newest started run: pid {run['pid']}, {'running' if run['alive'] else 'ended'}; its output: {run['log']}"]
+    if run.get("wrote"):
+        out.append(f"  its log was last written {max(0, int((time.time() - run['wrote']) / 60))} min ago (the lines below are that old)")
+    return out + ["  " + x for x in run["tail"]]
+
+
 def status_lines(d):
     out = [f"{x['kind']} {json.dumps({k: v for k, v in x.items() if k != 'kind'})}" for x in d["last"]] or ["no batch yet"]
-    out += _lost_lines(d) + list(d.get("refusals") or [])
-    run = d.get("run")
-    if run:                                                # G18.90: what the newest started run said, also when it left no row
-        out.append(f"newest started run: pid {run['pid']}, {'running' if run['alive'] else 'ended'}; its output: {run['log']}")
-        if run.get("wrote"):
-            out.append(f"  its log was last written {max(0, int((time.time() - run['wrote']) / 60))} min ago (the lines below are that old)")
-        out += ["  " + x for x in run["tail"]]
+    out += _lost_lines(d) + list(d.get("refusals") or []) + _run_lines(d.get("run"))
     out += [f"#{pr} waits {m} min more for company (counted now from its first sight)" for pr, m in (d.get("company_left") or {}).items()]
     return out
 
