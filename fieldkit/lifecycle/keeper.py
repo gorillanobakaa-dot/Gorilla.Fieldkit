@@ -2828,6 +2828,12 @@ def write_unacted_row(line, now):
                          f"{line}\n\nFind why no row can start and repair the cause. Done when a job starts.")
 
 
+def act_on_unacted_alarm(st, ctx):
+    line = slots_alarm_text()
+    if line and alarm_unacted(st, ctx):
+        write_unacted_row(line, ctx["now"])
+
+
 def slots_alarm(p, cfg, st, ctx):
     """Keeper item 6: slots empty for over 10 minutes while startable rows or red/conflicting PRs exist is a finding that
     cannot be missed: a file `fk gh findings` exits 3 on, and a wake line first in Zero's hook file. The slot_fill and
@@ -3063,8 +3069,7 @@ def _tick(p=None, cfg=None, now=None, dry=False):
                 read_ci(cache, prs, lambda sha: p.ci_state(sha))
                 mark("read_ci")
                 slots_alarm(p, cfg, st, ctx)
-                if alarm_unacted(st, ctx) and slots_alarm_text():
-                    write_unacted_row(slots_alarm_text(), ctx["now"])
+                act_on_unacted_alarm(st, ctx)
                 mark("slots_alarm")
             rc = cfg["rules"].get(name) or {}
             if not rc.get("enabled"):
