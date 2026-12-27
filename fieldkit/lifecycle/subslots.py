@@ -16,8 +16,9 @@ import json
 import time
 from pathlib import Path
 
+# owner order 2026-12-06 (sessionmode.py): these slots per speed keep their value; not measured (G19.330 W207)
 RUNNING = {"economy": 1, "time-sensitive": 2, "fast": 4}
-JOB_USD = 1.0
+JOB_USD = 1.0   # not measured: no search-cost reading from the spend ledger set it (G19.330 W202)
 #: held back for the search being started and for each one still running
 RESERVE_USD = 0.10
 #: a reservation whose child never appeared (the call was refused later or failed) is dropped after this

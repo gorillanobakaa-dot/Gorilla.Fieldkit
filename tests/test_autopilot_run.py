@@ -303,3 +303,14 @@ def test_a_worker_starts_at_low_effort_unless_escalate_says_otherwise(monkeypatc
     assert run.claude("hi", popen=P, effort="high")["ok"]
     assert seen[0][seen[0].index("--effort") + 1] == "low"
     assert seen[1][seen[1].index("--effort") + 1] == "high"
+
+
+def test_g19_334_a_broken_or_timed_out_hook_names_the_fix(tmp_path):
+    import json as _json
+
+    from fieldkit.autopilot import run
+
+    assert "retry the call" in run.TIMEOUT_FIX and "by hand" in run.TIMEOUT_FIX
+    data = _json.loads(run.settings(tmp_path / "s.json").read_text(encoding="utf-8"))
+    hook = data["hooks"]["PreToolUse"][0]["hooks"][0]
+    assert hook["onFailure"] == "block" and run.TIMEOUT_FIX in hook["statusMessage"]

@@ -53,6 +53,19 @@ LABELS = {
     "5": "Multiplayer (2 to 100 computers via a Zero coordinator): 5a Economy (single agent, single model per node, "
          "only cheap read/search sub-agents), 5b Time-Sensitive (max 6 total per node), 5c Fast (max 1000)",
 }
+def readers_at_once(code):
+    """G19.332: how many sub-agents the mode of ANOTHER session lets run at once (the guard's own number, never retyped)."""
+    from . import subslots
+    speed = MODES.get(str(code), MODES[DEFAULT])[1]
+    return subslots.RUNNING[speed]
+
+
+def order_line(code):
+    """The line a writer of an order for another session prints beside any number of workers it names."""
+    n = readers_at_once(code)
+    return f"mode {code}: at most {n} reader{'s' if n != 1 else ''} at once; ask for no more, or the rest start one by one"
+
+
 SAFE = re.compile(r"[^A-Za-z0-9._-]")
 
 
