@@ -2461,7 +2461,7 @@ rules:
     cost: "2026-12-27: a batch holds the same commits as its members, so every member clashed with its own batch and Zero's push was refused."
     do: "planrows.open_pr_rows leaves out pull requests whose branch starts with night/batch-; a real second request on the same id still counts."
     proof: "tests/test_planrows_duplicates.py"
-  - id: docs.a-page-is-not-composed-from-hand-written-tracks
+  - id: data.a-page-is-not-composed-from-hand-written-tracks
     dont: "Compose a release page from hand-written two-track documents (docs/FOR-*.md) that the page check then refuses."
     cost: "2026-12-27: cookbook step D3 of document-two-tracks composed from docs/FOR-EVERYONE.md and docs/FOR-DEVELOPERS.md; release-page check refuses them (no dual_track.py marks, no How to install), so every project's step D3 failed."
     do: "A page is composed only from tracks rendered by dual_track.py (the marks and the How to install section the check reads). Until D3 is repaired, the row stays PARTLY (G19.203)."
