@@ -2521,3 +2521,8 @@ rules:
     cost: "2026-12-27 audit W140: the owner or Zero started the build again by hand after every repair of the installed copy."
     do: "emerge.runner waits for the repair branch to reach origin/main (repair_merged), then runs the stage again in the same call; only the waiter gives up (merge_wait_s), nothing is cancelled."
     proof: "tests/test_emerge.py"
+  - id: loop.a-standing-alarm-is-told-again-when-it-opens-again
+    dont: "Send an alarm to the AI once per episode of the measurement when the alarm ladder keeps episodes of its own: a cause that stands for weeks is told once and never again."
+    cost: "2026-12-27 22:17: red share (sent 2026-12-13), queue time (sent 2026-12-24) and old findings (sent 2026-12-17) were said to the owner as 'the AI could not be told' after 42 minutes; Zero had no note of any of them that day."
+    do: "kpi._untold_again asks alarmladder.untold: an open episode with no note is sent again, once."
+    proof: "tests/test_kpi.py"
