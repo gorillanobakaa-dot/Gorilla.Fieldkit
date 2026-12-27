@@ -2226,7 +2226,7 @@ rules:
     cost: "2026-12-27 audit: a dead worker's lock blocked until its age passed; an unreadable lock let a second worker start."
     do: "The lock holds the PID and start time of its holder (mandate/jobs.write_lock, stamp_lock). Busy means that process lives; a dead holder frees the lock at once with one log line; an unreadable lock is busy."
     proof: "tests/test_orchestrate_work.py"
-  - id: wait.a-typed-minute-count-is-replaced-by-a-fact
+  - id: loop.a-typed-minute-count-is-replaced-by-a-fact
     dont: "Make a lone pull request wait a typed number of minutes for company (company_min: 10), with no owner order and no measurement."
     cost: "2026-12-27 audit W114, W151: 51 company-wait rows for 50 pull requests since 6 Dec; each waited up to ten minutes on the clock alone."
     do: "company_min defaults to 0: a lone green pull request goes at once. A wait comes back only as a number the owner or a measurement puts in batch.yaml."
