@@ -1524,27 +1524,30 @@ def rule_train_run(p, cfg, st, ctx):
                  (f"(pid {r.get('pid')})" if r.get("ok") else f"NOT started ({r.get('error')})"), bool(r.get("ok")))]
 
 
+def _retry_sent(repo, r):
+    """G19.273: run one due record again through the gates -> True sent, False failed, None not ours to send here."""
+    from ..method import ship
+    if r.get("kind") == "tag":
+        res = ship.push_tag(repo, r.get("ref", ""))
+    elif r.get("kind") == "branch" and ship.git(repo, "branch", "--show-current").stdout.strip() == r.get("ref"):
+        res = ship.push(repo)
+    else:
+        return None
+    return bool(res.get("ok"))
+
+
 def rule_push_retry(p, cfg, st, ctx):
-    """G19.273: a push or tag push the network refused is run again here, through the same gates (ship.push, ship.push_tag).
-    A branch that is not the one checked out here waits (its own session sends it). ONE act says GitHub is unreachable
-    once a record is an hour old."""
+    """G19.273: a push or tag push the network refused is run again here, through the same gates. A branch not checked
+    out here waits for its own session. ONE act says GitHub is unreachable once a record is an hour old."""
     from ..method import ship
     acts, told = [], st.setdefault("push_retry_told", [])
     for r in ship.due_retries(p.repo, ctx["now"]):
-        kind, ref = r.get("kind"), r.get("ref", "")
-        if kind == "tag":
-            res = ship.push_tag(p.repo, ref)
-        elif kind == "branch" and ship.git(p.repo, "branch", "--show-current").stdout.strip() == ref:
-            res = ship.push(p.repo)
-        else:
-            continue
-        if res.get("ok") or res.get("state") == "tag-pushed":
-            acts.append(_act("push_retry", f"push_retry:{kind}:{ref}", f"{kind} {ref} sent on the second try"))
-        elif ctx["now"] - float(r.get("first_at") or ctx["now"]) > 3600 and f"{kind}:{ref}" not in told:
-            told.append(f"{kind}:{ref}")
-            since = time.strftime("%H:%M", time.localtime(r.get("first_at") or ctx["now"]))
-            acts.append(_act("push_retry", f"push_retry_down:{kind}:{ref}",
-                             f"GitHub cannot be reached for pushes since {since}: {kind} {ref} waits"))
+        key, sent = f"{r.get('kind')}:{r.get('ref')}", _retry_sent(p.repo, r)
+        if sent:
+            acts.append(_act("push_retry", f"push_retry:{key}", f"{key} sent on the second try"))
+        elif sent is False and ctx["now"] - float(r.get("first_at") or ctx["now"]) > 3600 and key not in told:
+            told.append(key)
+            acts.append(_act("push_retry", f"push_retry_down:{key}", f"GitHub cannot be reached for pushes: {key} waits"))
     return acts
 
 
