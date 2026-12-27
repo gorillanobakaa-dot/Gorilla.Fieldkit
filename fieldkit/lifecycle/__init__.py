@@ -310,7 +310,7 @@ def cmd_task(argv):
         print(f"TASK {rec['id']}  {rec['status']}" + (f"  verdict {rec['verdict']}: {rec['verdict_why']}"
                                                        if rec.get("verdict") else ""))
         from . import keeper                           # G18.115: the place this job leaves is filled now, not at the timer's
-        if not keeper.hook_off({k: v for k, v in os.environ.items() if k != "FIELDKIT_JOB_DIR"}):     # next beat
+        if not keeper.hook_off({k: v for k, v in os.environ.items() if k not in keeper.REFILL_STRIPS}):     # next beat
             from ..zero import schedule
             schedule.run_now(keeper.JOB)               # the scheduler starts the pass as the timer does, never this job
         if a.status == "done" and rec["status"] == "done":    # G15.4: old open plan rows this change touched, said once
