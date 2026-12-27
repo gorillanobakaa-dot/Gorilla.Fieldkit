@@ -32,8 +32,8 @@
   why: the wait says a held job once, not at every look
 - file: fieldkit/github/why.py
   swap:
-  - '        part = running[i:i + NODES]'
-  - '        part = running[i:i + 4]'
+  - '        out.update(_read_part(gh, running[i:i + NODES]))'
+  - '        out.update(_read_part(gh, running[i:i + 4]))'
   why: every running job has its annotations read, not the first four
 - file: fieldkit/github/why.py
   swap:

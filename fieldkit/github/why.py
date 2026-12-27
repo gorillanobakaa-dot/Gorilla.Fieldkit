@@ -189,18 +189,27 @@ def judge(job, jobs, notes, b, now, busy=0):
     if job.get("status") in ("queued", "waiting", "pending"):
         return _waiting(name, busy)
     started = _ts(job.get("started_at"))
-    age = max(0, now - (started or now))
+    age = _since(started, now) or 0
     step, step_at = _step(job)
     sib = siblings(job, jobs)
-    passed = _reasons(age, sib, max(0, now - step_at) if step_at else None, b)
+    passed = _reasons(age, sib, _since(step_at, now), b)
     unread = notes if isinstance(notes, str) else ""
     said = "" if unread else held_words(notes)
     res = {"job": name, "step": step, "age_s": round(age), "siblings_s": [round(x) for x in sorted(sib)],
            "annotation": said, "annotations_not_read": unread, "passed": passed}
     res["ends_at"], limit = _end(started, step_at, b)
     res["verdict"] = "HELD" if (said or passed) else "RUNNING"
-    res["line"] = _line(res, sib) + _ends(res, limit, now) + (f"; annotations NOT CHECKED: {unread}" if unread else "")
+    res["line"] = _line(res, sib) + _ends(res, limit, now) + _unread_words(unread)
     return res
+
+
+def _since(t, now):
+    """-> seconds from t to now (never below 0), None when t is not known."""
+    return max(0, now - t) if t else None
+
+
+def _unread_words(unread):
+    return f"; annotations NOT CHECKED: {unread}" if unread else ""
 
 
 def _waiting(name, busy):
@@ -291,11 +300,16 @@ def _read_part(gh, part):
     ids = [j["node_id"] for j in part if j.get("node_id")]
     d, why = gh.json("api", "graphql", "-f", "query=" + ANNOTATIONS % json.dumps(ids))
     d = d if isinstance(d, dict) else {}
-    errors = "; ".join(str(e.get("message")) for e in d.get("errors") or [])
     nodes = (d.get("data") or {}).get("nodes")
-    failed = "" if nodes else " ".join((why or errors or "no answer").split())[:120]
+    failed = "" if nodes else _failure(d, why)
     got = {n["id"]: n for n in nodes or [] if n and n.get("id")}
     return {j["id"]: failed or _notes_of(got.get(j.get("node_id"))) for j in part}
+
+
+def _failure(d, why):
+    """-> the words of a GraphQL read that gave no nodes."""
+    errors = "; ".join(str(e.get("message")) for e in d.get("errors") or [])
+    return " ".join((why or errors or "no answer").split())[:120]
 
 
 def why(arg, repo=".", gh=None, now=None):
@@ -411,6 +425,9 @@ def main(argv=None):
     print(json.dumps(res, indent=1, ensure_ascii=False) if a.json else render(res))
     if not a.json:
         print("NEXT: " + next_step(res))
-    if res["held"]:
-        return 3
-    return 1 if res["not_read"] else 0
+    return _exit_code(res)
+
+
+def _exit_code(res):
+    """3 a held job, 1 a read that failed, else 0."""
+    return 3 if res["held"] else int(bool(res["not_read"]))
