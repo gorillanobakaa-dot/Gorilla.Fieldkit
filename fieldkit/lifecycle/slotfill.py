@@ -954,6 +954,7 @@ def recheck_closed(mine, now):
 
 WAITS_BLOCKED = "blocked, said twice: looked at again once a day and when what it names is merged or done"
 WAITS_MERGE = "done: its pull request waits for the merge"
+WAITS_MARK = "done and merged: the next whole keeper pass marks the row done"
 WAITS_RUNNING = "a job runs on it"
 WAITS_NAMED_PLAN = "its named plan has a job"
 WAITS_ANSWERED = "its last job found nothing left to do: waits for a change in the row's text"
@@ -1032,12 +1033,27 @@ def _reason_group(k):
     return k.partition(f"{WAITS_RUNNING}: ")[0] + WAITS_RUNNING if k.startswith(WAITS_RUNNING) else k
 
 
+def waits_mark(p, led, mine):
+    """WAITS_MARK between the merge of a row's pull request and the keeper pass that judges it, else "".
+
+    2026-12-27 17:45 and 18:06: the look for free places (which runs while the keeper rests, without the rule that marks
+    rows) gave ten jobs to rows whose pull request was merged minutes before; the row file on main still said "open".
+    Each job found nothing to do (G19.294: "verified done, the fix is on main"). `mine` is the keeper's record of the row:
+    it names the row's last job until rule_plan_flip marks the row done, notes a part or frees it (job ""), so the wait
+    ends with the next whole pass, never on time."""
+    t = led.get(mine.get("job") or "") or {}
+    judged = mine.get("closed") or mine.get("evidence_checked") or _epoch(t.get("at")) <= mine.get("reset_at", 0)
+    n = 0 if judged or t.get("status") != "done" else pr_number(t.get("pr"))
+    return WAITS_MARK if n and pr_state(p, n) == "MERGED" else ""
+
+
 def _still_free(p, ctx, group, rows, waits):
     """-> the rows of `group` no job and no open pull request has NOW, not when the pass began (G18.113); the reason of
     every other row goes into `waits`."""
     free = []
     for r in group:
-        why_not = taken_now(p, ctx["led"], r["row"], (rows.get(r["row"]) or {}).get("reset_at", 0))
+        mine = rows.get(r["row"]) or {}
+        why_not = taken_now(p, ctx["led"], r["row"], mine.get("reset_at", 0)) or waits_mark(p, ctx["led"], mine)
         if why_not:
             waits[r["row"]] = why_not
         else:

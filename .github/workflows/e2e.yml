@@ -27,6 +27,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python .github/e2e/unified_aliases.py
 
@@ -39,6 +40,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/task_adapters.py
 
@@ -51,6 +53,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/task_adapters.py
 
@@ -63,6 +66,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit office convert tests/fixtures/office-convert.csv --out conv.md
       - run: python -c "from pathlib import Path; assert '| example | 1200 |' in Path('conv.md').read_text(encoding='utf-8')"
@@ -75,6 +79,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit office convert tests/fixtures/office-convert.csv --out conv.md
       - run: python -c "from pathlib import Path; assert '| example | 1200 |' in Path('conv.md').read_text(encoding='utf-8')"
@@ -87,6 +92,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - name: convert and check in one step (same python, same folder)
         run: |
@@ -103,6 +109,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/zero_hooks.py
   e2e-zero-hooks-windows:
@@ -114,6 +121,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/zero_hooks.py
   e2e-capture-clean-linux:
@@ -125,6 +133,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python -m fieldkit compileonce build
       - run: python -m fieldkit compileonce check
@@ -138,6 +147,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python -m fieldkit compileonce build
       - run: python -m fieldkit compileonce check
@@ -151,6 +161,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python -m fieldkit compileonce build
       - run: python .github/e2e/capture_lesson.py
@@ -163,6 +174,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python -m fieldkit compileonce build
       - run: python .github/e2e/capture_lesson.py
@@ -178,6 +190,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]" mitmproxy
       - name: tools the gate needs (ip, nft, dnsmasq, tcpdump, strace, ss)
         run: |
@@ -198,6 +211,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/night_pack.py
   e2e-night-pack-windows:
@@ -211,6 +225,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/night_pack.py
   e2e-icons-crisp-linux:
@@ -224,6 +239,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/icons_crisp.py
   e2e-icons-crisp-windows:
@@ -237,6 +253,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/icons_crisp.py
   e2e-academic-linux:
@@ -250,6 +267,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/academic.py
   e2e-academic-windows:
@@ -263,6 +281,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/academic.py
   e2e-ci-linux:
@@ -276,6 +295,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/ci_durations.py
       - run: python .github/e2e/gh_pr.py
@@ -290,6 +310,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/ci_durations.py
       - run: python .github/e2e/gh_pr.py
@@ -304,6 +325,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/vaio_batch.py autoaccept
   e2e-autoaccept-windows:
@@ -317,6 +339,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/vaio_batch.py autoaccept
   e2e-compileonce-linux:
@@ -330,6 +353,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/vaio_batch.py compileonce
   e2e-compileonce-windows:
@@ -343,6 +367,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/vaio_batch.py compileonce
   e2e-clean-slate-audit-linux:
@@ -355,6 +380,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/vaio_batch.py clean-slate-audit
   e2e-clean-slate-audit-windows:
@@ -367,6 +393,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/vaio_batch.py clean-slate-audit
   e2e-capture-slate-linux:
@@ -379,6 +406,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/capture_slate.py
   e2e-capture-slate-windows:
@@ -391,6 +419,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/capture_slate.py
   e2e-idle-report-linux:
@@ -404,6 +433,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/vaio_batch.py idle-report
   e2e-idle-report-windows:
@@ -417,6 +447,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/vaio_batch.py idle-report
   e2e-harness-firefox-linux:
@@ -430,6 +461,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/vaio_batch.py harness-firefox
   e2e-harness-firefox-windows:
@@ -443,6 +475,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/vaio_batch.py harness-firefox
   e2e-harness-kernel-linux:
@@ -456,6 +489,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/vaio_batch.py harness-kernel
   e2e-harness-kernel-windows:
@@ -469,6 +503,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/vaio_batch.py harness-kernel
   e2e-harness-opencode-linux:
@@ -482,6 +517,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/vaio_batch.py harness-opencode
   e2e-harness-opencode-windows:
@@ -495,6 +531,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/vaio_batch.py harness-opencode
   e2e-bh-capture-linux:
@@ -508,6 +545,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/vaio_batch.py bh-capture
   e2e-bh-capture-windows:
@@ -521,6 +559,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/vaio_batch.py bh-capture
   e2e-bh-request-linux:
@@ -534,6 +573,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/vaio_batch.py bh-request
   e2e-bh-request-windows:
@@ -547,6 +587,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/vaio_batch.py bh-request
   e2e-bh-leakgate-ci-linux:
@@ -560,6 +601,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/vaio_batch.py bh-leakgate-ci
   e2e-bh-leakgate-ci-windows:
@@ -573,6 +615,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/vaio_batch.py bh-leakgate-ci
   e2e-pycache:
@@ -590,6 +633,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python -m fieldkit pycache warm
       - run: python -m fieldkit pycache audit
@@ -606,6 +650,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/pool_plan.py
   e2e-pool-windows:
@@ -618,6 +663,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/pool_plan.py
   e2e-once-linux:
@@ -631,6 +677,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/once.py
   e2e-once-windows:
@@ -644,6 +691,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/once.py
   e2e-trim-linux:
@@ -657,6 +705,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/trim.py
   e2e-trim-windows:
@@ -670,6 +719,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/trim.py
   e2e-many-linux:
@@ -683,6 +733,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/many.py
   e2e-many-windows:
@@ -696,6 +747,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/many.py
   e2e-hung-linux:
@@ -709,6 +761,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/hung.py
   e2e-hung-windows:
@@ -722,6 +775,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/hung.py
   e2e-screenguard-linux:
@@ -735,6 +789,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/screenguard.py
   e2e-screenguard-windows:
@@ -748,6 +803,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/screenguard.py
   e2e-signin-linux:
@@ -761,6 +817,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/signin.py
   e2e-signin-windows:
@@ -774,6 +831,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/signin.py
   e2e-hookd-linux:
@@ -787,6 +845,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/hookd.py
       # G14.44 / I-44 step 1: the Rust hook client from source, its verdicts proven equal to the Python hook, and its
@@ -815,6 +874,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/default_terminal.py
   e2e-default-terminal-windows:
@@ -828,6 +888,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/default_terminal.py
   e2e-powertoys-linux:
@@ -841,6 +902,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/powertoys.py
   e2e-powertoys-windows:
@@ -854,6 +916,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/powertoys.py
   e2e-undo-linux:
@@ -867,6 +930,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/undo.py
   e2e-undo-windows:
@@ -880,6 +944,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/undo.py
   e2e-hookd-windows:
@@ -893,6 +958,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/hookd.py
       # G14.44 / I-44 step 1: the Rust hook client from source, its verdicts proven equal to the Python hook, and its
@@ -920,6 +986,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/antigravity_bridge.py
   e2e-antigravity-windows:
@@ -932,6 +999,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/antigravity_bridge.py
   e2e-models-choice-linux:
@@ -944,6 +1012,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/models_choice.py
   e2e-models-choice-windows:
@@ -956,6 +1025,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/models_choice.py
   e2e-scorecard-linux:
@@ -968,6 +1038,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/scorecard.py
   e2e-scorecard-windows:
@@ -980,6 +1051,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/scorecard.py
   e2e-free:
@@ -996,6 +1068,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python -m pytest -q -p no:cacheprovider tests/test_heldfile.py
       - run: python -m fieldkit free README.md
@@ -1009,6 +1082,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/scorecard.py
   e2e-model-profile-linux:
@@ -1021,6 +1095,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/model_profile.py
   e2e-model-profile-windows:
@@ -1033,6 +1108,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/model_profile.py
   e2e-jobmodel-linux:
@@ -1045,6 +1121,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/jobmodel.py
   e2e-jobmodel-windows:
@@ -1057,6 +1134,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/jobmodel.py
   e2e-agent-models-linux:
@@ -1069,6 +1147,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/agent_models.py
   e2e-agent-models-windows:
@@ -1081,6 +1160,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/agent_models.py
   e2e-goal-cost-linux:
@@ -1093,6 +1173,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/goal_cost.py
   e2e-goal-cost-windows:
@@ -1105,6 +1186,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/goal_cost.py
   e2e-installed-linux:
@@ -1117,6 +1199,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/installed.py
   e2e-installed-windows:
@@ -1129,6 +1212,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/installed.py
   e2e-experience-linux:
@@ -1142,6 +1226,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/experience.py
   e2e-experience-windows:
@@ -1155,6 +1240,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/experience.py
   e2e-analytics-linux:
@@ -1168,6 +1254,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: cargo test --release --offline --locked
         working-directory: rust/gorilla-analytics
@@ -1187,6 +1274,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: cargo test --release --offline --locked
         working-directory: rust/gorilla-analytics
@@ -1206,6 +1294,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: cargo test --release --offline --locked
         working-directory: rust/agy-tools
@@ -1227,6 +1316,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: cargo test --release --offline --locked
         working-directory: rust/agy-tools
@@ -1248,6 +1338,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/prepare_gate.py
   e2e-prepare-windows:
@@ -1261,6 +1352,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/prepare_gate.py
   e2e-firefox-cookbook-linux:
@@ -1275,6 +1367,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python -m pytest -q -p no:cacheprovider tests/test_firefox_cookbook_e2e.py
       - run: python -m fieldkit firefox release 1.0
@@ -1290,6 +1383,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python -m pytest -q -p no:cacheprovider tests/test_firefox_cookbook_e2e.py
       - run: python -m fieldkit firefox release 1.0
@@ -1304,6 +1398,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python -m fieldkit cookbook check
       - run: python -m fieldkit cookbook load fieldkit --no-state
@@ -1318,6 +1413,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python -m fieldkit cookbook check
       - run: python -m fieldkit cookbook load fieldkit --no-state
@@ -1332,6 +1428,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/cmd_check.py
       - run: python .github/e2e/platform_drift.py
@@ -1345,6 +1442,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/cmd_check.py
       - run: python .github/e2e/platform_drift.py
@@ -1357,6 +1455,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/escalate.py
   e2e-network-linux:
@@ -1369,6 +1468,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/network_cli.py
   e2e-network-windows:
@@ -1381,6 +1481,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/network_cli.py
   e2e-escalate-windows:
@@ -1392,6 +1493,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/escalate.py
   e2e-win-kb-windows:
@@ -1403,6 +1505,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/win_kb.py
   e2e-win-kb-linux:
@@ -1414,6 +1517,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/win_kb.py
   e2e-agent-sessions-windows:
@@ -1425,6 +1529,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/agent_sessions.py
   e2e-agent-sessions-linux:
@@ -1436,6 +1541,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/agent_sessions.py
   e2e-handoff-linux:
@@ -1447,6 +1553,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/handoff.py
   e2e-handoff-windows:
@@ -1458,6 +1565,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/handoff.py
   e2e-session-review-linux:
@@ -1469,6 +1577,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.x"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit session-review find example --source chatgpt --chatgpt tests/fixtures/session-review.json
       - run: python -m fieldkit session-review export example --source chatgpt --chatgpt tests/fixtures/session-review.json --out review.md
@@ -1484,6 +1593,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.x"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit session-review find example --source chatgpt --chatgpt tests/fixtures/session-review.json
       - run: python -m fieldkit session-review export example --source chatgpt --chatgpt tests/fixtures/session-review.json --out review.md
@@ -1499,6 +1609,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.x"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit session-review find example --source chatgpt --chatgpt tests/fixtures/session-review.json
       - run: python -m fieldkit session-review export example --source chatgpt --chatgpt tests/fixtures/session-review.json --out review.md
@@ -1514,6 +1625,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.x"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit economy check --all --json
   e2e-economy-windows:
@@ -1525,6 +1637,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.x"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit economy check --all --json
 
@@ -1537,6 +1650,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.x"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit agents doctor --json
       - run: python -m fieldkit agents ask --to agy --dry-run --json "smoke check"
@@ -1549,6 +1663,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.x"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit agents doctor --json
       - run: python -m fieldkit agents ask --to agy --dry-run --json "smoke check"
@@ -1562,6 +1677,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit compileonce build
       - run: python -m fieldkit compileonce check
@@ -1575,6 +1691,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit compileonce build
       - run: python -m fieldkit compileonce check
@@ -1588,6 +1705,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit compileonce build
       - run: python -m fieldkit compileonce check
@@ -1601,6 +1719,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit compileonce build
       - run: python -m fieldkit compileonce check
@@ -1614,6 +1733,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit stranger . --install-only --keep
   e2e-stranger-windows:
@@ -1625,6 +1745,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit stranger . --install-only --keep
   e2e-who-linux:
@@ -1636,6 +1757,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python .github/e2e/who.py
   e2e-who-windows:
@@ -1647,6 +1769,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python .github/e2e/who.py
   e2e-one-master-plan-linux:
@@ -1658,6 +1781,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python .github/e2e/one_master_plan.py
   e2e-one-master-plan-windows:
@@ -1669,6 +1793,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python .github/e2e/one_master_plan.py
   e2e-next-order-linux:
@@ -1680,6 +1805,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python .github/e2e/next_order.py
   e2e-next-order-windows:
@@ -1691,6 +1817,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python .github/e2e/next_order.py
   e2e-lex-windows:
@@ -1702,6 +1829,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/lex.py
   e2e-lex-linux:
@@ -1713,6 +1841,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/lex.py
   e2e-aiclean-windows:
@@ -1724,6 +1853,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python .github/e2e/aiclean.py
   e2e-aiclean-linux:
@@ -1735,6 +1865,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python .github/e2e/aiclean.py
   e2e-psua-windows:
@@ -1746,6 +1877,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/psua.py
   e2e-psua-linux:
@@ -1757,6 +1889,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/psua.py
   e2e-voice-hook-linux:
@@ -1768,6 +1901,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python .github/e2e/voice_hook.py
   e2e-voice-hook-windows:
@@ -1779,6 +1913,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python .github/e2e/voice_hook.py
   e2e-voice-hook-darwin:
@@ -1790,6 +1925,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python .github/e2e/voice_hook.py
   e2e-power-control-linux:
@@ -1801,6 +1937,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit power off
       - run: python -m fieldkit power sleep --json
@@ -1814,6 +1951,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit power off
       - run: python -m fieldkit power sleep --json
@@ -1827,6 +1965,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit cards rationale
       - run: python -m fieldkit explain rationale-check
@@ -1839,6 +1978,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit cards rationale
       - run: python -m fieldkit explain rationale-check
@@ -1851,6 +1991,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit pages check
   e2e-pages-windows:
@@ -1862,6 +2003,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit pages check
   e2e-tester-path-linux:
@@ -1873,6 +2015,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit tester-path "fk version"
       - run: python -m fieldkit explain tester-path
@@ -1885,6 +2028,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit tester-path "fk version"
       - run: python -m fieldkit explain tester-path
@@ -1897,6 +2041,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit peers list --json
       - run: python -m fieldkit explain peers-type
@@ -1911,6 +2056,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit peers list --json
       - run: python -m fieldkit explain peers-type
@@ -1925,6 +2071,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit tinymodel dataset --out e2e-train.jsonl --json
       - run: python -m fieldkit explain tinymodel-dataset
@@ -1937,6 +2084,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit tinymodel dataset --out e2e-train.jsonl --json
       - run: python -m fieldkit explain tinymodel-dataset
@@ -1949,6 +2097,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit agent-sessions control list --json
       - run: python -m fieldkit explain sessions-control
@@ -1961,6 +2110,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit agent-sessions control list --json
       - run: python -m fieldkit explain sessions-control
@@ -1973,6 +2123,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit ideas vision-check --all
       - run: python -m fieldkit explain vision-check
@@ -1985,6 +2136,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit ideas vision-check --all
       - run: python -m fieldkit explain vision-check
@@ -1997,6 +2149,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/unread.py
   e2e-peers-unread-linux:
@@ -2008,6 +2161,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/unread.py
   e2e-peers-ear-windows:
@@ -2019,6 +2173,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/unread.py
   e2e-peers-ear-linux:
@@ -2030,6 +2185,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/unread.py
   e2e-send-windows:
@@ -2041,6 +2197,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/send.py
   e2e-send-linux:
@@ -2052,6 +2209,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/send.py
   e2e-flow-windows:
@@ -2063,6 +2221,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/flow.py
   e2e-flow-linux:
@@ -2074,6 +2233,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/flow.py
   e2e-session-windows:
@@ -2085,6 +2245,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/session.py
   e2e-session-linux:
@@ -2096,6 +2257,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/session.py
   e2e-zero-idle-linux:
@@ -2107,6 +2269,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/zero_idle.py
   e2e-zero-idle-windows:
@@ -2118,6 +2281,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/zero_idle.py
   e2e-sitrep-state-linux:
@@ -2131,6 +2295,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/sitrep_state.py
   e2e-sitrep-state-windows:
@@ -2144,6 +2309,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/sitrep_state.py
   e2e-kits-batch1-linux:
@@ -2155,6 +2321,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python .github/e2e/kits_batch1.py
   e2e-kits-batch1-windows:
@@ -2166,6 +2333,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python .github/e2e/kits_batch1.py
 
@@ -2178,6 +2346,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python .github/e2e/kits_batch2.py
   e2e-kits-batch2-windows:
@@ -2189,6 +2358,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python .github/e2e/kits_batch2.py
 
@@ -2203,6 +2373,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/fast_path.py
 
@@ -2217,6 +2388,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/fast_path.py
   e2e-kerneltweak-windows:
@@ -2228,6 +2400,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/kerneltweak.py
   e2e-kerneltweak-linux:
@@ -2239,6 +2412,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/kerneltweak.py
   e2e-firefox-oneshot-windows:
@@ -2250,6 +2424,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/firefox_oneshot.py
   e2e-firefox-oneshot-linux:
@@ -2261,6 +2436,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/firefox_oneshot.py
   e2e-worktree-delete-linux:
@@ -2272,6 +2448,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python .github/e2e/worktree_delete.py
   e2e-worktree-delete-windows:
@@ -2283,6 +2460,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python .github/e2e/worktree_delete.py
   e2e-rental-inventory-photos-linux:
@@ -2294,6 +2472,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -I kits/rental_inventory_photos/rental_inventory_photos.py
       - run: python -I kits/rental_inventory_photos/rental_inventory_photos.py steps 7
@@ -2307,6 +2486,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -I kits/rental_inventory_photos/rental_inventory_photos.py
       - run: python -I kits/rental_inventory_photos/rental_inventory_photos.py steps 7
@@ -2320,6 +2500,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit exam report
   e2e-exam-windows:
@@ -2331,6 +2512,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit exam report
   e2e-docs-linux:
@@ -2342,6 +2524,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit docs plan
   e2e-docs-windows:
@@ -2353,6 +2536,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e .
       - run: python -m fieldkit docs plan
   e2e-portable-linux:
@@ -2368,6 +2552,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/portable.py stranger
       - run: python .github/e2e/portable.py update
@@ -2384,6 +2569,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/portable.py stranger
       - run: python .github/e2e/portable.py update
@@ -2396,6 +2582,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/roadmap.py
   e2e-roadmap-linux:
@@ -2407,6 +2594,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/roadmap.py
   e2e-roadmap-darwin:
@@ -2418,5 +2606,6 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/roadmap.py

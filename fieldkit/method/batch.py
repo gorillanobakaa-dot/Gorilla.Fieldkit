@@ -200,12 +200,14 @@ TAIL_ROWS = 2000    # the journal rows a reader of "what happened lately" takes:
 
 
 def company_wait(repo, pr, pol=None, now=None):
-    """Item 2: a lone PR that needs a fresh run waits `company_min` minutes (default 10) for others. -> minutes left (0 =
+    """Item 2: a lone PR that needs a fresh run waits `company_min` minutes (default 0: none, G19.297) for others. -> minutes left (0 =
     go now). The first sight is journaled; a slow CI is never cancelled, only this waiter gives up."""
     import time as _t
     now = now or _t.time()
-    need = float((pol or {}).get("company_min", 10)) * 60
+    need = float((pol or {}).get("company_min", 0)) * 60
     # "seen", not "at": journal() writes its own `at`, a date in words, and the sum below stopped the whole train (G12.1)
+    if need <= 0:
+        return 0
     def seen_in(rows):
         return [x["seen"] for x in rows if x.get("kind") == "company-wait" and x.get("pr") == pr and "seen" in x]
     tail = read_journal(repo, last=TAIL_ROWS)            # G19.301: the tail first; the whole journal only when it is cut
@@ -1138,6 +1140,14 @@ def journal_left(repo, rows, left):
     return [journal(repo, "not-collected", pr=x["pr"], why=x["why"]) for x in left if last_why.get(x["pr"]) != x["why"]]
 
 
+def release_members(repo, gh, members, n, why):
+    """G19.298: a batch closed for the runner's outage lets its members go: each gets a journal row and a comment, and
+    none is "dropped" (it did nothing wrong), so the next pass takes it again at the same head."""
+    for m in members:
+        journal(repo, "released", pr=m["pr"], head=m.get("head"), batch=n, why=why)
+        gh.comment(m["pr"], f"Batch PR #{n} was closed because the runner failed ({why}); this pull request joins the next batch.")
+
+
 def _land(gh, n, head, members):
     """Merge the green batch PR and close its members. -> "" or GitHub's refusal: then nobody is closed, for their
     commits are not in main (2026-12-23: a refusal was ignored and every member would have been closed as merged)."""
@@ -1336,6 +1346,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         r["culprit"] = {k: v for k, v in found.items() if k != "owners"}
         if found["state"] == "infra":                  # ci-wait already re-ran it: nothing to split
             gh.close(n, "Batch CI red by the runner: " + found.get("why", ""))
+            release_members(repo, gh, members, n, found.get("why", ""))
             return dict(rep, ok=False, state="infra", error=found.get("why"), next=found.get("next"), log=log[-30:])
         if found["state"] != "culprit":
             gh.close(n, "Batch CI red: " + (f"split in halves to find the PR ({found.get('why', '')})"
@@ -1442,8 +1453,10 @@ BATCH_BRANCH = re.compile(r"(night/)?batch-")
 
 
 def _carried_elsewhere(gh, repo, head, ref):
-    """G19.224: a closed batch branch holds only `Merge PR #N` commits; it is no loss when each N is merged or open."""
-    subjects = mp._git(repo, "log", "--format=%s", head, "--not", ref).splitlines()
+    """G19.224: a closed batch branch holds only `Merge PR #N` commits; it is no loss when each N is merged or open.
+    Read on the branch's own line (--first-parent): a real batch commit is a merge, and the plain log also named every
+    commit of every member, so each closed batch was called lost (2026-12-27 18:36: #3648 "lacks 39 commits", #3579)."""
+    subjects = mp._git(repo, "log", "--first-parent", "--format=%s", head, "--not", ref).splitlines()
     members = [re.match(r"Merge PR #(\d+)\b", x) for x in subjects]
     return bool(members) and all(m and gh.pr(int(m.group(1))).get("state") in ("MERGED", "OPEN") for m in members)
 

@@ -1,8 +1,9 @@
 # Every kind of wake the keeper says to Zero, and what ends it (G19.253).
 # ends_by: program = code ends the wait by itself; job = the keeper starts a job; person = a reader must act (G19.254).
+# A kind that says its note again names repeat_min and after_repeat: what happens when the second note finds the same state (G19.246).
 # A kind is the word before the first ":" of a wake key. tests/test_wakes_named.py fails on a kind that is not here.
 kinds:
-  slots-empty: {ends_by: job, how: "slot filler refills free places from the oldest open rows"}
+  slots-empty: {ends_by: job, how: "slot filler refills free places from the oldest open rows", repeat_min: 60, after_repeat: "the alarm ladder: voice and owner inbox, at most once an hour"}
   aar: {ends_by: person, how: "a person fills in the draft after-action review; the inbox holds one item for it"}
   batchred: {ends_by: job, how: "a repair job starts for the red batch"}
   ghost: {ends_by: program, how: "the keeper drops a record proven gone"}

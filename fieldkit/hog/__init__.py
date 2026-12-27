@@ -245,13 +245,10 @@ def kill(a):
                 x.terminate()
             except psutil.Error:
                 pass
+        # G19.277 (W29): no kill on the clock. Survivors are reported once and left running; the person decides.
         _gone, alive = psutil.wait_procs(procs, timeout=5)
-        for x in alive:
-            try:
-                x.kill()
-            except psutil.Error:
-                pass
-        return True, f"stopped {len(procs)} process(es)" + (f", {len(alive)} killed after 5 s" if alive else "")
+        return True, f"stopped {len(procs)} process(es)" + (
+            f", {len(alive)} still running after terminate (left alone, not killed)" if alive else "")
     except psutil.NoSuchProcess:
         return True, "already gone"
     except psutil.Error as e:

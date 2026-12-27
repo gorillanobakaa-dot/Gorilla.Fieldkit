@@ -1570,6 +1570,12 @@ def test_a_master_plan_file_that_is_gone_is_said_even_when_rows_were_read(tmp_pa
     assert slotfill.plan_problem(str(here), []).startswith("no plan row could be read")
 
 
+def test_g19_310_the_reason_no_job_can_start_is_shown_whole():
+    why = " ".join(["word"] * 70) + " lastword"
+    assert len(why) > 300
+    assert slotfill.next_words(False, why, [], 3).endswith("lastword")
+
+
 def test_g19_241_a_green_run_or_a_commit_on_main_frees_the_row(env):
     env.run_state = lambda n: {"52075470004": "success", "52075470005": "failure"}.get(n, "")
     env.main_says = "yes"
