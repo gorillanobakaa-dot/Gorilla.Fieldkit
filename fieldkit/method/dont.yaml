@@ -2131,3 +2131,8 @@ rules:
     cost: "2026-12-27 11:31 to 14:48: three merge batches left out seven pull requests (3544, 3547, 3549, 3551, 3556, 3561, 3565) for 'a real conflict in projects/fieldkit/cookbook.yaml'. Each had only added its own procedure. A session had to update every branch by hand, and the next merge broke the rest again."
     do: "Name the file in fieldkit/method/mergedriver.py FILES and in .gitattributes: entries merge by their id, both sides' new entries are kept, one entry changed two ways still conflicts. projects/*/cookbook.yaml merges procedure by procedure. Measure first: `fieldkit ship batch status` lists the left-out pull requests with the file."
     proof: "tests/test_mergedriver.py"
+  - id: message.a-passed-over-error-leaves-one-line
+    dont: "Swallow the error of a save (`except: pass`) so the next start meets the same fault with no trace."
+    cost: "2026-12-27 audit W201: a failed save of a model's unavailable hold was dropped; the next start tried the same limited model."
+    do: "Keep the record for the run, say the failure once on stderr, and mark the record saved: false."
+    proof: "tests/test_g19_331_hold_unsaved.py"
