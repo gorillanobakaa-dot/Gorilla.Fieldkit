@@ -2776,6 +2776,24 @@ def slots_alarm_text():
         return ""
 
 
+def empty_why(p, st, ctx):
+    """-> the true end of the SLOTS EMPTY line: what the keeper starts, or that no row can start and why, in counts.
+    2026-12-27: the line said "19 startable row(s) ... the keeper starts them this tick" for hours while slot_fill's
+    own words were "cannot start a row: all 17 open row(s) wait". An alarm that promises the repair is read as
+    "handled"; this one names the wait, so its reader knows the next move is theirs."""
+    from . import slotfill
+    said = str(st.get("slots_next") or "")
+    if said.startswith("cannot start now") or said.startswith("no open row"):
+        return f"no row starts now: {said}"          # G19.244: the starter's own words, never a promise beside them
+    if "cannot start a row" not in said:
+        return "the keeper starts them this tick"
+    try:
+        why = slotfill.idle_reasons(p, st, ctx)
+    except Exception:  # noqa: BLE001 - the counts are a help, the alarm itself must go out
+        why = ""
+    return f"NO ROW CAN START, each one waits: {why or said}. No plan row starts by itself: free the rows (fk queue retry ROW --why WORDS)"
+
+
 def slots_alarm(p, cfg, st, ctx):
     """Keeper item 6: slots empty for over 10 minutes while startable rows or red/conflicting PRs exist is a finding that
     cannot be missed: a file `fk gh findings` exits 3 on, and a wake line first in Zero's hook file. The slot_fill and
@@ -2801,8 +2819,8 @@ def slots_alarm(p, cfg, st, ctx):
         since = st["slots_empty_since"] = started
     if ctx["now"] - since <= float(cfg.get("slots_alarm_s", ALARM_AFTER_S)):
         return
-    line = (f"SLOTS EMPTY: no job started for {int((ctx['now'] - since) // 60)} min: {free} free slot(s), {rows} startable row(s), {reds} red or "
-            "conflicting PR(s); the keeper starts them this tick (fk queue)")
+    line = (f"SLOTS EMPTY: no job started for {int((ctx['now'] - since) // 60)} min: {free} free slot(s), {rows} open row(s), {reds} red or "
+            f"conflicting PR(s); {empty_why(p, st, ctx)} (fk queue)")
     with contextlib.suppress(OSError):
         alarm_file().write_text(json.dumps({"line": line, "since": since}), encoding="utf-8")
     ctx["wake"].insert(0, {"key": "slots-empty", "state": "STALLED", "line": line, "next": "fk queue; fk keeper tick"})
