@@ -239,6 +239,11 @@ rules:
     cost: "2026-12-24: 'station X did not check in' was written every half hour for 278 stations, some gone since November: 12,000 lines and 5 MB a day, most of a 160 MB log that other programs read."
     do: "Write the fact when it starts, then only when it changed for the reader: when the count doubled, the state changed, or it ended."
     proof: tests/test_zero_net.py
+  - id: loop.a-new-wake-kind-names-what-ends-it
+    dont: "Add a wake line to Zero for a new kind of event with no word on who ends the wait."
+    cost: "2026-12-18 to 27: 14 wake kinds sent 76 to 1,078 lines a day; acknowledgements equalled notes; Zero was told five times that places stood empty and did not act."
+    do: "Every wake kind has one entry in fieldkit/lifecycle/wakes.yaml with ends_by: program, job or person; a program or a job ends what it can. tests/test_wakes.py fails on a kind not in the file."
+    proof: tests/test_wakes.py
   - id: loop.a-list-lets-go-of-the-dead
     dont: "Add something per session, job or branch to a list a loop walks, with nothing that takes it out when that session is gone."
     cost: "2026-12-24: one listener held 1,462 ears, 13 of living sessions; every broadcast was written 1,462 times and every 10 s as many files were read, for days."
@@ -358,6 +363,11 @@ rules:
     cost: "3 extra commands per refused push to find the one line that mattered; a job note cut at 300 characters lost its done-rows line and finished rows were started again (2026-12-21, 2026-12-22)."
     do: "The output trimmer always keeps FAIL, FIX, NEXT, error and refusal lines. State goes in a state file with fields, never in the tail of a note."
     proof: tests/test_output_budget.py
+  - id: message.a-reason-is-never-cut-in-mid-sentence
+    dont: "Cut the reason a status line gives with a slice (why[:110]) so the reader cannot see why nothing starts."
+    cost: "Zero read 'cannot start now: ... the pro' and could not tell what to do (2026-12-27)."
+    do: "Print the whole reason; where a line must be short, break at a word, never in the middle."
+    proof: tests/test_slotfill.py
   - id: loop.a-stop-only-a-person-can-lift-is-one-inbox-line-and-a-retry
     dont: "Let a login error or a missing gh program stop every GitHub verb with a message and no record anyone reads."
     cost: "A 401 stopped the reads with text only the person at the keyboard saw (audit W144, W147, 2026-12-27)."
@@ -2276,6 +2286,21 @@ rules:
     cost: "2026-12-27 audit (W137, W138, W146): a model stopped at a wrong-checkout refusal, an unreadable covered list and a subagent limit with no path to change it."
     do: "The wrong-checkout refusal names the job's own folder, an unreadable covered list says so and names `fieldkit mandate doctor` (it still refuses), the launch refusal names the policy file and key and says to ask Zero."
     proof: "tests/test_g19_303_refusal_way.py"
+  - id: loop.a-typed-minute-count-is-replaced-by-a-fact
+    dont: "Make a lone pull request wait a typed number of minutes for company (company_min: 10), with no owner order and no measurement."
+    cost: "2026-12-27 audit W114, W151: 51 company-wait rows for 50 pull requests since 6 Dec; each waited up to ten minutes on the clock alone."
+    do: "company_min defaults to 0: a lone green pull request goes at once. A wait comes back only as a number the owner or a measurement puts in batch.yaml."
+    proof: "tests/test_g19_297_company_fact.py"
+  - id: ci.one-deadline-no-second-typed-count
+    dont: "Start a CI wait again with the full time after a re-run, or retry a locked ref a typed three times, or back off on a rate limit where nobody sees it."
+    cost: "2026-12-27 audit (W121, W127, W128): one ci-wait could run about three hours past its budget; a locked ref ended a local CI run after three tries."
+    do: "Pass the remaining deadline (max(0, deadline - clock())) after each re-run; retry a locked ref with back-off until a deadline; say each rate-limit back-off on stderr. A time limit lets only the waiter give up."
+    proof: "tests/test_g19_299_one_deadline.py"
+  - id: loop.a-batch-that-ends-another-way-releases-its-members
+    dont: "Close a batch pull request for the runner's outage and leave its members with no row, so only a close comment says what happened."
+    cost: "2026-12-27 audit (W116, W119): after an infra red the members were ordinary waiting pull requests with no journal line of their own."
+    do: "batch.release_members writes a `released` row and a comment for each member; none is dropped, so the next pass takes it at the same head. A batch is never closed on time alone: only a red or conflicting one is closed (_open_batch)."
+    proof: "tests/test_batch.py"
   - id: message.a-skill-never-asks-what-the-mandate-answers
     dont: "Write in a skill page a yes per push the owner-wide mandate already gives, or an item left to a report nobody reads."
     cost: "2026-12-27 audit: the fan control test skill stopped after each PASS for a yes; the autopilot skill left unsure items in a report, so leftovers piled up."
@@ -2286,3 +2311,28 @@ rules:
     cost: "2026-12-27 audit W150: `ship batch status` showed LOST #3470 and #3370 and nothing brought them back; lost_heads was called by the status print alone."
     do: "The keeper's daily rule (rule_lost_prs) writes one repair row per lost pull request and a `lost-handled` journal line, so it is started once."
     proof: "tests/test_g19_295_lost_handled.py"
+  - id: ci.a-measurement-step-never-fails-the-job-and-a-comment-matches-its-number
+    dont: "Say a CI reader never fails a job and let a missing gh or a timeout raise out of it; or write a comment that promises headroom the number does not hold."
+    cost: "2026-12-27 audit (W130, W133): `.github/ci_rate.py` raised on a timeout though its docstring says it never fails; ci.yaml promised 15 percent headroom beside reserve 0."
+    do: "Guard the call (OSError, SubprocessError, ValueError) and print `budget unreadable`; write in the comment where the headroom really is. Still open from the audit: W131 snapshot steps, W132 covered merge SHAs, W136 job limits with a source."
+    proof: "tests/test_g19_304_ci_files.py"
+  - id: loop.a-count-is-not-a-reason-to-end-a-goal
+    dont: "End a goal as blocked on a count (three planner failures, two empty plans, 200 rounds)."
+    cost: "2026-12-27 whole-code audit W1, W3, W48: one passing planner error ended a months-long goal for good."
+    do: "A planner failure or an empty plan is a wait with a growing backoff; a goal is held only when a run of rounds changed nothing, and the status says so."
+    proof: "tests/test_goal_g19_261.py"
+  - id: tool.an-empty-answer-is-not-nothing-to-do
+    dont: "Return an empty string or None for a fault (a stamp whose folder is gone) that the caller reads as nothing to rebuild."
+    cost: "2026-12-27 whole-code audit W24, W65: the installed copy ran old code while every merge sat unused, and the doctor said nothing."
+    do: "Return the reason (the stamp names FOLDER, which is gone); the doctor shows a FAIL row and the update rebuilds from the folder that has the rules."
+    proof: "tests/test_editable.py"
+  - id: ci.a-list-of-several-sections-merges-section-by-section
+    dont: "Leave a list file with several sections (gates, a map of reasons, CI steps) to git's line merge because it is not one flat list: jobs still each add one entry at the same place and conflict."
+    cost: "2026-12-27 17:28: the merge train left out pull requests 3563, 3577 and 3626 for 'a real conflict in fieldkit/method/preflight.yaml'. Each had added one line to the map file_only_reasons. Zero cleared them by hand at 17:38-17:42 (both lines kept each time); every one waited a further batch of about 20 minutes."
+    do: "fieldkit/method/mergedriver.py PARTS names the entry rule of each section; merge_parts takes a section from the side that changed it and merges a section both changed by its entries. A section with no row in PARTS, and one entry written two ways, stay a conflict. Cookbook: projects/fieldkit/cookbook.yaml step V2."
+    proof: "tests/test_mergedriver.py"
+  - id: loop.a-merged-row-gets-no-job-before-it-is-marked
+    dont: "Start a job on a plan row because its file still says open, when the row's own pull request merged minutes ago and only the mark is missing."
+    cost: "2026-12-27 17:45 (Zero's hand fill) and 18:06 (the keeper's look for free places): ten Sonnet jobs went to rows already merged, among them G19.253, 256, 261, 282, 325, 277, 288, 291, 294, 296. Each read the code and answered 'verified done, the fix is on main'. The look runs while the keeper rests, without the rule that marks rows; the check before a start let a MERGED pull request pass because 'the marking rule has the row'."
+    do: "fieldkit/lifecycle/slotfill.py waits_mark: before a start, a row whose last keeper job ended done with a MERGED pull request waits until rule_plan_flip judged it (marked done, noted a part, or freed it). The reason shows in `fieldkit keeper status`. `fk queue retry ROW --why WORDS` starts it at once. A new starter that runs outside the whole pass asks the same check."
+    proof: "tests/test_row_rechecked_before_start.py"
