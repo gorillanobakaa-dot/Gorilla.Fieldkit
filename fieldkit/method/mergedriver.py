@@ -67,6 +67,9 @@ FILES = {
     # every repair adds a procedure at the end of its project's cookbook (2026-12-27: three batches in a row left out
     # 3544, 3547, 3549, 3551, 3556, 3561, 3565 for "a real conflict in projects/fieldkit/cookbook.yaml")
     "projects/*/cookbook.yaml": "cookbook",
+    # every repair with a file-only test adds a line to this file's map of reasons, every new gate an entry to its list
+    # (2026-12-27 17:28: the train left out 3563, 3577 and 3626; each had added one line at the same place)
+    "fieldkit/method/preflight.yaml": "preflight",
 }
 STARTS = {"trace": re.compile(r"^([A-Za-z0-9][\w.-]*):"),
           "cards": re.compile(r"^- id:\s*(\S+)"), "groups": re.compile(r"^  - name:\s*(\S+)"),
@@ -78,6 +81,11 @@ ROWS = {"plan": re.compile(r"^\|\s*([A-Z]{1,3}-?\d[\w.]*)\s*\|"), "plain": re.co
 # the entries are the two-space keys under this top-level key
 SECTIONS = {"aliases": "aliases", "pages": "pages"}
 ENTRY = re.compile(r"^  ([A-Za-z0-9_][\w.-]*):")
+# a file of several top-level sections (the push-check list): a section is one block, and a section both sides changed is
+# merged by its OWN entries; a section with no row here stays whole (two changes of it are a conflict)
+TOP = re.compile(r"^([A-Za-z_][\w-]*):", re.M)
+PARTS = {"gates": re.compile(r"^- id:\s*(\S+)"), "file_only_reasons": ENTRY,
+         "ci_steps": re.compile(r"^- \{run:\s*([^,}]+)"), "e2e_smoke": re.compile(r"^- (.+)$")}
 # entries with no id of their own: an entry is its own text; group 1 is what the entry is about (two edits of ONE entry
 # share it), so a merge can tell "two new entries" from "one entry changed on both sides"
 # (YAML reads `- "file": x` as `- file: x`; a row written that way was cut into 0 rows, PR 2711, 2026-12-23)
@@ -210,6 +218,21 @@ def merge_blocks(base, ours, theirs, start, rule=pick):
             merged[key] = v
     order = _order([k for k, _ in bo], [k for k, _ in bt], merged, B, T)
     return pick(pb, po, pt) + "".join(merged[k] for k in order) + pick(eb, eo, et)
+
+
+def merge_parts(base, ours, theirs):
+    """The push-check list: each top-level section taken from the side that changed it; a section both sides changed is
+    merged entry by entry (two new gates, two new reasons both stay; one entry changed two ways is a conflict)."""
+    def rule(b, o, t):
+        try:
+            return pick(b, o, t)
+        except Conflict:
+            name = TOP.search(o or "")
+            start = PARTS.get(name.group(1)) if name and b and t else None
+            if not start:
+                raise
+            return merge_blocks(b, o, t, start)
+    return merge_blocks(base, ours, theirs, TOP, rule)
 
 
 def _state_rank(state):
@@ -377,7 +400,7 @@ def rowset_gate(root, files=None):
 
 
 NOT_YAML = {*ROWS, "planrow"}
-BY_ENTRY = {*STARTS, *SECTIONS, *SETS, *NOT_YAML}
+BY_ENTRY = {*STARTS, *SECTIONS, *SETS, *NOT_YAML, "preflight"}
 
 
 def _parses(text, kind):
@@ -394,7 +417,7 @@ def _parses(text, kind):
         data = yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
     except yaml.YAMLError:
         return False
-    return _every_entry_once(data, text, kind)
+    return _parts_whole(data, text) if kind == "preflight" else _every_entry_once(data, text, kind)
 
 
 def _every_entry_once(data, text, kind):
@@ -411,6 +434,17 @@ def _every_entry_once(data, text, kind):
     rows = (data or {}).get(holder) or []
     keys = [r.get(field) for r in rows if isinstance(r, dict)]
     return len(keys) == len(set(keys)) == len(blocks(text, STARTS[kind])[1])
+
+
+def _parts_whole(data, text):
+    """Every section still holds as many entries as were cut out of it, and no gate id stands twice (a key YAML would
+    silently drop shows as a lower count)."""
+    parts = blocks(text, TOP)[1]
+    if not isinstance(data, dict) or len(data) != len(parts):
+        return False
+    ids = [g.get("id") for g in data.get("gates") or []]
+    return len(ids) == len(set(ids)) and all(len(data.get(k) or ()) == len(_cut(b, PARTS[k])[1])
+                                             for k, b in parts if k in PARTS)
 
 
 def _set_whole(data, text, kind):
@@ -488,6 +522,8 @@ def _by_entry(kind, base, ours, theirs):
         return merge_section(base, ours, theirs, SECTIONS[kind])
     if kind in SETS:
         return merge_set(base, ours, theirs, SETS[kind])
+    if kind == "preflight":
+        return merge_parts(base, ours, theirs)
     return merge_blocks(base, ours, theirs, STARTS[kind], pick_done if kind == "parity" else pick)
 
 

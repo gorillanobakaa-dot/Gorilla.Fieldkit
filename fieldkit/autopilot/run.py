@@ -81,6 +81,10 @@ def module_hook_command(module, args="", python=None):
     return f'"{python or sys.executable}" "{launch}" {module}' + (f" {args}" if args else "")
 
 
+TIMEOUT_FIX = ("the guard timed out and the call was blocked: retry the call; if it repeats, run the hook command "
+               "by hand to see why it is slow")
+
+
 def settings(path=None):
     """The per-run Claude Code settings: bypass mode, the hard-line hook (blocking on failure), deny rules as a
     second copy of the worst lines. Written fresh each run; ~/.claude/settings.json is not touched."""
@@ -93,7 +97,8 @@ def settings(path=None):
                      "PowerShell(git push:*)", "PowerShell(gh release:*)"],
         },
         "hooks": {"PreToolUse": [{"matcher": "*", "hooks": [
-            {"type": "command", "command": hook, "timeout": 30, "onFailure": "block"}]}],
+            {"type": "command", "command": hook, "timeout": 30, "onFailure": "block",
+             "statusMessage": "guard check (" + TIMEOUT_FIX + ")"}]}],
                   # the budget messages at 50 / 80 / 95 % (budget.py); silent outside a job (no FIELDKIT_JOB_DIR)
                   "PostToolUse": [{"matcher": "*", "hooks": [
                       {"type": "command", "command": hook + " --post", "timeout": 30}]}]},
