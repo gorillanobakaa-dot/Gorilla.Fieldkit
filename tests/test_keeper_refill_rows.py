@@ -98,9 +98,9 @@ class _Pool:
         return 2
 
 
-def _alarm(tmp_path, monkeypatch, since, newest_start, now=1_800_000_000.0):
+def _alarm(tmp_path, monkeypatch, since, newest_start, now=1_800_000_000.0, said=""):
     monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
-    st = {"slots_empty_since": now - since}
+    st = {"slots_empty_since": now - since, "slots_next": said}
     led = {"T1": {"at": keeper._stamp(now - newest_start)}} if newest_start is not None else {}
     ctx = {"led": led, "now": now, "wake": [], "prs": [{"headRefName": "fix/x", "headRefOid": "s1"}], "ci": lambda sha: ("red", "")}
     keeper.slots_alarm(_Pool(), {}, st, ctx)
@@ -112,6 +112,27 @@ def test_g17_93_the_alarm_counts_from_the_newest_start_not_from_the_first_free_p
     assert text == "" and wake == [], "a job started two minutes ago: the pool is working, no alarm"
     text, wake = _alarm(tmp_path, monkeypatch, since=3600, newest_start=900)
     assert "SLOTS EMPTY: no job started for 15 min: 2 free slot(s)" in text and wake[0]["key"] == "slots-empty"
+
+
+def test_g19_231_the_alarm_never_promises_a_start_when_no_row_can_start(tmp_path, monkeypatch):
+    text, _wake = _alarm(tmp_path, monkeypatch, since=3600, newest_start=900)
+    assert "the keeper starts them this tick" in text, "slot filling did not say it is stuck: the keeper does start them"
+    stuck = "cannot start a row: all 17 open row(s) wait: 8 blocked, 5 closed"
+    text, wake = _alarm(tmp_path, monkeypatch, since=3600, newest_start=900, said=stuck)
+    assert "the keeper starts them this tick" not in text, "2026-12-27: that promise was read as 'handled' for four hours"
+    assert "NO ROW CAN START" in text and "8 blocked, 5 closed" in text and "fk queue retry" in text
+    assert wake[0]["key"] == "slots-empty"
+
+
+def test_g19_244_every_alarm_line_agrees_with_the_starter(tmp_path, monkeypatch):
+    for said in ("cannot start now: too hot", "no open row in the plan: nothing to start"):
+        text, _wake = _alarm(tmp_path, monkeypatch, since=3600, newest_start=900, said=said)
+        assert "the keeper starts them this tick" not in text, said
+        assert said in text, said
+    stuck = "slot_fill cannot start a row: all 2 open row(s) wait (closed, refused, tries used or running)"
+    text, _wake = _alarm(tmp_path, monkeypatch, since=3600, newest_start=900, said=stuck)
+    assert "Nothing here starts by itself" not in text, "one red pull request: the red repair rule may still start"
+    assert "No plan row starts by itself" in text
 
 
 def test_g17_93_with_no_start_at_all_the_alarm_counts_from_the_first_free_place_seen(tmp_path, monkeypatch):

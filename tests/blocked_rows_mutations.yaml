@@ -1,6 +1,6 @@
 # fieldkit mutate --plan tests/blocked_rows_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_slotfill.py -k g17_79
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["    if mine.get(\"blocked_mark\") == mark:", "    if False:"]
+  swap: ["    if mine.get(\"blocked_mark\") == mark and not _look_again(p, r, mine, now):", "    if False:"]
   why: "a row its job calls blocked is given to the next job at once (G17.79: four jobs in two hours)"
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["    if mine.get(\"blocked_job\") != ended[0]:", "    if True:"]
@@ -14,3 +14,24 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["        rows[r[\"row\"]] = {**mine, \"job\": \"\"}         # the row changed", "        pass         # the row changed"]
   why: "a blocked row whose text changed is closed as 'already on main' instead of given out"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    if mine.get(\"blocked_n\", 1) < 2 and mine.get(\"at\", 0) < mine.get(\"blocked_at\", 0):", "    if False:"]
+  why: "the first blocked answer gets no second job: the row waits for one reader again (2026-12-27: eight rows, up to five days)"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    return \"a day passed: the reason is checked again\" if now - last >= AGAIN_AFTER_TRIES_S else \"\"", "    return \"\""]
+  why: "a row two jobs called blocked is never looked at again"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    over = released(p, r[\"row\"], mine.get(\"blocked_why\") or \"\") if mine.get(\"blocked_open\") else \"\"", "    over = \"\""]
+  why: "the pull request the reason names merges and the row still waits (G19.181 waited two days)"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["\"blocked_n\": n, \"blocked_at\": now, \"blocked_open\": not released(p, r[\"row\"], why)}", "\"blocked_n\": n, \"blocked_at\": now, \"blocked_open\": True}"]
+  why: "a job that calls the row blocked on a merged pull request gets a new job every pass"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["if k not in (\"closed\", \"refused\", \"why\", *BLOCK_KEYS)}", "if k not in (\"closed\", \"refused\", \"why\")}"]
+  why: "fk queue retry leaves the blocked mark: the order changes nothing"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        text += more + second_look_text(ctx[\"led\"], ids)", "        text += more"]
+  why: "the second job is not told the earlier reason or that it is the row's reader"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        if n == 2:", "        if n >= 1:"]
+  why: "Zero is told at the first blocked answer again: a note to one reader in place of the second job"

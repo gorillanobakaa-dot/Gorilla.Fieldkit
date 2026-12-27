@@ -4,7 +4,12 @@
 A wheel puts the code in site-packages, where `<code root>/rules/rules.yaml` does not exist, so every reader of rules/
 crashed (and the keeper rules ran there too, 'not a git repository'). The rules live in the checkout. Order: the code
 root itself (a checkout), FIELDKIT_CHECKOUT, the folder the wheel was built from (the install stamp), the main
-checkout of a worktree. Pure file reads, no git call. Windows and Linux alike.
+checkout of a worktree, the `Fieldkit-installed` folder (installed._sibling_installed, as sync.source_tree does).
+Pure file reads, no git call. Windows and Linux alike.
+
+2026-12-27: the stamp named a folder that was gone (a test had written it) and nothing else pointed at the checkout:
+`fieldkit rules lint`, `rules check` and `rules hooks --held` ended in a FileNotFoundError under site-packages. The
+stamp is one pointer, not the only one.
 """
 import os
 from pathlib import Path
@@ -16,7 +21,12 @@ def has_rules(p):
     return bool(p) and (Path(p) / "rules" / "rules.yaml").is_file()
 
 
-def rules_root(code_root=None, env=None, stamp=None):
+def _sibling(env):
+    from . import installed
+    return installed._sibling_installed(env)
+
+
+def rules_root(code_root=None, env=None, stamp=None, sibling=_sibling):
     """-> the folder holding rules/rules.yaml: `code_root` when it has it, else the checkout the install came from."""
     code_root = Path(code_root or CODE_ROOT)
     if has_rules(code_root):
@@ -33,4 +43,10 @@ def rules_root(code_root=None, env=None, stamp=None):
     for c in cands:
         if has_rules(c):
             return Path(c)
+    try:
+        c = sibling(env)                    # asked last and only now: it imports more than the three above
+    except Exception:
+        c = None
+    if has_rules(c):
+        return Path(c)
     return code_root                        # nothing found: callers see the usual missing-file error
