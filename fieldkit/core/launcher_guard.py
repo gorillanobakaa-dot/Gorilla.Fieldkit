@@ -11,7 +11,7 @@ import tempfile
 import time
 from pathlib import Path
 
-LAUNCHERS = ("fk.exe", "fieldkit.exe") if sys.platform == "win32" else ("fk", "fieldkit")
+LAUNCHERS = ("fk.exe", "fieldkit.exe", "pfind.exe") if sys.platform == "win32" else ("fk", "fieldkit", "pfind")
 
 
 def lock_path():
@@ -99,8 +99,10 @@ def keep_launchers(scripts=None):
             try:
                 if not exe.exists():
                     os.replace(aside, exe)         # pip stopped halfway: the old launcher still works
-            except OSError:
-                pass
+            except OSError as e:
+                # G19.238 (W76): a launcher that cannot come back is named, with the copy that holds it
+                print(f"!! {exe.name} is missing and could not be put back ({e}); "
+                      f"copy \"{aside}\" to \"{exe}\" to restore it", file=sys.stderr)
 
 
 def path_problem(scripts=None, read_path=None, platform=None):

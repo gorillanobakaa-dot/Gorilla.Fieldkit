@@ -100,7 +100,7 @@ def pr_state(pr, running_branches, waiting_branches):
 
 # ---- reading GitHub -----------------------------------------------------------------------------------------------
 # The transport, the rate limit and the repository list live in ghcore.py (the one door); the old names stay importable.
-from fieldkit.github import ghcore  # noqa: E402
+from fieldkit.github import ghcore, replaced  # noqa: E402
 from fieldkit.github.ghcore import Stop, rate  # noqa: E402
 
 
@@ -124,7 +124,7 @@ def read_repo(gh, full, since, want_recent, cool=lambda: None):
     if want_recent:
         d, _ = gh.json("api", "-X", "GET", f"repos/{full}/actions/runs", "-f", f"created=>={iso(since)}",
                        "-f", "per_page=100")
-        for run in (d or {}).get("workflow_runs") or []:
+        for run in replaced.mark((d or {}).get("workflow_runs"), replaced.api_jobs(gh, full)):      # G19.235
             if run.get("status") == "completed":
                 out["recent"].append({"name": run.get("name") or "", "branch": run.get("head_branch"),
                                       "event": run.get("event"), "conclusion": run.get("conclusion"),
@@ -291,7 +291,8 @@ def verdict(res, cfg=None):
     oldest = max([r.get("oldest_wait_min", 0) for r in res["runners"].values()] or [0])
     if wait_t and total and oldest >= STALL_MIN and max(run_t, peak) < total // 2:
         return (f"STALL: {wait_t} jobs wait up to {oldest} min while at most {max(run_t, peak)} of {total} computers "
-                f"ran in the last 15 min: GitHub is holding them back; look at fk gh runs and githubstatus.com")
+                f"ran in the last 15 min (a stall is a wait of {STALL_MIN} min or more): GitHub or the runners may be "
+                "holding them back; check the runner list (fk gh runs) and githubstatus.com")
     full = [OS_NAMES[o] for o, r in res["runners"].items() if o in OS_NAMES and r["limit"] and r["free"] == 0
             and r["waiting"] > 0]
     if full:

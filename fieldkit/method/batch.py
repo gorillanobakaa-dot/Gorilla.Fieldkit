@@ -131,6 +131,7 @@ class BatchGH(train.GH):
                "labels,mergeable")
 
     def batch_prs(self):
+        # G19.251: 1000 = batch.yaml batch.max, one number; a full list means PRs past it wait for the next batch
         return self.keep_files(self._json("pr", "list", "-R", self.slug, "--state", "open", "--limit", "1000", "--json",
                                           self.BFIELDS + ",files"))
 
@@ -992,6 +993,30 @@ def _open_batch(repo, gh, pol):
     return ""
 
 
+def note_opened(repo, n, branch, members):
+    """The batch pull request the train just made, noted before it waits: a process that ends still leaves the number."""
+    return journal(repo, "opened", pr=n, branch=branch, members=[m["pr"] for m in members])
+
+
+def settle_merged(repo, gh):
+    """Every batch the train opened gets its end in the journal, whoever ended it. -> the rows written now.
+    The train wrote "merged" only when its own wait saw green. A wait that gave up ("stays open with auto-merge on") or a
+    process that ended left GitHub to merge the batch later, and no line said so (2026-12-27, batch 3527: merged with no
+    line; a wait on that line ran 90 minutes). One question per batch that has no end yet; never on age."""
+    rows = read_journal(repo)
+    ended = {x.get("pr") for x in rows if x["kind"] in ("merged", "closed-batch")}
+    waiting = {x["pr"]: x for x in rows if x["kind"] == "opened" and x.get("pr") not in ended}
+    wrote = []
+    for n, x in waiting.items():
+        p = gh.pr(n) or {}
+        if p.get("state") == "MERGED":
+            wrote.append(journal(repo, "merged", pr=n, members=x.get("members") or [], dropped=[], late=True,
+                                 merged_at=p.get("mergedAt") or ""))
+        elif p.get("state") == "CLOSED":
+            wrote.append(journal(repo, "closed-batch", pr=n, why="closed on GitHub", late=True))
+    return wrote
+
+
 NOBODYS = ("unproven", "flake")       # ci-wait's words for a red no member is blamed for
 
 
@@ -1133,6 +1158,22 @@ def still_open(gh, queue, rnd):
     return [x for x in queue if x[0]]
 
 
+def progress_wait(gh, n, chunk_s=3600, ci_wait=None):
+    """G19.278: wait for a batch PR's CI in chunks. A chunk that ends 'timeout' or 'pending' with more checks finished
+    than at the last look goes on; only a chunk with no progress gives up (and only the waiter: the PR stays open)."""
+    ci_wait = ci_wait or (lambda: train.ci_wait(gh, n, chunk_s))
+    count = getattr(gh, "finished_checks", None)
+    seen = None
+    while True:
+        res = ci_wait()
+        if res.get("state") not in ("timeout", "pending") or count is None:
+            return res
+        now = count(res.get("head"))
+        if now is None or (seen is not None and now <= seen):
+            return res
+        seen = now
+
+
 def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=None, builder=None, waiter=None,
         finder=None, work=None, sleep=time.sleep):
     """collect -> build -> PR -> CI -> merge. Red: the PR the failing tests name is dropped; when they name none or
@@ -1150,6 +1191,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         # and could close a red one. A selection that names no open PR stops here: it reads and closes nothing.
         return dict(rep, ok=False, state="nothing-to-batch",
                     next=f"no open PR among --only {' '.join(map(str, only))}: nothing to batch")
+    settle_merged(repo, gh)                              # a batch GitHub merged after the last run gave up waiting
     if busy := _open_batch(repo, gh, pol):
         return dict(rep, ok=True, state="waiting", next=busy)
     c = collect(gh, pol, max_n, only=only)
@@ -1182,7 +1224,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
     if len(take) < 2 and not fresh:
         return dict(rep, ok=False, state="nothing-to-batch",
                     next="fewer than 2 PRs are ready: push each with --auto and ci-wait one by one is the way")
-    waiter = waiter or (lambda n: train.ci_wait(gh, n, 3600 * 3))
+    waiter = waiter or (lambda n: progress_wait(gh, n))
     queue, rnd, made, stopped = [(take, 0)], 0, stamp(), []
     while queue := still_open(gh, queue, rnd):
         group, splits = queue.pop(0)
@@ -1218,6 +1260,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
                               body_of(members, rep["left"], tests, full=full_suite(pol)))
         if not n:
             return _stopped(repo, rep, "pr-failed", err, "the branch is pushed; open the PR by hand", b["branch"])
+        note_opened(repo, n, b["branch"], members)
         gh.auto_merge(n, b["head"], base)              # GitHub merges it even if this process dies
         r["pr"] = n
         res = waiter(n)

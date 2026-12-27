@@ -17,6 +17,7 @@ import re
 import shutil
 import socket
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -89,7 +90,7 @@ def mandate_allows(model, today=None):
                     return True, f"allowed by the mandate {p.stem} (models_allowed: {n})"
     except Exception as e:  # noqa: BLE001 - no readable mandate = no allow (fail closed)
         return False, f"no mandate could be read ({type(e).__name__})"
-    return False, "no mandate in force names it in models_allowed"
+    return False, "no mandate in force names it in models_allowed; an owner's yes at a terminal with `fieldkit models allow` also lets it start, for 24 hours"
 
 
 def ledger_path(data=None):
@@ -147,7 +148,7 @@ def check_model(model, role="worker", origin="local", device=None, today=None, d
                 pass                   # the refusal stands even when the ledger cannot be written
             else:
                 return dict(out, ok=False, verdict="refused",
-                            why="the spend ledger cannot be written, so an expensive start is not allowed")
+                            why="the spend ledger cannot be written, so an expensive start is not allowed; make the lifecycle state folder writable, then start the job again")
     return out
 
 
@@ -263,13 +264,17 @@ def _yaml_until(v, now):
     return end if end > now else None
 
 
+_UNSAVED = {}      # holds whose file could not be written: kept for this run (G19.331)
+_UNSAVED_SAID = []
+
+
 def unavailable_models(now=None, data=None):
     """-> {name: {"reason", "until" (epoch, inf = until removed), "source": "owner" | "harness"}} for every model that
     cannot be used right now: the owner's YAML pins and the harness's own records whose retry time has not passed."""
     now = time.time() if now is None else now
     d = data or load()
     out = {}
-    for k, rec in _read_avail(d).items():
+    for k, rec in {**_UNSAVED, **_read_avail(d)}.items():
         try:
             if float(rec.get("until", 0)) > now:
                 out[str(k).lower()] = {"reason": str(rec.get("reason", "?")), "until": float(rec["until"]),
@@ -367,6 +372,16 @@ def classify_failure(text, returncode=0, now=None, data=None):
     return None
 
 
+def _keep_unsaved(model, rec, err):
+    """The hold could not be written: keep it for this run, say so once on stderr, mark it saved: False."""
+    rec["saved"] = False
+    _UNSAVED[(model or "?").lower()] = rec
+    if not _UNSAVED_SAID:
+        _UNSAVED_SAID.append(1)
+        print(f"models: the hold on {model} could not be saved ({type(err).__name__}); it is kept for this run only",
+              file=sys.stderr)
+
+
 def mark_unavailable(model, reason, until=None, now=None, data=None):
     """Record that `model` cannot answer until `until` (epoch; default now + cooldown). Never raises (advice only).
     -> the record."""
@@ -378,12 +393,13 @@ def mark_unavailable(model, reason, until=None, now=None, data=None):
         cur = {k: v for k, v in _read_avail(d).items() if isinstance(v, dict) and float(v.get("until", 0)) > now}
         cur[(model or "?").lower()] = rec
         availability_path(d).write_text(json.dumps(cur, indent=1), encoding="utf-8")
-    except (OSError, TypeError, ValueError):
-        pass
+    except (OSError, TypeError, ValueError) as e:
+        _keep_unsaved(model, rec, e)
     return rec
 
 
 def clear_unavailable(model, data=None):
+    _UNSAVED.pop((model or "?").lower(), None)
     cur = _read_avail(data)
     cur.pop((model or "").lower(), None)
     try:

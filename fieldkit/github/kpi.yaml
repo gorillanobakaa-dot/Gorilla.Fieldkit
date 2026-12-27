@@ -3,7 +3,7 @@
 every_min: 15          # the keeper starts one `fk kpi --compute` when the saved answer is older than this
 goal: 2000             # merges a day, all repositories together
 since: 4d              # the speed window: today and the 3 whole days the trend needs
-max_jobs: 600          # new finished runs whose jobs one pass reads (stored ones are free)
+max_jobs: 600          # new finished runs whose jobs one pass reads (stored ones are free). G19.251: right; a queue, the next pass reads the rest, nothing is dropped; 600 not measured
 # used only while fieldkit/github/limits.yaml is not there: GitHub Pro documents 40 jobs, 85 % of it is 34
 limit_fallback: {absolute: 40, working: 34}
 kpis:
