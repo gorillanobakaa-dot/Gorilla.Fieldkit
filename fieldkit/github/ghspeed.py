@@ -24,7 +24,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from statistics import median
 
-from fieldkit.github import findings, ghcore, ghhist, limits
+from fieldkit.github import findings, ghcore, ghhist, limits, replaced
 from fieldkit.github.ghcore import Stop
 from fieldkit.github.ghnow import config, iso, ts
 
@@ -288,6 +288,7 @@ def read_repos(gh, listed, days, since, now, named):
     data, cut_runs, cut_merged = {}, 0, 0
     for repo in [r["nameWithOwner"] for r in listed if named or (ts(r.get("pushedAt")) or now) >= since]:
         runs, c = read_runs(gh, repo, days)
+        runs = replaced.mark(runs, replaced.api_jobs(gh, repo))     # G19.235
         merged, m = read_merged(gh, repo, since, now)
         if runs or merged:
             data[repo] = (runs, merged)

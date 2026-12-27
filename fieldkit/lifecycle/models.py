@@ -89,7 +89,7 @@ def mandate_allows(model, today=None):
                     return True, f"allowed by the mandate {p.stem} (models_allowed: {n})"
     except Exception as e:  # noqa: BLE001 - no readable mandate = no allow (fail closed)
         return False, f"no mandate could be read ({type(e).__name__})"
-    return False, "no mandate in force names it in models_allowed"
+    return False, "no mandate in force names it in models_allowed; an owner's yes at a terminal with `fieldkit models allow` also lets it start, for 24 hours"
 
 
 def ledger_path(data=None):
@@ -147,7 +147,7 @@ def check_model(model, role="worker", origin="local", device=None, today=None, d
                 pass                   # the refusal stands even when the ledger cannot be written
             else:
                 return dict(out, ok=False, verdict="refused",
-                            why="the spend ledger cannot be written, so an expensive start is not allowed")
+                            why="the spend ledger cannot be written, so an expensive start is not allowed; make the lifecycle state folder writable, then start the job again")
     return out
 
 
