@@ -6996,6 +6996,13 @@ commands:
       wave: 2
       why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
         and judges facts it is given
+    - id: kpi:fn:kpi.ladder_tick
+      kind: routine
+      what: fieldkit/github/kpi.py::ladder_tick
+      status: keep-python
+      wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.ledger
       kind: routine
       what: fieldkit/github/kpi.py::ledger
@@ -7179,6 +7186,13 @@ commands:
       flag: sitrep
       proof: 'test_the_sitrep_line_is_the_same: old kpi.saved_line and Rust compared as text on 9 saved passes (age, long blocker, traffic) [tests/test_session_parity_w2d.py]'
       proven_by: tests/test_session_parity_w2d.py::test_the_sitrep_line_is_the_same
+    - id: kpi:fn:kpi.send_alarms
+      kind: routine
+      what: fieldkit/github/kpi.py::send_alarms
+      status: keep-python
+      wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.send_zero
       kind: routine
       what: fieldkit/github/kpi.py::send_zero

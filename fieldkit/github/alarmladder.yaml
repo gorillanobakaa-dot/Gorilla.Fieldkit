@@ -1,0 +1,6 @@
+# The keeper's alarm ladder (plan row G19.229). Every number has its reason beside it; no model reads or writes any of it.
+escalate_min: 20     # an alarm open this long with no ACTION is told to the owner: one pass is 15 min, so it is the 2nd pass after the first note
+repeat_min: 60       # the same cause is spoken at most once an hour: a months-long run must not turn into a siren
+log_max_mb: 20       # the diary is read in portions; past this it is rotated by its owner, never cut here
+# an action names a plan row (G19.229, G12.3) or a commit (7 to 40 hex digits); "acknowledged" names neither
+action_pattern: '\b(G\d+(?:\.\d+)*|[0-9a-f]{7,40})\b'
