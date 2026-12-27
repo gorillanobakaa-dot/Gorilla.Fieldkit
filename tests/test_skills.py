@@ -2,6 +2,7 @@
 check, align, vendor, the installer's third-party rules, the sync row and the adopted skills' commands.
 Run: python -m pytest -q tests/test_skills.py"""
 import json
+import os
 import re
 import socket
 import subprocess
@@ -309,6 +310,19 @@ def test_same_compares_bytes_at_every_depth(tmp_path):
     assert not install_skills.same(tmp_path / "a", tmp_path / "b")
     (b / "f").write_bytes(b"one")
     assert install_skills.same(tmp_path / "a", tmp_path / "b")
+
+
+def test_same_sees_an_edit_of_the_same_size_at_the_same_time(tmp_path):
+    """filecmp decides by (size, mtime): two files of one size and one time must still differ by their bytes."""
+    a, b = tmp_path / "a", tmp_path / "b"
+    a.mkdir()
+    b.mkdir()
+    (a / "f").write_bytes(b"one")
+    (b / "f").write_bytes(b"two")
+    os.utime(a / "f", (1_700_000_000, 1_700_000_000))
+    os.utime(b / "f", (1_700_000_000, 1_700_000_000))
+    assert (a / "f").stat().st_size == (b / "f").stat().st_size  # the case is there
+    assert not install_skills.same(a, b)
 
 
 def test_sync_skills_row_reports_then_installs(inst):

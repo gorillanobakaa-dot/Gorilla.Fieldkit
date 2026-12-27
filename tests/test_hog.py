@@ -713,6 +713,19 @@ def test_the_paging_rate_of_this_computer_is_a_number():
     assert rate is None if sys.platform == "darwin" else rate >= 0
 
 
+def test_windows_reads_pages_input_and_linux_reads_swap_whatever_runs_the_test(monkeypatch):
+    import types
+    from fieldkit.hog import probe
+    seen = []
+    monkeypatch.setattr(probe, "_rate_since_last", lambda seconds, read: seen.append(read) or 0.0)
+    for platform, reader in (("win32", probe._pages_input), ("linux", probe._swapped)):
+        monkeypatch.setattr(probe, "sys", types.SimpleNamespace(platform=platform))
+        assert probe._paging_rate(0.05) == 0.0
+        assert seen[-1] is reader, platform
+    monkeypatch.setattr(probe, "sys", types.SimpleNamespace(platform="darwin"))
+    assert probe._paging_rate(0.05) is None and len(seen) == 2
+
+
 def test_g19_41_linux_paging_uses_the_last_pass_and_waits_only_without_one(tmp_path):
     from fieldkit.hog import probe
     f = tmp_path / "paging.json"
