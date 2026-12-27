@@ -71,7 +71,8 @@ def main(argv=None):
         from . import compare
         return compare.main(rest)
     if verb not in VERBS:
-        print("fieldkit aiclean: unknown verb %r; the verbs are map, %s. Nothing was changed." % (verb, ", ".join(VERBS)),
+        print("fieldkit aiclean: unknown verb %r; the verbs are map, order, proof, compare, %s. Nothing was changed."
+              % (verb, ", ".join(VERBS)),
               file=sys.stderr)
         return 2
     return _clean(verb, rest)

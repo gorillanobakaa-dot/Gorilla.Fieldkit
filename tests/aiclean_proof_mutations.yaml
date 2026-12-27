@@ -30,3 +30,8 @@
   - '    return found[-1] if found else None'
   - '    return found[0] if found else None'
   why: with no file named, the newest list is the one taken
+- file: fieldkit/aiclean/cli.py
+  swap:
+  - 'the verbs are map, order, proof, compare, %s.'
+  - 'the verbs are map, %s.'
+  why: a person who typed a wrong verb is shown every verb, the three added later too

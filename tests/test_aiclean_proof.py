@@ -105,3 +105,12 @@ def test_the_uninstall_list_is_read_too(tmp_path):
     _out, rows = proof.record(str(listing))
     assert [(r["tool"], r["group"], r["path"], r["files"]) for r in rows] == [("kiro", "app", str(gone), 1)]
     assert '"  [%s] %10s  %s%s" % (i["role"], D.human(i["bytes"]), i["path"], "  (by name)" if i["byname"] else "")' in inspect.getsource(cleaner)
+
+
+def test_an_unknown_verb_names_every_verb_and_changes_nothing(capsys):
+    from fieldkit.aiclean import cli
+    assert cli.main(["nosuch"]) == 2
+    said = capsys.readouterr().err
+    assert "Nothing was changed" in said
+    for verb in ("map", "order", "proof", "compare") + tuple(cli.VERBS):
+        assert " %s" % verb in said, verb
