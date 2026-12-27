@@ -431,8 +431,8 @@ def test_budget_measures_the_next_versions_tracks_and_the_sections_compose_adds(
         d = repo / "releases" / "notes" / v
         d.mkdir(parents=True)
         (d / "opening.md").write_text("Open.", encoding="utf-8")
-        (d / "layman.md").write_text("# L\n\n" + "plain words. " * size, encoding="utf-8")
-        (d / "developer.md").write_text("# D\n\n" + "dev words. " * size, encoding="utf-8")
+        (d / "layman.md").write_text("# L\n\n## Part\n\n" + "plain words. " * size, encoding="utf-8")
+        (d / "developer.md").write_text("# D\n\n## Part\n\n" + "dev words. " * size, encoding="utf-8")
     al = repo / RP.ALIASES
     al.parent.mkdir(parents=True, exist_ok=True)
     al.write_text("aliases:\n  zz:\n    run: fieldkit zz\n    does: " + "long plain line " * 200 + "\n", encoding="utf-8")
