@@ -2351,11 +2351,6 @@ rules:
     cost: "2026-12-27 audit: the fan control test skill stopped after each PASS for a yes; the autopilot skill left unsure items in a report, so leftovers piled up."
     do: "The page names the one push command where the mandate covers the repository (and says why the yes stays where it does not). An unsure item goes to a check that decides, and becomes a keeper finding."
     proof: "tests/test_skills.py"
-  - id: message.verified-is-said-after-the-reading
-    dont: "Print 'verified' for a release before the CI run it starts has been read."
-    cost: "2026-12-27 audit (W216): the release success line said verified and only printed a command to read CI later."
-    do: "The line says what was read: when the release starts CI the line and the spoken text say 'CI not read' until a step reads the run."
-    proof: "tests/test_buildh_releasepublish.py"
   - id: loop.a-reader-reads-the-tail-not-the-whole-history
     dont: "Write the same unchanged reason for a pull request at every pass, or read the whole growing journal to find one recent value."
     cost: "2026-12-27 audit (W115, W149): 10,755 of 17,456 journal rows (62 percent) were `not-collected` again; every pass read the whole 3.8 MB file."
