@@ -2931,6 +2931,7 @@ def act_on_unacted_alarm(st, ctx):
     if line and alarm_unacted(st, ctx):
         write_unacted_row(line, ctx["now"])
 
+
 def empty_why(p, st, ctx):
     """-> the true end of the SLOTS EMPTY line: what the keeper starts, or that no row can start and why, in counts.
     2026-12-27: the line said "19 startable row(s) ... the keeper starts them this tick" for hours while slot_fill's
