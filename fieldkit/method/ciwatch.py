@@ -250,13 +250,16 @@ def _tell_zero(sha, failed, root):
     if not sha or mark.exists():
         return False
     try:
+        done = fkproc.run([sys.executable, "-m", "fieldkit", "zero", "send", "--no-ack",
+                           f"MAIN RED at {sha[:12]} ({', '.join(failed) or 'CI'}): pushes go on with a warning; "
+                           f"assign the fix of main (a branch named fix/main-*)"], capture_output=True, text=True,
+                          cwd=str(root), timeout=30, moving=True)
+        if getattr(done, "returncode", 1) != 0:
+            return False                      # G19.296: a send that failed is tried again at the next check
         mark.parent.mkdir(parents=True, exist_ok=True)
         mark.write_text(str(time.time()), encoding="utf-8")
-        fkproc.run([sys.executable, "-m", "fieldkit", "zero", "send", "--no-ack",
-                    f"MAIN RED at {sha[:12]} ({', '.join(failed) or 'CI'}): pushes go on with a warning; "
-                    f"assign the fix of main (a branch named fix/main-*)"], capture_output=True, text=True, cwd=str(root), timeout=30)
         return True
-    except Exception:  # noqa: BLE001 - telling is best effort
+    except Exception:  # noqa: BLE001 - telling is best effort; no mark, so the next check tries again
         return False
 
 
