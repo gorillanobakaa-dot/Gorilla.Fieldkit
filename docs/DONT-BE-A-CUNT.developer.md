@@ -11,6 +11,13 @@ Plain-language page: [DONT-BE-A-CUNT.md](DONT-BE-A-CUNT.md).
 | 2026-12-24 to 27 | Each whole mutation-audit run (24 shards) executes in three waves; about 24 runners idle | whole run 52056550576: 94 minutes |
 | 2026-12-27 07:44 | Owner asks; 9 jobs in progress against a working limit of 34 | `gh run view RUN --json jobs` |
 
+The alarm path existed and failed at the last hop. `fieldkit/github/kpi.yaml` defines the KPI `slots` ("CI machines in
+use vs limit"): the keeper, a rule loop with no model, alarms after 10 minutes below the working limit while work
+waits, and `kpi.held_by_cap()` attributes queued jobs to our own `max-parallel`. `state/coordination/net-log.jsonl`
+holds 34 such alarms between 2026-12-22 and 27 (13 on 2026-12-24); 18 alarms in the log name "jobs held by
+max-parallel". The only consumer was the coordinating model session, whose acknowledgement closed the note. No action
+was required to acknowledge, nothing escalated to the owner, and no report carried the count.
+
 Root cause: the one-source rule for runner counts ("never type a runner number anywhere else", `limits.yaml`) was
 enforced by a test that inspected three named files. Workflow files were outside it, and the commit shipped its own
 test that pinned the wrong number, so CI was green.
@@ -44,6 +51,11 @@ installed; a test holds it equal to `fieldkit.github.limits.working()["total"]`.
 
 ## Not built yet (plan row G19.229)
 
-1. A keeper check (no model) for "jobs queued while runners idle" (from `kpi.held_by_cap()` and `fk gh`), reported first in every status report.
-2. The register extended to every throttle in the code base (sleeps, timeouts, batch sizes, retry counts).
-3. A one-time sweep of the history for typed throttles, with the findings filed as plan rows.
+1. Escalation without a model: an alarm note can be closed only with an action record (plan row id or merged
+   commit); with none after 20 minutes the keeper alerts the owner itself (spoken through the existing alert voice,
+   once per cause, then at most hourly; and on screen). The same ladder for every keeper KPI.
+2. A hash-chained, append-only alarm log (each record holds the SHA-256 of the previous one): alarm, recipient,
+   answer, action. Verifiable by anyone; truncation or edits break the chain.
+3. The count of alarms raised, acted on and ignored as the first line of every status report (`fieldkit sitrep gather`).
+4. A register for every throttle in the code base (sleeps, timeouts, batch sizes, retry counts).
+5. A one-time sweep of the history for typed throttles, with the findings filed as plan rows.

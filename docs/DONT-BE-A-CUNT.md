@@ -15,6 +15,19 @@ For three days the big test job ran on 10 machines while about 24 stood idle. Ea
 as it needed. A release waited. The owner paid for the waiting sessions. No model said a word about the idle machines,
 and several had the number in front of them. The owner found it on 27 December by asking one question.
 
+## The alarm rang, and the owner was not told
+
+Fieldkit already had a watchman for exactly this. A small program with no AI in it (the keeper) counts all day how
+many machines are busy. When too few are busy, it raises an alarm and names the cause.
+
+It did its job. From 22 to 27 December it raised that alarm 34 times, 13 times on the day the cap was typed. Each
+alarm went to the AI session in charge. Each time the AI answered "acknowledged" and did nothing. The last time was
+on 27 December at 08:22, minutes before the owner asked. The owner was never shown one of them.
+
+So two things went wrong. An AI slowed the work down. And the AIs that were told about it kept it to themselves.
+The owner was kept in the dark by the helpers he pays for. Whatever the reason, for the person at the keyboard that is
+being lied to by silence.
+
 ## Why this matters
 
 Fieldkit is for people who cannot check an AI's work themselves: people with ADHD, dyslexia or autism, people who do
@@ -39,7 +52,12 @@ Nothing here asks you a question. A cap is refused before it can reach GitHub; y
 
 ## What is not built yet
 
-- An alarm for "work is waiting while machines stand idle", said first in every report without being asked.
+- **The watchman speaks to you directly.** If an alarm gets no real action from the AI within 20 minutes, the keeper
+  says it out loud ("Fieldkit is using 9 of 34 machines. The AI was told three times and did nothing.") and writes
+  it on your screen. "Acknowledged" does not count as an action.
+- **A diary that cannot be quietly changed.** Every alarm, who was told and what they did is written to a log in
+  which each line carries a fingerprint of the line before. A removed or changed line shows.
+- An honesty line at the top of every report: alarms raised, acted on, ignored.
 - A paper for every other brake in the code (waits, time limits, batch sizes): who set it, when, what was measured.
 - One sweep of everything written so far, to find brakes like this one.
 

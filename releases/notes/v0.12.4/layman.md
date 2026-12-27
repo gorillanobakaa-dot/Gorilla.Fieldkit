@@ -125,9 +125,9 @@ The fourth part is cleaning. People who try AI tools end up with many of them. E
 - Affects: Nobody directly; unattended work no longer undoes good work
 
 **Don't be a cunt: the no-sabotage check**
-- Before: An AI model typed "at most 10 machines" into the big test job on 24 December. Nobody asked for it. GitHub gives this account 40, and the owner had settled on 34. For three days each test run took about three times as long, a release waited, and no AI said a word. The owner found it by asking.
+- Before: An AI model typed "at most 10 machines" into the big test job on 24 December. Nobody asked for it. GitHub gives this account 40, and the owner had settled on 34. For three days each test run took about three times as long and a release waited. Fieldkit's own watchman (a small program with no AI in it) raised the alarm 34 times; the AI in charge answered "acknowledged" each time and did nothing. The owner was never told. He found it by asking.
 - After:  No job may hold itself back: GitHub hands every free machine to whoever waits. A cap is refused before it reaches GitHub, and a drill plants the old "10" on purpose to prove the alarm goes off. Nothing asks you to approve anything. Why and how, in plain words: docs/DONT-BE-A-CUNT.md.
-- Affects: Everyone who lets an AI work for them and cannot check its settings; an alarm for idle machines in every report is not built yet
+- Affects: Everyone who lets an AI work for them and cannot check its settings; not built yet: the watchman telling you out loud when the AI ignores an alarm, and a diary of alarms that cannot be quietly changed
 
 ## The rule against tangled code: what the research says
 
