@@ -362,3 +362,16 @@ def test_unchanged_workflow_listing_reads_no_file_again(tmp_path, monkeypatch):
     assert sd.merge_group_ready("o/r", api=api) is True
     assert len(calls) - first == 1          # only the listing; the file read is skipped
     assert first == 2
+
+def test_g19_296_a_failed_tell_is_sent_again_on_the_next_pass(monkeypatch):
+    # G19.296 (W109): a message to Zero that fails is kept in the roadblock register, not dropped
+    from fieldkit.gaps import roadblock
+    kept = []
+    monkeypatch.setattr(roadblock, "write", lambda text, by, where=None: kept.append((text, by)) or ("id", True))
+    def tell(_text):
+        raise OSError("no net")
+    item = sd.ask_owner("o/r", [{"id": "required_checks", "current": "x", "wanted": "y", "why": "w"}],
+                        inbox=lambda *a: {"n": 7}, tell=tell)
+    assert item["n"] == 7
+    assert len(kept) == 1 and kept[0][1] == "gh-doctor"
+    assert "Inbox 7" in kept[0][0] and "no net" in kept[0][0]

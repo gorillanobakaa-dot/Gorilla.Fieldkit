@@ -15,7 +15,7 @@ batch:
     direct_after_min: 45               # G18.83: `ci-wait --merge` leaves a labelled green PR to the train; asked again after this many minutes green it merges the PR alone (one batch took 35 min on 2026-12-23, unprofiled). Remove the key: every PR merges alone again
     repos: [gorillanobakaa-dot/Gorilla.Fieldkit]
   fresh_rule: matters                  # G12.5: always | behind | meet | matters: a lone green PR is tested again on the newest main when main moved where it matters
-  company_min: 10                      # minutes a lone PR waits for company before its own fresh run. G19.251: NOT measured (a wait, never a drop: the PR is tested alone after it); no new number picked
+  company_min: 0                       # G19.297: minutes a lone PR waits for company; 0 = none. The ten typed minutes had no owner order and no measurement (audit W114, W151); collect() already takes every green PR, so a lone one has no company to wait for. Set a number here to bring a wait back
   need_checks: [windows, ubuntu]       # a member is taken only when each of these is green at its current head
   # A conflict only in these paths is regenerated and the merge goes on. Any other conflict leaves the PR out of
   # this batch (journaled with the files); a model never hand-resolves a batch.
