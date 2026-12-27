@@ -25,3 +25,18 @@
   - '    age = int((now - (c.get("acted") or c["open"])) // 60)'
   - '    age = int((now - (c.get("acted") and now or c["open"])) // 60)'
   why: a row number named does not silence a cause that still stands
+- file: fieldkit/github/alarmladder.py
+  swap:
+  - '    if kept.get("lines") != n or'
+  - '    if False and kept.get("lines") != n or'
+  why: a removed or changed last line, or a deleted diary, breaks the chain
+- file: fieldkit/github/alarmladder.py
+  swap:
+  - '(green is None or cause in green)'
+  - '(True)'
+  why: an unreadable measurement does not end an alarm
+- file: fieldkit/github/alarmladder.py
+  swap:
+  - '            out["escalated"] = now'
+  - '            pass'
+  why: the inbox item counts as filed only when it was filed
