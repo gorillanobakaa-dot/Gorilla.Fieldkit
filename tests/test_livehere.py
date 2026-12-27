@@ -4,6 +4,8 @@
 the owner asked at 21:50 why nobody had put it into the local copy."""
 import subprocess
 
+import json
+
 import pytest
 
 from fieldkit.core import livehere as L
@@ -113,6 +115,38 @@ def test_off_takes_it_out_and_status_forgets_a_change_that_reached_main(two):
 
 def test_only_a_real_push_of_a_repair_branch_goes_live_and_a_fault_never_fails_the_push(two, monkeypatch):
     tree, work = two
+    monkeypatch.setattr(L, "settle", lambda: [])                     # never this computer's own installed copy
     assert L.after_push(work, "fix/tries", False) == "" and L.after_push(work, "feat/new", True) == ""
     monkeypatch.setattr(L, "go_live", lambda *a, **k: 1 / 0)
     assert L.after_push(work, "fix/tries", True).startswith(f". {L.NOT}: ZeroDivisionError")
+
+
+def test_g19_475_a_live_change_whose_tests_went_red_comes_off_and_a_green_one_stays(two):
+    tree, work = two
+    change(work, "fieldkit/keeper.py")
+    L.go_live(work, tree)
+    assert L.settle(tree, look=lambda t, n: "") == [] and len(L.entries(tree)) == 1
+    said = L.settle(tree, look=lambda t, n: "red")
+    assert len(said) == 1 and said[0].startswith("taken off: fix/tries: its tests are red on GitHub")
+    assert (tree / "fieldkit/keeper.py").read_bytes().decode() == OLD and L.entries(tree) == []
+
+
+@pytest.mark.parametrize("checks, want", [
+    ([{"name": "test (ubuntu-latest)", "conclusion": "FAILURE"}], "red"),
+    ([{"name": "test (windows-latest)", "conclusion": "SUCCESS"}, {"name": "shard (ubuntu-latest, 2)", "conclusion": "FAILURE"}], ""),
+    ([{"name": "test (ubuntu-latest)", "conclusion": None}], ""),
+    ([], ""),
+])
+def test_g19_475_only_a_failed_required_test_reads_red_and_an_unread_github_reads_nothing(tmp_path, checks, want):
+    class Out:
+        stdout = json.dumps([{"statusCheckRollup": checks}])
+    assert L._pr_look(tmp_path, "fix/tries", run=lambda *a, **k: Out) == want
+    assert L._pr_look(tmp_path, "fix/tries", run=lambda *a, **k: 1 / 0) == ""
+
+
+def test_g19_475_live_list_reaches_the_tool_with_its_own_words(monkeypatch):
+    from fieldkit.core import installed
+    got = []
+    monkeypatch.setattr(L, "main", lambda a: got.append(list(a)) or 0)
+    assert installed.main(["live", "--list"]) == 0 and installed.main(["live", "--off", "fix/x"]) == 0
+    assert got == [["--list"], ["--off", "fix/x"]]

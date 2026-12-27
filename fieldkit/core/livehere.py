@@ -145,12 +145,39 @@ def status(tree=None, git=installed._git):
     return out or ["nothing is live here ahead of main"]
 
 
+def _pr_look(tree, name, run=None):
+    """-> "red" when GitHub's required tests failed on the open pull request of this branch; "" for everything else
+    (green, running, merged, closed, unreadable): nothing comes off without proof."""
+    try:
+        from fieldkit import proc as fkproc
+        r = (run or fkproc.run)(["gh", "pr", "list", "--head", name, "--state", "open", "--limit", "1", "--json",
+                                 "statusCheckRollup"], cwd=str(tree), capture_output=True, text=True, timeout=60)
+        checks = (json.loads(r.stdout or "[]") or [{}])[0].get("statusCheckRollup") or []
+    except Exception:  # noqa: BLE001 - GitHub not read: the change stays
+        return ""
+    return "red" if any(str(c.get("name", "")).startswith("test (") and c.get("conclusion") == "FAILURE" for c in checks) else ""
+
+
+def settle(tree=None, look=_pr_look, git=installed._git):
+    """G19.475 step 4: a live change whose tests went red on GitHub comes off this computer. -> one line each."""
+    tree = installed.locate() if tree is None else tree
+    return [off(r["name"], tree, git) + ": its tests are red on GitHub; it runs here again when the repaired change is sent"
+            for r in entries(tree) if look(tree, r["name"]) == "red"]
+
+
+def _settled():
+    try:
+        return "".join(". " + x for x in settle())
+    except Exception:  # noqa: BLE001 - the push and the pull request stand
+        return ""
+
+
 def after_push(work, branch, real):
     """The line `fieldkit ship push --auto` adds for a repair branch. Any fault here never fails the push."""
     if not real or not branch.startswith("fix/"):
-        return ""
+        return _settled() if real else ""
     try:
-        return ". " + go_live(work, smoke=installed._smoke)
+        return _settled() + ". " + go_live(work, smoke=installed._smoke)
     except Exception as e:  # noqa: BLE001 - the push and the pull request stand
         return f". {NOT}: {type(e).__name__}: {str(e)[:120]}"
 
@@ -161,7 +188,7 @@ def main(argv=None):
         print(off(a[1]))
         return 0
     if a[:1] == ["--list"] or not a:
-        print("\n".join(status()))
+        print("\n".join(settle() + status()))
         return 0
     said = go_live(a[0], smoke=installed._smoke)
     print(said)

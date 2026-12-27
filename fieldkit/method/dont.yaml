@@ -2526,3 +2526,8 @@ rules:
     cost: "2026-12-27 22:17: red share (sent 2026-12-13), queue time (sent 2026-12-24) and old findings (sent 2026-12-17) were said to the owner as 'the AI could not be told' after 42 minutes; Zero had no note of any of them that day."
     do: "kpi._untold_again asks alarmladder.untold: an open episode with no note is sent again, once."
     proof: "tests/test_kpi.py"
+  - id: tool.a-change-that-runs-here-ahead-of-main-comes-off-when-its-tests-fail
+    dont: "Let a repair run on this computer ahead of main with nothing that takes it off again when GitHub's tests refuse it."
+    cost: "2026-12-27 22:40: eight worker repairs ran in the installed copy by themselves within 20 minutes; one had red tests on GitHub and stayed. The list command of the tool was refused by its own command reader."
+    do: "livehere.settle reads the open pull request of each live change; failed required tests take it off, an unread GitHub takes nothing off. It runs at each real ship push --auto and at fieldkit installed live --list."
+    proof: "tests/test_livehere.py"
