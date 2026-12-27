@@ -77,24 +77,32 @@ def list_repos(client, owner):
     return sorted(out)
 
 
-_RUN_TEXT = {"workflow": "name", "branch": "head_branch", "sha": "head_sha", "event": "event",
-             "created": "created_at", "url": "html_url"}
-
-
-def _pr_of(r):
-    return ((r.get("pull_requests") or [{}])[0] or {}).get("number") or ""
+_RUN_FIELDS = {"workflow": ("name", ""), "branch": ("head_branch", ""), "sha": ("head_sha", ""),
+               "event": ("event", ""), "created": ("created_at", ""), "attempt": ("run_attempt", 1),
+               "url": ("html_url", "")}
 
 
 def _run_row(r, status_name):
-    row = {k: r.get(v) or "" for k, v in _RUN_TEXT.items()}
-    return row | {"id": r["id"], "node_id": r.get("node_id", ""), "attempt": r.get("run_attempt") or 1,
-                  "conclusion": r.get("conclusion") or status_name, "pr": _pr_of(r)}
+    row = {k: r.get(src) or dflt for k, (src, dflt) in _RUN_FIELDS.items()}
+    row |= {"id": r["id"], "node_id": r.get("node_id", ""), "conclusion": r.get("conclusion") or status_name,
+            "pr": _pr_number(r)}
+    return row
 
 
-def list_new_runs(client, repo, above, cut=None):
+def _pr_number(r):
+    return ((r.get("pull_requests") or [{}])[0] or {}).get("number") or ""
+
+
+class Listing(list):
+    """The runs found; `cut` is True when a listing hit MAX_PAGES, so older runs may be missing."""
+    cut = False
+
+
+def list_new_runs(client, repo, above):
     """Failed runs with id > `above`, oldest first. Raises Paused when the listing could not finish.
-    A listing that hit MAX_PAGES with more to read adds its status to `cut` (it is not complete)."""
+    The result says `cut` when a listing stopped at MAX_PAGES: it is not complete then."""
     seen = {}
+    cut = False
     for status_name in STATUSES:
         for page in range(1, MAX_PAGES + 1):
             status, body, _ = client.get(f"repos/{repo}/actions/runs",
@@ -108,8 +116,11 @@ def list_new_runs(client, repo, above, cut=None):
             seen.update({r["id"]: _run_row(r, status_name) for r in fresh})
             if len(fresh) < len(runs) or len(runs) < 100:
                 break
-            cut += [status_name] * (page == MAX_PAGES) if cut is not None else []
-    return [seen[k] for k in sorted(seen)]
+            if page == MAX_PAGES:
+                cut = True
+    out = Listing(seen[k] for k in sorted(seen))
+    out.cut = cut
+    return out
 
 
 def excerpt_from(lines):
@@ -213,10 +224,6 @@ def job_records(client, repo, run, jobs, logs=True):
     return recs
 
 
-def _cut_of(pending):
-    return pending.get("truncated") or []
-
-
 def collect_repo(client, repo, root, logs=True, now=time.time):
     """Read every new failed run of `repo` into raw/. -> {"repo", "runs", "jobs", "watermark", "paused"}"""
     root = Path(root)
@@ -225,11 +232,10 @@ def collect_repo(client, repo, root, logs=True, now=time.time):
     pending = _read(pend_file, None)
     above = (marks.get(repo) or {}).get("run_id", 0)
     if pending is None:
-        cut = []
-        runs = list_new_runs(client, repo, above, cut)
+        runs = list_new_runs(client, repo, above)
         if not runs:
-            return {"repo": repo, "runs": 0, "jobs": 0, "watermark": above, "paused": "", "truncated": cut}
-        pending = {"top": runs[-1]["id"], "runs": runs, "truncated": cut}
+            return {"repo": repo, "runs": 0, "jobs": 0, "watermark": above, "paused": ""}
+        pending = {"top": runs[-1]["id"], "runs": list(runs), "cut": bool(getattr(runs, "cut", False))}
         _write(pend_file, pending)
     done_runs = done_jobs = 0
     raw = root / "raw" / f"{slug(repo)}.jsonl"
@@ -252,7 +258,8 @@ def collect_repo(client, repo, root, logs=True, now=time.time):
                 _write(pend_file, pending)
     except Paused as p:
         return {"repo": repo, "runs": done_runs, "jobs": done_jobs, "watermark": above, "paused": p.why,
-                "reset": p.reset, "left": len(pending["runs"]), "truncated": _cut_of(pending)}
+                "reset": p.reset, "left": len(pending["runs"]), "done_now": done_runs,
+                "cut": pending.get("cut", False)}
     marks[repo] = {"run_id": pending["top"], "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now()))}
     _write(root / "watermarks.json", marks)
     try:
@@ -260,16 +267,7 @@ def collect_repo(client, repo, root, logs=True, now=time.time):
     except OSError:
         pass
     return {"repo": repo, "runs": done_runs, "jobs": done_jobs, "watermark": pending["top"], "paused": "",
-            "truncated": _cut_of(pending)}
-
-
-def _round_facts(rows, repos):
-    """What a status line needs about the round: the cut listings and how many rounds a full crawl takes."""
-    left = [r for r in repos if r not in {x["repo"] for x in rows}]
-    paused = any(r.get("paused") for r in rows)
-    reached = max(1, len(rows) - paused)
-    return {"truncated": [r["repo"] for r in rows if r.get("truncated")],
-            "rounds_needed": (1 + -(-len(left) // reached)) if paused else 0}
+            "cut": pending.get("cut", False)}
 
 
 def collect(repos, root, client=None, logs=True):
@@ -285,7 +283,6 @@ def collect(repos, root, client=None, logs=True):
         if row.get("paused"):
             break
     return {"repos": rows, "calls": client.calls, "free_304": client.free, "waited_s": round(client.waited_s, 1),
-            **_round_facts(rows, repos),
             "paused": next((r["paused"] for r in rows if r.get("paused")), ""),
             "reset": next((r.get("reset", 0) for r in rows if r.get("paused")), 0),
             "not_reached": [r for r in repos if r not in {x["repo"] for x in rows}]}

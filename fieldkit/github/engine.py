@@ -128,9 +128,13 @@ def doctor(repo=None):
         return res
     try:
         admin = bool((api("GET", f"repos/{repo}").get("permissions") or {}).get("admin"))
-    except GhError:
-        admin = False
+    except GhError as e:
+        admin, why = False, str(e)
+    else:
+        why = ""
     add("admin", admin)
+    if why:                                           # G19.323 W175: a failed read is not "no admin rights"
+        res[-1]["text"] = f"{res[-1]['text']} (the repository could not be read: {why})"
     return res
 
 
@@ -309,6 +313,22 @@ def _status_names(repo, sha, reader):
     except (GhError, KeyError, TypeError, AttributeError):
         return set()
 
+def _names_on_main(repo, commits, reader, left):
+    """-> (check run names, status names, commits read, commits that could not be read) of main's latest commits."""
+    runs, statuses, read, skipped = set(), set(), 0, 0
+    for c in commits if isinstance(commits, list) else []:
+        try:
+            r = check_runs(reader, repo, c["sha"])
+            runs |= {x["name"] for x in r["check_runs"]}
+        except (GhError, KeyError, TypeError):
+            skipped += 1                                 # G19.324 W180: said beside the names of the answer
+            continue
+        read += 1
+        statuses |= _status_names(repo, c["sha"], reader)
+        if set(left) <= runs | statuses:
+            break
+    return runs, statuses, read, skipped
+
 def unreported_required(st, names, reader=None, n=MAIN_SAMPLE):
     """-> {name: why} for required check names that block merges: nothing recent reports them (incident 2026-12-13).
     A name most recent pull requests report, or the newest one does, is fine and costs no call. The rest are compared
@@ -322,19 +342,11 @@ def unreported_required(st, names, reader=None, n=MAIN_SAMPLE):
     repo, default = st["repo"], st.get("default") or "main"
     try:
         commits = reader("GET", f"repos/{repo}/commits?sha={default}&per_page={n}")
-    except GhError:
+    except GhError as e:                                 # G19.324 W179: a failed read is not "nothing unreported"
+        print(f"required checks not judged: the commits of {default} could not be read ({e}); tried again next pass",
+              file=sys.stderr)
         return {}
-    runs, statuses, read = set(), set(), 0
-    for c in commits if isinstance(commits, list) else []:
-        try:
-            r = check_runs(reader, repo, c["sha"])
-            runs |= {x["name"] for x in r["check_runs"]}
-        except (GhError, KeyError, TypeError):
-            continue
-        read += 1
-        statuses |= _status_names(repo, c["sha"], reader)
-        if set(left) <= runs | statuses:
-            break
+    runs, statuses, read, skipped = _names_on_main(repo, commits, reader, left)
     if st.get("pr_newest_sha"):                          # an outside CI reports a commit status, not a check run
         left = [x for x in left if x not in _status_names(repo, st["pr_newest_sha"], reader)]
     if not read or not (runs or statuses or sampled):
@@ -342,7 +354,8 @@ def unreported_required(st, names, reader=None, n=MAIN_SAMPLE):
     out = {}
     for x in left:
         if x not in runs | statuses:
-            out[x] = f"never seen on the last {read} commits of {default}"
+            out[x] = f"never seen on the last {read} commits of {default}" + (
+                f" ({skipped} more could not be read; {read} of {read + skipped} read)" if skipped else "")
         elif sampled and x not in statuses:              # on main, but pull requests do not report it
             out[x] = f"runs on {default} but only {counts.get(x, 0)} of the last {sampled} pull requests report it"
     return out

@@ -1213,3 +1213,11 @@ signatures:
   source: "2026-12-27 audit W122: after the third fix job of one red streak of main nothing started and nothing was said"
   cause: "mainred._again returned False at max_jobs and the keeper wrote no line, so a red main had no named actor."
   fix: "mainred._say_cap_reached names the next actor once per streak; a revert of the one culprit is tried first by rule_main_revert."
+
+- id: ci-proof-rows-refused-by-a-hang
+  pattern: "refused: REFUSED +runner\\.py: retries are bounded; past max_fix the run stops"
+  whole_log: true
+  gate: tests/test_emerge.py
+  source: "proofs run 52164713056 on main, 2026-12-27 21:36, job verdict: PROOFS 169 run: 168 clean, 1 not"
+  cause: "Two proof rows take a retry limit of the build runner away (G19.292). The tests' fake model never stopped by itself, so the broken code looped to the time limit: the list ran 855 s and the rows read REFUSED, not CAUGHT."
+  fix: "tests/test_emerge.py: the fake model (Fixer) and the fake log (Said) raise NeverEnds past 40 rounds, an error the runner cannot swallow. `fieldkit mutate` on the two rows: 2 caught, 0 survived, 0 refused."

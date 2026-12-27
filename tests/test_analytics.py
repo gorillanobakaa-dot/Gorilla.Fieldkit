@@ -363,15 +363,26 @@ def test_two_writers_use_two_temp_files(tmp_path):
 
 
 def test_g19_319_a_paused_crawl_is_in_the_status_line_and_a_cut_listing_says_so(tmp_path):
-    class Full:
-        calls, free, waited_s = 0, 0, 0
+    import argparse
+    from fieldkit.analytics import cli
 
+    class Pages(FakeGH):
         def get(self, path, params=None):
-            runs = [{"id": 10_000_000 - (params["page"] * 100 + i)} for i in range(100)]
+            self._tick()
+            runs = [{"id": 10_000 - (params["page"] - 1) * 100 - i, "node_id": "N1"} for i in range(100)]
             return 200, {"workflow_runs": runs}, {}
-    cut = []
-    got = collect_mod.list_new_runs(Full(), "o/r", 0, cut)
-    assert len(got) == 2 * 100 * collect_mod.MAX_PAGES        # the case is there: every page was full
-    assert cut == list(collect_mod.STATUSES)                  # and the listing says it was cut, not complete
-    short = []
-    assert collect_mod.list_new_runs(Full(), "o/r", 10_000_000, short) == [] and short == []
+
+    runs = collect.list_new_runs(Pages([]), "o/r", 0)
+    assert len(runs) == 100 * collect.MAX_PAGES and runs.cut      # the case is there: cut at the cap
+    assert collect.list_new_runs(FakeGH([1, 2]), "o/r", 0).cut is False
+
+    gh = FakeGH(list(range(1, 26)), stop_after=3)
+    a = argparse.Namespace(repos="o/r", budget=3, reserve=0, no_logs=True)
+    orig = cli.Client
+    cli.Client = lambda **k: gh
+    try:
+        res, lines, nxt = cli.cmd_collect(a, tmp_path)
+    finally:
+        cli.Client = orig
+    assert res["paused"] and res["rounds_needed"] >= 1
+    assert any("PAUSED:" in x and "resume job" in x and "more round" in x for x in lines)
