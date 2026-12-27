@@ -2061,6 +2061,11 @@ rules:
     cost: "2026-12-27 whole-code audit W97 (and 2026-12-23: a 20-minute job cap reddened a batch of 31): a longer queued run ended as timeout."
     do: "batch.progress_wait waits in chunks and goes on while more checks finished than at the last look; no progress ends only the waiter, the PR stays open."
     proof: "tests/test_g19_278_progress_wait.py"
+  - id: ci.a-fallback-says-so
+    dont: "Let a CI step fall back or pass over an error with no line (continue-on-error alone, `|| true`, a bare except that returns a typed number)."
+    cost: "2026-12-27 whole-code audit (W72, W73, W90, W101, W102): a failed snapshot, a failed durations fetch and an unreadable config each changed what the run did, and nothing said so."
+    do: "Write one `::warning title=fallback::WHY` line where the fallback is taken (and a job-summary line when a step is the cause)."
+    proof: "tests/test_g19_279_fallbacks.py"
   - id: ci.no-number-of-this-run-in-a-test-name
     dont: "Put a value that differs from process to process (os.getpid(), a time, a random number, a temp path) into a parametrized test case: it becomes part of the test's name."
     cost: "2026-12-27 03:28: tests/test_stopguard.py had the case (os.getpid(), ...). CI runs four workers; each collected a different test name, pytest ended with 'Different tests were collected' before any test ran, and 14 shards of the audit repair went red. The push gate that runs new tests once uses one worker and saw nothing."
