@@ -376,12 +376,10 @@ RULE_WORDS = r"(?i)\b(rule|limit|check|guard|gate|hook|cap|ban)s?\b"
 REFUSES_LINE = r"^\s*(\d+|none|no)\b"
 
 
-def refuses_problem(title, what, refuses):
-    """G19.205: an item that puts a rule, limit or check to the owner counts what of theirs it will refuse."""
-    if re.search(RULE_WORDS, title) and not re.search(REFUSES_LINE, str(refuses or "")):
-        return ("an item for a rule, limit or check must say, counted, which existing tools and files of the owner it "
-                "refuses the day it lands and what happens to them (--refuses \"3 tools: ...\" or \"none: why\")")
-    return ""
+def refuses_value(title, refuses):
+    """G19.205: an item that puts a rule, limit or check to the owner counts what of theirs it will refuse.
+    -> the line when it is counted or the title is no rule's, else '' (the item is then refused as missing it)."""
+    return "n/a" if not re.search(RULE_WORDS, title) else (refuses if re.search(REFUSES_LINE, str(refuses or "")) else "")
 
 
 def add(title, why, command="", kind="approval", files=(), plan="", what="", if_approve="", if_leave="",
@@ -397,7 +395,7 @@ def add(title, why, command="", kind="approval", files=(), plan="", what="", if_
     if kind in OWNER_KINDS and not bad and re.search(ZERO_REASON, str(facts.get("owner_only_because") or "")):
         return _route_to_zero(title, why, command, facts)
     if not bad and kind in OWNER_KINDS:
-        bad = refuses_problem(title, what, facts.get("refuses")) or place_problem(title, why, what, if_approve, if_leave, command,
+        bad = place_problem(title, why, what, if_approve, if_leave, command,
                             *(o["label"] + " " + o["result"] for o in opts)) or untested_problem(title, what, command)
     if not bad and opts and command:
         bad = "a decision with options carries no COMMAND: the agent reads the owner's answer and acts"
@@ -410,7 +408,8 @@ def add(title, why, command="", kind="approval", files=(), plan="", what="", if_
     if not bad and kind in OWNER_KINDS and not (one_system_problem(command, str(facts.get("platform") or "")) or read_only_problem(command)):                      # G15.50: no owner item without its labels and effects
         miss = [n for n, v in (("KIND", kind), ("PROJECT", facts.get("project")), ("PLAIN line", facts.get("plain")),
                                ("yes effect (approve_effect)", facts.get("approve_effect")),
-                               ("no effect (leave_effect)", facts.get("leave_effect"))) if not str(v or "").strip()]
+                               ("no effect (leave_effect)", facts.get("leave_effect")),
+                               ("--refuses line, counted (what of the owner's it refuses, or none: why)", refuses_value(title, facts.get("refuses")))) if not str(v or "").strip()]
         if miss:
             bad = "an owner item needs: " + ", ".join(miss) + " (fk inbox-explain writes them)"
         elif command:
