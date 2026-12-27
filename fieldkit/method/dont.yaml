@@ -2386,7 +2386,7 @@ rules:
     cost: "2026-12-27: a job got seven rows, did one and said blocked:not-reached for six. All seven stood behind its pull request 3634 as 'waits for the merge'. At 19:30, 48 of 117 open rows waited on a pull request that was not theirs; 1 to 2 of 8 job places worked for hours."
     do: "slotfill.own_request(job, row): the job's word about THAT row counts first (done or partly with a number waits on that number; blocked waits on nothing); the job's one pr field counts only when the job said nothing about the row."
     proof: "tests/test_row_rechecked_before_start.py"
-  - id: check.a-plain-word-form-passes
+  - id: message.a-plain-word-form-passes
     dont: "Accept only the short form of a word a report must name (PR, #N) and fail a line that says the plain words."
     cost: "2026-12-27 (G19.309, audit W152): a report line 'no pull request yet' failed the hidden-session check, because it wanted PR, /pull/N or #N. The FAIL line did not list the accepted forms, so two extra rounds were lost."
     do: "sitrep/hidden.py PR_WORDS accepts 'pull request' in any case; the FAIL line names every accepted form (PR_FORMS)."
