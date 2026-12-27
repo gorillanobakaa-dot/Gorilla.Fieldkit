@@ -194,6 +194,11 @@ rules:
     cost: "keeper.rule_died_restart (audit G19.231, W5): a blocked job naming an inbox item stayed marked for ever, whatever the owner answered."
     do: "The mark records the item number (st owner_wait); each pass reads the item again, and when it is no longer open the mark clears and the job restarts (keeper._reopen_owner_waits)."
     proof: tests/test_no_double_jobs.py
+  - id: loop.one-owner-item-does-not-end-the-waking
+    dont: "Swallow a failed write of the owner item on the no-Zero path, so the wake is lost with no line."
+    cost: "zero.command.sweep (audit G19.231, W80): `except Exception: woke = None` left nothing a reader could see."
+    do: "The sweep's answer carries inbox_error with the exception; the other half of the row (a note raised to the owner keeps waking, a second named by program) stays open under G19.266."
+    proof: tests/test_zero_command.py
   - id: loop.a-sent-back-job-is-followed
     dont: "Leave a job the reviewer sent back with nobody to do the second round."
     cost: "2026-12-23, the ledger: 12 jobs ended failed with the reviewer's send-back in 21 hours and no rule followed them; three had no later job at all, one for 17 hours. The restart rule took only a failed acceptance command, and only with work left in a job folder that was already gone."
@@ -2151,6 +2156,11 @@ rules:
     cost: "2026-12-27 06:11-10:05: 2 of 8 job places ran while 17 open rows waited. 8 rows were held as 'blocked: waits for a change in the row's text' after ONE job said so; 4 of those reasons had already come true (the pull request named was merged). Zero got 76 to 1,078 wake lines a day (18-27 Dec) and acknowledged five 'slots idle' alarms without an action. Place use over ten days: 8 to 68 percent."
     do: "A row a job calls blocked gets a second job at once (fieldkit/lifecycle/slotfill.py _look_again). When two jobs agree the keeper looks again once a day, and at once when the pull request or row the reason names is merged or done (released). `fk queue retry ROW --why WORDS` frees it by hand. Every wait names what ends it without a reader."
     proof: "tests/test_slotfill.py"
+  - id: loop.an-order-never-says-wait-for-one-reader
+    dont: "Tell a job in its order to ask Zero for a GitHub read it cannot make."
+    cost: "2026-12-27 (audit W7): the order sent every such job to wait for one reader."
+    do: "The job writes `need: run N` or `need: pull request N` into needs.txt in its job folder; the keeper (rule job_needs, lifecycle/needs.py) reads GitHub with its own login and writes needs-answers.txt."
+    proof: "tests/test_slotfill.py"
   - id: loop.a-wait-names-what-ends-it
     dont: "Write a blocked reason a program cannot read ('waits for a change', 'waits for the check')."
     cost: "2026-12-27: four of eight blocked rows waited for a green run, a passed check, a merged pull request or a fix on main that nobody read again."
@@ -2471,3 +2481,23 @@ rules:
     cost: "2026-12-27 22:17: red share (sent 2026-12-13), queue time (sent 2026-12-24) and old findings (sent 2026-12-17) were said to the owner as 'the AI could not be told' after 42 minutes; Zero had no note of any of them that day."
     do: "kpi._untold_again asks alarmladder.untold: an open episode with no note is sent again, once."
     proof: "tests/test_kpi.py"
+  - id: loop.a-result-nobody-waits-for-still-has-a-reader
+    dont: "Leave the wake line of a CI wait to the one session that started it, and a pull request handed to the verdict to a check that never reads it again."
+    cost: "2026-12-27 audit W37/W38: if the waiting session ended, the CI result was never read; a handed pull request passed the end-of-turn check and nothing read the record afterwards."
+    do: "ci_wake.orphans lists wake lines untaken for an hour and handed records of still-open pull requests; ci_wake.report registers each as a github finding (fieldkit gh findings). Only a finding: no session or wait is ended on silence."
+    proof: "tests/test_g19_271_orphan_wake.py"
+  - id: loop.a-refusal-gets-a-job-not-a-note
+    dont: "Say a refusal of the merge queue once per streak to one Zero session and leave it out of the status every reader sees."
+    cost: "2026-12-27 audit W34/W35: a stuck queue was told to Zero once; with no Zero it was a file only, and a refusal that lasted days showed nowhere."
+    do: "batch.open_refusals puts each standing refusal, its count and its age in `fieldkit ship batch status` on every call (stage 1); the repair job for a refused queue, a dropped pull request and an unchanged batch is the next stage of row G19.270."
+    proof: "tests/test_g19_270_refusal_status.py"
+  - id: ci.a-broken-limit-fails-the-test-it-never-hangs-it
+    dont: "Write a test of a retry limit whose fake never stops by itself, so taking the limit away loops forever."
+    cost: "2026-12-27: two proof rows of tests/emerge_mutations.yaml took a retry limit away. The tests looped until the time limit, the list ran 855 s and the proofs run on main ended red as 'refused' (168 lists clean, 1 not). A hang proves nothing and holds a machine."
+    do: "The fake ends the run: tests/test_emerge.py Fixer and Said raise NeverEnds (a BaseException, the run cannot swallow it) past 40 rounds. Prove a limit's row with `fieldkit mutate --plan LIST -- TEST` and read CAUGHT, not a time-out."
+    proof: "tests/test_emerge.py"
+  - id: loop.a-repair-on-a-side-branch-is-followed-to-its-merge
+    dont: "End a build at a stage whose repair was made on a side branch and print run this again."
+    cost: "2026-12-27 audit W140: the owner or Zero started the build again by hand after every repair of the installed copy."
+    do: "emerge.runner waits for the repair branch to reach origin/main (repair_merged), then runs the stage again in the same call; only the waiter gives up (merge_wait_s), nothing is cancelled."
+    proof: "tests/test_emerge.py"
