@@ -1234,10 +1234,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
     note_merged(repo, gh)                                # the same for a built batch whose PR number the opened row lacks
     if busy := _open_batch(repo, gh, pol):
         return dict(rep, ok=True, state="waiting", next=busy)
-    c = collect(gh, pol, max_n, only=only)
-    if gone := emptied(repo, gh, c["take"], base):
-        c["take"] = [m for m in c["take"] if m["pr"] not in gone]
-        journal(repo, "emptied", members=gone)
+    c = collect_unmerged(repo, gh, pol, max_n, only, base)
     # a PR dropped at this head waits for a new commit: the same head would only fail again
     rows = read_journal(repo)
     bad_heads = _dropped_heads(rows, gates_sig(repo))
@@ -1449,6 +1446,15 @@ def emptied(repo, gh, members, base="main"):
         gh.close(m["pr"], "Every commit of this request is already in main (merged inside a batch): closed, nothing is lost.")
         closed.append(m["pr"])
     return closed
+
+
+def collect_unmerged(repo, gh, pol, max_n, only, base="main"):
+    """`collect`, without the members `emptied` closed."""
+    c = collect(gh, pol, max_n, only=only)
+    if gone := emptied(repo, gh, c["take"], base):
+        c["take"] = [m for m in c["take"] if m["pr"] not in gone]
+        journal(repo, "emptied", members=gone)
+    return c
 
 
 def _lacking(repo, heads, ref):
