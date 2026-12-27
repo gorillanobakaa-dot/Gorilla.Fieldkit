@@ -358,6 +358,11 @@ rules:
     cost: "3 extra commands per refused push to find the one line that mattered; a job note cut at 300 characters lost its done-rows line and finished rows were started again (2026-12-21, 2026-12-22)."
     do: "The output trimmer always keeps FAIL, FIX, NEXT, error and refusal lines. State goes in a state file with fields, never in the tail of a note."
     proof: tests/test_output_budget.py
+  - id: message.a-push-refusal-names-the-next-command
+    dont: "Refuse a push and say only what did not happen."
+    cost: "A reader of three refusals had to guess the step to take (audit W192-W194, 2026-12-27)."
+    do: "Every refusal of a push says the exact command to type next."
+    proof: tests/test_mandate_owner_wide.py
   - id: message.next-command-runs
     dont: "Print a NEXT command that fails as printed (a missing --repo, a verb that does not exist, wrong flag order)."
     cost: "One wasted call per red change, on every red change (2026-12-22)."

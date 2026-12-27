@@ -735,7 +735,8 @@ def push_tag(repo=".", tag="", tries=5, sleep=time.sleep, mandate=_mandate, guar
             return {"ok": True, "state": "tag-pushed", "tag": tag, "pushed": True, "mandate": why}
         last = (r.stderr or r.stdout).strip()
         if refused_not_network(last):
-            return {"ok": False, "state": "refused", "tag": tag, "error": last[-1500:], "next": "nothing was forced"}
+            return {"ok": False, "state": "refused", "tag": tag, "error": last[-1500:],
+                    "next": f"nothing was forced; read the reason with: fieldkit ship status {tag}"}
         sleep(delay)
         delay *= 2
     return {"ok": False, "state": "network", "tag": tag, "error": last[-300:], "next": "try again later"}

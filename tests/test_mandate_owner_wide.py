@@ -480,3 +480,12 @@ def test_a_tag_and_a_release_go_out_only_when_the_mandate_allows_it(tmp_path, mo
     for own in (("--target", "abc"), ("--repo=a/b",), ("-R", "a/b")):
         got = ship.gh_release(str(tmp_path), "v1", extra=own, mandate=no, run=never)
         assert got["state"] == "bad-input" and got["error"].startswith("not allowed here: " + own[0])
+
+
+def test_g19_322_each_push_refusal_names_its_next_command(home, clone):
+    write_mandate(home)
+    ok, why, _ = G.check(clone, line("refs/heads/feat/x", sha(clone), "refs/heads/feat/x"), env={}, today=DAY)
+    assert not ok and "run: fieldkit ship" in why[0]
+    ok, why, _ = G.check(clone, line("refs/heads/feat/x", sha(clone, "main"), "refs/heads/feat/x", sha(clone)),
+                         env=SHIP, today=DAY)
+    assert not ok and any("fix: run fieldkit sync" in w for w in why), why
