@@ -974,6 +974,34 @@ def _all_merged(repo, gh, p):
     return bool(members) and all(gh.pr(n).get("state") == "MERGED" for n in members)
 
 
+def note_merged(repo, gh, rows=None, limit=20):
+    """G19.294: a batch GitHub (auto-merge) or another command merged after its run ended got no `merged` row, so
+    `batch status` showed it built for ever and a reader waiting for the row never ended. Ask GitHub about the newest
+    `built` rows that have no later outcome and write the row when it reads MERGED. -> the PR numbers written."""
+    rows = read_journal(repo) if rows is None else rows
+    done = {x.get("pr") for x in rows if x.get("kind") in ("merged", "closed-batch")}
+    ended = {x.get("branch") for x in rows if x.get("kind") in ("stopped", "closed-batch") and x.get("branch")}
+    pr_of = {}
+    for x in rows:
+        if x.get("kind") == "ci" and x.get("pr") and x.get("branch"):
+            pr_of[x["branch"]] = x["pr"]
+    todo = []
+    for x in rows:
+        n = pr_of.get(x.get("branch"))
+        if x.get("kind") == "built" and n and n not in done and x.get("branch") not in ended:
+            todo.append((n, x))
+    wrote = []
+    for n, x in todo[-limit:]:
+        try:
+            if gh.pr(n).get("state") != "MERGED":
+                continue
+        except Exception:                       # could not look: nothing is written, the next run asks again
+            continue
+        journal(repo, "merged", pr=n, members=x.get("members") or [], dropped=[], by="github")
+        wrote.append(n)
+    return wrote
+
+
 def _open_batch(repo, gh, pol):
     """A train batch PR still open: "" when there is none, it failed or its members are in main by another way (closed
     here, on that proof), else why to wait. Never on age: a queued batch is slow, not dead (long horizon)."""
@@ -1151,6 +1179,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         # and could close a red one. A selection that names no open PR stops here: it reads and closes nothing.
         return dict(rep, ok=False, state="nothing-to-batch",
                     next=f"no open PR among --only {' '.join(map(str, only))}: nothing to batch")
+    note_merged(repo, gh)
     if busy := _open_batch(repo, gh, pol):
         return dict(rep, ok=True, state="waiting", next=busy)
     c = collect(gh, pol, max_n, only=only)
