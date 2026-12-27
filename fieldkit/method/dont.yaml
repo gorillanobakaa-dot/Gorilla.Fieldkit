@@ -2126,6 +2126,11 @@ rules:
     cost: "2026-12-22 to 27: the machines alarm was raised 34 times, each acknowledged and left; a cap of 10 machines slowed every test run to about 3 times as long and the owner was never told."
     do: "`fieldkit zero ack ID --did ROW-OR-COMMIT` writes the action down and buys 20 minutes; the alarm closes only when its cause is gone. A bare ack, or an action after which the cause still stands, ends 20 minutes on in the alert voice and the owner's inbox, in numbers (once per cause, then at most hourly). The diary is hash-chained: `fieldkit kpi chain`. Cookbook: an-alarm-left-alone."
     proof: "tests/test_alarmladder.py"
+  - id: message.a-read-mark-is-not-an-action
+    dont: "Treat `fieldkit peers unread ack` on a SLOTS IDLE or SLOTS EMPTY note as an answer to the alarm."
+    cost: "2026-12-18 to 27: acknowledgements per day equalled or beat notes per day while the slots stood idle."
+    do: "A bare ack marks the note read and prints ALARM STAYS OPEN; `--did ROW-OR-COMMIT` records the action. Cookbook: an-alarm-left-alone, step L3."
+    proof: "tests/test_unread_ledger.py"
   - id: ci.a-replaced-main-run-is-not-red
     dont: "Read a main run that names no failed test as a red main while a newer commit on main has its own run."
     cost: "2026-12-27 09:40 (plan row G19.235, run 52087875470 at 995bd3e6): no test had failed. One job was cancelled at 'Set up job' (GitHub could not get an action, then the 10-minute job limit ended it), the two 'test (...)' jobs that only add up the results printed 'E2E: abandoned' and failed, and the run at the next head (52089086983) was already queued. The board said 'main red 4,154 min' and only fix/main-* branches could push."
