@@ -360,13 +360,18 @@ def same_writer(root, rel, number, base="main", run=fkproc.run):
     return any(_git(root, "rev-parse", f"{c}:{rel}", run=run) == (0, theirs) for c in commits.split())
 
 
+def _clashes(mine, prs, own, same):
+    """-> {row id: [other request numbers]} for new ids of this branch that another request adds with other content."""
+    mine_new = {Path(f).stem: f for f in mine}
+    same = same or (lambda rel, n: False)
+    out = {i: [n for n in nums if n != own and not same(mine_new[i], n)] for i, nums in (prs or {}).items() if i in mine_new}
+    return {i: n for i, n in out.items() if n}
+
+
 def clash_gate(root, mine, prs, own=None, same=None):
     """-> a refusal when a NEW row id of this branch is also added by another open pull request with other content, else
     None. `same(rel, number)` says that request holds this branch's own content (G19.289)."""
-    mine_new = {Path(f).stem: f for f in mine}
-    same = same or (lambda rel, n: False)
-    clash = {i: [n for n in nums if n != own and not same(mine_new[i], n)] for i, nums in (prs or {}).items() if i in mine_new}
-    clash = {i: n for i, n in clash.items() if n}
+    clash = _clashes(mine, prs, own, same)
     if not clash:
         return None
     free = next_free(root, taken=(prs or {}))
