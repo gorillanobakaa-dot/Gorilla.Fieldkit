@@ -225,8 +225,12 @@ def pip_owner(path):
         return None
     if d not in _PIP:
         own = {}
-        for site in (os.path.join(os.path.dirname(d), "lib", "site-packages"),
-                     os.path.join(os.path.dirname(d), "Lib", "site-packages")):
+        env = os.path.dirname(d)
+        sites = [os.path.join(env, "lib", "site-packages"), os.path.join(env, "Lib", "site-packages")]
+        for e in D.safe_scandir(os.path.join(env, "lib")):          # Linux/macOS: lib/pythonX.Y/site-packages
+            if e.name.startswith("python"):
+                sites.append(os.path.join(e.path, "site-packages"))
+        for site in sites:
             for e in D.safe_scandir(site):
                 if not e.name.endswith(".dist-info"):
                     continue
