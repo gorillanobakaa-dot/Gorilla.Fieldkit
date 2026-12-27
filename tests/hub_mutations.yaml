@@ -20,7 +20,7 @@
   swap: ["            if nonce in self.nonces:", "            if False:"]
   tests: tests/test_hub_server.py
 - file: tests/test_hub_server.py
-  swap: ["    while t.is_alive() and not srvs.ready.wait(0.05):", "    while False:"]
+  swap: ["    srvs.ready.wait()", "    pass"]
   tests: tests/test_hub_server.py
   why: a test that ends before the room handed its servers over finds none to stop and leaves the thread running
 - file: fieldkit/hub/server.py

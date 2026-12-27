@@ -1921,7 +1921,7 @@ rules:
     cost: "2026-12-22: main was red into the next day because a new test file held two short fixed waits and the count ran only in CI. 2026-12-26: the same count turned the proof tool repair red for half an hour while a release waited on it. The failure had a signature since the first time and no gate."
     do: "The same detector runs at the push on the files the change touches, in milliseconds (push gate short-waits, fieldkit/method/shortwaits.py); the count over every file stays in CI. A failure seen twice gets its gate in the change that repairs the second one."
     proof: "tests/test_shortwaits_gate.py"
-  - id: test.a-thread-a-test-starts-is-ended-by-the-test-not-waited-on-for-a-fixed-time
+  - id: ci.a-thread-a-test-starts-is-ended-by-the-test-not-waited-on-for-a-fixed-time
     dont: "Call a server ready because its port answers a connect, stop 'the servers it gave me' and then wait a fixed five seconds for its thread."
     cost: "2026-12-26 22:45: main went red on one Linux part, 'LEAK: left a thread running: serve'. The hub server's port answers as soon as the server object exists, before the server is handed to the test. A quick test ended in that gap, found no server to stop, waited five seconds and went on with the thread alive. A re-run was green; the fault stayed for the next busy machine."
     do: "The test waits for the handover itself (an event set when the servers are given over), stops exactly those, and joins the thread with no time limit; a thread that never ends is named by the stall guard (tests/test_hub_server.py: _start_room, _stop_room). Cookbook: test-left-a-thread-running, step L1."

@@ -27,14 +27,20 @@ class _Started(list):
         self.ready.set()
 
 
-def _start_room(d, port, serve=server.serve):
-    """-> (thread, servers) once serve() handed its servers over, or its thread ended. The port answers a connect
-    before that moment (2026-12-26: a quick test ended first, found no server to stop and left the thread running)."""
-    srvs = _Started()
-    t = threading.Thread(target=serve, args=(d, port), kwargs={"started": srvs}, daemon=True)
+def _start_room(d, port, serve=server.serve, srvs=None):
+    """-> (thread, servers) once serve() handed its servers over. The port answers a connect before that moment
+    (2026-12-26: a quick test ended first, found no server to stop and left the thread running)."""
+    srvs = _Started() if srvs is None else srvs
+
+    def run():
+        try:
+            serve(d, port, started=srvs)
+        finally:
+            srvs.ready.set()                                 # serve() ended early (a taken port): nobody waits for nothing
+
+    t = threading.Thread(target=run, daemon=True)
     t.start()
-    while t.is_alive() and not srvs.ready.wait(0.05):
-        pass
+    srvs.ready.wait()
     return t, srvs
 
 
@@ -55,22 +61,29 @@ def room(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_HUB_STATE", str(tmp_path / "state"))
     monkeypatch.setattr(client, "_zero_station", lambda: "claude:zzzz0000@L15")
     t, srvs = _start_room(d, port)
-    assert srvs.ready.is_set() and client.up()
+    assert len(srvs) == 1 and client.up()
     yield d
     _stop_room(t, srvs)
 
 
 def test_a_room_whose_test_ends_at_once_is_still_stopped(tmp_path):
-    """The handover of the servers comes late, as on a busy test machine; the thread is ended all the same."""
-    late = threading.Event()
+    """The handover comes late, as on a busy test machine: only after the starter began to wait for it."""
+    waiting = threading.Event()
 
-    def slow_serve(d, port, started=None):
-        late.wait()
+    class Watched(threading.Event):
+        def wait(self, timeout=None):
+            waiting.set()
+            return super().wait(timeout)
+
+    srvs = _Started()
+    srvs.ready = Watched()
+
+    def late_serve(d, port, started=None):
+        waiting.wait()
         server.serve(d, port, started=started)
 
-    threading.Timer(0.2, late.set).start()
-    t, srvs = _start_room(tmp_path / "hubdir", _free_port(), serve=slow_serve)
-    assert srvs.ready.is_set() and len(srvs) == 1
+    t, srvs = _start_room(tmp_path / "hubdir", _free_port(), serve=late_serve, srvs=srvs)
+    assert len(srvs) == 1
     _stop_room(t, srvs)
     assert not t.is_alive()
 
