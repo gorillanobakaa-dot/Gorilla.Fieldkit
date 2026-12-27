@@ -1323,7 +1323,13 @@ class ClosedGH:
 
     def closed_unmerged(self, day=None):
         self.asked += 1
-        return [{"number": n, "headRefOid": head} for n, head in self.rows]
+        return [{"number": n, "headRefOid": head, "headRefName": (r[2] if len(r) > 2 else f"fix/x{n}")}
+                for r in self.rows for n, head in [r[:2]]]
+
+    def pr(self, n):
+        return {"state": self.states.get(n, "CLOSED")}
+
+    states = {}
 
 
 def _closed_heads(bare, n):
@@ -1451,3 +1457,21 @@ def test_a_commit_after_the_verdict_frees_a_sent_back_pr(monkeypatch, head, now,
     monkeypatch.setattr(tasks, "ledger", lambda: {"T-1": _job("send_back", "10:00", verdict_head=head)})
     assert bool(batch.sent_back_prs("o/r", {5: now})) is held
     assert bool(batch.sent_back_prs("o/r")) is True       # no heads read: the old, safe answer
+
+
+def test_a_closed_batch_branch_with_every_member_merged_is_not_lost_but_a_real_one_is(world):
+    """G19.224: the train's own closed branches are not listed; a closed change nobody carries still is, first."""
+    bare = world["bare"]
+    main = git(bare, "rev-parse", "main")
+
+    def commit(i, msg):
+        head = git(bare, "commit-tree", "main^{tree}", "-p", main, "-m", msg)
+        git(bare, "update-ref", f"refs/pull/{i}/head", head)
+        return head
+    batch_ok, batch_open, real = commit(1, "Merge PR #50 (a) into the batch"), commit(2, "Merge PR #51 (b) into the batch"), commit(3, "work")
+    gh = ClosedGH([(1, batch_ok, "night/batch-1"), (2, batch_open, "night/batch-2"), (3, real, "night/batch-3")])
+    gh.states = {50: "MERGED", 51: "CLOSED"}
+    assert [x.split(":")[0] for x in _found(world["repo"], gh)] == ["LOST #2", "LOST #3"]
+    gh.states = {50: "MERGED", 51: "OPEN"}
+    found = _found(world["repo"], gh)
+    assert [x.split(":")[0] for x in found] == ["LOST #3"] and "status --lost 3" in found[0]
