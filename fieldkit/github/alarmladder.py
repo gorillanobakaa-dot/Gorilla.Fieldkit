@@ -154,6 +154,12 @@ def opened(cause, text, now, d=None):
         _save(st, d)
 
 
+def untold(cause, d=None):
+    """True while the alarm's episode is open and no note of it went to the AI."""
+    c = _state(d).get(cause) or {}
+    return c.get("open") is not None and not c.get("told")
+
+
 def told(cause, text, note_id, now, d=None):
     """The keeper sent the alarm note. Opens the alarm when it is new."""
     with _lock(d):
