@@ -2401,7 +2401,7 @@ rules:
     cost: "2026-12-27: a batch holds the same commits as its members, so every member clashed with its own batch and Zero's push was refused."
     do: "planrows.open_pr_rows leaves out pull requests whose branch starts with night/batch-; a real second request on the same id still counts."
     proof: "tests/test_planrows_duplicates.py"
-  - id: test.a-broken-limit-fails-the-test-it-never-hangs-it
+  - id: ci.a-broken-limit-fails-the-test-it-never-hangs-it
     dont: "Write a test of a retry limit whose fake never stops by itself, so taking the limit away loops forever."
     cost: "2026-12-27: two proof rows of tests/emerge_mutations.yaml took a retry limit away. The tests looped until the time limit, the list ran 855 s and the proofs run on main ended red as 'refused' (168 lists clean, 1 not). A hang proves nothing and holds a machine."
     do: "The fake ends the run: tests/test_emerge.py Fixer and Said raise NeverEnds (a BaseException, the run cannot swallow it) past 40 rounds. Prove a limit's row with `fieldkit mutate --plan LIST -- TEST` and read CAUGHT, not a time-out."
