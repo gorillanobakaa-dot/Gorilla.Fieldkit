@@ -541,6 +541,7 @@ ci_steps:
 file_only_reasons:
   test_wakes.py: "reads two lifecycle sources and wakes.yaml, one second in CI; a new wake kind is added in the same change as its line in wakes.yaml, a gate would repeat the test"
   test_g19_327_pip_cache.py: "reads two workflow files for a cache line; a missing line only slows CI and the test runs in under a second in CI"
+  test_g19_330_cost_numbers.py: "reads three source files for the words beside each cost number; a missing note misleads and stops nothing, and the test runs in under a second in CI"
   test_g19_279_fallbacks.py: "reads four workflow and script files for the warning line text; the workflow-files gate already reads those files and the test runs in under a second in CI"
   test_g19_329_cost_refusals.py: "reads three source files for the words of a refusal; a missing sentence misleads and stops nothing, and the test runs in under a second in CI"
   test_wakes_named.py: "reads keeper and wakes.yaml source files only; a new wake kind is added in the same change as the rule that sends it, and the test runs in under a second in CI"
