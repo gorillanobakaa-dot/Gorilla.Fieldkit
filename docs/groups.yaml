@@ -76,11 +76,11 @@ groups:
     title: One page that shows where a job or project stands - fk roadmap, init, write, tick; plain words, any project, no model (G17.34)
     sources: [roadmap/*.py]
   - name: session
-    title: One front door for every AI-session tool - fk session list, find, read, export, cost, audit, verify, send, control, and a guided menu; each verb calls the tool that does it today (G17.29 stage A)
+    title: One front door for every AI-session tool - fk session list, find, read, export, cost, audit, verify, send, control, and a guided menu; each verb calls the tool that does it today (G17.29 stage A); plugins and skills of the agents themselves - fk psua (G19.200)
     sources: [session/*.py]
   - name: skills
-    title: Agent Skills - every agentskills.io rule checked, network doors in adopted skills, the same skills installed on every machine, and the adopted Anthropic skills' scripts as commands
-    sources: [skills/*.py]
+    title: Agent Skills - every agentskills.io rule checked, network doors in adopted skills, the same skills installed on every machine, and the adopted Anthropic skills' scripts as commands, and PSUA (fk psua) to list, pause, remove and restore the plugins and skills themselves
+    sources: [skills/*.py, psua/*.py]
   - name: terminal
     title: A terminal window opened in front of a person, with the command ready
     sources: [terminal/*.py]

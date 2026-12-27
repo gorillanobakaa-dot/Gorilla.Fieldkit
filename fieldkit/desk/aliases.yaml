@@ -265,6 +265,7 @@ aliases:
   law-thread:   {run: "lex thread --me {mine} --them {theirs}", does: "a whole exchange of letters: every point open, answered or ignored twice, and the list for your next message (word overlap, no model)"}
   law-add:      {run: "lex get --act {act}", does: "add any Act or statutory instrument of legislation.gov.uk to the index by its address (for example ukpga/2019/4)"}
   law-get:      {run: "lex get", does: "install the UK legislation index (download, or --from-source from legislation.gov.uk)"}
+  psua:         {run: "psua list plugins", does: "list the plugins and skills of your AI coding programs, read-only (fk psua --json for JSON; backup, disable, remove, undo are separate words)"}
   law-status:   {run: "lex status", does: "is the UK legislation index installed, which Acts, how many provisions"}
   law-sources:  {run: "lex sources", does: "which Acts are in the pack, the licence, and what is left out and why"}
   law-pack:     {run: "lex build --out {out}", does: "make the release pack of the UK legislation index (what the emerge recipe lex runs)"}
