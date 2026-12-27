@@ -3165,12 +3165,18 @@ def repair_refused(actions):
     return any(a.get("rule") in TURN_WITH and not a.get("ok") and "no free slot" in str(a.get("what")) for a in actions)
 
 
+KEPT_FOR_REPAIR = "the last free job place is kept for a repair that found none in the pass before"
+
+
 def kept_for_repair(p, st, ctx):
     """True when the free place is left to a repair that found none in the pass before. The repair keeps ONE place,
     never all of them (2026-12-27 16:36-17:03: seven of eight places stood free behind one waiting repair)."""
     newest = max((ctx.get("own") or {}).values(), key=lambda r: r.get("at", 0), default={})
     for_repair = bool(st.get("repair_waits")) and newest.get("rule") not in TURN_WITH
-    return for_repair and p.free_slots(ctx["led"]) <= 1
+    held = for_repair and p.free_slots(ctx["led"]) <= 1
+    if held:
+        st["slots_next"] = KEPT_FOR_REPAIR             # the status line never names a row that is not starting
+    return held
 
 
 def refill(p, cfg, st, ctx):

@@ -46,6 +46,11 @@
   why: the alarm promises a start while the starter says it cannot start now or has no open row
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - 'return for_repair and p.free_slots(ctx["led"]) <= 1'
-  - 'return for_repair and p.free_slots(ctx["led"]) <= 99'
+  - 'held = for_repair and p.free_slots(ctx["led"]) <= 1'
+  - 'held = for_repair and p.free_slots(ctx["led"]) <= 99'
   why: one repair that waits holds every free place (2026-12-27 17:00, seven of eight places empty for 25 minutes)
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        st["slots_next"] = KEPT_FOR_REPAIR'
+  - '        pass'
+  why: the status line names a row as starting next while the place is kept for a repair

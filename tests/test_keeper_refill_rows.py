@@ -103,6 +103,32 @@ def test_g19_456_a_waiting_repair_keeps_one_place_and_the_plan_gets_the_others(t
     assert ran == STARTERS + ["slow"] + STARTERS + STARTERS, "seven free places: the plan and the queue start jobs at every look"
 
 
+HOLDS = [({"repair_waits": waits, "own": {"T1": {"rule": rule, "key": "k", "at": 1000.0}}}, free)
+         for waits in (True, False) for rule in ("slot_fill", "queue_start", "red_fix", "wake", "died_restart")
+         for free in (2, 3, 8)]
+
+
+@_pytest_lp.mark.parametrize("state,free", HOLDS)
+def test_two_free_places_and_work_start_a_job_whatever_the_keeper_remembers(tmp_path, monkeypatch, state, free):
+    """The class, not the case (owner 2026-12-27): no remembered state leaves two or more places to nobody."""
+    cfg, ran = _setup(tmp_path, monkeypatch)
+    st = keeper.load_state()
+    st.update(state)
+    keeper.save_state(st)
+    ctx = {"led": {}, "actions": [], "own": st["own"], "now": 2000.0}
+    keeper.refill(_Ports(tmp_path, free=free), cfg, st, ctx)
+    assert sorted(ran) == sorted(STARTERS), f"{free} free places, state {state}: the queue and the plan were not asked"
+
+
+def test_a_place_kept_for_a_repair_says_so_in_the_status_line(tmp_path, monkeypatch):
+    cfg, ran = _setup(tmp_path, monkeypatch)
+    st = keeper.load_state()
+    st.update({"repair_waits": True, "own": {"T1": {"rule": "slot_fill", "key": "k", "at": 1000.0}},
+               "slots_next": "slot_fill starts row G1 next"})
+    keeper.refill(_Ports(tmp_path, free=1), cfg, st, {"led": {}, "actions": [], "own": st["own"], "now": 2000.0})
+    assert ran == [] and st["slots_next"] == keeper.KEPT_FOR_REPAIR, "one place, a repair waits: kept, and said"
+
+
 class _Pool:
     """Two free places and one red pull request: work exists."""
 
