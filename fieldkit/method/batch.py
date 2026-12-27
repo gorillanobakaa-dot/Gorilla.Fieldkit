@@ -992,6 +992,11 @@ def _open_batch(repo, gh, pol):
     return ""
 
 
+def note_opened(repo, n, branch, members):
+    """The batch pull request the train just made, noted before it waits: a process that ends still leaves the number."""
+    return journal(repo, "opened", pr=n, branch=branch, members=[m["pr"] for m in members])
+
+
 def settle_merged(repo, gh):
     """Every batch the train opened gets its end in the journal, whoever ended it. -> the rows written now.
     The train wrote "merged" only when its own wait saw green. A wait that gave up ("stays open with auto-merge on") or a
@@ -1238,7 +1243,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
                               body_of(members, rep["left"], tests, full=full_suite(pol)))
         if not n:
             return _stopped(repo, rep, "pr-failed", err, "the branch is pushed; open the PR by hand", b["branch"])
-        journal(repo, "opened", pr=n, branch=b["branch"], members=[m["pr"] for m in members])
+        note_opened(repo, n, b["branch"], members)
         gh.auto_merge(n, b["head"], base)              # GitHub merges it even if this process dies
         r["pr"] = n
         res = waiter(n)

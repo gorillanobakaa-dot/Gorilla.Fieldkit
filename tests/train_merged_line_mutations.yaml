@@ -22,7 +22,7 @@
   why: the late line names the members the batch carried
 - file: fieldkit/method/batch.py
   swap:
-  - '        journal(repo, "opened", pr=n, branch=b["branch"], members=[m["pr"] for m in members])'
+  - '        note_opened(repo, n, b["branch"], members)'
   - '        pass'
   why: the train notes the batch it opened before it waits
 - file: fieldkit/method/batch.py
