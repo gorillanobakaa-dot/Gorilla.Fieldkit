@@ -401,3 +401,16 @@ def test_a_local_proof_counts_only_sealed_and_from_the_host_the_policy_names(tmp
     write()
     with pytest.raises(rc.Refused, match="not sealed by host laptop-two"):   # a true seal, of another computer
         rc.local_proof(dict(spec, host="laptop-two"), "mac", tmp_path, candidate)
+
+
+def test_g19_336_each_release_refusal_names_its_next_step(monkeypatch, tmp_path):
+    with pytest.raises(rc.Refused) as e:
+        rc.check_items("t", {"kind": next(iter(rc.checklist()))}, {"checks": {}})
+    assert "re-run the install-proof job" in str(e.value) and "publish again" in str(e.value)
+
+    def boom(*a, **k):
+        raise ValueError("bad")
+
+    monkeypatch.setattr(rc, "policy_at", boom)
+    msg = rc.legacy_blocker(tmp_path, None, "v1")
+    assert "cannot verify release policy" in msg and "restore the release policy file" in msg
