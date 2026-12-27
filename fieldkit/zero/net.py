@@ -1721,6 +1721,22 @@ def _page_owner(st, net, watchdog, inbox_add, events):
         events.append(f"page not filed: {e}")
 
 
+def renew_ear(station, live=True, state_fn=None, start=None):
+    """G19.275 W88: a station that checked in on THIS computer and whose ear has ended (state "stopped") gets its ear again
+    at the comms check, so a quiet session does not go deaf after 12 h. A station with no ear ever ("never") is left alone.
+    -> a list with one event line, or [] when nothing was started. Never raises."""
+    from ..peers import link_relay
+    try:
+        if not live or machine_of(station) not in (None, "", machine()):
+            return []
+        if (state_fn or link_relay.ear_state)(station).get("state") != "stopped":
+            return []
+        r = (start or link_relay.start_ear)(station)
+    except Exception:  # noqa: BLE001
+        return []
+    return [f"{station} ear renewed (pid {r['pid']})"] if r else []
+
+
 def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, board=True, cable=None, command_kw=None, classify=None):
     now = time.time() if now is None else now
     ingest_cable()
@@ -1768,6 +1784,7 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
                      "ear": ear_label(rec, state),
                      "session": rec.get("session"), "host_session": rec.get("host_session"),
                      "has_order": bool(rec.get("order") and not rec["order"].get("closed"))})
+        events.extend(renew_ear(s, live=m == 0 and not ended and state not in ("OFF", "IDLE")))   # G19.275 W88
         if state in ("OFF", "IDLE") or m == 0:
             continue
         if miss_due(int(rec.get("logged_miss") or 0), m, ended):
