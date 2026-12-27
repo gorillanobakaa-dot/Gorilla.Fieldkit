@@ -162,7 +162,7 @@ class BatchGH(train.GH):
         """Pull requests closed since `day` (ISO date; default yesterday) that GitHub did not merge: [{number, headRefOid}]."""
         since = day or time.strftime("%Y-%m-%d", time.gmtime(time.time() - 86400))
         return self._json("pr", "list", "-R", self.slug, "--state", "closed", "--limit", str(self.CLOSED_PAGE), "--search",
-                          f"closed:>={since} is:unmerged", "--json", "number,headRefOid,headRefName") or []
+                          f"closed:>={since} is:unmerged", "--json", "number,headRefOid,headRefName,title") or []
 
     def close(self, n, comment):
         rc, _, err = self._gh("pr", "close", str(n), "-R", self.slug, "--comment", comment)
@@ -1517,6 +1517,29 @@ def _carried_elsewhere(gh, repo, head, ref):
     return bool(members) and all(m and gh.pr(int(m.group(1))).get("state") in ("MERGED", "OPEN") for m in members)
 
 
+def _content_on_main(repo, head, ref):
+    """G19.467: no loss when every file the pull request changed is byte-equal on `ref` (the work came in another way)."""
+    try:
+        files = mp._git(repo, "diff", "--name-only", f"{ref}...{head}").splitlines()
+    except (RuntimeError, OSError, subprocess.SubprocessError):
+        return False                                     # could not read: keep the LOST line
+    if not files:
+        return False
+    try:
+        return not mp._git(repo, "diff", "--name-only", head, ref, "--", *files).strip()
+    except (RuntimeError, OSError, subprocess.SubprocessError):
+        return False
+
+
+def _not_lost(gh, repo, p, ref):
+    """G19.467: a revert closed unmerged, a batch carried elsewhere, or content already equal on main is no loss."""
+    if re.match(r"Revert\b", p.get("title") or ""):
+        return True
+    if BATCH_BRANCH.match(p.get("headRefName") or "") and _carried_elsewhere(gh, repo, p["headRefOid"], ref):
+        return True
+    return _content_on_main(repo, p["headRefOid"], ref)
+
+
 def lost_heads(gh, repo, base="main", day=None):
     """G19.160: the pull requests closed since `day` without a GitHub merge, whose head has commits `base` lacks.
     -> {"lost": [{pr, head, ahead}], "not_checked": [{pr, why}]}; `pr` is None when the reason is about the whole list.
@@ -1534,8 +1557,7 @@ def lost_heads(gh, repo, base="main", day=None):
     if len(prs) >= gh.CLOSED_PAGE:
         unread.append({"pr": None, "why": f"the list was cut at {len(prs)} closed pull requests; the rest were not looked at"})
     lost = [p for p in prs if ahead.get(p["headRefOid"])]
-    lost = [p for p in lost if not (BATCH_BRANCH.match(p.get("headRefName") or "")
-                                    and _carried_elsewhere(gh, repo, p["headRefOid"], ref))]
+    lost = [p for p in lost if not _not_lost(gh, repo, p, ref)]
     return {"lost": [{"pr": p["number"], "head": p["headRefOid"], "ahead": ahead[p["headRefOid"]]} for p in lost],
             "not_checked": unread}
 
