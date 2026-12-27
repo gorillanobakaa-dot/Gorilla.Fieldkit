@@ -372,11 +372,18 @@ def cmd_task(argv):
     gone = _reap_now(worktrees, a.cwd or os.getcwd())    # job worktrees whose work is on origin
     resumed = tasks.resume_waiting(led)                  # P9 f: a job that waited for the claude login goes on
     tasks.attach_owner_actions(led)
+    if a.action == "status" and a.arg:                   # G19.227: `status ID` answers for ID alone, never the whole ledger
+        one = led.get(a.arg) or tasks.find(a.arg)
+        if not one:
+            print(json.dumps({"id": a.arg, "error": "no such task"}) if a.json else f"no such task: {a.arg}")
+            print("NEXT: fieldkit task status")
+            return 1
+        led = {a.arg: one}
     if a.json:
         from . import waiting
         saved = [{"id": r["key"], "status": "waiting", "title": r.get("title") or r.get("brief_name"),
                   "why": r.get("why"), "brief": r.get("brief"), "place": i}
-                 for i, r in enumerate(waiting.items(), 1)]   # G14.104
+                 for i, r in enumerate([] if a.action == "status" and a.arg else waiting.items(), 1)]   # G14.104
         print(json.dumps(list(led.values()) + saved, indent=1, ensure_ascii=False))
     else:
         print("\n".join(tasks.lines(led, everything=a.all)))
