@@ -14,6 +14,7 @@ import importlib
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -93,8 +94,12 @@ def _run_cmd(gate, repo, run, changed=None):
         argv = [sys.executable if gate["cmd"][0] == "python" else gate["cmd"][0], *gate["cmd"][1:]]
         if changed and gate.get("changed_arg"):          # a gate whose findings belong to one file reads the change
             argv += [gate["changed_arg"], changed]
-        r = run(argv, cwd=str(repo), capture_output=True, text=True, encoding="utf-8", errors="replace",
-                timeout=gate.get("timeout", 60))
+        t = gate.get("timeout", 60)
+        try:
+            r = run(argv, cwd=str(repo), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=t)
+        except subprocess.TimeoutExpired:             # G19.300: slow is not failed; refuse only on a second timeout
+            r = run(argv, cwd=str(repo), capture_output=True, text=True, encoding="utf-8", errors="replace",
+                    timeout=min(2 * t, 600))
         ok, said = r.returncode == 0, ((r.stdout or "") + (r.stderr or "")).strip()
     except Exception as e:  # noqa: BLE001 - a gate that cannot run is a failed gate
         ok, said = False, f"{type(e).__name__}: {e}"
@@ -149,8 +154,9 @@ def worker_limit(cores=None, ram_gb=None, temp_c=None):
         if temp_c is not None and temp_c >= admission.hot_line():
             return 1
         return max(1, min(WORKERS, int(cores) // 2, int(ram_gb) // 4))
-    except Exception:  # noqa: BLE001 - loss of telemetry serializes checks, it cannot waive a check
-        return 1
+    except Exception as e:  # noqa: BLE001 - loss of telemetry narrows the pool, it cannot waive a check
+        print(f"NOTE: gate pool read failed ({type(e).__name__}: {e}); using {min(WORKERS, 2)} workers", file=sys.stderr)
+        return min(WORKERS, 2)
 
 
 
@@ -217,6 +223,7 @@ def lines(rep):
     for r in rep["ran"]:
         out.append(f"  {'ok  ' if r['ok'] else 'FAIL'} {r['id']:<15} {r['secs']:>5} s  {r['what']}")
         if r["ok"] and r["said"].startswith(NOTE):
+            out[-1] = out[-1].replace("ok  ", "UNCH", 1)       # G19.300: a NOTE-only pass checked nothing
             out.append("         " + r["said"][:300])
         if not r["ok"]:
             for x in [x for x in r["said"].splitlines() if x.strip()][-4:]:

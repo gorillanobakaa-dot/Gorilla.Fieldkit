@@ -1541,6 +1541,32 @@ def rule_place_day(p, cfg, st, ctx):
     return [_act("place_day", f"place_day:{int(now // 86400)}", f"job places used {pct} % over 24 h with {rows} open row(s): repair row written")]
 
 
+def rule_lost_prs(p, cfg, st, ctx):
+    """G19.295: once a day the closed pull requests whose commits main lacks (`batch.lost_heads`) each get ONE repair row
+    (reopen it, or record why it was closed) and a `lost-handled` journal line, so it is never started twice."""
+    from ..method import batch
+    now = ctx["now"]
+    if now - st.get("lost_day_at", 0) < 24 * 3600:
+        return []
+    st["lost_day_at"] = now
+    gh = batch._status_gh(p.repo)
+    if gh is None:
+        return []
+    found = batch._lost_or_why(gh, p.repo)
+    done = {(x.get("pr"), x.get("head")) for x in batch.read_journal(p.repo) if x.get("kind") == "lost-handled"}
+    out = []
+    for x in found["lost"]:
+        if (x["pr"], x["head"]) in done:
+            continue
+        write_gap_row(f"G19.295-lost-pr-{x['pr']}", "OPEN (a closed pull request main lacks, NOT started)",
+                      f"Pull request #{x['pr']} was closed without a merge and its head {x['head'][:9]} has {x['ahead']} commit(s) "
+                      "main lacks. Reopen it (a new pull request from that head, CI as always), or record on it why it was closed on "
+                      "purpose. Done when `fieldkit ship batch status` no longer lists it as LOST.")
+        batch.journal(p.repo, "lost-handled", pr=x["pr"], head=x["head"])
+        out.append(_act("lost_prs", f"lost_prs:{x['pr']}", f"closed pull request #{x['pr']} lacks {x['ahead']} commit(s) on main: repair row written"))
+    return out
+
+
 def rule_mandate_ask(p, cfg, st, ctx):
     """G19.268: a mandate nothing else covers, inside its warning window: ONE inbox item for the renewal, asked once."""
     from ..autopilot import inbox
@@ -2962,6 +2988,7 @@ RULES = {
     "half_written": rule_half_written,
     "mandate_ask": rule_mandate_ask,
     "place_day": rule_place_day,
+    "lost_prs": rule_lost_prs,
     "tidy": rule_tidy,
     "inbox_clean": rule_inbox_clean,
     "device_pending": rule_device_pending,
@@ -3172,6 +3199,20 @@ def repair_refused(actions):
     return any(a.get("rule") in TURN_WITH and not a.get("ok") and "no free slot" in str(a.get("what")) for a in actions)
 
 
+KEPT_FOR_REPAIR = "the last free job place is kept for a repair that found none in the pass before"
+
+
+def kept_for_repair(p, st, ctx):
+    """True when the free place is left to a repair that found none in the pass before. The repair keeps ONE place,
+    never all of them (2026-12-27 16:36-17:03: seven of eight places stood free behind one waiting repair)."""
+    newest = max((ctx.get("own") or {}).values(), key=lambda r: r.get("at", 0), default={})
+    for_repair = bool(st.get("repair_waits")) and newest.get("rule") not in TURN_WITH
+    held = for_repair and p.free_slots(ctx["led"]) <= 1
+    if held:
+        st["slots_next"] = KEPT_FOR_REPAIR             # the status line never names a row that is not starting
+    return held
+
+
 def refill(p, cfg, st, ctx):
     """A pass can last many minutes (git and GitHub answer slowly) and a job can end in the middle of it: that place is
     taken now, not at the next pass (2026-12-22: places stood empty up to 35 minutes). First the jobs `task start`
@@ -3182,8 +3223,7 @@ def refill(p, cfg, st, ctx):
     from . import slotfill, waiting
     if not getattr(p, "free_slots", None):
         return
-    newest = max((ctx.get("own") or {}).values(), key=lambda r: r.get("at", 0), default={})
-    for_repair = bool(st.get("repair_waits")) and newest.get("rule") not in TURN_WITH
+    for_repair = kept_for_repair(p, st, ctx)
     names = [n for n in turn_order(REFILL_WITH, ctx.get("own"), queue_waits(p, cfg, st)) if n == "waiting_start" or not for_repair]
     for name in names:
         rc = cfg["rules"].get(name) or {}

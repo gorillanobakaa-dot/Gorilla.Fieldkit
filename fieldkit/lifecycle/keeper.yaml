@@ -91,6 +91,8 @@ rules:
     enabled: true         # each new gap becomes a row file in state/gaps/rows/ and is said once; nothing is changed
   place_day:              # G19.240: once a day the share of job places used; a low day with open rows gets a repair row
     enabled: true
+  lost_prs:               # G19.295: once a day each closed pull request main lacks gets one repair row (batch.lost_heads)
+    enabled: true
   half_written:           # once a day: NAME.PID.tmp files of programs that died while writing are taken away (core/heldfile.py)
     enabled: true
   mandate_ask:            # G19.268: the renewal of a mandate nothing else covers is asked once, inside the warning window

@@ -321,7 +321,7 @@ def brief(r, plan):
     return ("# main is red: fix it\n\nREAL QUESTION: main must be green again, with the cause fixed and tested.\n\n" + "\n".join(describe(r)) + "\n\n"
             "The pull requests ran only their own tests; the whole suite and e2e run on main. Read the failed jobs "
             "(`gh run view` on the address above, --log-failed), find which of the merges listed broke it, fix that in a "
-            "branch named `fix/main-" + r["first_red"][:8] + "` (only fix/main-* may push while main is red) with a test, and push (`fieldkit ship push --auto`). If the fix is not clear, revert that one "
+            "branch named `fix/main-" + r["first_red"][:8] + "` (the fix of main goes on a branch of that name; the pre-push gate main-red only warns on a red main and never refuses a push) with a test, and push (`fieldkit ship push --auto`). If the fix is not clear, revert that one "
             "merge in a pull request instead. Check with `fk mainred`.\n"
             f"PLAN ITEM: {plan}\n")
 

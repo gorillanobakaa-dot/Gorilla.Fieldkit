@@ -12,8 +12,8 @@
   why: the words of a GitHub error that says held must reach the line
 - file: fieldkit/github/why.py
   swap:
-  - '    res["ends_at"] = step_at + b["step_s"] if b.get("step_s") and step_at else None'
-  - '    res["ends_at"] = None'
+  - '    if b.get("step_s") and step_at:'
+  - '    if False:'
   why: the end time comes from the step budget
 - file: fieldkit/github/why.py
   swap:
@@ -22,11 +22,46 @@
   why: a run GitHub no longer has is GONE, a failed read is NOT CHECKED
 - file: fieldkit/github/why.py
   swap:
-  - '    return 3 if res["held"] else 0'
-  - '    return 0'
+  - '    return 3 if res["held"] else'
+  - '    return 0 if res["held"] else'
   why: a held job exits 3
 - file: fieldkit/github/why.py
   swap:
-  - '        if v["verdict"] == "HELD" and (rid, v.get("job")) not in seen:'
-  - '        if v["verdict"] == "HELD":'
+  - '    if key in seen:'
+  - '    if False:'
   why: the wait says a held job once, not at every look
+- file: fieldkit/github/why.py
+  swap:
+  - '        out.update(_read_part(gh, running[i:i + NODES]))'
+  - '        out.update(_read_part(gh, running[i:i + 4]))'
+  why: every running job has its annotations read, not the first four
+- file: fieldkit/github/why.py
+  swap:
+  - '    failed = "" if nodes else _failure(d, why)'
+  - '    failed = "" if nodes else []'
+  why: a failed annotation read is said, never taken for no annotation
+- file: fieldkit/github/why.py
+  swap:
+  - 'else int(bool(res["not_read"]))'
+  - 'else 0'
+  why: annotations that were not read never exit 0
+- file: fieldkit/github/why.py
+  swap:
+  - '               if step and s.get("name") == step]'
+  - '               if s.get("env")]'
+  why: the step budget is only for the step that sets it
+- file: fieldkit/github/why.py
+  swap:
+  - '    return str(repo), Path(".") if here else None'
+  - '    return str(repo), Path(".")'
+  why: another repository is never judged by the files of this folder
+- file: fieldkit/github/why.py
+  swap:
+  - ' or j.get("conclusion") in NO_WORK'
+  - ''
+  why: a skipped or cancelled sibling says nothing about the time
+- file: fieldkit/github/why.py
+  swap:
+  - '    return base, tuple(x.lower() for x in SYSTEM.findall(inside)), tuple(job.get("labels") or ())'
+  - '    return base'
+  why: jobs of another system are not siblings
