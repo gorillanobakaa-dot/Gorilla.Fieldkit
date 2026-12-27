@@ -423,3 +423,19 @@ def test_commands_section_lists_every_alias_and_refuses_one_without_a_plain_line
     with pytest.raises(ValueError, match="quiet"):
         RP.commands_section(tmp_path)
     assert RP.commands_section(tmp_path / "nowhere") == ""
+
+
+def test_budget_measures_the_next_versions_tracks_and_the_sections_compose_adds(tmp_path):
+    repo = Path(_cards_repo(tmp_path, 3))
+    for v, size in (("v0.1.0", 10), ("v0.2.0", 5000)):
+        d = repo / "releases" / "notes" / v
+        d.mkdir(parents=True)
+        (d / "opening.md").write_text("Open.", encoding="utf-8")
+        (d / "layman.md").write_text("# L\n\n" + "plain words. " * size, encoding="utf-8")
+        (d / "developer.md").write_text("# D\n\n" + "dev words. " * size, encoding="utf-8")
+    al = repo / RP.ALIASES
+    al.parent.mkdir(parents=True, exist_ok=True)
+    al.write_text("aliases:\n  zz:\n    run: fieldkit zz\n    does: " + "long plain line " * 200 + "\n", encoding="utf-8")
+    b = RP.budget(repo, since="v0.1.0")
+    assert b["tracks_from"].replace("\\", "/").endswith("v0.2.0")
+    assert b["chars"] > 5000 * 24 + 3000
