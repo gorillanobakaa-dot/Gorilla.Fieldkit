@@ -560,6 +560,11 @@ def pr_of_row(t, row):
 WAITS_DROPPED = "dropped by a decision"
 
 
+def _dropped(jobs):
+    """G19.214: -> why the newest job of the row was dropped by an owner decision, or ""."""
+    return f"{WAITS_DROPPED}: {jobs[0]['dropped']}" if jobs and jobs[0].get("dropped") else ""
+
+
 def jobs_of_row(led, row):
     """-> the jobs whose brief or plan field names `row`, newest first."""
     mine = [t for t in led.values()
@@ -582,8 +587,9 @@ def taken_now(p, led, row, since=0):
     done and its pull request is still OPEN. A job that failed, was blocked or was stopped after it frees the row (the
     next job continues that pull request). `since`: jobs started before it do not count (`fk queue retry` wins)."""
     jobs = jobs_of_row(led, row)
-    if jobs and jobs[0].get("dropped"):                # G19.214: an owner decision made the newest job needless
-        return f"{WAITS_DROPPED}: {jobs[0]['dropped']}"
+    dropped = _dropped(jobs)
+    if dropped:
+        return dropped
     running = next((t for t in jobs if t.get("status") == "started"), None)
     if running:
         return f"{WAITS_RUNNING}: {next((i for i, t in led.items() if t is running), '?')}"          # G19.161: the reason names the job

@@ -325,7 +325,7 @@ def cmd_task(argv):
         if not a.arg:
             print("task stop ID: stops the task's runner and its worker (process group and worktree)")
             return 2
-        from . import jobadapters
+        from . import jobadapters, taskstop
         t = tasks.ledger().get(a.arg)
         if a.on:                                       # G11.17: the far listener stops it and sends the evidence
             from ..peers import link
@@ -339,8 +339,7 @@ def cmd_task(argv):
         ev = jobadapters.stop(dict(t, agent=t.get("agent") or "claude"))     # the one registry (agent_jobs.yaml)
         if t.get("status") == "started" and ev.get("ok"):
             tasks.report(a.arg, "failed", note="closed by task stop")
-        if getattr(a, "dropped", None):
-            tasks._append({**(tasks.find(a.arg) or t), "id": a.arg, "dropped": a.dropped})
+        taskstop.mark_dropped(tasks, a.arg, t, a.dropped)
         print(json.dumps(ev, indent=1) if a.json else jobadapters.evidence_line(ev))
         print("NEXT: " + ("a process survived the forced kill: look at it by PID" if ev.get("left") else
                           "fieldkit task status"))
