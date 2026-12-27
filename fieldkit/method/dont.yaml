@@ -2401,3 +2401,8 @@ rules:
     cost: "2026-12-27: a batch holds the same commits as its members, so every member clashed with its own batch and Zero's push was refused."
     do: "planrows.open_pr_rows leaves out pull requests whose branch starts with night/batch-; a real second request on the same id still counts."
     proof: "tests/test_planrows_duplicates.py"
+  - id: loop.a-result-nobody-waits-for-still-has-a-reader
+    dont: "Leave the wake line of a CI wait to the one session that started it, and a pull request handed to the verdict to a check that never reads it again."
+    cost: "2026-12-27 audit W37/W38: if the waiting session ended, the CI result was never read; a handed pull request passed the end-of-turn check and nothing read the record afterwards."
+    do: "ci_wake.orphans lists wake lines untaken for an hour and handed records of still-open pull requests; ci_wake.report registers each as a github finding (fieldkit gh findings). Only a finding: no session or wait is ended on silence."
+    proof: "tests/test_g19_271_orphan_wake.py"
