@@ -1041,6 +1041,12 @@ def stall_state(goal, st):
     return ("stall", why) if why else ("no-stall", "")
 
 
+def _round_cap_hit(goal, st):
+    """True when the goal itself set max_rounds in goal.json and its rounds reached it; no default cap (G19.252)."""
+    cap = int(goal.get("max_rounds", MAX_ROUNDS))
+    return bool(cap) and st["rounds"] >= cap
+
+
 def stall_check(goal, st):
     """Called before each planner round. -> why the goal stalls, or ''. A goal stalls when STALL_ROUNDS planner rounds
     in a row (goal.json "stall_rounds") met no criterion that was not already met (2026-10-28: one goal ran 16
@@ -1131,8 +1137,7 @@ def step(gid, claude=None, run_job=None, run=fkproc.run, inbox_add=None, inbox_i
         kind, stalled = stall_state(goal, st)
         if kind == "stall":
             return _finish(gid, st, "blocked", stalled, inbox_add)
-        cap = int(goal.get("max_rounds", MAX_ROUNDS))
-        if cap and st["rounds"] >= cap:
+        if _round_cap_hit(goal, st):
             return _finish(gid, st, "blocked", f"{st['rounds']} planner rounds without reaching the criteria", inbox_add)
         p, why = plan(gid, goal, st, claude, say)
         if p is None:
