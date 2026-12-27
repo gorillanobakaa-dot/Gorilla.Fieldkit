@@ -973,7 +973,18 @@ def told_zero_once(repo, state, reasons, tell=None):
         now[k]["told"] = True
     _keep_refusals(repo, streaks)
     journal(repo, "told-zero", state=state, why="; ".join(due), times=max(now[k]["times"] for k in due))
+    _refusal_repair_row(state, due)
     return due
+
+
+def _refusal_repair_row(state, due):
+    """G19.270 (W34): a refused merge queue is a repair job, not only a note to one Zero session. One gap row per
+    state, never a second one of the same name (the keeper starts it like any other open row)."""
+    from ..lifecycle import keeper
+    name = "G19.270-queue-refused-" + "".join(c if c.isalnum() else "-" for c in state)[:40]
+    text = "The merge queue refused the same change again and again: " + "; ".join(k[:300] for k in due) + \
+        "\n\nFind which gate refuses it, repair the cause in its own pull request. Done when the queue builds again."
+    return keeper.write_gap_row(name, "OPEN (a refused merge queue, NOT started)", text)
 
 
 def _stopped(repo, rep, state, error, next_, branch=None, heads=None, reasons=None):
