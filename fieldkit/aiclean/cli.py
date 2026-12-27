@@ -9,6 +9,9 @@
 
 Every cleaning verb takes --preview (show, move nothing), --only ID[,ID] and the options of the cleaner
 (`fieldkit aiclean slate --help`). One tool alone: `fieldkit aiclean slate --only cursor --preview`.
+
+Proof that a clean took what its preview named (reads only): `fieldkit aiclean proof record` before the clean,
+`fieldkit aiclean proof check` after it.
 """
 import sys
 
@@ -31,6 +34,9 @@ def main(argv=None):
     verb, rest = argv[0], argv[1:]
     if verb == "map":
         return _map(rest)
+    if verb == "proof":
+        from . import proof
+        return proof.cmd(rest)
     if verb not in VERBS:
         print("fieldkit aiclean: unknown verb %r; the verbs are map, %s. Nothing was changed." % (verb, ", ".join(VERBS)),
               file=sys.stderr)

@@ -1981,6 +1981,11 @@ rules:
     cost: "2026-12-26 20:35-20:43: round two ran the check before committing the repair; the check ran the old committed cleaner, the owner got the administrator prompt again and Zero stopped the job."
     do: "Commit the repair first, then run the check; after each repair commit again before the next run. Proof: the commit this rule came with."
     proof: "tests/test_aiclean_no_admin_prompt.py"
+  - id: session.a-cleaner-is-proven-by-the-places-not-by-its-own-word
+    dont: "Call a cleaner (or any tool that deletes) working after it was changed or brought in, because its preview matches the original's or because it printed that it cleaned."
+    cost: "2026-12-26: the AI cleaner was rewritten twice on its way into Fieldkit (about 830 changed parts where a move shows none, 2 faults); the owner had to order a real clean with a record before and a check after, because nothing in the harness could show that it still cleans everything."
+    do: "`fieldkit aiclean proof record` before the clean writes what every place of the preview list holds; `fieldkit aiclean proof check` after it names each place that still holds something and ends with 3. Cookbook: ai-clean-slate, steps A5 and A6."
+    proof: "tests/test_aiclean_proof.py"
   - id: ci.a-test-asks-nothing-of-the-real-computer
     dont: "Let a test or an end-to-end check lean on the computer it runs on: a real Desktop folder, or a temporary folder whose name is spelled one way."
     cost: "2026-12-27 01:13: the plugin manager's pull request was red on Windows twice over. A test brought in with the tool asked for the real Desktop, and a test runner has a made-up home without one. The end-to-end check compared folder names as text, and the runner's temporary folder has a short name (RUNNER~1) and a long one."

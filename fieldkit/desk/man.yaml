@@ -1283,6 +1283,20 @@ pages:
     see:
     - fk ai-map
     - fk ai-clean
+  ai-proof:
+    examples:
+    - args:
+      - ai-proof
+      - --show
+      out: 'ai-proof = proof that a clean took what its preview named: record before, check after (reads only) (full command: fieldkit aiclean proof)'
+    errors:
+    - when: no preview list is found.
+      next: fk ai-slate --only ID --preview
+    - when: the check says a place still holds something.
+      next: read what the cleaner kept on purpose on its screen; anything else is a fault to report
+    see:
+    - fk ai-slate
+    - fk size trash
   ai-leftovers:
     examples:
     - args:
