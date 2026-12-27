@@ -594,6 +594,11 @@ rules:
     cost: "2026-12-24: a proof run of a strikes test wrote 'CI #166 finished: PARKED - feat/x' to the wake file of every running session; each read news about a branch that does not exist. The same day a test's item replaced the owner's real inbox page."
     do: "The line that names a new state folder and its line in tests/conftest.py go in the same commit."
     proof: tests/test_refusals_test_isolation.py
+  - id: session.a-made-up-install-writes-no-real-stamp
+    dont: "Call an install function in a test with a made-up pip and no stamp file of the test's own, or repair such a test by giving that one test file a patch."
+    cost: "2026-12-22 and again 2026-12-27 05:59: a test wrote this computer's real install stamp (fieldkit-wheel.json beside Python) with its own pytest folder as the source; the folder was deleted minutes later. The first time one test file got a patch (tests/test_installed.py); five days later tests/test_sync_update.py did the same through sync.reinstall. The installed copy then had no pointer to the folder it was built from: `fieldkit rules lint`, `rules check` and `rules hooks --held` ended in a FileNotFoundError under site-packages, an update no longer rebuilt the copy, and the doctor said nothing."
+    do: "The stamp of every test is its own file (FIELDKIT_WHEEL_STAMP, set in tests/conftest.py), and a made-up run that names no stamp writes none (editable._stamp). The stamp is one pointer of several: rules_root also asks the Fieldkit-installed folder. `fieldkit doctor` names a stamp whose folder is gone. Cookbook: install-stamp-names-a-folder-that-is-gone."
+    proof: tests/test_editable.py
   - id: ci.a-time-is-judged-against-its-own-computer
     dont: "Fail a check on a number of milliseconds without asking how fast the computer that measured it is."
     cost: "2026-12-24: one GitHub computer, five times slower than the others, went over the start-up budget; a whole group of Windows tests went red before one test had run (PR 3094)."
