@@ -2386,3 +2386,8 @@ rules:
     cost: "2026-12-27 sweep (plan row G19.249): fieldkit/ holds 346 such numbers; 314 have no measurement, owner order, date or row beside them, and the keeper, merge train and autopilot waited on them with nobody able to say why."
     do: "Write beside the number how it was measured, the owner order, a date or a plan row, or the words not measured. `fieldkit lessons brakes` lists every brake with file and line and exits 3 for a new one with no reason; the old ones are named in fieldkit/method/brakes_baseline.txt and leave it as G19.250 to G19.252 give them a reason."
     proof: "tests/test_typed_brakes.py"
+  - id: loop.a-job-of-several-rows-is-read-row-by-row
+    dont: "Read one field of a job (its pull request) as the answer for every row the job was given."
+    cost: "2026-12-27: a job got seven rows, did one and said blocked:not-reached for six. All seven stood behind its pull request 3634 as 'waits for the merge'. At 19:30, 48 of 117 open rows waited on a pull request that was not theirs; 1 to 2 of 8 job places worked for hours."
+    do: "slotfill.own_request(job, row): the job's word about THAT row counts first (done or partly with a number waits on that number; blocked waits on nothing); the job's one pr field counts only when the job said nothing about the row."
+    proof: "tests/test_row_rechecked_before_start.py"

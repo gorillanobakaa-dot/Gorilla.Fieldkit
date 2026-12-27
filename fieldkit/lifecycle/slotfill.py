@@ -566,6 +566,25 @@ def pr_of_row(t, row):
     return pr_number(t.get("pr")) if len(_row_ids_cached(str(t.get("brief") or ""))) <= 1 else 0
 
 
+def own_request(t, row):
+    """-> (n, plain_done) for the job `t` the keeper wrote down for `row`: the pull request `row` waits on (0: none),
+    and whether the job ended done with nothing said against the row.
+
+    2026-12-27: job T-20261227-170501-a5445e got seven rows, did one (`G19.258=partly:3634`) and said
+    `blocked:not-reached` for the six others. All seven stood behind pull request 3634 as "waits for the merge": the
+    pass read the job's one pr field for every row of the job. At 19:30, 48 of 117 open rows waited that way on a pull
+    request that was not theirs, and nothing could start. The job's word about the row counts first: done or partly
+    with a number waits on that number; blocked waits on nothing and is no "done with no pull request" either."""
+    ended_done = t.get("status") == "done"            # a job that runs, failed or was stopped speaks for no row
+    if not ended_done:
+        return 0, False
+    from . import batchrows
+    said, detail = batchrows.outcomes(t.get("note") or "").get(row, ("", ""))
+    if not said:
+        return pr_number(t.get("pr")), True
+    return (int(detail) if (detail or "").isdigit() else 0), said == "done"
+
+
 WAITS_DROPPED = "dropped by a decision"
 
 
@@ -1033,17 +1052,18 @@ def _reason_group(k):
     return k.partition(f"{WAITS_RUNNING}: ")[0] + WAITS_RUNNING if k.startswith(WAITS_RUNNING) else k
 
 
-def waits_mark(p, led, mine):
+def waits_mark(p, led, mine, row=""):
     """WAITS_MARK between the merge of a row's pull request and the keeper pass that judges it, else "".
 
     2026-12-27 17:45 and 18:06: the look for free places (which runs while the keeper rests, without the rule that marks
     rows) gave ten jobs to rows whose pull request was merged minutes before; the row file on main still said "open".
     Each job found nothing to do (G19.294: "verified done, the fix is on main"). `mine` is the keeper's record of the row:
     it names the row's last job until rule_plan_flip marks the row done, notes a part or frees it (job ""), so the wait
-    ends with the next whole pass, never on time."""
+    ends with the next whole pass, never on time. `row` (G19.461): a job of several rows speaks row by row; a row it
+    called blocked waits for no mark of the pull request its other row merged."""
     t = led.get(mine.get("job") or "") or {}
     judged = mine.get("closed") or mine.get("evidence_checked") or _epoch(t.get("at")) <= mine.get("reset_at", 0)
-    n = 0 if judged or t.get("status") != "done" else pr_number(t.get("pr"))
+    n = 0 if judged else own_request(t, row)[0]
     return WAITS_MARK if n and pr_state(p, n) == "MERGED" else ""
 
 
@@ -1053,7 +1073,7 @@ def _still_free(p, ctx, group, rows, waits):
     free = []
     for r in group:
         mine = rows.get(r["row"]) or {}
-        why_not = taken_now(p, ctx["led"], r["row"], mine.get("reset_at", 0)) or waits_mark(p, ctx["led"], mine)
+        why_not = taken_now(p, ctx["led"], r["row"], mine.get("reset_at", 0)) or waits_mark(p, ctx["led"], mine, r["row"])
         if why_not:
             waits[r["row"]] = why_not
         else:
@@ -1262,12 +1282,12 @@ def rule_slot_fill(p, cfg, st, ctx):
             continue
         job = mine.get("job")
         jt = ctx["led"].get(job) or {} if job else {}
-        if jt.get("status") == "started" or (jt.get("status") == "done" and pr_number(jt.get("pr"))
-                                             and pr_waits(p, pr_number(jt.get("pr")))):
+        n, plain_done = own_request(jt, r["row"])     # G19.461: what the job said about THIS row, not about its others
+        if jt.get("status") == "started" or (n and pr_waits(p, n)):
             if jt.get("status") == "done":
                 waits[r["row"]] = WAITS_MERGE
             continue                                 # running, or its PR waits for the merge (rule plan_flip)
-        if jt.get("status") == "done" and not mine.get("verify"):
+        if plain_done and not mine.get("verify"):
             rows[r["row"]] = {**mine, "closed": ctx["now"], "kind": "nopr", "why": "job done with no PR: already on main"}
             continue                                 # never restarted: the start would be refused as AlreadyDone
         hits = []
