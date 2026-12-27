@@ -30,6 +30,11 @@ def family(key):
     return re.sub(r"\d{3,}", "N", re.sub(r"[0-9a-f]{12,}", "H", key or ""))
 
 
+def _say_cut(repo, out, page):
+    if page > 20:                                     # G19.323 W181: the totals are of a part, and it is said
+        print(f"cache list of {repo} cut after {len(out)} entries (20 pages): totals are partial", file=sys.stderr)
+
+
 def read(gh, repo):
     out, page = [], 1
     while page <= 20:
@@ -42,8 +47,7 @@ def read(gh, repo):
         if len(rows) < 100:
             break
         page += 1
-    if page > 20:                                     # G19.323 W181: the totals below are of a part, and it is said
-        print(f"cache list of {repo} cut after {len(out)} entries (20 pages): totals are partial", file=sys.stderr)
+    _say_cut(repo, out, page)
     return out
 
 
