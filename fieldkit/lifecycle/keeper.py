@@ -3165,6 +3165,14 @@ def repair_refused(actions):
     return any(a.get("rule") in TURN_WITH and not a.get("ok") and "no free slot" in str(a.get("what")) for a in actions)
 
 
+def kept_for_repair(p, st, ctx):
+    """True when the free place is left to a repair that found none in the pass before. The repair keeps ONE place,
+    never all of them (2026-12-27 16:36-17:03: seven of eight places stood free behind one waiting repair)."""
+    newest = max((ctx.get("own") or {}).values(), key=lambda r: r.get("at", 0), default={})
+    for_repair = bool(st.get("repair_waits")) and newest.get("rule") not in TURN_WITH
+    return for_repair and p.free_slots(ctx["led"]) <= 1
+
+
 def refill(p, cfg, st, ctx):
     """A pass can last many minutes (git and GitHub answer slowly) and a job can end in the middle of it: that place is
     taken now, not at the next pass (2026-12-22: places stood empty up to 35 minutes). First the jobs `task start`
@@ -3175,9 +3183,7 @@ def refill(p, cfg, st, ctx):
     from . import slotfill, waiting
     if not getattr(p, "free_slots", None):
         return
-    newest = max((ctx.get("own") or {}).values(), key=lambda r: r.get("at", 0), default={})
-    for_repair = bool(st.get("repair_waits")) and newest.get("rule") not in TURN_WITH
-    for_repair = for_repair and p.free_slots(ctx["led"]) <= 1      # the repair keeps ONE place, never all of them
+    for_repair = kept_for_repair(p, st, ctx)
     names = [n for n in turn_order(REFILL_WITH, ctx.get("own"), queue_waits(p, cfg, st)) if n == "waiting_start" or not for_repair]
     for name in names:
         rc = cfg["rules"].get(name) or {}
