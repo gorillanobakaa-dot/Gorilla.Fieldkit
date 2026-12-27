@@ -1,21 +1,20 @@
 # Every file of the package that can raise a Windows administrator prompt (ShellExecuteW "runas", Start-Process -Verb RunAs).
 # G19.202 (2026-12-26): the cleaner's send-off check started it for real and the owner saw the prompt for 9 minutes.
 # `fieldkit.method.adminprompts:gate` fails on a file with such a call that is not listed here, and on a listed file
-# that no longer has one. door: where a person at a terminal is asked first; "none" = no door yet (a plan row G19.202 stage).
+# that no longer has one. door: may_ask_admin = the file calls fieldkit.core.adminask.may_ask_admin before it starts the prompt; text = the file only holds
+# text, a comment or a pattern (a script another program runs, a C# source, a regex) and starts no prompt itself; none = a finding.
 places:
   fieldkit/aiclean/mapper.py: {door: "mapper.may_ask_admin (no terminal, CI, pytest or sweep mark = no prompt)"}
-  fieldkit/capture/profiles.py: {door: none}
-  fieldkit/desk/ownership.py: {door: none}
-  fieldkit/hdmi/run.py: {door: none}
-  fieldkit/kits/elevate.py: {door: none}
-  fieldkit/kits/hdmi_harness/win/system.py: {door: none}
-  fieldkit/kits/nettriage.py: {door: none}
-  fieldkit/laptop/cpu.py: {door: none}
-  fieldkit/network/radios.py: {door: none}
-  fieldkit/network/triage.py: {door: none}
-  fieldkit/power/audit.py: {door: none}
-  fieldkit/psua/desktop_launcher.py: {door: none}
-  fieldkit/review.py: {door: none}
-  fieldkit/review_view.py: {door: none}
-  fieldkit/who/setup.py: {door: none}
-  fieldkit/win11/run.py: {door: none}
+  fieldkit/capture/profiles.py: {door: "may_ask_admin"}
+  fieldkit/desk/ownership.py: {door: "may_ask_admin"}
+  fieldkit/hdmi/run.py: {door: "may_ask_admin"}
+  fieldkit/kits/elevate.py: {door: "may_ask_admin", text_functions: [launch_command]}
+  fieldkit/laptop/cpu.py: {door: "may_ask_admin"}
+  fieldkit/power/audit.py: {door: text}
+  fieldkit/psua/desktop_launcher.py: {door: text}
+  fieldkit/review.py: {door: text}
+  fieldkit/review_view.py: {door: text}
+  fieldkit/who/setup.py: {door: "may_ask_admin", text_functions: [script]}
+  fieldkit/win11/run.py: {door: "may_ask_admin", text_functions: [elevated_wrapper]}
+  fieldkit/who/askedadmin.py: {door: text}
+  fieldkit/core/adminask.py: {door: "may_ask_admin"}

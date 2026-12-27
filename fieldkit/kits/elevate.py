@@ -13,7 +13,9 @@ closed, own rollback); this tool only launches and waits.
                                            prints the log's last --tail lines (default 40)
 
 Windows only. On Linux use `pkexec` or `sudo` with a script you reviewed; the same wait works on any log.
-Exit codes: 0 ok, 1 failure, 2 usage, 3 timed out.
+An unattended caller (an AI session, a gate, a test) has no terminal: `run` then asks nobody, prints the exact command for
+your own terminal and exits 4 (refused). Queue it instead: fieldkit inbox add "Run SCRIPT" WHY "python -m fieldkit.kits.elevate run SCRIPT" --kind hardline
+Exit codes: 0 ok, 1 failure, 2 usage, 3 timed out, 4 refused (nobody was asked).
 """
 from fieldkit import proc as fkproc
 import argparse
@@ -32,6 +34,9 @@ def ps(command):
     if sys.platform != "win32":
         return subprocess.CompletedProcess([], 1, "", "not-this-platform: Windows only")
     return fkproc.run(["powershell", "-NoProfile", "-Command", command], capture_output=True, text=True)
+
+
+_PS = ps
 
 
 def launch_command(script, log, close=False):
@@ -65,6 +70,10 @@ def cmd_run(a):
         return 2
     log = pathlib.Path(a.log) if a.log else script.parent / "results" / f"elevated-{dt.datetime.now():%Y%m%d-%H%M%S}.log"
     log.parent.mkdir(parents=True, exist_ok=True)
+    from fieldkit.core.adminask import REFUSED, may_ask_admin, refusal
+    if not may_ask_admin():
+        print(refusal("elevate", f'python -m fieldkit.kits.elevate run "{script}"'))
+        return REFUSED
     r = ps(launch_command(script, log, close=getattr(a, "close", False)))
     if r.returncode:
         print(r.stderr.strip()[:500] or "the UAC prompt was refused")

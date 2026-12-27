@@ -46,6 +46,7 @@ def test_the_speed_is_read_from_typeperf_and_judged_against_the_base():
 
 
 def test_guard_starts_the_unlock_tool_restores_the_cap_and_proves_the_speed(tmp_path, monkeypatch):
+    monkeypatch.setattr("fieldkit.core.adminask.may_ask_admin", lambda record=True: True)  # a person is at the terminal
     tool = tmp_path / "ThrottleStop.exe"
     tool.write_bytes(b"MZ")
     state = {"running": False, "perf": "27.6", "calls": []}

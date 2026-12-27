@@ -1458,14 +1458,7 @@ def user_args():
     return args
 
 
-def may_ask_admin():
-    """Asking for administrator rights is a person's choice at a real terminal: never a model's, a gate's or a test's."""
-    if any(os.environ.get(k) for k in ("CI", "PYTEST_CURRENT_TEST", "FIELDKIT_SWEEP_MARK")):
-        return False
-    try:
-        return bool(sys.stdin and sys.stdin.isatty())
-    except (ValueError, OSError):
-        return False
+from fieldkit.core.adminask import may_ask_admin  # noqa: E402,F401  (the one door, G19.202)
 
 
 def try_elevate(argv, module="fieldkit.aiclean.mapper"):

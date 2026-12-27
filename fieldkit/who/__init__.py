@@ -10,6 +10,7 @@ Fieldkit's own state/).
     fieldkit who busy [--top N] [--seconds S] [--name GLOB]
                                            what is using the processor and the disk now, and whose it is
     fieldkit who storm [--minutes 10] [--at HH:MM]
+    fieldkit who asked-admin [--minutes 60]  which program asked for administrator rights, its parent and command line
                                            who started the most programs in a stretch of time, which Fieldkit loop
                                            paid for them, and which question was asked again and again
     fieldkit who crashed [NAME] [--days 7] crash records and local dumps;  --arm NAME  waits for the next crash (ProcDump)
@@ -35,7 +36,7 @@ import argparse
 import json
 import sys
 
-VERBS = ("started", "busy", "storm", "startup", "crashed", "locks", "memory", "talks", "record", "tools", "license", "setup")
+VERBS = ("started", "busy", "storm", "startup", "crashed", "locks", "memory", "talks", "record", "tools", "license", "setup", "asked-admin")
 
 
 def _print(res, as_json, human):
@@ -166,6 +167,14 @@ def _started_in(a) -> int:
     return 0 if r["total"] else 3
 
 
+def _asked_admin(a) -> int:
+    """who asked-admin: exit 0 records were read (with or without a match), 3 nothing was read at all (not checked)."""
+    from . import askedadmin
+    r = askedadmin.asked(minutes=max(1, a.minutes))
+    _print(r, a.json, askedadmin.say)
+    return 3 if askedadmin.nothing_read(r) else 0
+
+
 def _startup(a) -> int:
     """who startup: exit 0 nothing to look at, 3 a Fieldkit job starts when it should not, or the list moved."""
     from . import answers, startup
@@ -227,6 +236,8 @@ def main(argv=None) -> int:
     sm.add_argument("--minutes", type=int, default=10, help="how long a stretch (default 10, ending now)")
     sm.add_argument("--at", default="", help="where the stretch starts: 12:04 (today) or \"2026-12-25 12:04\"")
     sm.add_argument("--top", type=int, default=12)
+    aa = sub.add_parser("asked-admin", help="which program asked for administrator rights, and who started it")
+    aa.add_argument("--minutes", type=int, default=60, help="how far back (default 60)")
     su = sub.add_parser("startup", help="everything that starts with the computer, and what is new since you last accepted the list")
     su.add_argument("--all", action="store_true", help="every entry, not only what is new or wrong")
     su.add_argument("--seen", action="store_true", help="remember the list as it is now")
@@ -251,7 +262,7 @@ def main(argv=None) -> int:
     st.add_argument("--write", action="store_true", help="write the one self-elevating script")
     st.add_argument("--run", action="store_true", help="write it, start it (one UAC prompt), read the result back")
     st.add_argument("--undo", action="store_true", help="back to the size recorded before the change")
-    for p in (ap, s, b, sm, su, c, lk, m, t, rc, tl, lc, st):
+    for p in (ap, s, b, sm, aa, su, c, lk, m, t, rc, tl, lc, st):
         p.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if not a.verb:
@@ -281,7 +292,7 @@ def main(argv=None) -> int:
         r = busy.busy(top=a.top, seconds=a.seconds, pattern=a.name)
         _print(r, a.json, _busy_lines)
         return 3 if a.name and not r["top"] else 0
-    own = {"started": _started, "storm": _storm, "startup": _startup, "record": _record, "license": _license, "tools": _tools}  # print their own answer
+    own = {"started": _started, "storm": _storm, "startup": _startup, "asked-admin": _asked_admin, "record": _record, "license": _license, "tools": _tools}  # print their own answer
     if a.verb in own:
         return own[a.verb](a)
     if a.verb == "crashed":

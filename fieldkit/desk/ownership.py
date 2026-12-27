@@ -1,6 +1,7 @@
 """Windows ownership recovery for a selected file, directory, or drive."""
 import argparse
 import csv
+import os
 import re
 import stat
 import subprocess
@@ -100,6 +101,9 @@ def _native():
             local_free(sd)
 
     def elevate(exe, arguments, *, show=False):
+        from fieldkit.core.adminask import may_ask_admin, refusal
+        if not may_ask_admin():
+            raise OSError(refusal("Take Ownership", "python -m fieldkit.desk.ownership take PATH"))
         request = Execute()
         request.cbSize = C.sizeof(request)
         request.fMask = 0x40 | 0x100 | 0x400  # NOCLOSEPROCESS | NOASYNC | FLAG_NO_UI
@@ -240,6 +244,11 @@ def _install_helper(paths, drives):
     return 0 if code == 0 else 3
 
 
+def _click(args):
+    """The right-click is a person asking (core/adminask.py)."""
+    return {"FIELDKIT_PERSON_CLICK": "1"} if getattr(args, "explorer", False) else {}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="fieldkit ownership")
     sub = parser.add_subparsers(dest="action", required=True)
@@ -261,39 +270,66 @@ def main(argv=None):
     elev.add_argument("--drive", action="append", default=[])
     sub.add_parser("install-explorer", help="register the current user's Take Ownership Explorer action")
     args = parser.parse_args(argv)
+    click = _click(args)
+    before = {k: os.environ.get(k) for k in click}
+    os.environ.update(click)
+    try:
+        return _run(args)
+    finally:  # the click mark is for this request only
+        for k, v in before.items():
+            os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+
+
+def _helper_actions(args):
+    """The actions the helper answers: an exit code, or None when the prompt route goes on."""
+    if args.action in ("take", "take-drive"):
+        from . import ownership_helper as helper
+        drive = args.action == "take-drive"
+        route, text = helper.request(args.path, drive=drive, recover=getattr(args, "recover_inaccessible", False))
+        if route != "prompt":
+            print(text)
+            return 0
+    if args.action == "install-helper":
+        return _install_helper(args.paths, args.drive)
+    if args.action == "install-helper-elevated":
+        from . import ownership_helper as helper
+        digest = helper.write_allow(args.paths, drives=args.drive)
+        user = fkproc.run([str(_native()[0] / "whoami.exe")], capture_output=True, text=True, check=True).stdout.strip()
+        return helper.create_task(digest, user)
+    if args.action == "run-queue":
+        from . import ownership_helper as helper
+        done, refused = helper.drain(take, pinned=args.pin)
+        print(f"{len(done)} done, {len(refused)} refused.")
+        return 3 if refused else 0
+    return None
+
+
+def _take_message(args):
+    """The message of a take, a drive take or the Explorer install; None when the drive confirmation was cancelled."""
+    if args.action == "take-drive":
+        target = target_path(args.path, drive=True)
+        if args.explorer and not _confirm_drive(target, args.recover_inaccessible):
+            return None
+        message = take(args.path, drive=True, recover_inaccessible=args.recover_inaccessible)
+    elif args.action == "take":
+        message = take(args.path)
+    else:
+        message = install_explorer()
+    return message
+
+
+def _run(args):
     if sys.platform != "win32":
         print("Take Ownership is available on Windows.")
         return 2
     code = 0
     try:
-        if args.action in ("take", "take-drive"):
-            from . import ownership_helper as helper
-            drive = args.action == "take-drive"
-            route, text = helper.request(args.path, drive=drive, recover=getattr(args, "recover_inaccessible", False))
-            if route != "prompt":
-                print(text)
-                return 0
-        if args.action == "install-helper":
-            return _install_helper(args.paths, args.drive)
-        if args.action == "install-helper-elevated":
-            from . import ownership_helper as helper
-            digest = helper.write_allow(args.paths, drives=args.drive)
-            user = fkproc.run([str(_native()[0] / "whoami.exe")], capture_output=True, text=True, check=True).stdout.strip()
-            return helper.create_task(digest, user)
-        if args.action == "run-queue":
-            from . import ownership_helper as helper
-            done, refused = helper.drain(take, pinned=args.pin)
-            print(f"{len(done)} done, {len(refused)} refused.")
-            return 3 if refused else 0
-        if args.action == "take-drive":
-            target = target_path(args.path, drive=True)
-            if args.explorer and not _confirm_drive(target, args.recover_inaccessible):
-                return 2
-            message = take(args.path, drive=True, recover_inaccessible=args.recover_inaccessible)
-        elif args.action == "take":
-            message = take(args.path)
-        else:
-            message = install_explorer()
+        done = _helper_actions(args)
+        if done is not None:
+            return done
+        message = _take_message(args)
+        if message is None:
+            return 2
     except (OSError, ValueError, subprocess.SubprocessError, IndexError, StopIteration) as exc:
         cancelled = getattr(exc, "winerror", None) == 1223
         message, code = (CANCELLED, 2) if cancelled else (_plain_failure(exc), 3)

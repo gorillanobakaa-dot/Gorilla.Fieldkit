@@ -837,9 +837,10 @@ def steer_route(iface: str, mode: str = "demote", metric: int | None = None, app
         if admin:
             run_ps(ps_cmd)
             return _steered(hit.index, mode, target_metric, desc, s)
-        rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", "powershell.exe", f'-NoProfile -Command "{ps_cmd}"', None, 1)
+        from fieldkit.core.adminask import declined, shell_runas
+        rc = shell_runas("powershell.exe", f'-NoProfile -Command "{ps_cmd}"')
         if rc <= 32:
-            return {"ok": False, "exit": 2, "verdict": f"UAC declined or failed (code {rc}); nothing changed"}
+            return {"ok": False, "exit": 2, "verdict": declined(rc) + "; nothing changed"}
         return {"ok": False, "exit": 3, "status": "pending", "verdict": f"ASKED, NOT CHECKED: {desc}. The window with your yes does it; "
                 f"look with: fieldkit network routes (undo: fieldkit network restore-route {json.dumps(hit.alias)})"}
 

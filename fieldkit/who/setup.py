@@ -89,6 +89,11 @@ def run_cmd(write=False, start=False, undo=False, wait=120.0, base=None, run=fkp
         return res, (0 if p["ok"] else 3)
     d = state_dir(base)
     d.mkdir(parents=True, exist_ok=True)
+    if start:
+        from fieldkit.core.adminask import may_ask_admin, refusal
+        if not may_ask_admin():
+            res.update(status="refused", next=refusal("who setup", "fieldkit who setup --start"))
+            return res, 3
     result = d / "security-log-result.json"
     if result.exists():
         result.unlink()
@@ -98,7 +103,11 @@ def run_cmd(write=False, start=False, undo=False, wait=120.0, base=None, run=fkp
         (d / "security-log-before.json").write_text(json.dumps({"before": before, "t": time.strftime("%Y-%m-%dT%H:%M:%S")}),
                                                      encoding="utf-8")
     res.update(status="written", script=str(f))
-    if not start:
+    return _launch(f, p, res, base, run, popen, wait) if start else (res, 0)
+
+
+def _launch(f, p, res, base, run, popen, wait):
+    if sys.platform != "win32":   # run_cmd stops earlier on Linux; the guard keeps this reader honest
         return res, 0
     (popen or fkproc.Popen)(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(f)])
     end = time.time() + wait
