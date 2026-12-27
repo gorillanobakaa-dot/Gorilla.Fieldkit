@@ -322,3 +322,84 @@ def test_g19_458_the_look_for_free_places_starts_no_job_on_a_merged_row_and_says
     assert slotfill._still_free(env, ctx, [row], {"F4": {"job": "J3"}}, waits) == []
     assert waits == {"F4": slotfill.WAITS_MARK}
     assert slotfill._still_free(env, ctx, [row], {"F4": {"job": ""}}, {}) == [row], "judged a part: the row starts again"
+
+
+# ---------------------------------------------------------------- G19.461: a job of several rows speaks row by row
+
+SEVERAL = [("F5=blocked:not-reached", ["row-F5.md"], ""),            # not reached: the row is free, the next job takes it
+           ("F5=partly:2722", [], slotfill.WAITS_MERGE),             # its first stage is in the open pull request
+           ("F5=done:2722", [], slotfill.WAITS_MERGE),
+           ("", [], slotfill.WAITS_MERGE)]                           # nothing said about the row: the job's one field counts
+
+
+@pytest.mark.parametrize("said,started,waits", SEVERAL)
+def test_g19_461_a_row_its_job_did_not_reach_does_not_wait_on_that_jobs_pull_request(env, tmp_path, said, started, waits):
+    """2026-12-27: one job got seven rows, did one and said not-reached for six; all seven waited on pull request 3634."""
+    env.led = {"J7": {"status": "done", "at": "2026-11-12 15:10:48", "plan": "F4", "on": "here", "pr": PR,
+                      "note": f"ROWS: F4=done:2722 {said}"}}
+    state(env, "OPEN")
+    st = run(env, {"F4": {"job": "J7", "tries": 1, "at": NOW}, "F5": {"job": "J7", "tries": 1, "at": NOW}}, env.led)
+    assert [b.name for b, _ in env.started] == started
+    assert st["slot_waits"]["F4"] == slotfill.WAITS_MERGE, "the row the job did keeps waiting for its merge"
+    assert st["slot_waits"].get("F5", "") == waits
+
+
+def test_g19_461_the_word_about_the_row_comes_before_the_one_field_of_the_job():
+    done = {"status": "done", "pr": PR}
+    assert slotfill.own_request({**done, "note": "ROWS: F4=done:2722 F5=blocked:not-reached"}, "F5") == (0, False)
+    assert slotfill.own_request({**done, "note": "ROWS: F4=done:2722 F5=partly:77"}, "F5") == (77, False)
+    assert slotfill.own_request({**done, "note": "ROWS: F4=done F5=blocked:x"}, "F4") == (0, True), "done, no pull request"
+    assert slotfill.own_request({**done, "note": "no row words"}, "F5") == (2722, True)
+    assert slotfill.own_request({"status": "started", "pr": PR}, "F5") == (0, False)
+
+
+def test_g19_461_a_row_its_job_did_not_reach_waits_for_no_mark_after_that_jobs_merge(env):
+    """The same fault one step later: pull request 3634 merges, and six rows it never touched would wait for a mark."""
+    led = {"J7": {"status": "done", "at": "2026-11-12 15:10:48", "pr": PR, "note": "ROWS: F4=done:2722 F5=blocked:not-reached"}}
+    state(env, "MERGED")
+    assert slotfill.waits_mark(env, led, {"job": "J7"}, "F4") == slotfill.WAITS_MARK
+    assert slotfill.waits_mark(env, led, {"job": "J7"}, "F5") == ""
+
+
+# ---------------------------------------------------------------- G19.472: a start is not a try
+
+def passed(tmp, at, **kw):
+    """A job of the rows F4 and F5 that did F4 and never reached F5."""
+    return job(tmp, at, rows="F4-F5", note="ROWS: F4=partly:9 F5=blocked:not-reached", **kw)
+
+
+def test_g19_472_a_row_its_jobs_never_reached_has_its_tries_left(tmp_path):
+    """2026-12-27 21:13: 27 open rows read "all tries used" for a day; the ledger showed one to three real tries each."""
+    led = {"J1": passed(tmp_path, "14:01:00"), "J2": passed(tmp_path, "14:31:00"), "J3": passed(tmp_path, "15:01:00"),
+           "J4": job(tmp_path, "15:31:00", rows="F5", note="ROWS: F5=blocked:the test is red")}
+    full = {"tries": slotfill.MAX_TRIES}
+    assert slotfill.real_tries(led, "F5", full, 1) == 1, "three jobs never reached F5: one real try"
+    assert slotfill.real_tries(led, "F4", full, 3) == slotfill.MAX_TRIES, "F4 was worked on each time: nothing is given back"
+    assert slotfill.real_tries({}, "F5", full, 0) == slotfill.MAX_TRIES, "a ledger that forgot the jobs gives nothing back"
+    assert slotfill.real_tries(led, "F5", {"tries": 2}, 3) == 3, "the ledger still raises a count the keeper lost"
+    assert slotfill.real_tries(led, "F5", {**full, "reset_at": NOW + 9e9}, 0) == slotfill.MAX_TRIES, "jobs before the reset are not read"
+
+
+def test_g19_472_a_job_that_died_before_a_model_ran_used_no_try(tmp_path):
+    led = {"J1": job(tmp_path, "14:01:00", status="failed", rows="F5", model_ran=False)}
+    assert slotfill.real_tries(led, "F5", {"tries": slotfill.MAX_TRIES}, 0) == slotfill.MAX_TRIES - 1
+
+
+def test_g19_472_the_idle_line_tells_real_tries_from_starts(env, tmp_path):
+    """Step 4: the line says "all tries used" only for rows whose real tries are used up."""
+    led = {"J1": passed(tmp_path, "14:01:00"), "J2": passed(tmp_path, "14:31:00"), "J3": passed(tmp_path, "15:01:00"),
+           "J4": passed(tmp_path, "15:31:00")}
+    full = {"tries": slotfill.MAX_TRIES}
+    rows = {r["row"] for r in slotfill.startable(env.plan_rows())}
+    assert {"F4", "F5"} <= rows, "the case is there: both rows are open"
+    msg = slotfill.idle_reasons(env, {"rows": {"F4": full, "F5": full}}, {"now": NOW, "led": led})
+    assert "1 all tries used" in msg and "1 tries counted by starts" in msg
+
+
+def test_g19_472_the_row_is_started_again_not_left_for_a_day(env, tmp_path):
+    note = "ROWS: F4=done:2722 F5=blocked:not-reached"
+    env.led = {f"J{i}": job(tmp_path, f"14:0{i}:00", rows="F4-F5", pr=PR, note=note) for i in (1, 2, 3)}
+    state(env, "OPEN")
+    st = run(env, {"F5": {"tries": slotfill.MAX_TRIES, "at": NOW}}, env.led)
+    assert [b.name for b, _ in env.started] == ["row-F5.md"], (st["slot_waits"], st["rows"])
+    assert st["slot_waits"]["F4"] == slotfill.WAITS_MERGE, "the row the jobs did keeps waiting for its merge"

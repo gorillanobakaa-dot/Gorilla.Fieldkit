@@ -1079,7 +1079,7 @@ def test_a_started_run_leaves_what_it_said_and_status_shows_the_end_of_it(monkey
     run = batchwatch.last_run(alive=lambda pid: False)
     assert run["pid"] == 77 and run["alive"] is False and run["tail"][-1] == "Traceback: the reason"
     assert sum(len(x) for x in run["tail"]) <= 2000, "the end of the file, never all of it"
-    monkeypatch.setattr(batch, "read_journal", lambda repo: [])
+    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0: [])
     said = batch.status_lines(dict(batch.status("."), run=run))
     assert said[0] == "no batch yet" and "pid 77, ended" in said[1] and said[-1] == "  Traceback: the reason"
     assert batch.status_lines({"last": [], "run": None}) == ["no batch yet"]
@@ -1543,3 +1543,19 @@ def test_a_closed_revert_and_a_pr_whose_files_are_equal_on_main_are_not_lost(wor
     git(bare, "update-ref", "refs/heads/main", git(bare, "commit-tree", tree, "-p", base, "-m", "the same file, another pull request"))
     git(bare, "update-ref", "refs/pull/2/head", same)
     assert _found(world["repo"], ClosedGH([(2, same)])) == [], "no changed file differs from main: nothing is lost"
+
+
+def test_g19_301_a_not_collected_row_is_written_once_per_reason(world, monkeypatch):
+    repo = world["repo"]
+    left = [{"pr": 5, "why": "its own CI is red"}]
+    for _ in range(3):                                           # three passes, the same reason
+        batch.journal_left(repo, batch.read_journal(repo), left)
+    assert [r["pr"] for r in batch.read_journal(repo) if r["kind"] == "not-collected"] == [5]
+    batch.journal_left(repo, batch.read_journal(repo), [{"pr": 5, "why": "draft"}])      # a changed reason is written
+    assert len([r for r in batch.read_journal(repo) if r["kind"] == "not-collected"]) == 2
+    # the company wait finds a first sight that lies beyond the tail by reading the whole journal
+    monkeypatch.setattr(batch, "TAIL_ROWS", 2)
+    batch.company_wait(repo, 9, {"company_min": 10}, now=1000.0)
+    for i in range(5):
+        batch.journal(repo, "x", i=i)
+    assert batch.company_wait(repo, 9, {"company_min": 10}, now=1000.0 + 300) == 5          # 10 min wait, 5 min gone

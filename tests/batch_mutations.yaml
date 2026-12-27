@@ -103,13 +103,13 @@
   why: a red that is main's own is never re-run, the same test would fail again
 - file: fieldkit/method/batch.py
   swap:
-  - "    if not ok:\n        return None, was\n    polls = 0"
-  - "    polls = 0"
+  - "    if not ok:\n        return None, was\n    now = time.monotonic()"
+  - "    now = time.monotonic()"
   why: a re-run GitHub refused is not waited for
 - file: fieldkit/method/batch.py
   swap:
-  - '    while polls < train.RERUN_POLLS and gh.ci_state(b["head"])[0] == "red":'
-  - '    while False:'
+  - '    train.rerun_started(gh, b["head"], sleep, time.monotonic, now + 300)'
+  - '    pass'
   why: the wait starts only after the re-run has left the red state, else it reads the old red at once
 - file: fieldkit/method/batch.py
   swap:
@@ -338,8 +338,8 @@
   why: the journal writes its own `at`, so the wait's start must have another name or the train crashes
 - file: fieldkit/method/batch.py
   swap:
-  - '             if x.get("kind") == "company-wait" and x.get("pr") == pr and "seen" in x]'
-  - '             if x.get("kind") == "company-wait" and "seen" in x]'
+  - '        return [x["seen"] for x in rows if x.get("kind") == "company-wait" and x.get("pr") == pr and "seen" in x]'
+  - '        return [x["seen"] for x in rows if x.get("kind") == "company-wait" and "seen" in x]'
   why: each pull request has its own first sight
 - file: fieldkit/method/batch.py
   swap:

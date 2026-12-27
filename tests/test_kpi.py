@@ -62,6 +62,20 @@ def test_an_alarm_goes_to_zero_once_per_episode_and_names_the_actor():
     assert len(sent) == 2
 
 
+def test_g19_478_a_standing_alarm_whose_new_episode_has_no_note_is_sent_again(home):
+    from fieldkit.github import alarmladder
+    sent = []
+    run(Ports(main_red=20), sent=sent)
+    assert len(sent) == 1 and not alarmladder.untold("main_red", home)
+    alarmladder.cleared("main_red", NOW + 60, home)                    # the ladder ends its episode ...
+    alarmladder.opened("main_red", "20 min", NOW + 120, home)          # ... and opens a new one with no note in it
+    assert alarmladder.untold("main_red", home)
+    run(Ports(main_red=35), NOW + 900, sent)
+    assert len(sent) == 2 and not alarmladder.untold("main_red", home)
+    run(Ports(main_red=40), NOW + 1800, sent)
+    assert len(sent) == 2                                              # told once in this episode, not at every pass
+
+
 def test_an_unreadable_source_is_unknown_never_green_and_keeps_the_episode():
     sent = []
     run(Ports(main_red=20), sent=sent)

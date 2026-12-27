@@ -42,6 +42,6 @@
   why: a row whose sentence says "not started" would lose a try to the job that never reached it
 - file: fieldkit/lifecycle/batchrows.py
   swap:
-  - 'tail[1:].lstrip("#").strip()[:WHY_MAX].strip())'
   - 'tail[1:].lstrip("#").strip())'
-  why: a reason of any length would be written into the keeper's state and every wake line
+  - 'tail[1:].lstrip("#").strip()[:WHY_MAX].strip())'
+  why: a reason cut at WHY_MAX loses its last part, where "not started" is read (G19.288 W95)

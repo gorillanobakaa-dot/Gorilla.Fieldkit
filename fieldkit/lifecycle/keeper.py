@@ -106,7 +106,7 @@ def load_state():
         d = json.loads(_state_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         d = {}
-    for k in ("done", "restarts", "roots", "wake", "woken", "queue", "parked", "own"):
+    for k in ("done", "restarts", "roots", "wake", "woken", "queue", "parked", "own", "owner_wait"):
         d.setdefault(k, {})
     return d
 
@@ -523,6 +523,7 @@ class Ports(HookPorts):
 
     def half_written(self):
         from ..core import heldfile, settings
+        heldfile.settle_parked()                           # G19.317: a parked NAME.new goes in place once its holder is gone
         return heldfile.sweep_half_written([settings.state_root() / "state", Path.home() / ".fieldkit"])
 
     # GitHub
@@ -875,6 +876,11 @@ class Ports(HookPorts):
         return strikes.check(branch, fetch=lambda b: strikes.runs_from_gh(b, env),
                              logger=lambda r: strikes.run_log(r, env=env), inbox=lambda *a, **k: None)
 
+    def inbox_settled(self, n):
+        """True when owner item n exists and is no longer open (done or closed); an unknown item is still waiting."""
+        from ..autopilot import inbox
+        return any(str(it.get("n", it.get("id"))) == str(n) for it in inbox.items(None) if it.get("state") != "open")
+
     # approved inbox items (rule approved_stale)
     def approved_inbox(self):
         from ..autopilot import inbox
@@ -1157,7 +1163,7 @@ class Ports(HookPorts):
         return remove()
 
 
-JOB = {"task": "Fieldkit keeper", "unit": "fieldkit-keeper", "label": "com.fieldkit.keeper",
+JOB = {"task": "Fieldkit keeper", "unit": "fieldkit-keeper", "label": "com.fieldkit.keeper", "loop": "keeper tick",
        "args": ["-m", "fieldkit", "keeper", "tick", "--scheduled"], "every": 5,
        "limit": 0,    # never stopped on time: a pass that starts jobs takes minutes (IgnoreNew + keeper.lock stop overlap)
        "what": "fieldkit keeper tick: moves open work on (update-branch, fix job, restart, queue, wake Zero) with no model"}
@@ -1684,6 +1690,21 @@ def rule_job_folders(p, cfg, st, ctx):
         return []
     st["folders_cleaned_at"] = ctx["now"]
     clean()
+    return []
+
+
+def rule_job_needs(p, cfg, st, ctx):
+    """G19.265: the keeper makes the GitHub reads a job wrote into its needs.txt (lifecycle/needs.py)."""
+    from . import needs
+    from ..core import settings
+    g = p.gh()
+
+    def ask(kind, n):
+        if kind == "run":
+            return g._json("run", "view", n, "-R", g.slug, "--json", "status,conclusion,name,headBranch")
+        return g._json("pr", "view", n, "-R", g.slug, "--json", "state,mergeCommit,title,headRefName")
+    for f in (Path(settings.state_root()) / "state" / "jobs").glob("*/needs.txt"):
+        needs.answer_folder(f.parent, ask)
     return []
 
 
@@ -2260,7 +2281,7 @@ def _conflict_repairs(p, cfg, st, ctx):
     return out
 
 
-MODEL_JOBS_PER_DAY = 4
+MODEL_JOBS_PER_DAY = 4  # not measured (G19.250); a cost limit on wake jobs, config key model_jobs_per_day
 OWN_TITLE = "Decide what only a model can:"                # the title of a wake job, also of one started before `own` was kept
 UNASKED = ("died_restart", "job_truth", "wake", "pr_events", "throughput", "stale_checkout")  # model jobs nobody asked for; queue_start is work the owner queued
 
@@ -2350,8 +2371,31 @@ def job_checkpoint_done(p, t):
         return False
 
 
+INBOX_NO = re.compile(r"\binbox \[?(\d+)", re.I)
+
+
+def _note_owner_wait(st, key, t):
+    """Remember which owner item a blocked job waits on, so each pass can read it again (G19.262)."""
+    for n in INBOX_NO.findall(t.get("note") or "")[:1]:
+        st.setdefault("owner_wait", {})[key] = int(n)
+
+
+def _reopen_owner_waits(p, st):
+    """G19.262 W5: a job parked on an owner item is read again every pass; when that item is no longer open the mark
+    clears and the job is restarted by the rule below. A reader that cannot tell leaves the wait as it is."""
+    settled = getattr(p, "inbox_settled", None)
+    for key, n in list((st.get("owner_wait") or {}).items()):
+        try:
+            if settled and settled(int(n)):
+                st["done"].pop(key, None)
+                del st["owner_wait"][key]
+        except Exception:  # noqa: BLE001 - unreadable: the item still counts as open
+            continue
+
+
 def rule_died_restart(p, cfg, st, ctx):
     out, limit = [], int(cfg.get("max_restarts", 1))
+    _reopen_owner_waits(p, st)
     for t in ctx["led"].values():
         if (t.get("status") not in ("died", "blocked") and not (t.get("status") == "failed" and t.get("accept_failed"))) \
                 or t.get("on") != "here" or watch.closed(t):
@@ -2369,6 +2413,7 @@ def rule_died_restart(p, cfg, st, ctx):
             continue
         if waits_on_owner(t):                            # I-59: its next step is the owner's, not a second runner
             st["done"][key] = ctx["stamp"]
+            _note_owner_wait(st, key, t)
             out.append(_act("died_restart", key, f"{t['id']} blocked on the owner: not restarted ({(t.get('note') or '')[:80]})",
                             False))
             continue
@@ -2644,11 +2689,20 @@ def rule_prompt_hung(p, cfg, st, ctx):
                             "next": "none: the next tick starts it again with the current code"})
     return [_act("prompt_hung", f"hung:{h['pid']}", f"stopped pid {h['pid']}: {h['proof']}", bool(h.get("stopped"))) for h in done]
 
+WAKE_URGENCY = ("RED", "FAILED", "HUNG", "STALLED", "UNHANDLED", "DIED", "SILENT", "ROTATING", "GHOST", "STALE")
+WAKE_LINES = 4   # Cowan 2001: Zero holds four things; the rest is counted, never dropped (the next tick says what stays open)
+
+
 def _wake_note(new):
-    """Pure: the one note to Zero for up to 5 findings, each cut at 140 characters. A finding marked `whole` comes first
-    and is not cut: the failed jobs of main are a list Zero must read to its end (G19.174)."""
-    first = sorted(new, key=lambda f: not f.get("whole"))[:5]
-    return "WAKE (keeper): " + " | ".join(f["line"] if f.get("whole") else f["line"][:140] for f in first)
+    """Pure: the one sorted note to Zero, most urgent first, at most WAKE_LINES findings, each cut at 140 characters.
+    A finding marked `whole` comes first and is not cut: the failed jobs of main are a list Zero must read to its end
+    (G19.174). The rest is counted in the last words (G19.233)."""
+    rank = lambda f: (not f.get("whole"), WAKE_URGENCY.index(f["state"]) if f.get("state") in WAKE_URGENCY else len(WAKE_URGENCY))  # noqa: E731
+    ordered = sorted(new, key=rank)
+    first = ordered[:WAKE_LINES]
+    more = len(ordered) - len(first)
+    return "WAKE (keeper): " + " | ".join(f["line"] if f.get("whole") else f["line"][:140] for f in first) \
+        + (f" | +{more} more stay queued in state/keeper" if more else "")
 
 
 def rule_wake(p, cfg, st, ctx):
@@ -2980,6 +3034,7 @@ RULES = {
     "stale_checkout": rule_stale_checkout,
     "timer_failed": rule_timer_failed,
     "job_folders": rule_job_folders,
+    "job_needs": rule_job_needs,
     "kpi": rule_kpi,
     "ci_reuse": rule_ci_reuse,
     "throughput": rule_throughput,
@@ -3052,7 +3107,7 @@ def is_open(p, cfg, led, prs, st):
     return False
 
 
-ALARM_AFTER_S = 600
+ALARM_AFTER_S = 600  # not measured (G19.250); the alarm only speaks, it stops no work; config key slots_alarm_s
 
 
 def alarm_file():

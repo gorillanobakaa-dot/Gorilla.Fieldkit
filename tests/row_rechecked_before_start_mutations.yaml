@@ -152,6 +152,31 @@
   "why": "a row the marking rule has judged, or one given back by hand, is never held for a mark"
 - "file": "fieldkit/lifecycle/slotfill.py"
   "swap":
-  - '    n = 0 if judged or t.get("status") != "done" else pr_number(t.get("pr"))'
-  - '    n = 0 if judged else pr_number(t.get("pr"))'
+  - '    if not ended_done:'
+  - '    if False:'
   "why": "a job that failed after its pull request merged frees the row"
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    if not said:'
+  - '    if True:'
+  why: G19.461 a row its job did not reach waited on the pull request of the job's other row (48 rows, 2026-12-27)
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    return (int(detail) if (detail or "").isdigit() else 0), said == "done"'
+  - '    return (int(detail) if (detail or "").isdigit() else 0), True'
+  why: G19.461 a row the job called blocked is not closed as done with no pull request
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    n = 0 if judged else own_request(t, row)[0]'
+  - '    n = 0 if judged else own_request(t, "")[0]'
+  why: G19.461 after the job's pull request merges, the rows it did not reach would wait for a mark that never comes
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    return max(ltries, kept - spared)'
+  - '    return max(ltries, kept)'
+  why: G19.472 a start a job never used counted as a try; 27 open rows stood for a day as all tries used (2026-12-27)
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '        tries = real_tries(ctx["led"], r["row"], mine, ltries)'
+  - '        tries = max(ltries, mine.get("tries", 0))'
+  why: G19.472 the slot filler itself must ask for the real tries, not only own the function
