@@ -163,21 +163,27 @@ COOL_MAX_S = 600                 # flat this long: it does not cool
 COOL_FALL_C = 1.0                # a fall this big counts as still cooling
 
 
+def _cool_down(sensor, start_c, clock, sleep):
+    """G19.277 (W93): the wait follows the temperature. A fall of COOL_FALL_C resets the clock, so a CPU that is still
+    cooling is waited for; only one that is flat for COOL_MAX_S ends the wait. -> (reading now, lowest reading)."""
+    t_flat = clock()
+    idle = lowest = sensor()
+    while idle is not None and idle > start_c and clock() - t_flat < COOL_MAX_S:
+        sleep(10)
+        idle = sensor()
+        if idle is not None and idle <= lowest - COOL_FALL_C:
+            lowest, t_flat = idle, clock()
+    return idle, lowest
+
+
 def thermal(sensor, minutes=10.0, target=CAP_C, interval=2.0, load=None, clock=time.monotonic, sleep=time.sleep,
             start_c=START_C):
     """Wait until the CPU is at or under START_C (2026-10-22: the first run began at 52 C, straight after the CPU
     tests, and said 0.43 min), then every thread busy until the sensor reads TARGET or MINUTES pass; the load stops
     at once either way."""
     from ..thermal import sensors
-    # G19.277 (W93): the wait follows the temperature. A fall of COOL_FALL_C resets the clock, so a CPU that is still
-    # cooling is waited for; only a CPU that is flat for COOL_MAX_S is said not to cool, with the lowest reading.
-    t_begin = t_cool = clock()
-    idle = lowest = sensor()
-    while idle is not None and idle > start_c and clock() - t_cool < COOL_MAX_S:
-        sleep(10)
-        idle = sensor()
-        if idle is not None and idle <= lowest - COOL_FALL_C:
-            lowest, t_cool = idle, clock()
+    t_begin = clock()
+    idle, lowest = _cool_down(sensor, start_c, clock, sleep)
     if idle is not None and idle > start_c:
         return {"target_c": target, "idle_c": idle, "start_c": start_c, "minutes_to_target": None, "samples": [],
                 "verdict": f"not measured: the CPU does not cool: {idle} C now, lowest {lowest} C, over {start_c:.0f} C "
