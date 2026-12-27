@@ -76,8 +76,8 @@ def test_a_screen_that_fails_is_written_down_and_costs_nothing_else(tmp_path):
 
 
 def test_g19_470_the_switch_keeps_the_notice_off_and_no_test_starts_a_real_one(monkeypatch):
-    assert alarmscreen.show("t", ["a"]).startswith("not-shown: switched off"), "tests/conftest.py sets the switch"
+    assert A.show("t", ["a"]).startswith("not-shown: switched off"), "tests/conftest.py sets the switch"
     started = []
     monkeypatch.delenv("FIELDKIT_ALARM_SCREEN")
-    assert alarmscreen.show("t", ["a"], platform="linux", start=lambda *a, **k: started.append(a), which=lambda n: n) == "shown"
+    assert A.show("t", ["a"], platform="linux", start=lambda *a, **k: started.append(a), which=lambda n: n) == "shown"
     assert len(started) == 1
