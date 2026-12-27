@@ -2215,6 +2215,9 @@ def repo_folder_problem(repo):
 
 def _named_pr(ap, a):
     """-> the options with `pr` as a number; a name that is no pull request of this folder ends as bad usage."""
+    bad = repo_folder_problem(a.repo)
+    if bad:
+        ap.error(bad)
     try:
         a.pr = pr_arg(a.pr, GH(a.repo).slug if "/" in a.pr else "") if a.pr else None
     except ValueError as e:
@@ -2248,11 +2251,7 @@ def main(argv=None, prog="fieldkit ship"):
     ap.add_argument("--base", default="main")
     ap.add_argument("--repo", default=".")
     ap.add_argument("--json", action="store_true")
-    a = ap.parse_args(argv)
-    bad = repo_folder_problem(a.repo)
-    if bad:
-        ap.error(bad)
-    a = _named_pr(ap, a)
+    a = _named_pr(ap, ap.parse_args(argv))
     try:
         if a.action == "train" and a.doctor:
             rows = doctor(a.repo)
