@@ -116,6 +116,7 @@ fk man: every manual page
   fk man project  - does this project have its goal, vision and plan files; an empty vision is a finding (draft, fix, interview are its verbs)
   fk man ag-export  - save the newest Antigravity session as a Markdown file on your Desktop (the app has no export button); add an ID or --out to choose
   fk man gh-cache  - the GitHub Actions cache against its 10 GB limit; prune what no workflow makes
+  fk man why-held  - why a job on GitHub is held or still waiting, and when it ends by itself (reads only; never cancels)
   fk man ci-now  - GitHub sitrep: what runs and what waits right now (same as fk gh)
   fk man ci  - wait for this branch's GitHub checks
   fk man preflight  - run the quick CI checks here, before you push
