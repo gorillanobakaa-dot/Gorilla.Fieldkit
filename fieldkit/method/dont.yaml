@@ -2096,3 +2096,8 @@ rules:
     cost: "2026-12-27 11:29: the CPU read 86 to 88 °C during one keeper pass; thirteen rows (G19.245 to G19.259) were marked refused for one hour. At 11:40 it was 63 °C, seven of eight job places stood free and nothing started until Zero read state/keeper/keeper.json and typed `fieldkit queue retry`."
     do: "A refusal that names the computer's state ('starts when it cools', 'no free slot') ends the pass and marks no row: the next pass tries again. Only a refusal of the row's own brief marks the row. Why rows wait: `fieldkit keeper status`, then the `rows` of state/keeper/keeper.json; free them: `fieldkit queue retry ROW --why WORDS`."
     proof: "tests/test_slotfill.py"
+  - id: ci.a-file-every-repair-appends-to-merges-by-entry
+    dont: "Leave a file that every repair appends to (a cookbook, a rule list) to git's line merge: two changes that each add an entry at the end always conflict, and the merge train leaves one out."
+    cost: "2026-12-27 11:31 to 14:48: three merge batches left out seven pull requests (3544, 3547, 3549, 3551, 3556, 3561, 3565) for 'a real conflict in projects/fieldkit/cookbook.yaml'. Each had only added its own procedure. A session had to update every branch by hand, and the next merge broke the rest again."
+    do: "Name the file in fieldkit/method/mergedriver.py FILES and in .gitattributes: entries merge by their id, both sides' new entries are kept, one entry changed two ways still conflicts. projects/*/cookbook.yaml merges procedure by procedure. Measure first: `fieldkit ship batch status` lists the left-out pull requests with the file."
+    proof: "tests/test_mergedriver.py"
