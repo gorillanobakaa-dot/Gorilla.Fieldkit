@@ -1392,6 +1392,16 @@ def governor_wait_s(n):
     return min(60 * 2 ** max(0, n), 600)
 
 
+def _governor_down(hot, st, say):
+    """One wake of the supervisor while the governor is down: say the reason once per change, -> seconds to wait."""
+    if hot != st.get("said"):
+        say(f"SUPERVISOR: no job starts: {hot}")
+        st["said"] = hot
+    n = st.get("n", 0)
+    st["n"] = n + 1
+    return governor_wait_s(n)
+
+
 def _thermal_refusal():
     from ..thermal import keeper
     return keeper.refusal()
@@ -1430,7 +1440,7 @@ def supervise(ids=None, once=False, sleep=time.sleep, now=time.time, say=print, 
     goal_peer.beat("start", now)
     born = set(unfinished())           # a goal created after the start joins even when the supervisor was given ids
     last_line = {}
-    hot_said, hot_n = None, 0
+    hot_st = {}
     try:
         while True:
             goals = [g for g in (ids or unfinished())]
@@ -1439,16 +1449,13 @@ def supervise(ids=None, once=False, sleep=time.sleep, now=time.time, say=print, 
                 return 0
             hot = _thermal_refusal()
             if hot:                            # 2026-11-02: no worker starts while the machine governor is down
-                if hot != hot_said:            # one line per change, not per wake
-                    say(f"SUPERVISOR: no job starts: {hot}")
-                    hot_said = hot
+                wait = _governor_down(hot, hot_st, say)
                 heartbeat(now, "governor down")
                 if once:
                     return 0
-                sleep(governor_wait_s(hot_n))
-                hot_n += 1
+                sleep(wait)
                 continue
-            hot_said, hot_n = None, 0
+            hot_st.clear()
             waits, progressed = [], False
             round_t0 = now()
             idle0 = {g: _goal_idle(g) for g in goals}
