@@ -876,6 +876,18 @@ class Leftovers(unittest.TestCase):
                          "build.nvidia.com")
         self.assertEqual(C._site(os.path.join(self.tmp, "models", "Qwen4")), "")
 
+    def test_pip_owner_reads_the_linux_shaped_environment(self):
+        env = os.path.join(self.tmp, "venv-linux")
+        sc = os.path.join(env, "bin")
+        di = os.path.join(env, "lib", "python3.12", "site-packages", "huggingface_hub-1.0.dist-info")
+        os.makedirs(sc)
+        os.makedirs(di)
+        open(os.path.join(sc, "hf"), "w").close()
+        with open(os.path.join(di, "RECORD"), "w") as fh:
+            fh.write("../../../bin/hf,sha256=x,1\n")
+        C._PIP.clear()
+        self.assertEqual(C.pip_owner(os.path.join(sc, "hf")), "huggingface_hub")
+
     @unittest.skipUnless(os.name == "nt", "a Microsoft Store package is removed by Windows' own command")
     def test_store_app_left_in_windowsapps_gets_windows_own_removal_as_admin(self):
         p = dict(id="ms-copilot", registry=[], found=[

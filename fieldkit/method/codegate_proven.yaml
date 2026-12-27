@@ -19,3 +19,11 @@ proven:
     other_way: "tried 2026-12-26: two jobs split the 98 functions in under 20 minutes; about 830 working parts changed where a pure move changes none, and review found 2 faults at once"
     approved: "inbox 702"
     shorten: "G19.204"
+  - folder: fieldkit/psua/
+    from: "the owner's plugin and skill manager for six AI coding programs (Desktop, plugin.skills.uninstall.analytics, version 1.3.0), built and used before the limit of 2026-12-23"
+    clean: "152 functions in the original, 118 within the limit; the 34 long ones are key ladders of the screen and command ladders of the entry point"
+    sane: "2026-12-26: every file compiles; a name check finds no undefined name"
+    working: "used by the owner; 2026-12-26 self-check 14 of 14 and a practice run of 14 steps with 0 failed on the original and on this copy; 36 plugins and 99 skills listed on a real laptop; the end-to-end job runs the practice run, 18 steps"
+    other_way: "tried 2026-12-26: a job rewrote it to pass the limit: 152 functions became 370, 977 working parts were lost against the original, and GitHub's tests were red three times"
+    approved: "inbox 703"
+    shorten: "G19.204"
