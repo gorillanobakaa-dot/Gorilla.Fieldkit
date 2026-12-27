@@ -112,9 +112,7 @@ def judge(job, jobs, notes, b, now, busy=0):
     """One unfinished job -> {'verdict', 'line', ...}. No network: everything it needs is handed in."""
     name = job.get("name") or "?"
     if job.get("status") in ("queued", "waiting", "pending"):
-        w = limits.working().get("total")
-        return {"verdict": "WAITING", "job": name,
-                "line": f"WAITING {name}: queued; {busy} job(s) of this run run now" + (f", the account works up to {w} at once" if w else "")}
+        return _waiting(name, busy)
     started = _ts(job.get("started_at")) or now
     age = max(0, now - started)
     step, step_at = _step(job)
@@ -123,18 +121,23 @@ def judge(job, jobs, notes, b, now, busy=0):
     passed = _reasons(age, sib, step_age, b)
     said = held_words(notes)
     res = {"job": name, "step": step, "age_s": round(age), "siblings_s": [round(x) for x in sorted(sib)],
-           "annotation": said, "passed": passed, "ends_at": None}
-    if b.get("step_s") and step_at:
-        res["ends_at"] = step_at + b["step_s"]
+           "annotation": said, "passed": passed}
+    res["ends_at"] = step_at + b["step_s"] if b.get("step_s") and step_at else None
     res["verdict"] = "HELD" if (said or passed) else "RUNNING"
     res["line"] = _line(res, sib, b)
     return res
 
 
+def _waiting(name, busy):
+    w = limits.working().get("total")
+    return {"verdict": "WAITING", "job": name,
+            "line": f"WAITING {name}: queued; {busy} job(s) of this run run now" + (f", the account works up to {w} at once" if w else "")}
+
+
 def _line(r, sib, b):
     head = f"{r['verdict']} {r['job']}: " + (f"step \"{r['step']}\" " if r["step"] else "") + f"{_min(r['age_s'])} old"
     if sib:
-        head += f"; finished siblings took {_min(min(sib))} to {_min(max(sib))}"
+        head += f"; finished siblings took {_min(min(sib))}" + (f" to {_min(max(sib))}" if _min(max(sib)) != _min(min(sib)) else "")
     if r["verdict"] == "RUNNING":
         return head + (f"; ends by itself by {_clock(r['ends_at'])}" if r["ends_at"] else "")
     if r["annotation"]:
@@ -214,6 +217,15 @@ def _verdicts(gh, slug, jobs, b, now):
     return out
 
 
+def _unsaid(verdicts, rid, seen):
+    out = []
+    for v in verdicts:
+        if v["verdict"] == "HELD" and (rid, v.get("job")) not in seen:
+            seen.add((rid, v.get("job")))
+            out.append(v["line"])
+    return out
+
+
 def held_lines(gh, slug, head, seen, root=".", now=None):
     """The wait's one call (ship ci-wait, the train): the HELD lines of the unfinished runs of `head` not said before.
     `seen` is the set of job names already said. Never raises: a wait must not fail on a look."""
@@ -221,13 +233,8 @@ def held_lines(gh, slug, head, seen, root=".", now=None):
         d, _w = gh.json("api", f"repos/{slug}/actions/runs?head_sha={head}&per_page=30")
         b, now, out = bounds(root), now or time.time(), []
         for r in (d or {}).get("workflow_runs") or []:
-            if r.get("status") == "completed":
-                continue
-            for v in _verdicts(gh, slug, read_jobs(gh, slug, r["id"]) or [], b, now):
-                key = (r["id"], v.get("job"))
-                if v["verdict"] == "HELD" and key not in seen:
-                    seen.add(key)
-                    out.append(v["line"])
+            if r.get("status") != "completed":
+                out += _unsaid(_verdicts(gh, slug, read_jobs(gh, slug, r["id"]) or [], b, now), r["id"], seen)
         return out
     except Exception:          # noqa: BLE001 - a look at a held job never ends the wait that asked
         return []

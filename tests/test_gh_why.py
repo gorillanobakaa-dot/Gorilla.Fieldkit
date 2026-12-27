@@ -78,7 +78,7 @@ def test_held_words_of_the_annotation_reach_the_line():
 def test_end_time_comes_from_the_step_budget():
     r = verdict([sibling(1, 2), running(89, step_min_ago=89)])
     assert r["verdict"] == "HELD" and r["ends_at"] == NOW - 89 * 60 + 5400
-    assert "step budget (90 min)" in r["line"]
+    assert "step budget 90 min" in r["line"]
 
 
 def test_bounds_read_the_files_of_the_checkout(tmp_path):

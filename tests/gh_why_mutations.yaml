@@ -12,8 +12,8 @@
   why: the words of a GitHub error that says held must reach the line
 - file: fieldkit/github/why.py
   swap:
-  - '        res["ends_at"] = step_at + b["step_s"]'
-  - '        res["ends_at"] = None'
+  - '    res["ends_at"] = step_at + b["step_s"] if b.get("step_s") and step_at else None'
+  - '    res["ends_at"] = None'
   why: the end time comes from the step budget
 - file: fieldkit/github/why.py
   swap:
@@ -27,6 +27,6 @@
   why: a held job exits 3
 - file: fieldkit/github/why.py
   swap:
-  - '                if v["verdict"] == "HELD" and key not in seen:'
-  - '                if v["verdict"] == "HELD":'
+  - '        if v["verdict"] == "HELD" and (rid, v.get("job")) not in seen:'
+  - '        if v["verdict"] == "HELD":'
   why: the wait says a held job once, not at every look
