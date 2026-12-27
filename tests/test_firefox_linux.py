@@ -27,7 +27,7 @@ def test_deps_names_each_missing_tool_and_the_disk_and_ram_rows(tmp_path):
                       free_gb=lambda p: 500.0, ram_gb=lambda: 16.0)
     assert not r["ok"] and r["missing"] == ["sccache"] and "sccache" in r["detail"]
     r = fl.stage_deps(ctx(tmp_path), which=lambda t: "/usr/bin/" + t, free_gb=lambda p: 10.0, ram_gb=lambda: 16.0)
-    assert not r["ok"] and "disk 10 GB < 20" in r["detail"]
+    assert not r["ok"] and "disk 10 GB free, 20 GB needed" in r["detail"]
     r = fl.stage_deps(ctx(tmp_path), which=lambda t: "/usr/bin/" + t, free_gb=lambda p: 500.0, ram_gb=lambda: 16.0)
     assert r["ok"] and r["detail"] == "fit to build"
 
