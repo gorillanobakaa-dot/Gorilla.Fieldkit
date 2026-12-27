@@ -280,31 +280,39 @@ def main(argv=None):
             os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
 
 
+def _helper_actions(args):
+    """The actions the helper answers: an exit code, or None when the prompt route goes on."""
+    if args.action in ("take", "take-drive"):
+        from . import ownership_helper as helper
+        drive = args.action == "take-drive"
+        route, text = helper.request(args.path, drive=drive, recover=getattr(args, "recover_inaccessible", False))
+        if route != "prompt":
+            print(text)
+            return 0
+    if args.action == "install-helper":
+        return _install_helper(args.paths, args.drive)
+    if args.action == "install-helper-elevated":
+        from . import ownership_helper as helper
+        digest = helper.write_allow(args.paths, drives=args.drive)
+        user = fkproc.run([str(_native()[0] / "whoami.exe")], capture_output=True, text=True, check=True).stdout.strip()
+        return helper.create_task(digest, user)
+    if args.action == "run-queue":
+        from . import ownership_helper as helper
+        done, refused = helper.drain(take, pinned=args.pin)
+        print(f"{len(done)} done, {len(refused)} refused.")
+        return 3 if refused else 0
+    return None
+
+
 def _run(args):
     if sys.platform != "win32":
         print("Take Ownership is available on Windows.")
         return 2
     code = 0
     try:
-        if args.action in ("take", "take-drive"):
-            from . import ownership_helper as helper
-            drive = args.action == "take-drive"
-            route, text = helper.request(args.path, drive=drive, recover=getattr(args, "recover_inaccessible", False))
-            if route != "prompt":
-                print(text)
-                return 0
-        if args.action == "install-helper":
-            return _install_helper(args.paths, args.drive)
-        if args.action == "install-helper-elevated":
-            from . import ownership_helper as helper
-            digest = helper.write_allow(args.paths, drives=args.drive)
-            user = fkproc.run([str(_native()[0] / "whoami.exe")], capture_output=True, text=True, check=True).stdout.strip()
-            return helper.create_task(digest, user)
-        if args.action == "run-queue":
-            from . import ownership_helper as helper
-            done, refused = helper.drain(take, pinned=args.pin)
-            print(f"{len(done)} done, {len(refused)} refused.")
-            return 3 if refused else 0
+        done = _helper_actions(args)
+        if done is not None:
+            return done
         if args.action == "take-drive":
             target = target_path(args.path, drive=True)
             if args.explorer and not _confirm_drive(target, args.recover_inaccessible):
