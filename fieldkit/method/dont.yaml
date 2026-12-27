@@ -274,6 +274,11 @@ rules:
     cost: "Each one is 100-300 ms and 30-50 MB on a 2-core laptop, on every command of every session; the hook server was measured at 161 MB against a 50 MB budget (2026-12-19)."
     do: "Measure milliseconds and megabytes on a 2-core, 4 GB machine first. One compiled program or one long-lived helper answers every hook; its budget is a row in hog/budget.yaml."
     proof: "open: per-command hooks not yet measured on a 2-core GitHub machine"
+  - id: hook.a-hook-on-every-call-is-one-warm-process
+    dont: "Leave the tool-call hook on a fresh Python start per call, or write its time limit as a number nobody measured."
+    cost: "A cold router call took 0.55 s on the L15 (2026-12-27), about 5 s on an old 2-core laptop, on every tool call."
+    do: "The resident hook server answers each call (hookd); the cold path keeps room.ROUTER_TIMEOUT_S with its measurement and date beside it."
+    proof: tests/test_g19_335_router_timeout.py
   - id: hook.no-question-in-a-loop
     dont: "Ask a person from inside a hook, loop or recorder (a prompt at every window end)."
     cost: "An unattended run stops at the first prompt and waits for hours."
