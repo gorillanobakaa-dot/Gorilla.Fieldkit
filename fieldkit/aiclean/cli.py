@@ -3,6 +3,7 @@
     aiclean map [--preview]    where every known AI tool keeps its files (--preview: the catalog, nothing scanned)
     aiclean menu               the cleaner menu: shows what each choice frees, asks YES
     aiclean slate              a clean slate for every AI tool (--only ID: one tool alone)
+    aiclean compare ORIG COPY  two CLEAN-PREVIEW files, tool by tool, reads only (--only ID)
     aiclean tidy               caches and logs only
     aiclean leftovers          what uninstalled AI tools left behind
     aiclean uninstall          uninstall AI tools you pick, every trace
@@ -60,6 +61,9 @@ def main(argv=None):
         return order.cmd(rest)
     if verb == "map":
         return _map(rest)
+    if verb == "compare":
+        from . import compare
+        return compare.main(rest)
     if verb not in VERBS:
         print("fieldkit aiclean: unknown verb %r; the verbs are map, %s. Nothing was changed." % (verb, ", ".join(VERBS)),
               file=sys.stderr)
