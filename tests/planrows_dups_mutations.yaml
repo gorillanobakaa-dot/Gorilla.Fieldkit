@@ -30,3 +30,13 @@
   - '    clash = {i: n for i, n in clash.items() if n}'
   - '    clash = {}'
   why: a row id another open pull request already adds passes the push gate (G19.219)
+- file: fieldkit/planrows.py
+  swap:
+  - '        if but and pr.get("headRefName") == but:'
+  - '        if False:'
+  why: a branch is refused by its own open pull request on its second push (G19.221)
+- file: fieldkit/planrows.py
+  swap:
+  - 'open_pr_rows(root, run, but=_own_branch(root, run))'
+  - 'open_pr_rows(root, run)'
+  why: the push gate never says which branch asks, so the branch's own pull request clashes with it (G19.221)
