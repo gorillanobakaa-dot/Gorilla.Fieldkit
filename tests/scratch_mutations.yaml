@@ -92,7 +92,7 @@
   why: nothing is applied without a mandate in force
 - file: fieldkit/mandate/machine.py
   swap:
-  - '        elif _attempted_recently(now) and not force:'
+  - '        elif _attempted_recently(now, sig) and not force:'
   - '        elif False:'
   why: the UAC prompt at most twice a day
 - file: fieldkit/mandate/machine.py

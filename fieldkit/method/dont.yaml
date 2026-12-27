@@ -2431,6 +2431,11 @@ rules:
     cost: "2026-12-27: a job got seven rows, did one and said blocked:not-reached for six. All seven stood behind its pull request 3634 as 'waits for the merge'. At 19:30, 48 of 117 open rows waited on a pull request that was not theirs; 1 to 2 of 8 job places worked for hours."
     do: "slotfill.own_request(job, row): the job's word about THAT row counts first (done or partly with a number waits on that number; blocked waits on nothing); the job's one pr field counts only when the job said nothing about the row."
     proof: "tests/test_row_rechecked_before_start.py"
+  - id: message.a-keep-reason-names-the-way-out
+    dont: "Keep a parked row with a reason that names no way out, or wait twelve hours for an admin prerequisite the owner already fixed."
+    cost: "2026-12-27 whole-code audit W161, W162: the owner had to sign again without being told how; a fixed prerequisite waited half a day."
+    do: "The keep reason names the row pattern to add and the sign command; the 12-hour prompt cap is lifted at once when the missing set or its pinned script hash changed."
+    proof: "tests/test_mandate_machine.py"
   - id: loop.a-timeout-follows-progress-not-a-ceiling
     dont: "Kill a build or an install at a typed hour while it still writes output, or refuse a limit with no numbers and no way past."
     cost: "2026-12-27 whole-code audit W154, W155, W157, W166: a 12 hour kill of the full browser build, a 20 GB floor and a 128 MiB unpack cap that named no number and no way past."
