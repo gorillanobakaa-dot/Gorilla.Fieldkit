@@ -378,6 +378,11 @@ rules:
     cost: "A reader of three refusals had to guess the step to take (audit W192-W194, 2026-12-27)."
     do: "Every refusal of a push says the exact command to type next."
     proof: tests/test_mandate_owner_wide.py
+  - id: message.a-line-states-only-what-was-measured
+    dont: "State a cause as fact in a status line when the check only sees its effect."
+    cost: "The STALL line said GitHub holds the jobs back; a runner or label fault gives the same numbers (audit W182, 2026-12-27)."
+    do: "Say what was measured, name the threshold used, and say may be for the cause."
+    proof: tests/test_ghnow.py
   - id: message.next-command-runs
     dont: "Print a NEXT command that fails as printed (a missing --repo, a verb that does not exist, wrong flag order)."
     cost: "One wasted call per red change, on every red change (2026-12-22)."

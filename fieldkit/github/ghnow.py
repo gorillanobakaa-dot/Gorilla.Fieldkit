@@ -291,7 +291,8 @@ def verdict(res, cfg=None):
     oldest = max([r.get("oldest_wait_min", 0) for r in res["runners"].values()] or [0])
     if wait_t and total and oldest >= STALL_MIN and max(run_t, peak) < total // 2:
         return (f"STALL: {wait_t} jobs wait up to {oldest} min while at most {max(run_t, peak)} of {total} computers "
-                f"ran in the last 15 min: GitHub is holding them back; look at fk gh runs and githubstatus.com")
+                f"ran in the last 15 min (a stall is a wait of {STALL_MIN} min or more): GitHub or the runners may be "
+                "holding them back; check the runner list (fk gh runs) and githubstatus.com")
     full = [OS_NAMES[o] for o, r in res["runners"].items() if o in OS_NAMES and r["limit"] and r["free"] == 0
             and r["waiting"] > 0]
     if full:
