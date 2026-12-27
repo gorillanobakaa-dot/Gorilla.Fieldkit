@@ -1541,6 +1541,32 @@ def rule_place_day(p, cfg, st, ctx):
     return [_act("place_day", f"place_day:{int(now // 86400)}", f"job places used {pct} % over 24 h with {rows} open row(s): repair row written")]
 
 
+def rule_lost_prs(p, cfg, st, ctx):
+    """G19.295: once a day the closed pull requests whose commits main lacks (`batch.lost_heads`) each get ONE repair row
+    (reopen it, or record why it was closed) and a `lost-handled` journal line, so it is never started twice."""
+    from ..method import batch
+    now = ctx["now"]
+    if now - st.get("lost_day_at", 0) < 24 * 3600:
+        return []
+    st["lost_day_at"] = now
+    gh = batch._status_gh(p.repo)
+    if gh is None:
+        return []
+    found = batch._lost_or_why(gh, p.repo)
+    done = {(x.get("pr"), x.get("head")) for x in batch.read_journal(p.repo) if x.get("kind") == "lost-handled"}
+    out = []
+    for x in found["lost"]:
+        if (x["pr"], x["head"]) in done:
+            continue
+        write_gap_row(f"G19.295-lost-pr-{x['pr']}", "OPEN (a closed pull request main lacks, NOT started)",
+                      f"Pull request #{x['pr']} was closed without a merge and its head {x['head'][:9]} has {x['ahead']} commit(s) "
+                      "main lacks. Reopen it (a new pull request from that head, CI as always), or record on it why it was closed on "
+                      "purpose. Done when `fieldkit ship batch status` no longer lists it as LOST.")
+        batch.journal(p.repo, "lost-handled", pr=x["pr"], head=x["head"])
+        out.append(_act("lost_prs", f"lost_prs:{x['pr']}", f"closed pull request #{x['pr']} lacks {x['ahead']} commit(s) on main: repair row written"))
+    return out
+
+
 def rule_mandate_ask(p, cfg, st, ctx):
     """G19.268: a mandate nothing else covers, inside its warning window: ONE inbox item for the renewal, asked once."""
     from ..autopilot import inbox
@@ -2962,6 +2988,7 @@ RULES = {
     "half_written": rule_half_written,
     "mandate_ask": rule_mandate_ask,
     "place_day": rule_place_day,
+    "lost_prs": rule_lost_prs,
     "tidy": rule_tidy,
     "inbox_clean": rule_inbox_clean,
     "device_pending": rule_device_pending,
