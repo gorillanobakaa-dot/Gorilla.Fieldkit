@@ -1197,3 +1197,11 @@ signatures:
   source: "main run 52087875470 on 2026-12-27 09:38, test (ubuntu-latest) and test (windows-latest): E2E: abandoned, L15 E2E: success"
   cause: "One end-to-end job was cancelled at 'Set up job' (GitHub could not get an action). No test ran in it and none failed; the two summary jobs failed only because of it, and every reader called main red while the next commit already had its own run."
   fix: "Nothing to repair in the code. fieldkit/github/replaced.py lets the newer run on the newer commit decide; with no newer run, start the run again (gh run rerun RUN --failed). A failed test or a job cut off in the middle of its work stays red."
+
+- id: ci-proofs-red-by-a-row-nothing-can-catch
+  pattern: "survived: SURVIVED (schedule\\.py: the comms check is never stopped|ci_file_proof\\.py: after the branch took main in)"
+  whole_log: true
+  gate: tests/test_cireuse.py
+  source: "proofs run 52143692037 on main, 2026-12-27 18:44, job verdict: PROOFS 195 run: 193 clean, 2 not"
+  cause: "Two proof rows no test could catch for sure. One took `limit: 0` out of the comms check after no limit had become the default (G19.277), so the break changed nothing. The other broke --first-parent; its test made eight commits in one second and git named them in an order of chance."
+  fix: "The first row is replaced by two that break the default itself (tests/slotfill_mutations.yaml). The test of the second gives every commit its own time and asserts that the broken command gives the wrong answer (tests/test_cireuse.py). Rule: ci.a-proof-row-must-fail-for-one-reason-every-time."
