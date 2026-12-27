@@ -2186,3 +2186,8 @@ rules:
     cost: "2026-12-27 audit: five refusals of the cost and model guards read to a model as a full stop."
     do: "Every refusal of costguard, models and subslots names when new jobs start again or the step that helps."
     proof: "tests/test_g19_329_cost_refusals.py"
+  - id: message.a-passed-over-error-leaves-one-line
+    dont: "Swallow the error of a save (`except: pass`) so the next start meets the same fault with no trace."
+    cost: "2026-12-27 audit W201: a failed save of a model's unavailable hold was dropped; the next start tried the same limited model."
+    do: "Keep the record for the run, say the failure once on stderr, and mark the record saved: false."
+    proof: "tests/test_g19_331_hold_unsaved.py"
