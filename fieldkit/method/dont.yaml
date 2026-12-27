@@ -2531,8 +2531,3 @@ rules:
     cost: "2026-12-27 audit W34: with no Zero the stuck queue was a file only."
     do: "batch.told_zero_once writes one gap row per refused state (G19.270-queue-refused-STATE) with keeper.write_gap_row; the keeper starts it like any open row."
     proof: "tests/test_g19_270_refusal_status.py"
-  - id: loop.a-result-nobody-waits-for-still-has-a-reader
-    dont: "Leave a CI result whose waiting session ended with no reader, or a handed pull request that nobody reads again."
-    cost: "2026-12-27 audit W37/W38: ci_wake.orphans and report existed but no keeper pass called them, so no finding was written."
-    do: "The keeper's daily rule ci_orphans (keeper.rule_ci_orphans) runs ci_wake.orphans and ci_wake.report; each orphan is one finding in `fieldkit gh findings`."
-    proof: "tests/test_g19_271_rule_wired.py"
