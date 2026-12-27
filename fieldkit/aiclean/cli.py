@@ -28,6 +28,17 @@ def _map(rest):
     return code
 
 
+def _clean(verb, rest):
+    from . import cleaner, order
+    real = verb != "menu" and not {"--preview", "-h", "--help"} & set(rest)
+    if real and order.check("clean"):
+        return 3
+    code = cleaner.main(VERBS[verb] + rest)
+    if real and verb == "slate" and not code:
+        order.mark("clean")
+    return code
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or argv[0] in ("-h", "--help", "help"):
@@ -43,14 +54,7 @@ def main(argv=None):
         print("fieldkit aiclean: unknown verb %r; the verbs are map, %s. Nothing was changed." % (verb, ", ".join(VERBS)),
               file=sys.stderr)
         return 2
-    from . import cleaner, order
-    real = verb != "menu" and not {"--preview", "-h", "--help"} & set(rest)
-    if real and order.check("clean"):
-        return 3
-    code = cleaner.main(VERBS[verb] + rest)
-    if real and verb == "slate" and not code:
-        order.mark("clean")
-    return code
+    return _clean(verb, rest)
 
 
 if __name__ == "__main__":

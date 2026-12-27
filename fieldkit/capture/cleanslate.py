@@ -662,7 +662,17 @@ def _print(a, d):
     print(f"NEXT: {d.get('next')}")
 
 
+def _order_blocks(a):
+    """A lesson starts only after map, harvest and clean are done (G19.199): True after the refusal is printed."""
+    if a.action != "start" or a.dry_run or a.dispose:
+        return False
+    from fieldkit.aiclean import order
+    return bool(order.check("record"))
+
+
 def cmd(a):
+    if _order_blocks(a):
+        return 3
     try:
         if getattr(a, "dispose", None):
             if a.dry_run or a.keep_last is not None or a.all or a.lookback or a.session:
