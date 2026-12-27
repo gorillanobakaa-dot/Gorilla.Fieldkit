@@ -2181,6 +2181,11 @@ rules:
     cost: "2026-12-27: a helper listed about 20 notes and 30 parking states; many were told to one reader only."
     do: "Every wake kind is named in fieldkit/lifecycle/wakes.yaml with ends_by: program, job or person; a program or job kind ends with no reader."
     proof: "tests/test_wakes_named.py"
+  - id: loop.saying-it-again-is-not-a-repair
+    dont: "Repeat a note every hour and call the wait handled."
+    cost: "2026-12-13 Zero was idle 6 hours; the repair repeated the note every 60 minutes and SLOTS IDLE was said 168 times while the job places stood empty."
+    do: "A wake that repeats names repeat_min and after_repeat in wakes.yaml: what a program or job does when the second note finds the same state."
+    proof: "tests/test_wakes_named.py"
   - id: loop.started-means-a-living-process
     dont: "Judge a job's end in memory only, or read a plan row's header with a second reader that differs from the one the plan uses."
     cost: "2026-12-27 09:58: `keeper status` said 37 older jobs were still marked started (43 by 2026-12-27 on the ledger, every process gone or reused): settle() set `died` in memory and never wrote it. Row G19.132 had its state between quotation marks, the keeper read no state, and no job ever got it (G19.236)."
@@ -2226,6 +2231,11 @@ rules:
     cost: "2026-12-27 11:31 to 14:48: three merge batches left out seven pull requests (3544, 3547, 3549, 3551, 3556, 3561, 3565) for 'a real conflict in projects/fieldkit/cookbook.yaml'. Each had only added its own procedure. A session had to update every branch by hand, and the next merge broke the rest again."
     do: "Name the file in fieldkit/method/mergedriver.py FILES and in .gitattributes: entries merge by their id, both sides' new entries are kept, one entry changed two ways still conflicts. projects/*/cookbook.yaml merges procedure by procedure. Measure first: `fieldkit ship batch status` lists the left-out pull requests with the file."
     proof: "tests/test_mergedriver.py"
+  - id: loop.a-waiting-repair-keeps-one-place-not-all
+    dont: "Hold every free job place for one repair that found no place in the pass before: the repair needs one."
+    cost: "2026-12-27 16:36 to 17:03: the keeper's state said a repair waits (repair_waits). The look for free places started nothing for 27 minutes; seven of eight job places stood free with 44 audit rows ready to start. The owner asked how long it would take."
+    do: "A waiting repair keeps the last free place (fieldkit/lifecycle/keeper.py refill: free places <= 1); with two or more free the queue and the plan start jobs. Measure first: `fieldkit keeper status` (places busy) and the keeper state's repair_waits."
+    proof: "tests/test_keeper_refill_rows.py"
   - id: loop.a-free-job-place-never-waits-for-a-rest
     dont: "Let the rest of a loop (its processor budget) also hold the cheap thing only that loop does: starting a waiting job in a free place."
     cost: "2026-12-27 15:00-15:30: a keeper round of 236 CPU-seconds rested 33 minutes. Seven of eight job places stood free with 128 plan rows open; the pass asked for at a job's end rested too. The same had happened to the merge train on 2026-12-26 (51 minutes, 10 pull requests queued) and was repaired for the train only."
@@ -2251,8 +2261,28 @@ rules:
     cost: "2026-12-27 audit: a dead worker's lock blocked until its age passed; an unreadable lock let a second worker start."
     do: "The lock holds the PID and start time of its holder (mandate/jobs.write_lock, stamp_lock). Busy means that process lives; a dead holder frees the lock at once with one log line; an unreadable lock is busy."
     proof: "tests/test_orchestrate_work.py"
+  - id: gate.slow-is-not-failed-and-unchecked-is-not-passed
+    dont: "Count a push gate that ran past its typed timeout as failed, a gate that only printed a NOTE as passed, or an error reading cores, memory or temperature as one worker."
+    cost: "2026-12-27 audit (W107, W110, W111, W113): a slow scan refused a push, a NOTE-only gate showed ok though it checked nothing, and a failed machine read dropped the pool to one worker."
+    do: "A gate that times out runs once more at twice the time (cap 600 s) and refuses only on a second timeout; a NOTE-only result prints UNCH, not ok; a failed machine read keeps two workers and says so once; an import or path error in a new test is a NOTE, an assertion still refuses."
+    proof: "tests/test_g19_300_slow_gate.py"
+  - id: loop.a-spent-fix-budget-tries-a-clean-rebuild-first
+    dont: "File a build stage in the owner's inbox the moment its fix budget is spent, or cap fixes for all stages together with one typed number."
+    cost: "2026-12-27 audit W139, W141: one typed cap of 6 fixes counted every stage together; a stage past its budget ended the build in an inbox item no other reader could resume."
+    do: "The cap is the recipe's per-stage max_fix, with the count per stage in the report. A spent budget re-runs the stage once on a fresh read of the recipe; only a second failure reaches the inbox."
+    proof: "tests/test_emerge.py"
+  - id: message.a-refusal-names-the-way-out
+    dont: "Refuse a model without the one fact it needs next: the folder of its own job, why every push reads as mandated, where a limit is written."
+    cost: "2026-12-27 audit (W137, W138, W146): a model stopped at a wrong-checkout refusal, an unreadable covered list and a subagent limit with no path to change it."
+    do: "The wrong-checkout refusal names the job's own folder, an unreadable covered list says so and names `fieldkit mandate doctor` (it still refuses), the launch refusal names the policy file and key and says to ask Zero."
+    proof: "tests/test_g19_303_refusal_way.py"
   - id: message.a-skill-never-asks-what-the-mandate-answers
     dont: "Write in a skill page a yes per push the owner-wide mandate already gives, or an item left to a report nobody reads."
     cost: "2026-12-27 audit: the fan control test skill stopped after each PASS for a yes; the autopilot skill left unsure items in a report, so leftovers piled up."
     do: "The page names the one push command where the mandate covers the repository (and says why the yes stays where it does not). An unsure item goes to a check that decides, and becomes a keeper finding."
     proof: "tests/test_skills.py"
+  - id: loop.a-loss-that-is-printed-starts-a-repair
+    dont: "Print LOST pull requests in a status and let nothing else read them."
+    cost: "2026-12-27 audit W150: `ship batch status` showed LOST #3470 and #3370 and nothing brought them back; lost_heads was called by the status print alone."
+    do: "The keeper's daily rule (rule_lost_prs) writes one repair row per lost pull request and a `lost-handled` journal line, so it is started once."
+    proof: "tests/test_g19_295_lost_handled.py"

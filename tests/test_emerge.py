@@ -178,10 +178,10 @@ def test_dependency_receipt_reuses_identical_output_and_rechecks_changed_bytes(e
     assert changed["overhead"]["work_id"] == "fixture-restart"
 
 
-def test_a_recipe_asking_for_endless_fixes_is_capped(env):
+def test_a_stage_fix_cap_comes_from_its_recipe_not_a_global_number(env):
     tmp, work = env
     s = failing_spec(work)
-    s["stages"][0]["max_fix"] = 99
+    s["stages"][0]["max_fix"] = 8
     git(work, "checkout", "-q", "-b", "fix/try")
     n = [0]
 
@@ -191,7 +191,8 @@ def test_a_recipe_asking_for_endless_fixes_is_capped(env):
         commit_all(work, f"try {n[0]}")
     fixer = Fixer(fix)
     rep = emerge(recipe(tmp, s), fixer=fixer).run()
-    assert not rep["ok"] and len(fixer.prompts) == E.MAX_FIXES_PER_RUN
+    assert not rep["ok"] and len(fixer.prompts) == 8 and not hasattr(E, "MAX_FIXES_PER_RUN")
+    assert rep["overhead"]["counts"]["fixes_by_stage"] == {"one": 8}
 
 
 def test_a_declared_output_that_was_not_made_fails_closed(env):
@@ -999,3 +1000,26 @@ def test_no_project_is_ever_told_to_repair_inside_the_live_copy(path):
     r = SimpleNamespace(name=path.stem, source=path, by_id={"x": {"run": {}}})
     p = runner.fix_prompt(r, "x", "k" * 20, 1, 2, "log", ["C:/scratch/wt"], "fix/b", {"C:/a/Fieldkit-installed": "C:/scratch/wt"})
     assert "Work ONLY in C:/scratch/wt" in p and "never edit, check out, commit" in p and "already open there" not in p
+
+
+def test_g19_292_a_spent_fix_budget_reruns_the_stage_once_before_the_inbox(env):
+    tmp, work = env
+    s = failing_spec(work)
+    s["stages"][0]["max_fix"] = 1
+    git(work, "checkout", "-q", "-b", "fix/try")
+    runs = [0]
+
+    def fix():
+        write(work / "note.txt", "tried\n")
+        commit_all(work, "try")
+    inbox = Inbox()
+    r = emerge(recipe(tmp, s), fixer=Fixer(fix), inbox_add=inbox)
+    original = r._execute
+
+    def counted(stage):
+        runs[0] += 1
+        return original(stage)
+    r._execute = counted
+    rep = r.run()
+    # run 1 fails, one fix, run 2 fails (budget spent), ONE clean re-run (run 3) fails, only then the inbox
+    assert not rep["ok"] and runs[0] == 3 and len(inbox.items) == 1
