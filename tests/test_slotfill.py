@@ -591,8 +591,11 @@ def test_the_keeper_timer_never_stops_a_pass_on_time():
     # limit of its own still gets the old default
     assert "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>" in schedule.task_xml(r"C:\py\python.exe", r"C:\fk", user="u")
     assert "TimeoutStartSec=infinity" in schedule.systemd_units("/usr/bin/python3", "/opt/fk")[0]
-    assert "<ExecutionTimeLimit>PT5M</ExecutionTimeLimit>" in schedule.task_xml(
+    # G19.277: no default limit at all; only a job that names one gets it
+    assert "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>" in schedule.task_xml(
         r"C:\py\python.exe", r"C:\fk", user="u", job={k: v for k, v in schedule.NET.items() if k != "limit"})
+    assert "<ExecutionTimeLimit>PT5M</ExecutionTimeLimit>" in schedule.task_xml(
+        r"C:\py\python.exe", r"C:\fk", user="u", job={**schedule.NET, "limit": 5})
 
 
 def test_an_older_installed_timer_is_rewritten_by_an_update(tmp_path):

@@ -25,3 +25,5 @@ def test_every_wake_kind_says_what_ends_it():
     assert not missing, f"wake kinds with no entry in wakes.yaml: {missing}"
     for k, v in named.items():
         assert v["ends_by"] in ENDS and v.get("how"), k
+        # the text is read by a person: a plan code alone says nothing (owner: no internal codes)
+        assert not re.search(r"\bG\d+\.\d+\b", v["how"]), f"{k}: how names a plan code, not what ends it"

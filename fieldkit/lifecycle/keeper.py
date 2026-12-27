@@ -1084,7 +1084,14 @@ class Ports(HookPorts):
             raise RuntimeError("no Zero on the net")
         from ..zero import net
         net.LOCK_WAIT_S = NET_LOCK_WAIT_S
-        pw.send(zero, text)
+        note = pw.send(zero, text)
+        cause = "slots-idle" if text.startswith("SLOTS IDLE") else "slots-empty" if text.startswith("SLOTS EMPTY") else ""
+        if cause and note:                                # G19.245: a read mark on this note is no action (alarmladder)
+            try:
+                from ..github import alarmladder
+                alarmladder.told(cause, text[:200], str(note), time.time())
+            except Exception:  # noqa: BLE001 - the note went out; the diary may fail
+                pass
 
     # the queue
     def queue(self, rel):
@@ -1532,6 +1539,17 @@ def rule_place_day(p, cfg, st, ctx):
     write_gap_row("G11.45-places-low", "OPEN (job places used below target, NOT started)",
                   f"Job places used over 24 h: {pct} % (target {PLACE_TARGET} %) with {rows} open row(s). Reasons rows wait: {why}")
     return [_act("place_day", f"place_day:{int(now // 86400)}", f"job places used {pct} % over 24 h with {rows} open row(s): repair row written")]
+
+
+def rule_mandate_ask(p, cfg, st, ctx):
+    """G19.268: a mandate nothing else covers, inside its warning window: ONE inbox item for the renewal, asked once."""
+    from ..autopilot import inbox
+    from ..mandate import upkeep
+    if ctx["now"] - st.get("mandate_ask_at", 0) < 24 * 3600:
+        return []                                   # looked today: the mandate files are read once a day, not every round
+    st["mandate_ask_at"] = ctx["now"]
+    keys = upkeep.ask_renewal_once(st.setdefault("mandate_asked", {}), inbox.add)
+    return [_act("mandate_ask", f"mandate_ask:{k}", f"renewal asked once: {k}") for k in keys]
 
 
 def rule_half_written(p, cfg, st, ctx):
@@ -2942,6 +2960,7 @@ RULES = {
     "settings_doctor": rule_settings_doctor,
     "gaps": rule_gaps,
     "half_written": rule_half_written,
+    "mandate_ask": rule_mandate_ask,
     "place_day": rule_place_day,
     "tidy": rule_tidy,
     "inbox_clean": rule_inbox_clean,
@@ -3372,6 +3391,9 @@ def last_actions(n=10):
 
 DUE_S = 300          # a tick is due when the last one is this old
 DEAD_S = 1800        # the timer counts as dead when nothing ticked for this long while work is open
+
+
+REFILL_STRIPS = ("FIELDKIT_JOB_DIR",)  # G19.311: what `task report` removes before it asks hook_off (the job itself carries it)
 
 
 def hook_off(env):

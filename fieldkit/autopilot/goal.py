@@ -1027,6 +1027,14 @@ def _end_finished(gid, goal, st, claude, run):
             for jid, w in list(_WORKERS.get(gid, {}).items()) if w["future"].done()]
 
 
+def stall_state(goal, st):
+    """-> ("stall", why), ("no-stall", "") or ("unknown", why): a goal state too bare to judge is never read as fine."""
+    if not isinstance(st, dict) or not all(k in st for k in ("criteria", "jobs", "rounds")):
+        return "unknown", "the goal state has no criteria, jobs or rounds to judge a stall from"
+    why = stall_check(goal, st)
+    return ("stall", why) if why else ("no-stall", "")
+
+
 def stall_check(goal, st):
     """Called before each planner round. -> why the goal stalls, or ''. A goal stalls when STALL_ROUNDS planner rounds
     in a row (goal.json "stall_rounds") met no criterion that was not already met (2026-10-28: one goal ran 16
@@ -1080,7 +1088,9 @@ def step(gid, claude=None, run_job=None, run=fkproc.run, inbox_add=None, inbox_i
     goal, st = load(gid)
     if not goal or not st:
         return {"status": "missing", "why": f"no goal {gid}"}
-    if st["status"] in ("done", "blocked", "stopped"):
+    if st["status"] == "blocked" and _wake_blocked(gid, st):   # G19.261: a count of failures is a wait, not an end
+        pass
+    elif st["status"] in ("done", "blocked", "stopped"):
         return {"status": st["status"], "why": st.get("why", "")}
     if (gdir(gid) / "STOP").exists() or hardlines.STOP_FILE.exists():
         event(gid, "stopped by a STOP file")
@@ -1112,24 +1122,14 @@ def step(gid, claude=None, run_job=None, run=fkproc.run, inbox_add=None, inbox_i
         _actions(gid, goal, st, reg, action, say)
         return _finish(gid, st, "done", "every criterion PASSed (verifier)", inbox_add)
     if st.get("needs_plan"):
-        stalled = stall_check(goal, st)
-        if stalled:
+        kind, stalled = stall_state(goal, st)
+        if kind == "stall":
             return _finish(gid, st, "blocked", stalled, inbox_add)
         if st["rounds"] >= int(goal.get("max_rounds", MAX_ROUNDS)):
             return _finish(gid, st, "blocked", f"{st['rounds']} planner rounds without reaching the criteria", inbox_add)
         p, why = plan(gid, goal, st, claude, say)
         if p is None:
-            st["plan_failures"] = st.get("plan_failures", 0) + 1
-            if why.startswith(("usage_limit", "rate_limit")):
-                tt, how = bud.reset_at(why, t) if why.startswith("usage_limit") else (t + 600, "rate limit")
-                st.update(paused_until=tt + 60, pause_why=f"planner: {why[:150]} ({how})")
-                save_state(gid, st)
-                return {"status": "waiting", "why": st["pause_why"], "wait_until": st["paused_until"]}
-            event(gid, f"planner round {st['rounds']} failed: {why}")
-            if st["plan_failures"] >= 3:
-                return _finish(gid, st, "blocked", f"the planner failed 3 times: {why}", inbox_add)
-            save_state(gid, st)
-            return {"status": "active", "why": why}
+            return _plan_failed(gid, st, why, t)
         st["plan_failures"] = 0
         st["needs_plan"] = False
         apply_plan(gid, goal, st, p, reg, inbox_add, say)
@@ -1170,8 +1170,11 @@ def step(gid, claude=None, run_job=None, run=fkproc.run, inbox_add=None, inbox_i
             until = min((st["jobs"][j].get("paused_until") or t + IDLE_POLL) for j in pending)
             save_state(gid, st)
             return {"status": "waiting", "why": f"jobs not runnable yet: {pending}", "wait_until": until}
-        if st.get("empty_plans", 0) >= 2:
-            return _finish(gid, st, "blocked", "the planner returned no work twice and the criteria are not met", inbox_add)
+        if st.get("empty_plans", 0) >= 2:                 # G19.261: an empty plan is a wait, not an end
+            st["needs_plan"] = True
+            save_state(gid, st)
+            return {"status": "waiting", "why": "the planner returned no work twice and the criteria are not met",
+                    "wait_until": t + _backoff(st["empty_plans"])}
         st["needs_plan"] = True
         save_state(gid, st)
         return {"status": "active", "why": "nothing queued: re-plan"}
@@ -1220,6 +1223,44 @@ def _actions(gid, goal, st, reg, action, say):
         ok, ev = action(gid, kind, repo, branch, spec, title=a.get("title", ""), body=a.get("body", ""))
         st["actions"][key] = {"ok": ok, "why": ev, "at": time.strftime("%Y-%m-%d %H:%M:%S")}
         event(gid, f"action {key}: {'done' if ok else 'FAILED'} - {ev[:200]}")
+
+
+def _plan_failed(gid, st, why, t):
+    """The planner gave no plan: a limit pauses, 3 failures in a row wait with a growing backoff (G19.261)."""
+    st["plan_failures"] = st.get("plan_failures", 0) + 1
+    if why.startswith(("usage_limit", "rate_limit")):
+        tt, how = bud.reset_at(why, t) if why.startswith("usage_limit") else (t + 600, "rate limit")
+        st.update(paused_until=tt + 60, pause_why=f"planner: {why[:150]} ({how})")
+        save_state(gid, st)
+        return {"status": "waiting", "why": st["pause_why"], "wait_until": st["paused_until"]}
+    event(gid, f"planner round {st['rounds']} failed: {why}")
+    if st["plan_failures"] >= 3:                  # G19.261: wait with a growing backoff, never end the goal
+        until = t + _backoff(st["plan_failures"])
+        st["wait_why"] = f"the planner failed {st['plan_failures']} times: {why[:150]}"
+        if st["plan_failures"] == 3:
+            event(gid, st["wait_why"] + " (waiting, will plan again)")
+        save_state(gid, st)
+        return {"status": "waiting", "why": st["wait_why"], "wait_until": until}
+    save_state(gid, st)
+    return {"status": "active", "why": why}
+
+
+WAKE_BLOCKED = ("the planner failed", "the planner returned no work")
+
+
+def _backoff(n):
+    """Seconds to wait after the n-th failure in a row: 10 min, doubling, at most 6 h."""
+    return min(IDLE_POLL * 2 ** max(0, n - 3), 6 * 3600)
+
+
+def _wake_blocked(gid, st):
+    """A goal stored as blocked for a planner failure or an empty plan is woken once (G19.261). -> True when woken."""
+    if not str(st.get("why", "")).startswith(WAKE_BLOCKED) or st.get("woken_blocked"):
+        return False
+    st.update(status="active", woken_blocked=True, plan_failures=0, empty_plans=0, needs_plan=True)
+    save_state(gid, st)
+    event(gid, "woken: a planner failure or empty plan is a wait, not an end")
+    return True
 
 
 def _finish(gid, st, status, why, inbox_add):
@@ -1379,6 +1420,21 @@ def unfinished():
                   and (_rj(d / "state.json") or {}).get("status") in ("active", "waiting")) if GOALS.is_dir() else []
 
 
+def governor_wait_s(n):
+    """Wake gap while the machine governor is down: 60 s, doubling, at most 10 min."""
+    return min(60 * 2 ** max(0, n), 600)
+
+
+def _governor_down(hot, st, say):
+    """One wake of the supervisor while the governor is down: say the reason once per change, -> seconds to wait."""
+    if hot != st.get("said"):
+        say(f"SUPERVISOR: no job starts: {hot}")
+        st["said"] = hot
+    n = st.get("n", 0)
+    st["n"] = n + 1
+    return governor_wait_s(n)
+
+
 def _thermal_refusal():
     from ..thermal import keeper
     return keeper.refusal()
@@ -1417,6 +1473,7 @@ def supervise(ids=None, once=False, sleep=time.sleep, now=time.time, say=print, 
     goal_peer.beat("start", now)
     born = set(unfinished())           # a goal created after the start joins even when the supervisor was given ids
     last_line = {}
+    hot_st = {}
     try:
         while True:
             goals = [g for g in (ids or unfinished())]
@@ -1425,12 +1482,13 @@ def supervise(ids=None, once=False, sleep=time.sleep, now=time.time, say=print, 
                 return 0
             hot = _thermal_refusal()
             if hot:                            # 2026-11-02: no worker starts while the machine governor is down
-                say(f"SUPERVISOR: no job starts: {hot}")
+                wait = _governor_down(hot, hot_st, say)
                 heartbeat(now, "governor down")
                 if once:
                     return 0
-                sleep(60)
+                sleep(wait)
                 continue
+            hot_st.clear()
             waits, progressed = [], False
             round_t0 = now()
             idle0 = {g: _goal_idle(g) for g in goals}

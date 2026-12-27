@@ -118,3 +118,6 @@ say-gorilla-opencode: {where: fieldkit/method/dont.yaml, token: "message.say-gor
 repair-means-cookbook-too: {where: fieldkit/method/dont.yaml, token: "a-repair-reaches-the-cookbook-too", how: don't-list rule}
 errors-found-go-in-the-plan-and-i-am-zero: {where: fieldkit/method/dont.yaml, token: "an-error-found-gets-a-plan-row-the-same-turn", how: don't-list rule}
 purpose-everyday-freedom: {where: docs/VISION.md, token: "The work is ordinary life first", how: vision doc}
+cleaning-harness-purpose: {where: fieldkit/aiclean/cli.py, token: "def _clean", how: tool}
+probe-script-imports-installed-code: {where: fieldkit/method/dont.yaml, token: "ci.a-probe-runs-under-what-the-test-runner-sets", how: don't-list rule}
+shortening-is-not-the-goal: {where: fieldkit/method/dont.yaml, token: "Shortening is not a goal", how: don't-list rule}

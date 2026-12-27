@@ -919,3 +919,16 @@ def test_a_cancelled_run_runs_again_and_wakes_no_paid_job(env):
     assert calls == ["r1"] and env.started == [] and env.counted == []
     keeper.tick(env, CFG, NOW + 7200)                                # cut again: the usual path takes it
     assert calls == ["r1"] and len(env.started) == 1
+
+
+def test_g19_311_the_job_end_refill_runs_with_the_variables_a_headless_job_carries():
+    import inspect
+    import re
+
+    carried = {"FIELDKIT_AUTOPILOT": "1", "FIELDKIT_JOB_DIR": "d"}
+    env = {k: v for k, v in carried.items() if k not in keeper.REFILL_STRIPS}
+    assert env, "the case is there: the headless job still carries a variable after the strip"
+    assert not keeper.hook_off(env), "the refill must start the pass for a headless job"
+    # every variable the guard reads is stripped by the caller, or is the switch itself
+    read = set(re.findall(r"FIELDKIT_[A-Z_]+", inspect.getsource(keeper.hook_off).split('"""', 2)[2]))
+    assert read - {"FIELDKIT_KEEPER_HOOK"} <= set(keeper.REFILL_STRIPS), read
