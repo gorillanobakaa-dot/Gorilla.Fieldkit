@@ -447,6 +447,17 @@ gates:
 
 # privacy is not repeated here: the pre-push hook runs `fieldkit privacy push-check` on exactly what is pushed.
 
+- id: admin-prompts
+  what: every file with a Windows administrator-prompt call (runas, -Verb RunAs) is on the list fieldkit/method/admin_prompts.yaml
+  fn: fieldkit.method.adminprompts:gate
+  when: ["fieldkit/**/*.py", "fieldkit/method/admin_prompts.yaml"]
+  reads: ["fieldkit/**/*.py", "fieldkit/method/admin_prompts.yaml"]
+  fix: "python -m fieldkit.method.adminprompts shows the file; put it behind mapper.may_ask_admin and list it in fieldkit/method/admin_prompts.yaml"
+  source: "G19.202, 2026-12-26: the cleaner's send-off check raised the administrator prompt for 9 minutes"
+  at: push
+  timeout: 20
+
+
 # The main-red gate stops the line only for a red a branch would inherit. These jobs run only on a push to main and
 # test nothing (durations merges shard timings; 2026-12-10 its gh call hit the hourly limit and main went "red").
 main_red:

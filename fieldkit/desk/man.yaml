@@ -2109,6 +2109,18 @@ pages:
       next: fk gh pr N   (the job may still be queued; wait)
     see:
     - fk gh pr
+  why-held:
+    examples:
+    - args:
+      - why-held
+      - --show
+      out: 'why-held = why a job on GitHub is held or still waiting, and when it ends by itself (reads only; never cancels) (full command: fieldkit gh why)'
+    errors:
+    - when: GitHub could not be read
+      next: fk gh limits
+    see:
+    - fk gh log RUN
+    - fk gh
   gh-speed:
     examples:
     - args:

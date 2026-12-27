@@ -72,3 +72,27 @@ def test_the_skeleton_for_a_new_cookbook_has_the_procedure():
     from fieldkit.cookbook import skeleton
     book = yaml.safe_load(skeleton.files("zed", "Zed", "p", "o/zed", "zed")["cookbook.yaml"])
     assert "document-two-tracks" in [p["id"] for p in book["procedures"]]
+
+
+def _all_steps(project, proc):
+    d = yaml.safe_load((ROOT / "projects" / project / "cookbook.yaml").read_text(encoding="utf-8"))
+    return {s["id"]: s for p in d["procedures"] if p["id"] == proc for s in p["steps"]}
+
+
+def test_opencode_release_composes_before_the_helpers_table():
+    """2026-12-27: composing after R2 wrote over the page and lost the built-in table (0 helper blocks left; the other
+    order was run on the 0.1.194 files: helpers --check 0, release-page check OK). The three inputs are files the
+    Gorilla OpenCode repository has, one set per version."""
+    s = _all_steps("gorilla-opencode", "release")
+    assert s["R1"]["next"] == "R1C" and s["R1C"]["next"] == "R2" and s["R2"]["next"] == "R3"
+    run = s["R1C"]["run"]
+    assert "fieldkit release-page compose" in run and "helpers --write" in s["R2"]["run"]
+    for name in ("ReleaseNotes/openings/v{v}.md", "Changelogs/v{v}-release-notes.layman.md",
+                 "Changelogs/v{v}-release-notes.developer.md", "--out ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md"):
+        assert name in run, name
+
+
+def test_debian_kernel_install_composes_and_checks_a_page():
+    s = _all_steps("debian-kernel", "install")
+    assert s["I2"]["next"] == "I3"
+    assert "release-page compose" in s["I3"]["run"] and "release-page check" in s["I3"]["check"]

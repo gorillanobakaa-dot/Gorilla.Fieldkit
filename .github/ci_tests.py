@@ -343,7 +343,27 @@ def last_test_line(path, size=4096):
     return lines[-1][:200] if lines else ""
 
 
-def run_tests(cmd, tests, shard):
+GONE = re.compile(r"fatal exception|worker '?\w+'? crashed|node down|Fatal Python error", re.I)
+QUIET_GRACE_S = 120                  # after the longest one test may run: its dump, its worker's end, the next line
+
+
+def quiet_proof(quiet_s, cmd, text):
+    """-> the proof that a test run cannot end by itself, or "". With -vv every finished test writes a line, and
+    cistall ends any ONE test at --stall-max seconds. So no new line for longer than that (plus QUIET_GRACE_S) means
+    no test is running: a worker is gone and pytest waits for it. Never time alone: the bound is the test limit.
+    2026-12-27 (run 52077295182): a worker died at 07:53, the last test ended at 08:06, the shard sat until 09:20."""
+    most = next((int(a.split("=", 1)[1]) for a in cmd if str(a).startswith("--stall-max=")), 0)
+    if not most or quiet_s <= most + QUIET_GRACE_S:
+        return ""
+    lines = text.splitlines()
+    ended = sum(1 for line in lines if re.search(r"\] (PASSED|FAILED|SKIPPED|ERROR|XFAIL|XPASS) ", line))
+    asked = re.search(r"workers? \[(\d+) items\]", text)
+    cause = next((line.strip()[:160] for line in lines if GONE.search(line)), "no crash line in the log")
+    return (f"NO TEST ENDED for {quiet_s:.0f} s and one test may run {most} s at most: a worker is gone "
+            f"({ended} of {asked.group(1) if asked else '?'} tests ended; first sign: {cause})")
+
+
+def run_tests(cmd, tests, shard, clock=None):
     """Bound PR shards, stream their progress, and stop only the shard's process tree."""
     if os.getenv("GITHUB_ACTIONS") == "true" and os.getenv("RUNNER_TEMP") and (
             not shard or os.getenv("GITHUB_EVENT_NAME") != "pull_request"):
@@ -358,29 +378,41 @@ def run_tests(cmd, tests, shard):
 
     deadline = deadline_cap()            # never a multiple of the planned time: a slow runner is not a stuck one
     log = shard_log(shard)
-    start = next_heartbeat = time.monotonic()
+    clock = clock or time.monotonic
+    start = next_heartbeat = grew = clock()
     offset = 0
     decoder = codecs.getincrementaldecoder("utf-8")("replace")
 
     def progress(final=False):
-        nonlocal offset, next_heartbeat
+        nonlocal offset, next_heartbeat, grew
         with log.open("rb") as output:
             output.seek(offset)
             chunk = output.read()
             offset = output.tell()
+        now = clock()
+        if chunk:
+            grew = now
         if text := decoder.decode(chunk, final=final):
             print(text, end="", flush=True)
-        now = time.monotonic()
         if not final and now >= next_heartbeat:
-            print(f"ci-tests: shard {shard} active {now - start:.0f}s / {deadline:.0f}s; log {offset} bytes; last: {last_test_line(log)}",
+            state = "active" if now - grew < 60 else f"NO NEW LINE for {now - grew:.0f}s"   # never "active" on a guess
+            print(f"ci-tests: shard {shard} {state} {now - start:.0f}s / {deadline:.0f}s; log {offset} bytes; last: {last_test_line(log)}",
                   flush=True)
             next_heartbeat = now + 60
+
+    def stuck():
+        quiet = clock() - grew
+        if not quiet_proof(quiet, cmd, ""):                 # the log is read only once the bound is passed
+            return ""
+        why = quiet_proof(quiet, cmd, log.read_text(encoding="utf-8", errors="replace") if log.is_file() else "")
+        print(f"::error title=test part {shard} held::{why}", flush=True)
+        return why
 
     env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8")
     label = f"CI {os.environ.get('RUNNER_OS', '')} shard {shard}"
     with liveness.beacon("ci-tests", f"shard-{shard.split('/')[0]}", label) as beacon:
         result = contain.run(cmd, label=label, deadline_s=deadline, beacon=beacon, idle_s=360,
-                             env=env, stdout_path=log, merge=True, on_tick=progress)
+                             env=env, stdout_path=log, merge=True, on_tick=progress, stop=stuck)
         if log.is_file():
             progress(final=True)
     print(f"ci-tests: {label} {result.status} in {result.seconds:.1f}s"

@@ -174,3 +174,11 @@ the keeper and ship together); the ledger shows about 384 REST and 79 GraphQL pe
 | PR behind main | strict off, so a behind PR merges on its own green; the keeper updates only on conflict | keeper `behind_update` | none |
 | `sync --apply` sees about 10 commits (I-76) | the newest green commit was 25 below the tip | `fieldkit sync` | fixed in 1176: no walk cap; green means the ruleset's required checks |
 | `zero send` starts a duplicate headless job (I-75) | the cost guard started a headless Follow-up job for a live, busy session | `fieldkit zero send` | fixed in 1177: a busy session, or a live holder of its folder, gets the note queued ("queued for a busy session"); no second worker |
+
+## Don't be a cunt: the no-sabotage check
+
+No job on GitHub types its own number of machines: the number comes from the owner's measurement (`fk gh limits`), and a number that makes work wait needs its paper (who, when, what was measured). Why it exists, in plain words: [DONT-BE-A-CUNT.md](DONT-BE-A-CUNT.md); for developers: [DONT-BE-A-CUNT.developer.md](DONT-BE-A-CUNT.developer.md).
+
+## Why is a job held: `fk why-held` (row G19.230)
+
+A job on GitHub that does not end is WAITING (queued), RUNNING, HELD or GONE. `fieldkit gh why RUN-or-PR [--repo FOLDER] [--json]` (short name `fk why-held`) reads the jobs of the run (one call) and the annotations of its running jobs (one call), the finished siblings of the same matrix, and the bounds in `.github/ci.yaml` (`hang`) and `FIELDKIT_STEP_BUDGET_S` of `.github/workflows/tests.yml`. HELD means older than three times the slowest finished sibling, past the step budget, or a GitHub error (`::error title=test part N/M held::`) on the job. A held job prints the error words, the step, the age, the siblings' times, the bound passed and the clock time at which it ends by itself. Exit 0 nothing held, 3 HELD, 1 NOT CHECKED. It only reads: the rule LONG HORIZON still forbids ending a job on time alone. `fieldkit ship ci-wait` and the merge train print the same line once per job, at most every five minutes.

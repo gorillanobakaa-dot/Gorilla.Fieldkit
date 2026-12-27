@@ -90,3 +90,6 @@
 - file: fieldkit/mandate/upkeep.py
   swap: ["(\"Your yes REMOVES\", [x for x in old_doors if x not in lines])):", "):"]
   why: a yes takes a line away without saying so
+- file: fieldkit/mandate/upkeep.py
+  swap: ['            if k not in apart and v not in (None, "", [], {}) and all(m.get(k) != v for m in others)]', '            if k in WORDS and v not in (None, "", [], {}) and all(m.get(k) != v for m in others)]']
+  why: every part of an ending mandate is compared, not a fixed list (fail closed, G19.237)
