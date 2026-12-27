@@ -5,7 +5,6 @@ is never held), so an old two-core laptop is not kept at full load. It prints, p
 only the original lists, the places only the copy lists, and whether the sizes agree.
 Exit 0: no difference. Exit 3: a difference. Exit 2: bad usage."""
 import re
-import sys
 
 _ROW = re.compile(r"^\s+\[[^\]]*\]\s+(\S+ ?\S*)\s{2,}(.*?)(?:\s{3}- .*)?$")
 
