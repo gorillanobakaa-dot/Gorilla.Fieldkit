@@ -2326,3 +2326,8 @@ rules:
     cost: "2026-12-27 whole-code audit W24, W65: the installed copy ran old code while every merge sat unused, and the doctor said nothing."
     do: "Return the reason (the stamp names FOLDER, which is gone); the doctor shows a FAIL row and the update rebuilds from the folder that has the rules."
     proof: "tests/test_editable.py"
+  - id: ci.a-list-of-several-sections-merges-section-by-section
+    dont: "Leave a list file with several sections (gates, a map of reasons, CI steps) to git's line merge because it is not one flat list: jobs still each add one entry at the same place and conflict."
+    cost: "2026-12-27 17:28: the merge train left out pull requests 3563, 3577 and 3626 for 'a real conflict in fieldkit/method/preflight.yaml'. Each had added one line to the map file_only_reasons. Zero cleared them by hand at 17:38-17:42 (both lines kept each time); every one waited a further batch of about 20 minutes."
+    do: "fieldkit/method/mergedriver.py PARTS names the entry rule of each section; merge_parts takes a section from the side that changed it and merges a section both changed by its entries. A section with no row in PARTS, and one entry written two ways, stay a conflict. Cookbook: projects/fieldkit/cookbook.yaml step V2."
+    proof: "tests/test_mergedriver.py"
