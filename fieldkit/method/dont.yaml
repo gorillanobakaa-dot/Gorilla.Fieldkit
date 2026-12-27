@@ -2526,3 +2526,8 @@ rules:
     cost: "2026-12-27 22:17: red share (sent 2026-12-13), queue time (sent 2026-12-24) and old findings (sent 2026-12-17) were said to the owner as 'the AI could not be told' after 42 minutes; Zero had no note of any of them that day."
     do: "kpi._untold_again asks alarmladder.untold: an open episode with no note is sent again, once."
     proof: "tests/test_kpi.py"
+  - id: loop.the-next-batch-is-built-while-the-last-is-tested
+    dont: "Build the next merge batch only after the last one merged, so GitHub's machines stand idle between two batches."
+    cost: "2026-12-27: 7 to 12 minutes of every 25 to 30 the train had nothing at GitHub; at 22:17 nine green pull requests waited and the machines in use fell to 8 of 34."
+    do: "A second `batch run` while the queue is held prepares the next batch on the tested batch's branch (journal row prepared, no pull request). It is sent only when main's tree is the tested batch's tree and every member head is unchanged; a red or changed first batch deletes the row (batch.prepared_for, batch.drop_prepared)."
+    proof: "tests/test_batch_prepared.py"
