@@ -274,6 +274,11 @@ rules:
     cost: "Each one is 100-300 ms and 30-50 MB on a 2-core laptop, on every command of every session; the hook server was measured at 161 MB against a 50 MB budget (2026-12-19)."
     do: "Measure milliseconds and megabytes on a 2-core, 4 GB machine first. One compiled program or one long-lived helper answers every hook; its budget is a row in hog/budget.yaml."
     proof: "open: per-command hooks not yet measured on a 2-core GitHub machine"
+  - id: hook.a-hook-on-every-call-is-one-warm-process
+    dont: "Leave the tool-call hook on a fresh Python start per call, or write its time limit as a number nobody measured."
+    cost: "A cold router call took 0.55 s on the L15 (2026-12-27), about 5 s on an old 2-core laptop, on every tool call."
+    do: "The resident hook server answers each call (hookd); the cold path keeps room.ROUTER_TIMEOUT_S with its measurement and date beside it."
+    proof: tests/test_g19_335_router_timeout.py
   - id: hook.no-question-in-a-loop
     dont: "Ask a person from inside a hook, loop or recorder (a prompt at every window end)."
     cost: "An unattended run stops at the first prompt and waits for hours."
@@ -2399,7 +2404,7 @@ rules:
   - id: session.a-turn-never-ends-with-steps-of-its-own-list-left
     dont: "End a turn to wait for a check while steps of your own task list are not begun, or exempt the coordinating session from every end check because it lives long."
     cost: "2026-12-27 18:54-19:26: Zero ended its turn with two steps not begun and stood idle for 32 minutes; the check it waited for ran in the background anyway. The stop hook passed it: the permanent Zero was exempt from the worker's end check (an open pull request) and nothing read what Zero had itself listed. The owner had asked for this guard for two months."
-    do: "fieldkit/zero/owed.py reads the session's own task list from the newest part of its record (8 ms on a 132 MB record); the stop hook (fieldkit/tokens/rotate.py _zero_steps_left) refuses Zero's stop once and names the steps. The second stop passes: say which step waits for the owner or a running check, and why. Start waits in the background and begin the next step."
+    do: "fieldkit/zero/owed.py reads the session's own task list from the newest part of its record (8 ms on a 132 MB record); the stop hook (fieldkit/tokens/rotate.py _zero_steps_left) refuses Zero's stop once and names the steps. A worker's stop reads the same list (rotate._steps_owed). The second stop passes: say which step waits for the owner or a running check, and why. Start waits in the background and begin the next step."
     proof: "tests/test_zero_owed.py"
   - id: gate.ask-the-mandate-before-the-owner
     dont: "Send a line the owner-wide mandate already names to a new owner inbox item, or let a gate fix text say to ask first for something the gate itself already passes."
@@ -2421,6 +2426,21 @@ rules:
     cost: "2026-12-27: a job got seven rows, did one and said blocked:not-reached for six. All seven stood behind its pull request 3634 as 'waits for the merge'. At 19:30, 48 of 117 open rows waited on a pull request that was not theirs; 1 to 2 of 8 job places worked for hours."
     do: "slotfill.own_request(job, row): the job's word about THAT row counts first (done or partly with a number waits on that number; blocked waits on nothing); the job's one pr field counts only when the job said nothing about the row."
     proof: "tests/test_row_rechecked_before_start.py"
+  - id: loop.a-timeout-follows-progress-not-a-ceiling
+    dont: "Kill a build or an install at a typed hour while it still writes output, or refuse a limit with no numbers and no way past."
+    cost: "2026-12-27 whole-code audit W154, W155, W157, W166: a 12 hour kill of the full browser build, a 20 GB floor and a 128 MiB unpack cap that named no number and no way past."
+    do: "fieldkit.proc.run(..., timeout=N, moving=True): N seconds without progress. A refusal prints the number met, the number needed and the command or variable that moves it."
+    proof: "tests/test_firefox_linux.py"
+  - id: loop.a-refusal-that-passes-holds-the-work
+    dont: "Refuse a build for a cause that passes (the heat governor down, a fan status stale) and leave nothing that starts it again."
+    cost: "2026-12-27 whole-code audit W14, W41: a refused build was lost; a person had to notice and start it again."
+    do: "A refused build writes a hold record (command, folder, why) and says 'held: starts when the heat governor is up'; buildguard.ready() lists the holds whose cause has passed. The refusal itself stays."
+    proof: "tests/test_buildguard.py"
+  - id: message.a-plain-word-form-passes
+    dont: "Accept only the short form of a word a report must name (PR, #N) and fail a line that says the plain words."
+    cost: "2026-12-27 (G19.309, audit W152): a report line 'no pull request yet' failed the hidden-session check, because it wanted PR, /pull/N or #N. The FAIL line did not list the accepted forms, so two extra rounds were lost."
+    do: "sitrep/hidden.py PR_WORDS accepts 'pull request' in any case; the FAIL line names every accepted form (PR_FORMS)."
+    proof: "tests/test_sitrep_hidden.py"
   - id: message.the-woken-mark-comes-after-the-send
     dont: "Mark a note woken before the cap, the rate limit or the cost guard decide, skip every note older than a day for ever, or read a failed scan as nothing waiting."
     cost: "2026-12-27 whole-code audit W159, W163, W164, W165: a note held back in one pass was never offered again; a failed scan wrote no line."
@@ -2441,6 +2461,21 @@ rules:
     cost: "2026-12-27: a batch holds the same commits as its members, so every member clashed with its own batch and Zero's push was refused."
     do: "planrows.open_pr_rows leaves out pull requests whose branch starts with night/batch-; a real second request on the same id still counts."
     proof: "tests/test_planrows_duplicates.py"
+  - id: session.a-repair-that-passed-here-runs-here-at-once
+    dont: "Leave a repair that passed its checks on this computer waiting for GitHub's tests and the merge train before the Fieldkit that RUNS here has it."
+    cost: "2026-12-27: the repair for 34 frozen plan rows was pushed at 21:19. The keeper ran the old code until the owner asked at 21:50 why nobody had put it into the local copy; job places stood at 52 % for two hours. Nothing had stopped Zero: no tool did it, so it depended on a model thinking of it."
+    do: "`fieldkit ship push --auto` on a fix/ branch calls fieldkit.core.livehere by itself: the product files run in the installed copy at once (uncommitted, main not moved, taken off again if a file does not read or Fieldkit does not start). By hand: `fieldkit installed live WORK-FOLDER`, `--list`, `--off NAME`. Owner files, rules, tests and merged lists wait for main."
+    proof: "tests/test_livehere.py"
+  - id: data.cut-short-is-not-complete
+    dont: "Let a listing that stopped at its page cap read as complete, or a crawl that used its rounds stop paused with no word."
+    cost: "2026-12-27 audit: the GitHub run listing stopped at 60 pages and the older runs were silently not collected; a paused crawl was not shown as a resume job."
+    do: "list_new_runs returns a Listing with cut=True and the collect row says CUT; cmd_collect prints PAUSED with the rounds still needed (cli._paused_lines)."
+    proof: "tests/test_analytics.py"
+  - id: message.verified-is-said-after-the-reading
+    dont: "Print a success line that says verified for a result the code never read (the CI run a release starts)."
+    cost: "2026-12-27 audit W216: releasepublish said RELEASE LIVE AND VERIFIED while it only printed a command to read the CI verdict later."
+    do: "Say what was read; when a verdict was not read, put 'CI not read' in the same line."
+    proof: "tests/test_buildh_releasepublish.py"
   - id: loop.a-refused-model-degrades-it-never-parks
     dont: "Park a job in the owner inbox because it scored as needing a model above the ladder."
     cost: "2026-12-27 audit W18: the lifecycle skill said a job that needs Fable is parked; the code (tasks.py, risk score) already degrades it, so the page misled the next reader."
@@ -2501,3 +2536,8 @@ rules:
     cost: "2026-12-27: Zero built G19.470 in pull request 3703, whose file reached main in another one; the keeper started a second paid job on the same row (pull request 3729, closed)."
     do: "keeper._rows_held also counts every row id an open pull request names in its title or commit headlines (_rows_named)."
     proof: "tests/test_row_named_holds.py"
+  - id: loop.a-standing-alarm-is-told-again-when-it-opens-again
+    dont: "Send an alarm to the AI once per episode of the measurement when the alarm ladder keeps episodes of its own: a cause that stands for weeks is told once and never again."
+    cost: "2026-12-27 22:17: red share (sent 2026-12-13), queue time (sent 2026-12-24) and old findings (sent 2026-12-17) were said to the owner as 'the AI could not be told' after 42 minutes; Zero had no note of any of them that day."
+    do: "kpi._untold_again asks alarmladder.untold: an open episode with no note is sent again, once."
+    proof: "tests/test_kpi.py"
