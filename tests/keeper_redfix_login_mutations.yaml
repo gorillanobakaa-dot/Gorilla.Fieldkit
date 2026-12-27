@@ -40,3 +40,13 @@
   - 'unattended = env.get("FIELDKIT_JOB_DIR") or env.get("FIELDKIT_AUTOPILOT") == "1"'
   - 'unattended = env.get("FIELDKIT_JOB_DIR")'
   why: a session hook inside an unattended run starts no keeper pass
+- file: fieldkit/method/strikes.py
+  swap:
+  - 'raise RuntimeError("gh run list: no answer in 120 s (asked again next time)") from None'
+  - 'raise'
+  why: a read with no answer is named as a GitHub read, so the pull request is asked again
+- file: fieldkit/method/strikes.py
+  swap:
+  - 'return []                       # no answer: unread, the red is unproven'
+  - 'raise'
+  why: a log with no answer leaves the red unproven

@@ -111,3 +111,15 @@ def test_gh_started_by_the_keeper_has_the_login_the_harness_has(tmp_path, monkey
 def test_a_session_hook_inside_an_unattended_run_starts_no_keeper_pass():
     assert keeper.hook_off({"FIELDKIT_AUTOPILOT": "1"}) is True
     assert keeper.hook_off({}) is False
+
+
+def test_a_github_read_with_no_answer_is_named_as_a_github_read(monkeypatch):
+    """A slow network: the read gives up, says so as a `gh` failure (the keeper asks again next pass, one finding), and
+    an unread log leaves the red unproven. Neither lets the time limit's own error through."""
+    def slow(argv, **kw):
+        raise subprocess.TimeoutExpired(argv, kw.get("timeout"))
+
+    monkeypatch.setattr(strikes.fkproc, "run", slow)
+    with pytest.raises(RuntimeError, match="^gh run list: no answer"):
+        strikes.runs_from_gh("fix/y")
+    assert strikes.run_log({"databaseId": 1}) == []
