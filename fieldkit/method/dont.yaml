@@ -2056,3 +2056,8 @@ rules:
     cost: "2026-12-27 02:36: the wait ended in two seconds with exit 0 while the pull request was open; two changes waited for that merge and the session looked again by hand, because the router refuses a hand-made wait."
     do: "Run `fieldkit ship ci-wait PR --merged` in the background: it returns when the pull request reads MERGED or CLOSED. The router's refusal names it. Cookbook: repair-round."
     proof: "tests/test_autopilot_toolrouter.py"
+  - id: loop.a-plan-change-is-shipped-where-the-push-gate-wants-it
+    dont: "Let a loop write a finished row where the push gate refuses it, and decide the same rows again each pass while every shipment comes back refused."
+    cost: "2026-12-26 14:41 to 2026-12-27 11:06 (plan row G19.232): no plan change of the keeper reached main. It wrote state DONE into docs/plan/rows, the push gate wants a finished row in docs/plan/done, and state/keeper/keeper.jsonl held 51 lines 'ship push: ... belongs in docs/plan/done'. Eleven rows were decided again every pass. Two of them (G19.202, G19.230) would have been shipped as DONE while main called them PARTLY: the pull request of G19.230 had itself written 'verified PARTLY against main' into the row."
+    do: "The shipper moves each row to the folder its state names before the commit (planrows.tidy). A row main still calls PARTLY, written by the pull request or after it, gets a part note and stays open. A refused shipment never puts an old record over a newer job. Cookbook: plan-change-refused."
+    proof: "tests/test_rowproof.py"

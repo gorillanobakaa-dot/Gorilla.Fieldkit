@@ -265,6 +265,7 @@ def flip_pr(run, files, rows, stamp, root=None):
     2026-12-23 the folder the first run left refused all 44 later runs ("job plan-flip already exists", printed on the
     output nobody read), and no row the keeper judged done was ticked on main. A failed run loses nothing: the next
     pass works the same flips out again."""
+    from .. import planrows
     from .. import scratch
 
     def said(r):                                         # git and Fieldkit refuse on either output
@@ -284,6 +285,7 @@ def flip_pr(run, files, rows, stamp, root=None):
             if dest.is_file():
                 dest.write_text(text, encoding="utf-8")
         title = f"Plan: {', '.join(rows)} DONE by their merged PRs"
+        planrows.tidy(wt)             # G19.232: a DONE row lies in docs/plan/done, or the push gate refuses the shipment
         run("git", "add", "-A", cwd=wt)
         if not run("git", "status", "--porcelain", cwd=wt).stdout.strip():
             return True, "origin/main already has these flips"
@@ -885,6 +887,12 @@ class Ports(HookPorts):
         from . import slotfill
         self.fetch_main()
         return slotfill.on_main(self.repo, commit, paths)
+
+    def row_left_partly(self, row, sha):
+        """Does origin/main still call the row PARTLY, as new as its merged pull request (rowproof.left_partly)?"""
+        from . import rowproof
+        self.fetch_main()
+        return rowproof.left_partly(self.repo, row, sha)
 
     def row_hits(self, row):
         """W8: -> short ids of merged commits on origin/main naming the row id as a whole word (no model)."""

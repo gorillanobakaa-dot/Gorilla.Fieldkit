@@ -57,6 +57,14 @@ def _outcome(f, alive=None):
     return (bool(done.get("ok")), str(done.get("why") or "")) if done else (False, "its process ended with no word")
 
 
+def _put_back(rows, before):
+    """A refused shipment puts the records back as they stood, never over a newer job of the row (G19.232: a row kept
+    the job of 01:07 while later jobs had run for it)."""
+    for row, old in before.items():
+        if (rows.get(row) or {}).get("job") in ("", None, old.get("job")):
+            rows[row] = old
+
+
 def settle(repo, st, alive=None):
     """Read what became of the shipments. -> (one is still being sent, [(rows, ok, line)])."""
     moving, said = False, []
@@ -69,7 +77,7 @@ def settle(repo, st, alive=None):
         said.append((rows, *got))
         before = (st.get("flip_was") or {}).pop(f.stem, {})
         if not got[0]:
-            st.setdefault("rows", {}).update(before)
+            _put_back(st.setdefault("rows", {}), before)
         for end in (".pid", ".done", ".json"):
             with contextlib.suppress(OSError):
                 f.with_suffix(end).unlink()
