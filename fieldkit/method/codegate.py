@@ -31,8 +31,9 @@ def proven_folders(path=PROVEN):
     """Folders of proven tools moved in whole. An entry counts only with every proof line filled and a folder that
     ends in `/`; a half-filled entry is no entry (the rule stays on)."""
     import yaml
+    from ..core import settings
     try:
-        rows = (yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}).get("proven") or []
+        rows = (settings.load_yaml(Path(path).read_text(encoding="utf-8")) or {}).get("proven") or []
     except (OSError, yaml.YAMLError):
         return ()
     full = [r for r in rows if isinstance(r, dict) and all(str(r.get(k) or "").strip() for k in PROOF)]

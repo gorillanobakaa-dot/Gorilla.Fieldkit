@@ -26,6 +26,7 @@ import subprocess
 import sys
 
 from fieldkit import proc as fkproc
+from fieldkit.core import nowindow
 
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -350,7 +351,7 @@ def orphan_actions(D):
                                               os.path.join(H, "Library", "pnpm", "store")]),
         ("yarn", ["yarn", "cache", "clean"], [os.path.join(X, "yarn"), os.path.join(L, "Yarn", "Cache"),
                                               os.path.join(H, "Library", "Caches", "Yarn")]),
-        ("pip", [sys.executable, "-m", "pip", "cache", "purge"], [os.path.join(X, "pip"), os.path.join(L, "pip", "Cache"),
+        ("pip", nowindow.pip("cache", "purge"), [os.path.join(X, "pip"), os.path.join(L, "pip", "Cache"),
                                                                   os.path.join(H, "Library", "Caches", "pip")]),
         ("uv", ["uv", "cache", "clean"], [os.path.join(X, "uv"), os.path.join(L, "uv", "cache")]),
     ]
