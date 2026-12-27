@@ -106,7 +106,7 @@ def load_state():
         d = json.loads(_state_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         d = {}
-    for k in ("done", "restarts", "roots", "wake", "woken", "queue", "parked", "own"):
+    for k in ("done", "restarts", "roots", "wake", "woken", "queue", "parked", "own", "owner_wait"):
         d.setdefault(k, {})
     return d
 
@@ -875,6 +875,11 @@ class Ports(HookPorts):
         env = ship.ship_env()                            # G19.234: the same login as every other gh call of the keeper
         return strikes.check(branch, fetch=lambda b: strikes.runs_from_gh(b, env),
                              logger=lambda r: strikes.run_log(r, env=env), inbox=lambda *a, **k: None)
+
+    def inbox_settled(self, n):
+        """True when owner item n exists and is no longer open (done or closed); an unknown item is still waiting."""
+        from ..autopilot import inbox
+        return any(str(it.get("n", it.get("id"))) == str(n) for it in inbox.items(None) if it.get("state") != "open")
 
     # approved inbox items (rule approved_stale)
     def approved_inbox(self):
@@ -2351,8 +2356,31 @@ def job_checkpoint_done(p, t):
         return False
 
 
+INBOX_NO = re.compile(r"\binbox \[?(\d+)", re.I)
+
+
+def _note_owner_wait(st, key, t):
+    """Remember which owner item a blocked job waits on, so each pass can read it again (G19.262)."""
+    for n in INBOX_NO.findall(t.get("note") or "")[:1]:
+        st.setdefault("owner_wait", {})[key] = int(n)
+
+
+def _reopen_owner_waits(p, st):
+    """G19.262 W5: a job parked on an owner item is read again every pass; when that item is no longer open the mark
+    clears and the job is restarted by the rule below. A reader that cannot tell leaves the wait as it is."""
+    settled = getattr(p, "inbox_settled", None)
+    for key, n in list((st.get("owner_wait") or {}).items()):
+        try:
+            if settled and settled(int(n)):
+                st["done"].pop(key, None)
+                del st["owner_wait"][key]
+        except Exception:  # noqa: BLE001 - unreadable: the item still counts as open
+            continue
+
+
 def rule_died_restart(p, cfg, st, ctx):
     out, limit = [], int(cfg.get("max_restarts", 1))
+    _reopen_owner_waits(p, st)
     for t in ctx["led"].values():
         if (t.get("status") not in ("died", "blocked") and not (t.get("status") == "failed" and t.get("accept_failed"))) \
                 or t.get("on") != "here" or watch.closed(t):
@@ -2370,6 +2398,7 @@ def rule_died_restart(p, cfg, st, ctx):
             continue
         if waits_on_owner(t):                            # I-59: its next step is the owner's, not a second runner
             st["done"][key] = ctx["stamp"]
+            _note_owner_wait(st, key, t)
             out.append(_act("died_restart", key, f"{t['id']} blocked on the owner: not restarted ({(t.get('note') or '')[:80]})",
                             False))
             continue
