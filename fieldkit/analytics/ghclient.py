@@ -100,9 +100,19 @@ def _token():
     try:
         r = fkproc.run(["gh", "auth", "token"], capture_output=True, text=True, encoding="utf-8", errors="replace",
                        timeout=30)
-    except (OSError, ValueError):
+    except (OSError, ValueError) as e:
+        _no_token(f"gh could not start: {e}")
         return ""
+    if r.returncode != 0:
+        _no_token("the token command failed")
     return slotfill.round_keep(("gh-login",), (r.stdout or "").strip() if r.returncode == 0 else "")
+
+
+def _no_token(why):
+    """G19.318 W168: the anonymous limit stays the fallback; one line says why and how to get a token."""
+    import sys
+    print(f"ghclient: no GitHub token ({why}); running with the anonymous limit. "
+          "Fix: set the GH_TOKEN variable or sign in with the gh login command.", file=sys.stderr)
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):

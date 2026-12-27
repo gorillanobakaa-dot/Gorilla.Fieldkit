@@ -325,5 +325,5 @@ def finished(what, out=print, speak=True):
         try:
             from ..buildh import herald
             herald.say(words, out=lambda *_: None)
-        except Exception:
-            pass
+        except Exception as e:                            # G19.318 W158: the notice is optional, the failure is said
+            out(f"(the spoken notice failed: {type(e).__name__}: {e})")
