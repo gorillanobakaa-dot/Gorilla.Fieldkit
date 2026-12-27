@@ -2401,3 +2401,8 @@ rules:
     cost: "2026-12-27: a batch holds the same commits as its members, so every member clashed with its own batch and Zero's push was refused."
     do: "planrows.open_pr_rows leaves out pull requests whose branch starts with night/batch-; a real second request on the same id still counts."
     proof: "tests/test_planrows_duplicates.py"
+  - id: loop.a-start-is-not-a-try
+    dont: "Count every start of a job as a used try for every row the job names."
+    cost: "2026-12-27 21:13: the keeper said a job place was free and nothing could be started, 34 rows 'all tries used'. 27 of today's open rows had one to three real tries: jobs of several rows did one row, said not-reached for the others, and each of those lost a try all the same. Four such starts froze a row for a day."
+    do: "slotfill.real_tries(ledger, row, kept, counted): a job that never reached the row (batchrows.passed_over) or died before a model ran gives its try back; the ledger's count is the floor. Before telling a person 'nothing can be started', compare the kept number with the ledger."
+    proof: "tests/test_row_rechecked_before_start.py"

@@ -359,3 +359,35 @@ def test_g19_461_a_row_its_job_did_not_reach_waits_for_no_mark_after_that_jobs_m
     state(env, "MERGED")
     assert slotfill.waits_mark(env, led, {"job": "J7"}, "F4") == slotfill.WAITS_MARK
     assert slotfill.waits_mark(env, led, {"job": "J7"}, "F5") == ""
+
+
+# ---------------------------------------------------------------- G19.472: a start is not a try
+
+def passed(tmp, at, **kw):
+    """A job of the rows F4 and F5 that did F4 and never reached F5."""
+    return job(tmp, at, rows="F4-F5", note="ROWS: F4=partly:9 F5=blocked:not-reached", **kw)
+
+
+def test_g19_472_a_row_its_jobs_never_reached_has_its_tries_left(tmp_path):
+    """2026-12-27 21:13: 27 open rows read "all tries used" for a day; the ledger showed one to three real tries each."""
+    led = {"J1": passed(tmp_path, "14:01:00"), "J2": passed(tmp_path, "14:31:00"), "J3": passed(tmp_path, "15:01:00"),
+           "J4": job(tmp_path, "15:31:00", rows="F5", note="ROWS: F5=blocked:the test is red")}
+    full = {"tries": slotfill.MAX_TRIES}
+    assert slotfill.real_tries(led, "F5", full, 1) == 1, "three jobs never reached F5: one real try"
+    assert slotfill.real_tries(led, "F4", full, 3) == slotfill.MAX_TRIES, "F4 was worked on each time: nothing is given back"
+    assert slotfill.real_tries({}, "F5", full, 0) == slotfill.MAX_TRIES, "a ledger that forgot the jobs gives nothing back"
+    assert slotfill.real_tries(led, "F5", {"tries": 2}, 3) == 3, "the ledger still raises a count the keeper lost"
+    assert slotfill.real_tries(led, "F5", {**full, "reset_at": NOW + 9e9}, 0) == slotfill.MAX_TRIES, "jobs before the reset are not read"
+
+
+def test_g19_472_a_job_that_died_before_a_model_ran_used_no_try(tmp_path):
+    led = {"J1": job(tmp_path, "14:01:00", status="failed", rows="F5", model_ran=False)}
+    assert slotfill.real_tries(led, "F5", {"tries": slotfill.MAX_TRIES}, 0) == slotfill.MAX_TRIES - 1
+
+
+def test_g19_472_the_row_is_started_again_not_left_for_a_day(env, tmp_path):
+    env.led = {"J1": passed(tmp_path, "14:01:00", pr=PR), "J2": passed(tmp_path, "14:31:00", pr=PR),
+               "J3": passed(tmp_path, "15:01:00", pr=PR)}
+    state(env, "OPEN")
+    st = run(env, {"F5": {"tries": slotfill.MAX_TRIES, "at": NOW}}, env.led)
+    assert "row-F5.md" in [b.name for b, _ in env.started], st["slot_waits"]
