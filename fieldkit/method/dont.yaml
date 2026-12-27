@@ -2256,3 +2256,8 @@ rules:
     cost: "2026-12-27 audit: the fan control test skill stopped after each PASS for a yes; the autopilot skill left unsure items in a report, so leftovers piled up."
     do: "The page names the one push command where the mandate covers the repository (and says why the yes stays where it does not). An unsure item goes to a check that decides, and becomes a keeper finding."
     proof: "tests/test_skills.py"
+  - id: loop.a-loss-that-is-printed-starts-a-repair
+    dont: "Print LOST pull requests in a status and let nothing else read them."
+    cost: "2026-12-27 audit W150: `ship batch status` showed LOST #3470 and #3370 and nothing brought them back; lost_heads was called by the status print alone."
+    do: "The keeper's daily rule (rule_lost_prs) writes one repair row per lost pull request and a `lost-handled` journal line, so it is started once."
+    proof: "tests/test_g19_295_lost_handled.py"
