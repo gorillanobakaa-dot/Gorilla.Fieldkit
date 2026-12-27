@@ -184,6 +184,11 @@ rules:
     cost: "24 of 87 open rows held until somebody edited their text, 2 of 4 job places empty (2026-12-23, 12:20)."
     do: "Read the job's own reason: not reached means the row goes to the next job with no try lost; the brief names the word (blocked:not-reached)."
     proof: tests/test_row_never_reached.py
+  - id: loop.one-owner-item-does-not-end-the-waking
+    dont: "Swallow a failed write of the owner item on the no-Zero path, so the wake is lost with no line."
+    cost: "zero.command.sweep (audit G19.231, W80): `except Exception: woke = None` left nothing a reader could see."
+    do: "The sweep's answer carries inbox_error with the exception; the other half of the row (a note raised to the owner keeps waking, a second named by program) stays open under G19.266."
+    proof: tests/test_zero_command.py
   - id: loop.a-sent-back-job-is-followed
     dont: "Leave a job the reviewer sent back with nobody to do the second round."
     cost: "2026-12-23, the ledger: 12 jobs ended failed with the reviewer's send-back in 21 hours and no rule followed them; three had no later job at all, one for 17 hours. The restart rule took only a failed acceptance command, and only with work left in a job folder that was already gone."
