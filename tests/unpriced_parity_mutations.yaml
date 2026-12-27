@@ -1,6 +1,6 @@
 # Each change to the Python reader must make its Rust parity test fail, so a drift between the two is seen
 # (fieldkit mutate; needs the built gorilla-audit, else the tests skip and nothing is proven):
-#   python -m fieldkit mutate --plan tests/unpriced_parity_mutations.yaml -- python -m pytest -q -x tests/test_session_parity_w1b.py tests/test_session_parity_w4.py tests/test_session_parity_w4n.py -k unpriced
+#   python -m fieldkit mutate --plan tests/unpriced_parity_mutations.yaml -- python -m pytest -q -x tests/test_session_parity_w1b.py tests/test_session_parity_w4.py tests/test_session_parity_w4n.py tests/test_unpriced_python_readers.py -k unpriced
 - file: fieldkit/tokens/session_cost.py
   swap: ["(a.warn_usd is not None and s.get(\"usd_at_most\", s[\"usd\"]) >= a.warn_usd)", "(a.warn_usd is not None and s[\"usd\"] >= a.warn_usd)"]
   why: "one reader exits 0 for an unpriced session over the warning line"
