@@ -44,6 +44,10 @@ from pathlib import Path
 WARN_DAYS = 7          # I-56 point 6 (owner, 2026-12-10): the expiry warning comes 7 days ahead
 RENEW_DAYS = 30        # I-56 point 6: a renewal runs longer than the first 7-day period (--days still sets it)
 TEMPLATES = Path(__file__).with_name("hooks")
+# The parts of a mandate that are no door of their own: its name, goal and end; the repositories and their
+# defaults are compared one repository at a time, the install part by itself (own_doors).
+APART = ("project", "id", "goal", "what", "expires", "repos", "defaults", "install")
+WORDS = {"mac": "access to a Mac", "owner_approvals": "owner approvals", "release": "a release cycle"}
 #: a repository whose hook asks the owner flag on purpose for something no mandate covers (owner-only by design)
 BY_DESIGN = {
     "gorilla-firefox": "asks the owner flag only when decisions/gorilla_decisions.json changes: the owner's record, "
@@ -105,8 +109,17 @@ def _extra_patterns(cfg, theirs, repo):
     return out
 
 
+def _parts(mine, others, apart, where=""):
+    """Fail closed: every part of `mine` outside `apart` that none of `others` holds identically, by its name. A part
+    nobody thought of when this was written (a license line, a needed program, an owner step) is then said too:
+    a door never closes without a word."""
+    return [WORDS.get(k, f"its part {k}") + where for k, v in mine.items()
+            if k not in apart and v not in (None, "", [], {}) and all(m.get(k) != v for m in others)]
+
+
 def _repo_doors(mine, others, repo):
-    """What `mine` allows in `repo` and none of `others` does: push and tag patterns, the merge condition."""
+    """What `mine` allows in `repo` and none of `others` does: push and tag patterns, the merge condition, and every
+    other setting of the repository by its name."""
     from . import mandate as M
     cfg = M.repo_cfg(mine, repo) or {}
     theirs = [c for c in (M.repo_cfg(m, repo) for m in others) if c is not None]
@@ -114,7 +127,7 @@ def _repo_doors(mine, others, repo):
     mm = cfg.get("merge_to_main")
     if mm and all(c.get("merge_to_main") != mm for c in theirs):
         out.append(f"merge into {repo} main when {', '.join(map(str, mm.get('when') or []))}")
-    return out
+    return out + _parts(cfg, theirs, ("push", "tags", "merge_to_main"), f" in {repo}")
 
 
 def _budget(m):
@@ -125,26 +138,30 @@ def _budget(m):
         return 0.0
 
 
-def _whole_doors(mine, others):
-    """The doors that are not per repository: the install budget, a Mac, owner approvals, a release cycle."""
-    out = []
-    if _budget(mine) > max([_budget(m) for m in others] or [0.0]):
-        out.append(f"installs up to {_budget(mine):g} GB")
-    for key, word in (("mac", "access to a Mac"), ("owner_approvals", "owner approvals"), ("release", "a release cycle")):
-        v = mine.get(key)
-        if v and (key != "release" or isinstance(v, dict)) and all(m.get(key) != v for m in others):
-            out.append(word)
-    return out
+def _install_rest(m):
+    """The install part of a mandate without its budget; a part that is no table is kept as it is."""
+    inst = m.get("install") or {}
+    return {k: v for k, v in inst.items() if k != "budget_gb"} if isinstance(inst, dict) else inst
+
+
+def _install_doors(mine, others):
+    """The install part, compared whole: a larger budget by its number, any other difference by the part's name."""
+    if not mine.get("install"):
+        return []
+    held = any(_install_rest(m) == _install_rest(mine) for m in others)
+    more = _budget(mine) > max([_budget(m) for m in others] or [0.0])
+    return ([f"installs up to {_budget(mine):g} GB"] if more else []) + ([] if held else ["its part install"])
 
 
 def own_doors(mine, others):
     """What `mine` allows and none of `others` does, in plain words: the push and tag patterns by name, the merge
-    condition, the install budget, a Mac, owner approvals, a release cycle. A pattern is compared by its text, so one
-    a wider pattern already covers is still named: too much said, never too little."""
+    condition, the install budget, a Mac, owner approvals, a release cycle, and every other part by its name. A
+    pattern is compared by its text and a part as a whole, so one a wider pattern already covers is still named:
+    too much said, never too little."""
     out = []
     for repo in mine.get("repos") or {}:
         out += _repo_doors(mine, others, repo)
-    return out + _whole_doors(mine, others)
+    return out + _install_doors(mine, others) + _parts(mine, others, APART)
 
 
 def _ending(p, ends, left, keep):

@@ -135,6 +135,27 @@ def test_own_doors_are_what_no_other_mandate_allows():
     assert U.own_doors(GOOD, [GOOD]) == []
 
 
+def test_a_part_the_longer_mandate_lacks_is_named_and_the_line_is_said(home):
+    """Review, 2026-12-27: the doors were compared from a fixed list (patterns, merge, budget, Mac, approvals, release),
+    so an ending mandate holding any other part (a needed program, an owner step, a setting of one repository) went
+    silent beside a longer one that lacks it: a door closed with no word. Every part is compared now."""
+    trial(home, needs={"program": "a license the tests use"}, repos={"Gorilla.Opencode": {"test": "fast"}})
+    short(home, ends="2026-11-20")
+    w = U.warning(TODAY)
+    assert "trial ends 2026-11-01 (3 day(s) left): NOT an owner step" in w
+    assert "its part needs" in w and "its part test in Gorilla.Opencode" in w
+    assert "its part never" not in w and "its part scope" not in w            # held identically: not named
+
+
+def test_the_install_part_is_compared_whole():
+    assert U.own_doors(dict(GOOD, install={"budget_gb": 5, "license": ["one program"]}), [GOOD]) == ["its part install"]
+    assert U.own_doors(dict(GOOD, install={"budget_gb": 9, "license": ["one program"]}), [GOOD]) == [
+        "installs up to 9 GB", "its part install"]
+    assert U.own_doors(dict(GOOD, install={"budget_gb": 2}), [GOOD]) == []    # a smaller budget closes nothing
+    assert U.own_doors({k: v for k, v in GOOD.items() if k != "install"}, [GOOD]) == []
+    assert U.own_doors(dict(GOOD, never=["force_push", "tag_move"]), [GOOD]) == ["its part never"]
+
+
 def test_a_stopped_or_unsealed_mandate_gets_no_renew_line(home):
     f = short(home)
     M.stop(f)
