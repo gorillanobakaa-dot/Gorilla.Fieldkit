@@ -17,8 +17,8 @@
   why: the proof is found and nobody asks the run to stop
 - file: fieldkit/core/contain.py
   swap:
-  - '                    proof = stop() if stop else ""'
-  - '                    proof = ""'
+  - '        if self.stop and (proof := self.stop()):'
+  - '        if False and (proof := self.stop()):'
   why: the container ignores the caller's proof
 - file: fieldkit/hog/flash.py
   swap:
