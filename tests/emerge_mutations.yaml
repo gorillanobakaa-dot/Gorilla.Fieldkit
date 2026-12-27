@@ -25,8 +25,8 @@
   swap: ['if not (fixable and self.allow_fix and n_fix < max_fix) or', 'if not (fixable and self.allow_fix) or']
   why: retries are bounded; past max_fix the run stops and the inbox gets it
 - file: fieldkit/emerge/runner.py
-  swap: [' or sum(fixes.values()) >= MAX_FIXES_PER_RUN:', ':']
-  why: a run never loops on model calls, whatever max_fix a recipe sets
+  swap: ['and sid not in self.spent_retried:', 'and False:']
+  why: a stage whose fix budget is spent runs once more before the owner is asked (G19.292)
 - file: fieldkit/emerge/runner.py
   swap: ['failed = (sid, x["key"], f"offload to {s[''offload''].get(''device'')}: {res.get(''why'')}", False)', 'failed = (sid, x["key"], f"offload to {s[''offload''].get(''device'')}: {res.get(''why'')}", True)']
   why: a model cannot fix the cable; an offload failure goes to the inbox without a model run

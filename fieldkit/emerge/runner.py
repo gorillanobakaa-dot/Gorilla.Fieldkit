@@ -39,7 +39,6 @@ from .recipe import MODES, files_of, sha256_file
 
 OK, WARN, STOP = "ok", "warn", "stop"
 SKIPS = ("skip", "tier-skip", "docs-skip")
-MAX_FIXES_PER_RUN = 6         # every stage together: a run never loops on model calls, whatever a recipe says
 
 
 def check_name(recipe, sid):
@@ -560,6 +559,7 @@ class Emerge:
                 self.artifact_stages.add(sid)
         self.llm_calls = 0
         self.retried = set()          # test stages already re-run once (G7.5b)
+        self.spent_retried = set()    # stages re-run once after their fix budget ran out (G19.292)
 
     # -- what would run ----------------------------------------------------------------------------------------------
     def _eta(self, sid):
@@ -960,7 +960,13 @@ class Emerge:
             sid, key, tail, fixable = failed
             n_fix = fixes.get(sid, 0)
             max_fix = int(self.recipe.by_id[sid].get("max_fix", 2))
-            if not (fixable and self.allow_fix and n_fix < max_fix) or sum(fixes.values()) >= MAX_FIXES_PER_RUN:
+            if fixable and self.allow_fix and n_fix >= max_fix > 0 and sid not in self.spent_retried:
+                # G19.292: the fix budget is spent; the stage runs once more on a fresh read of the recipe (no cached
+                # state) before the owner is asked. Only a second failure reaches the inbox. The cap is per stage (max_fix).
+                self.spent_retried.add(sid)
+                self.say(f"    {sid}: fix budget of {max_fix} spent; one clean re-run before anyone is asked")
+                continue
+            if not (fixable and self.allow_fix and n_fix < max_fix):
                 self._always(report, sid)
                 report["ok"] = False
                 report["stopped_at"] = sid
@@ -1109,7 +1115,8 @@ class Emerge:
               "counts": {"stages": len(report["stages"]),
                          "built": sum(e.get("status") == "pass" for e in report["stages"]),
                          "cached": sum(e.get("status") == "skip" for e in report["stages"]),
-                         "fixes": len(report["fixes"]), "llm_calls": self.llm_calls, "owner_prompts": 0},
+                         "fixes": len(report["fixes"]), "fixes_by_stage": {sid: sum(f["stage"] == sid for f in report["fixes"]) for sid in {f["stage"] for f in report["fixes"]}},
+                         "llm_calls": self.llm_calls, "owner_prompts": 0},
               "sessions": [], "baseline_s": int(base * 60) if base else None,
               "notes": [f"mode {self.mode}", f"host {self.who}", "ratio = wall / (bare + tests)"]
               + ([f"vs the pre-AI baseline {base} min: {wall / 60:.1f} min wall"] if base else [])}
