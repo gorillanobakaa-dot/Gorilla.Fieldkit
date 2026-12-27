@@ -2051,3 +2051,8 @@ rules:
     cost: "2026-12-27 02:36: the wait ended in two seconds with exit 0 while the pull request was open; two changes waited for that merge and the session looked again by hand, because the router refuses a hand-made wait."
     do: "Run `fieldkit ship ci-wait PR --merged` in the background: it returns when the pull request reads MERGED or CLOSED. The router's refusal names it. Cookbook: repair-round."
     proof: "tests/test_autopilot_toolrouter.py"
+  - id: code.a-reader-of-rules-asks-the-resolver
+    dont: "Read a file under rules/ from the folder the code is in (`ROOT = Path(__file__).resolve().parents[1]`): from a copied install that folder is site-packages and holds no rules/."
+    cost: "2026-12-27 05:38-10:37: Fieldkit ran as a copy in site-packages for five hours. `fieldkit rules hooks --held` crashed with FileNotFoundError site-packages/rules/song.yaml, so no session could read the hook notes held back for it. rules.py, rules_lint.py and rules_principles.py had asked rules_root since 2026-12-15 (G15.23); rules_song.py, memory_trace.py and rules_repos.py had not, and no test read the other readers."
+    do: "Write `ROOT = rules_root(Path(__file__).resolve().parents[1])` (fieldkit/core/rulesroot.py): a checkout answers itself, a copy answers the folder it was built from. tests/test_rules_readers_wheel.py reads every module and refuses the next reader of rules/ that keeps the folder of its code. Cookbook: rules-crash-from-a-copied-install."
+    proof: "tests/test_rules_readers_wheel.py"
