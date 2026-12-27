@@ -2286,6 +2286,11 @@ rules:
     cost: "2026-12-27 audit (W137, W138, W146): a model stopped at a wrong-checkout refusal, an unreadable covered list and a subagent limit with no path to change it."
     do: "The wrong-checkout refusal names the job's own folder, an unreadable covered list says so and names `fieldkit mandate doctor` (it still refuses), the launch refusal names the policy file and key and says to ask Zero."
     proof: "tests/test_g19_303_refusal_way.py"
+  - id: loop.a-typed-minute-count-is-replaced-by-a-fact
+    dont: "Make a lone pull request wait a typed number of minutes for company (company_min: 10), with no owner order and no measurement."
+    cost: "2026-12-27 audit W114, W151: 51 company-wait rows for 50 pull requests since 6 Dec; each waited up to ten minutes on the clock alone."
+    do: "company_min defaults to 0: a lone green pull request goes at once. A wait comes back only as a number the owner or a measurement puts in batch.yaml."
+    proof: "tests/test_g19_297_company_fact.py"
   - id: message.a-skill-never-asks-what-the-mandate-answers
     dont: "Write in a skill page a yes per push the owner-wide mandate already gives, or an item left to a report nobody reads."
     cost: "2026-12-27 audit: the fan control test skill stopped after each PASS for a yes; the autopilot skill left unsure items in a report, so leftovers piled up."
