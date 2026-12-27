@@ -2393,9 +2393,30 @@ def _reopen_owner_waits(p, st):
             continue
 
 
+def _reopen_parked(p, st, now):
+    """G19.262 W32: a job parked after two deaths keeps its cause (st parked_why); each pass asks slotfill.released
+    whether what the cause names is over (a pull request merged, a row done), and a cause no program can read gets one
+    look a day: work_left. Over: the parked mark and the restart count clear, so the root gets its restart again."""
+    from . import slotfill
+    for root, w in list((st.get("parked_why") or {}).items()):
+        try:
+            over = slotfill.released(p, "", w.get("why") or "")
+            if not over and now - w.get("looked", 0) >= 86400:
+                w["looked"] = now
+                over = "" if p.work_left({"id": w.get("job"), "worktree": w.get("worktree")}) else "nothing is left to resume"
+        except Exception:  # noqa: BLE001 - unreadable: the job stays parked
+            continue
+        if over:
+            for k in ("parked", "parked_why"):
+                st.get(k, {}).pop(root, None)
+            st["restarts"].pop(root, None)
+            st["done"].pop(w.get("key"), None)
+
+
 def rule_died_restart(p, cfg, st, ctx):
     out, limit = [], int(cfg.get("max_restarts", 1))
     _reopen_owner_waits(p, st)
+    _reopen_parked(p, st, ctx["now"])
     for t in ctx["led"].values():
         if (t.get("status") not in ("died", "blocked") and not (t.get("status") == "failed" and t.get("accept_failed"))) \
                 or t.get("on") != "here" or watch.closed(t):
@@ -2433,6 +2454,7 @@ def rule_died_restart(p, cfg, st, ctx):
         if st["restarts"].get(root, 0) >= limit:
             st["done"][key] = ctx["stamp"]
             st["parked"][root] = ctx["stamp"]
+            st.setdefault("parked_why", {})[root] = {"why": str(why), "key": key, "job": t["id"], "worktree": t.get("worktree"), "looked": ctx["now"]}
             out.append(_act("died_restart", key, f"{t['id']} died again after its restart: parked, no third try ({why})"))
             continue
         try:
