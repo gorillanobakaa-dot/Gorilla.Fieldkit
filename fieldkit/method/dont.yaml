@@ -184,6 +184,11 @@ rules:
     cost: "24 of 87 open rows held until somebody edited their text, 2 of 4 job places empty (2026-12-23, 12:20)."
     do: "Read the job's own reason: not reached means the row goes to the next job with no try lost; the brief names the word (blocked:not-reached)."
     proof: tests/test_row_never_reached.py
+  - id: loop.a-wait-has-someone-who-ends-it
+    dont: "Let a brief wait under a limit with no count of how many wait, or swallow the error of a start that failed and try it again at every sweep."
+    cost: "costguard.start_pending (audit G19.231, W78 W96): 6 fresh jobs a day, the rest waited, and a failing start left no line."
+    do: "The keeper's rule start_pending runs the sweep; a changed count of waiting briefs and the first failed start of a brief each day are written to the cost ledger (kinds waiting, start_failed)."
+    proof: tests/test_costguard.py
   - id: loop.a-sent-back-job-is-followed
     dont: "Leave a job the reviewer sent back with nobody to do the second round."
     cost: "2026-12-23, the ledger: 12 jobs ended failed with the reviewer's send-back in 21 hours and no rule followed them; three had no later job at all, one for 17 hours. The restart rule took only a failed acceptance command, and only with work left in a job folder that was already gone."
