@@ -69,7 +69,7 @@ parts:
 - id: room
   title: Limits and cleaning up
   ask: How much does GitHub let us do, and what can go?
-  commands: [gh-limits, gh-runners, gh-cache, gh-docs, gh-branches, prune]
+  commands: [gh-limits, gh-runners, gh-cache, why-held, gh-docs, gh-branches, prune]
 - id: cookbook
   title: Cookbook
   ask: How is it done, step by step?
