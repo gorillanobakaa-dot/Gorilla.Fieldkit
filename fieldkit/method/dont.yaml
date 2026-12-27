@@ -2021,6 +2021,11 @@ rules:
     cost: "2026-12-27 00:10: a Windows shard stood 36 minutes in one test; the watch printed no TEST-LIMIT line and no stack, and Zero ended the run by hand (G19.218)."
     do: "cistall.watch wraps each sample in try/except, says each kind of error once on the real stderr and samples again. Cookbook: repair-round."
     proof: "tests/test_cihang.py"
+  - id: code.a-pattern-reads-a-long-run-once
+    dont: "Search free text with a pattern that starts with an open run ([\\w.-]+ and then a slash): each character of a long run is a new start."
+    cost: "2026-12-27 (G19.218): routing.assess took 0.04, 0.15 and 0.61 s for 1,250, 2,500 and 5,000 characters with no space, so about 39 s for 40,000; a test asks it eight times. One search is one call and lets no other thread run: the watch thread in the same process got no turn in 1.9 s, so it cannot name such a test."
+    do: "Start only where the run starts (a lookbehind for the same characters) and bound the length (a file name has 255 characters at most). Compare old and new on real texts. A watch that must see it stands in another process (.github/ci_tests.py quiet_proof)."
+    proof: "tests/test_routing.py"
   - id: loop.a-dropped-job-is-never-restarted
     dont: "Stop a job an owner decision made needless and leave the keeper to read it as a failed job."
     cost: "2026-12-26 22:12 and 22:16: the owner decided (inbox 702) that the AI cleaner comes in as built; the two jobs that rewrote it were stopped, the keeper read them as failed and started each again, costing a work folder, a branch and model time twice."
