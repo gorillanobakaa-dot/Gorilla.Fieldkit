@@ -2358,6 +2358,12 @@ def job_checkpoint_done(p, t):
 INBOX_NO = re.compile(r"\binbox \[?(\d+)", re.I)
 
 
+def _note_owner_wait(st, key, t):
+    """Remember which owner item a blocked job waits on, so each pass can read it again (G19.262)."""
+    for n in INBOX_NO.findall(t.get("note") or "")[:1]:
+        st.setdefault("owner_wait", {})[key] = int(n)
+
+
 def _reopen_owner_waits(p, st):
     """G19.262 W5: a job parked on an owner item is read again every pass; when that item is no longer open the mark
     clears and the job is restarted by the rule below. A reader that cannot tell leaves the wait as it is."""
@@ -2391,9 +2397,7 @@ def rule_died_restart(p, cfg, st, ctx):
             continue
         if waits_on_owner(t):                            # I-59: its next step is the owner's, not a second runner
             st["done"][key] = ctx["stamp"]
-            m = INBOX_NO.search(t.get("note") or "")
-            if m:
-                st.setdefault("owner_wait", {})[key] = int(m.group(1))   # read again each pass until that item is settled
+            _note_owner_wait(st, key, t)
             out.append(_act("died_restart", key, f"{t['id']} blocked on the owner: not restarted ({(t.get('note') or '')[:80]})",
                             False))
             continue
