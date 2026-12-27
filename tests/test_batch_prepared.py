@@ -11,7 +11,9 @@ def _tested_batch(w):
     w["pr"](2, "feat/b", card="b.txt")
     c = batch.collect(gh, POL)
     b = batch.build(repo, c["take"], pol=POL, push=w["push"])
-    n, _ = gh.create_pr(b["branch"], "main", f"batch {b['branch'].split('/')[-1]}: 2 PRs", "")
+    title = f"batch {b['branch'].split('/')[-1]}: 2 PRs"
+    n, _ = gh.create_pr(b["branch"], "main", title, "")
+    gh.prs_[n]["title"] = title                             # the fake leaves it out; is_batch_pr reads it
     batch.note_opened(repo, n, b["branch"], b["members"])
     for i, c_ in ((3, "c"), (4, "d")):
         w["pr"](i, f"feat/{c_}", card=f"{c_}.txt")

@@ -210,7 +210,7 @@ steps:
       it: "Se le macchine del merge train sono ferme mentre aspettano pull request verdi: leggi `fieldkit ship batch status` e cerca una riga `prepared`; un secondo `fieldkit ship batch run` costruisce il lotto successivo sul ramo del lotto in prova, e viene inviato solo se l'albero di main è quello del lotto provato."
       pt: "Se as máquinas do trem de merge estão paradas enquanto pull requests verdes esperam: leia `fieldkit ship batch status` e procure uma linha `prepared`; um segundo `fieldkit ship batch run` constrói o próximo lote sobre a branch do lote em teste, e ele só é enviado se a árvore do main for a do lote testado."
       ro: "Dacă mașinile trenului de îmbinare stau goale cât timp așteaptă pull request-uri verzi: citește `fieldkit ship batch status` și caută un rând `prepared`; un al doilea `fieldkit ship batch run` construiește următorul lot pe ramura lotului în test și îl trimite doar dacă arborele lui main este cel al lotului testat."
-    run: "fieldkit ship batch status"
-    check: "fieldkit ship batch status"
+    run: "fieldkit ship batch status --json"
+    check: "fieldkit ship batch status --json"
     systems: [linux, windows, macos]
     enforced_by: [ci:test_batch_prepared.py]

@@ -1274,13 +1274,16 @@ def prepare_next(repo, gh, pol=None, base="main", max_n=None, only=None, builder
     drop_prepared(repo, "the tested batch changed")
     inside = _members_of(repo, a["number"])
     take = [m for m in collect_unmerged(repo, gh, pol, max_n, only, base)["take"] if m["pr"] not in inside]
-    if not take:
-        return {"state": "nothing-to-prepare"}
+    return _build_prepared(repo, a, take, pol, builder, push, work) if take else {"state": "nothing-to-prepare"}
+
+
+def _build_prepared(repo, a, take, pol, builder, push, work):
+    """Join `take` on top of tested batch `a`'s branch, push it, write the `prepared` row. -> prepare_next's answer."""
     b = (builder or build)(repo, take, base=a["headRefName"], pol=pol, push=push, work=work,
                            name=pol.get("branch", "night/batch-{stamp}").format(stamp=stamp()) + "-next")
+    w, ref = b.get("work") or repo, f"refs/remotes/origin/{a['headRefName']}"
     if not (b["ok"] and b["members"]):
         return {"state": "prepare-failed", "why": b.get("error") or b.get("state")}
-    w, ref = b.get("work") or repo, f"refs/remotes/origin/{a['headRefName']}"
     if mp.rev(w, ref) != a["headRefOid"]:
         return {"state": "tested-batch-moved"}
     journal(repo, "prepared", branch=b["branch"], head=b["head"], members=b["members"], work=str(w), a_pr=a["number"],
@@ -1326,6 +1329,31 @@ def _first_prepared(pre, builder):
     return lambda *a, **k: once.pop() if once else (builder or build)(*a, **k)
 
 
+def _early_stop(repo, gh, rep, take, rows, pol, base, sig):
+    """The answers that end a run before anything is built: the same refusal again, a lone PR (company wait, solo),
+    fewer than two PRs. -> the run's answer, or None when the group is built."""
+    last = next((x for x in reversed(rows) if x["kind"] in ("stopped", "built")), {})
+    if take and last.get("heads") == sig:              # G18.94: the same heads on the same main get the same refusal
+        return dict(rep, ok=False, state="refused-unchanged", next="the push gates refused these same PR heads on this same "
+                    "main and no PR is refused alone: nothing is built until one of them or main changes "
+                    "(`fieldkit ship batch status` shows the refusal)")
+    fresh = False
+    if len(take) == 1:
+        moved = gh.main_moved(take[0]["head"], base) if hasattr(gh, "main_moved") else (0, [])
+        fresh = needs_fresh_run(moved, pol)
+        if fresh and (left := company_wait(repo, take[0]["pr"], pol)):
+            return dict(rep, ok=True, state="company-wait", next=f"#{take[0]['pr']} waits {left} min for company: main "
+                        "moved since its CI ran, one joined run on the newest main is cheaper than one each")
+    if len(take) == 1 and not fresh and not take[0].get("auto", True):   # alone, main unchanged where it matters: goes now
+        ok, said = gh.auto_merge(take[0]["pr"], take[0]["head"], base)
+        return dict(rep, ok=ok, state="solo" if ok else "solo-refused", error="" if ok else said,
+                    next=f"#{take[0]['pr']} goes alone: GitHub merges it" if ok else said)
+    if len(take) < 2 and not fresh:
+        return dict(rep, ok=False, state="nothing-to-batch",
+                    next="fewer than 2 PRs are ready: push each with --auto and ci-wait one by one is the way")
+    return None
+
+
 def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=None, builder=None, waiter=None,
         finder=None, work=None, sleep=time.sleep):
     """collect -> build -> PR -> CI -> merge. Red: the PR the failing tests name is dropped; when they name none or
@@ -1359,25 +1387,8 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
     pre = prepared_for(repo, gh, take, base) if take else None   # G19.476: built while the last batch was tested
     builder = _first_prepared(pre, builder)
     sig = sorted(m["head"] for m in take) + [gh.base_head(base) if hasattr(gh, "base_head") else ""]
-    last = next((x for x in reversed(rows) if x["kind"] in ("stopped", "built")), {})
-    if take and not pre and last.get("heads") == sig:              # G18.94: the same heads on the same main get the same refusal
-        return dict(rep, ok=False, state="refused-unchanged", next="the push gates refused these same PR heads on this same "
-                    "main and no PR is refused alone: nothing is built until one of them or main changes "
-                    "(`fieldkit ship batch status` shows the refusal)")
-    fresh = False
-    if len(take) == 1 and not pre:
-        moved = gh.main_moved(take[0]["head"], base) if hasattr(gh, "main_moved") else (0, [])
-        fresh = needs_fresh_run(moved, pol)
-        if fresh and (left := company_wait(repo, take[0]["pr"], pol)):
-            return dict(rep, ok=True, state="company-wait", next=f"#{take[0]['pr']} waits {left} min for company: main "
-                        "moved since its CI ran, one joined run on the newest main is cheaper than one each")
-    if len(take) == 1 and not pre and not fresh and not take[0].get("auto", True):   # alone, main unchanged where it matters: goes now
-        ok, said = gh.auto_merge(take[0]["pr"], take[0]["head"], base)
-        return dict(rep, ok=ok, state="solo" if ok else "solo-refused", error="" if ok else said,
-                    next=f"#{take[0]['pr']} goes alone: GitHub merges it" if ok else said)
-    if len(take) < 2 and not fresh and not pre:
-        return dict(rep, ok=False, state="nothing-to-batch",
-                    next="fewer than 2 PRs are ready: push each with --auto and ci-wait one by one is the way")
+    if not pre and (early := _early_stop(repo, gh, rep, take, rows, pol, base, sig)):
+        return early
     waiter = waiter or (lambda n: progress_wait(gh, n))
     queue, rnd, made, stopped = [(take, 0)], 0, stamp(), []
     while queue := still_open(gh, queue, rnd):
