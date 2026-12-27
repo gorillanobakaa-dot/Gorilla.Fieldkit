@@ -2081,3 +2081,13 @@ rules:
     cost: "2026-12-27 09:58: `keeper status` said 37 older jobs were still marked started (43 by 2026-12-27 on the ledger, every process gone or reused): settle() set `died` in memory and never wrote it. Row G19.132 had its state between quotation marks, the keeper read no state, and no job ever got it (G19.236)."
     do: "Write the verdict to the ledger, once, on proof from the process itself (not running, or born at another time), never on age. Read a row header as planrows reads it. Name in `keeper status` what is left and why: no process id, another computer, a row with no readable state."
     proof: "tests/test_keeper_started_means_alive.py"
+  - id: ci.a-held-job-says-why-before-anyone-waits-or-cancels
+    dont: "Wait in silence behind a GitHub job that does not end, or cancel it on time alone, because no command says why it is held."
+    cost: "2026-12-27 07:51-09:20: shard 6 of run 52077295182 sat 89 minutes in one step while its seven siblings took 2 to 14; the merge train stood behind it and the reason was put together by hand from four calls."
+    do: "Run `fk why-held RUN-or-PR` (fieldkit gh why): one line per unfinished job, WAITING, RUNNING, HELD or GONE, with the GitHub error text, the step, the age, the siblings' times, the bound passed and the clock time it ends by itself. `ship ci-wait` and the merge train print the same HELD line once per job. It only reads. Cookbook: release-held-by-a-red-run, step H9."
+    proof: "tests/test_gh_why.py"
+  - id: message.a-warning-names-an-owner-step-only-when-there-is-one
+    dont: "Tell every session 'the owner renews it' for a mandate that ends soon without asking whether a longer mandate names the same repositories."
+    cost: "2026-12-27: a test mandate from October ended in a day; every session got the renew command once a day for a week and one handed it to the owner as a chore, while the owner-wide mandate covered the repository for six more weeks."
+    do: "A warning that sends someone to the owner first checks that the step changes something. `fieldkit mandate status` is silent for a covered mandate, or says NOT an owner step and names the doors that close with it. Cookbook: a-mandate-ends-soon."
+    proof: "tests/test_mandate_upkeep.py"
