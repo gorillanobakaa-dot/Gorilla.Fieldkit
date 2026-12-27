@@ -2381,3 +2381,8 @@ rules:
     cost: "2026-12-27 18:11: the look started five jobs (183 CPU-seconds, 531 programs: the jobs' work folders) and rested 25 minutes for it. The jobs ended at 18:17; one of eight places worked until 18:36. Looks that started nothing cost 6 CPU-seconds each."
     do: "keeper._resting_part bills a look that started a job under 'keeper slot look: jobs started' (hog check still sees the cost); the look itself rests only for what looking costs."
     proof: "tests/test_keeper_train_look.py"
+  - id: gate.a-batch-is-not-a-second-user-of-a-row-id
+    dont: "Count the merge train's own batch pull request as a second user of a plan row id."
+    cost: "2026-12-27: a batch holds the same commits as its members, so every member clashed with its own batch and Zero's push was refused."
+    do: "planrows.open_pr_rows leaves out pull requests whose branch starts with night/batch-; a real second request on the same id still counts."
+    proof: "tests/test_planrows_duplicates.py"
