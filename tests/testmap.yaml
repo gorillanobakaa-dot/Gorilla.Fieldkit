@@ -4,7 +4,7 @@
 # tests: [] is a declaration, with its why, that no test reads the file (the whole suite would prove nothing more).
 # A document (.md, .txt, a picture) outside the code trees runs the tests that have its file name, and the tests of a
 # row here; with neither it runs nothing (2026-12-22: AGENTS.md reached main over its budget, no test had been selected).
-- {glob: ".github/**", tests: [tests/test_ci_tests.py, tests/test_ci_templates.py, tests/test_ci_slots.py]}   # a new workflow must pass the concurrency rules (flaky-repeat, 2026-12-21)
+- {glob: ".github/**", tests: [tests/test_ci_tests.py, tests/test_ci_templates.py, tests/test_ci_slots.py, tests/test_dead_test_worker.py]}   # a new workflow must pass the concurrency rules (flaky-repeat, 2026-12-21)
 # a new or changed e2e job must still be run by a whole run, packed or alone (tests/test_ci_e2e_pack.py, 2026-12-22)
 - {glob: ".github/workflows/e2e*.yml", tests: [tests/test_ci_e2e_pack.py, tests/test_fastpath.py], also: true}
 # the selection job, the gate and the nightly map are read as text by these two (2026-12-23: neither was chosen)

@@ -663,8 +663,10 @@ class Container:
     # -- run to the end, or to the deadline
     def run(self, cmd, cwd=None, env=None, stdin_text=None, stdout_path=None, merge=False, deadline_s=None,
             on_tick=None, popen=None, keep_tail=200_000, idle_s=None, busy_s=None, on_busy=None, stdin_path=None,
-            moving=False):
+            moving=False, stop=None):
         """Run cmd to completion or its wall deadline. Output to files, never pipes (FM-3). -> Outcome.
+        stop: asked each tick; the words it returns are the caller's PROOF that the run cannot end by itself (never
+        time alone): the container is stopped, status "stalled", and those words are the why.
         moving: deadline_s is how long it may make no progress, not how long it may take (_Limit).
         stdin: stdin_text, else the file stdin_path (bytes, P29 core/childrun), else DEVNULL - never a terminal.
         idle_s (FM-9, the silent stall): no PROGRESS for that long (its output did not grow AND its processes used
@@ -715,6 +717,16 @@ class Container:
                             on_tick()
                         except Exception:  # noqa: BLE001
                             pass
+                    proof = stop() if stop else ""
+                    if proof:
+                        busy_why = proof
+                        self.kill("stuck")
+                        try:
+                            p.wait(timeout=10)
+                        except subprocess.TimeoutExpired:
+                            p.kill()
+                        status, rc = "stalled", 124
+                        break
                     spin = prog.spinning(busy_s)
                     if spin and (on_busy or "kill") == "warn":
                         if not warned:

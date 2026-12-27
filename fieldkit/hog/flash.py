@@ -32,11 +32,13 @@ def causes(path=None):
 
 @functools.lru_cache(1)
 def _user32():
-    """-> (user32, the type of its window callback), made once: each new WinDLL leaves a class behind for the garbage
-    collector, and a watch looks up to 60 times a second."""
+    """-> (user32, the type of its window callback, ctypes, wintypes), made once: each new WinDLL leaves a class
+    behind for the garbage collector, and a watch looks up to 60 times a second. ctypes itself is kept too: a test
+    that puts a fake `ctypes` in sys.modules must never reach the watch thread (2026-12-27: the fake inside the
+    window callback overflowed the stack, the test worker died and its shard waited 87 minutes)."""
     import ctypes
     from ctypes import wintypes as w
-    return ctypes.WinDLL("user32"), ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
+    return ctypes.WinDLL("user32"), ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM), ctypes, w
 
 
 def visible():
@@ -44,9 +46,7 @@ def visible():
     if sys.platform != "win32":
         return {}
     try:
-        import ctypes
-        from ctypes import wintypes as w
-        u, cb_t = _user32()
+        u, cb_t, ctypes, w = _user32()
         out = {}
 
         def cb(h, _):
