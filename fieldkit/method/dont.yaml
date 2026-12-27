@@ -2416,6 +2416,11 @@ rules:
     cost: "2026-12-27 18:11: the look started five jobs (183 CPU-seconds, 531 programs: the jobs' work folders) and rested 25 minutes for it. The jobs ended at 18:17; one of eight places worked until 18:36. Looks that started nothing cost 6 CPU-seconds each."
     do: "keeper._resting_part bills a look that started a job under 'keeper slot look: jobs started' (hog check still sees the cost); the look itself rests only for what looking costs."
     proof: "tests/test_keeper_train_look.py"
+  - id: owner.an-alarm-reaches-more-than-one-sense
+    dont: "Tell the person of an alarm by voice alone, or in words only a developer reads."
+    cost: "Owner, 2026-12-27: the spoken alarm reaches nobody who cannot hear or has the sound off; the alarm of 20:44 was seen by the owner only because they looked. The text was the keeper's own line, not a sentence a person can act on."
+    do: "fieldkit/github/alarmscreen.py shows the same alarm by the system's own notice in three plain lines (what, the numbers, the sentence to say to the AI), five languages, words in alarmscreen.yaml; the alarm ladder writes owner-shown or owner-not-shown on its diary line."
+    proof: "tests/test_alarmscreen.py"
   - id: session.an-alarm-must-be-able-to-start-a-stopped-session
     dont: "Write an alarm for a session only where that session reads it when its next turn starts."
     cost: "2026-12-27 20:44: the keeper raised SLOTS IDLE (2 of 8 job places busy, 116 rows open). Zero had ended its turn at 20:37 to wait for GitHub; the alarm sat in the room and the hook file, nothing started a turn, and the owner asked at 20:46 why the warning was ignored."
