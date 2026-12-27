@@ -1323,7 +1323,8 @@ class ClosedGH:
 
     def closed_unmerged(self, day=None):
         self.asked += 1
-        return [{"number": n, "headRefOid": head, "headRefName": (r[2] if len(r) > 2 else f"fix/x{n}")}
+        return [{"number": n, "headRefOid": head, "headRefName": (r[2] if len(r) > 2 else f"fix/x{n}"),
+                 "title": (r[3] if len(r) > 3 else f"x{n}")}
                 for r in self.rows for n, head in [r[:2]]]
 
     def pr(self, n):
@@ -1364,7 +1365,8 @@ def test_status_asks_the_same_number_of_questions_for_a_long_list(world, monkeyp
         gh = ClosedGH(some)
         assert len(batch.lost_heads(gh, world["repo"])["lost"]) == len(some)
         return gh.asked, len(calls)
-    assert cost(rows[:1]) == cost(rows[1:]) == (1, 5)
+    # G19.467: one extra git read for each pull request that still looks lost (is its content already on main?)
+    assert cost(rows[:1]) == (1, 5 + 1) and cost(rows[1:]) == (1, 5 + len(rows) - 1)
 
 
 def test_status_says_when_the_closed_list_was_cut(world):
@@ -1524,3 +1526,15 @@ def test_a_batch_merged_by_github_gets_its_merged_row(world):
     rows = [r for r in batch.read_journal(repo) if r["kind"] == "merged"]
     assert [(r["pr"], r["members"]) for r in rows] == [(7, [1, 2])]
     assert batch.note_merged(repo, GH()) == []          # written once
+
+
+def test_a_closed_revert_and_a_pr_whose_files_are_equal_on_main_are_not_lost(world):
+    """G19.467: #3470 (a revert closed as not needed) and #3370 (its work reached main another way)."""
+    bare = world["bare"]
+    [(n, head)] = _closed_heads(bare, 1)
+    assert _found(world["repo"], ClosedGH([(n, head, f"fix/x{n}", "Revert #5: it turned main red")])) == []
+    tree = git(bare, "rev-parse", "main^{tree}")
+    older = git(bare, "rev-parse", "main~1")                       # main's last change is a file this head also carries
+    same = git(bare, "commit-tree", tree, "-p", older, "-m", "same files as main")
+    git(bare, "update-ref", "refs/pull/2/head", same)
+    assert _found(world["repo"], ClosedGH([(2, same)])) == [], "no changed file differs from main: nothing is lost"
