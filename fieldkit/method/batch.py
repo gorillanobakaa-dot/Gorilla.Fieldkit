@@ -1069,10 +1069,8 @@ def rerun_nobodys(repo, gh, n, b, was, waiter, sleep=time.sleep):
     journal(repo, "rerun", pr=n, branch=b["branch"], was=was, ok=ok, runs=runs, why=msg)
     if not ok:
         return None, was
-    polls = 0
-    while polls < train.RERUN_POLLS and gh.ci_state(b["head"])[0] == "red":     # the re-run puts the run back to queued
-        polls += 1
-        sleep(train.RERUN_POLL_S)
+    now = time.monotonic()
+    train.rerun_started(gh, b["head"], sleep, time.monotonic, now + 300)   # G19.299: one deadline, no typed count
     res = waiter(n)
     state = res.get("state") or ("green" if res.get("ok") else "red")
     journal(repo, "ci", pr=n, branch=b["branch"], state=state, rerun=True, tests=failed_names(res))
