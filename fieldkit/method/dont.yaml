@@ -2406,7 +2406,7 @@ rules:
     cost: "2026-12-27: a batch holds the same commits as its members, so every member clashed with its own batch and Zero's push was refused."
     do: "planrows.open_pr_rows leaves out pull requests whose branch starts with night/batch-; a real second request on the same id still counts."
     proof: "tests/test_planrows_duplicates.py"
-  - id: build.a-repair-on-a-side-branch-is-followed-to-its-merge
+  - id: loop.a-repair-on-a-side-branch-is-followed-to-its-merge
     dont: "End a build at a stage whose repair was made on a side branch and print run this again."
     cost: "2026-12-27 audit W140: the owner or Zero started the build again by hand after every repair of the installed copy."
     do: "emerge.runner waits for the repair branch to reach origin/main (repair_merged), then runs the stage again in the same call; only the waiter gives up (merge_wait_s), nothing is cancelled."
