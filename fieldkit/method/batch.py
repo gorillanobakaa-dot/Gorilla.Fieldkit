@@ -1134,6 +1134,22 @@ def still_open(gh, queue, rnd):
     return [x for x in queue if x[0]]
 
 
+def progress_wait(gh, n, chunk_s=3600, ci_wait=None):
+    """G19.278: wait for a batch PR's CI in chunks. A chunk that ends 'timeout' or 'pending' with more checks finished
+    than at the last look goes on; only a chunk with no progress gives up (and only the waiter: the PR stays open)."""
+    ci_wait = ci_wait or (lambda: train.ci_wait(gh, n, chunk_s))
+    count = getattr(gh, "finished_checks", None)
+    seen = None
+    while True:
+        res = ci_wait()
+        if res.get("state") not in ("timeout", "pending") or count is None:
+            return res
+        now = count(res.get("head"))
+        if now is None or (seen is not None and now <= seen):
+            return res
+        seen = now
+
+
 def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=None, builder=None, waiter=None,
         finder=None, work=None, sleep=time.sleep):
     """collect -> build -> PR -> CI -> merge. Red: the PR the failing tests name is dropped; when they name none or
@@ -1183,7 +1199,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
     if len(take) < 2 and not fresh:
         return dict(rep, ok=False, state="nothing-to-batch",
                     next="fewer than 2 PRs are ready: push each with --auto and ci-wait one by one is the way")
-    waiter = waiter or (lambda n: train.ci_wait(gh, n, 3600 * 3))
+    waiter = waiter or (lambda n: progress_wait(gh, n))
     queue, rnd, made, stopped = [(take, 0)], 0, stamp(), []
     while queue := still_open(gh, queue, rnd):
         group, splits = queue.pop(0)
