@@ -366,6 +366,18 @@ procedures:
       - {id: R5, does: "When a pull request is on the merge train, wait for its merge with `fieldkit ship ci-wait PR --merged` in the background (`--merge` ends when tests are green), and read the minutes of `fieldkit ship batch status` as the words of the newest started run, which may be old, because the company wait counts from one first sight per pull request whoever asks.", say: {es: "Si una solicitud está en el tren de fusión, espera su fusión con `fieldkit ship ci-wait PR --merged` en segundo plano.", it: "Se una richiesta è sul treno di unione, aspetta la sua unione con `fieldkit ship ci-wait PR --merged` in background.", pt: "Se um pedido está no trem de fusão, espere a fusão com `fieldkit ship ci-wait PR --merged` em segundo plano.", ro: "Dacă o cerere e pe trenul de îmbinare, așteaptă îmbinarea cu `fieldkit ship ci-wait PR --merged` în fundal."},
          uses: github/preflight, check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_train_fresh.py]}
 
+  - id: alarm-nobody-acted-on
+    title: "An empty-places alarm stood an hour with no job"
+    steps:
+      - {id: A1, does: "Run `fieldkit keeper status`, read the places line and the alarm line, and repair the cause the repair row in state/gaps/rows names (why no row can start).", say: {es: "Ejecuta `fieldkit keeper status`, lee la línea de plazas y de alarma y repara la causa que nombra la fila de reparación.", it: "Esegui `fieldkit keeper status`, leggi la riga dei posti e dell'allarme e ripara la causa indicata dalla riga di riparazione.", pt: "Execute `fieldkit keeper status`, leia a linha de lugares e do alarme e repare a causa que a linha de reparo nomeia.", ro: "Rulează `fieldkit keeper status`, citește linia locurilor și a alarmei și repară cauza numită în rândul de reparație."},
+         uses: github/preflight, check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_keeper_alarm_acted.py]}
+
+  - id: places-stand-empty
+    title: "Job places are used below 80 percent while rows are open"
+    steps:
+      - {id: P1, does: "Run `fieldkit keeper status`, read the places line and the alarm line, and repair the cause the repair row in state/gaps/rows names (why no row can start).", say: {es: "Ejecuta `fieldkit keeper status`, lee la línea de plazas y de alarma y repara la causa que nombra la fila de reparación.", it: "Esegui `fieldkit keeper status`, leggi la riga dei posti e dell'allarme e ripara la causa indicata dalla riga di riparazione.", pt: "Execute `fieldkit keeper status`, leia a linha de lugares e do alarme e repare a causa que a linha de reparo nomeia.", ro: "Rulează `fieldkit keeper status`, citește linia locurilor și a alarmei și repară cauza numită în rândul de reparație."},
+         uses: github/preflight, check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_keeper_place_day.py]}
+
   - id: quiet-round
     title: "A loop part whose input did not change starts no program"
     steps:

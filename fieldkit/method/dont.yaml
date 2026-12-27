@@ -1145,6 +1145,16 @@ rules:
     cost: "2026-12-23 15:42-17:09: one red batch went in circles for 50 minutes; every open plan row was either waiting for that merge or blocked, so the keeper started no job for 85 minutes ('82 plan row(s) are open and nothing could be started') while GitHub's machines answered in 7 s."
     do: "Read job places used (`fieldkit keeper status`) next to merges per hour; when places stand empty with rows open, the cause is on the merge path or in the supply of rows, not in the number of places."
     proof: "open: no gate; the keeper says SLOTS IDLE with the count of rows that wait for a merge"
+  - id: loop.an-alarm-nobody-acted-on-starts-a-job
+    dont: "Let an empty-places alarm stand while its reader acknowledges or skips it."
+    cost: "2026-12-27: Zero was told at 06:11, 07:30, 08:31, 09:29 and 10:01 that job places stood empty; each note was acknowledged and nothing changed until the owner asked."
+    do: "An acknowledgement never ends the alarm. After one hour with no job started the keeper writes one repair row in state/gaps/rows (keeper.write_unacted_row), never a second."
+    proof: tests/test_keeper_alarm_acted.py
+  - id: loop.idle-places-are-counted-every-day
+    dont: "Show the share of used job places only for the last two hours and compare it with no target."
+    cost: "2026-12-18 to 27: 25, 25, 25, 25, 42, 68, 34, 8, 25 and 28 percent of job places used per day; no program noticed."
+    do: "A daily keeper rule (rule_place_day) keeps 30 days in st[place_days]; below 80 percent with open rows it writes one repair row."
+    proof: tests/test_keeper_place_day.py
   - id: loop.read-the-doors-condition-before-acting-by-hand
     dont: "Stop or restart a waiting run by hand to make it do something its code does only on another condition."
     cost: "2026-12-23 17:33: a train run that waited on a doomed batch was stopped and the next started so it would close the batch; `_open_batch` closes only on a red CI or a conflict and the re-run was pending, so the new run waited too. Seven minutes, nothing gained."
