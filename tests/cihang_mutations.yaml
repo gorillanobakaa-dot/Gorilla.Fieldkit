@@ -44,3 +44,6 @@
 - file: fieldkit/method/cistall.py
   swap: ["            fd = (stream or sys.stderr).fileno()", "            fd = 2"]
   why: the line that names the waiting test goes to NUL in a Windows xdist worker (PR 3342)
+- file: fieldkit/method/cistall.py
+  swap: ["        except Exception as e:                        # the watch itself must outlive any one failed read", "        except KeyboardInterrupt as e:"]
+  why: "one raised sample ends the watch thread and a hung test is never named (G19.218)"
