@@ -39,7 +39,8 @@ def _write(ids, root=None):
     tmp = "%s.%d.tmp" % (path, os.getpid())
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(sorted(ids), fh)
-    os.replace(tmp, path)
+    from ..core import heldfile
+    heldfile.replace_quiet(tmp, path)             # a marks file an editor holds open never stops a clean
 
 
 def mark(step, root=None):
