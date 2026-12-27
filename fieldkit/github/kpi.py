@@ -441,6 +441,23 @@ def alarm_text(r):
     return f"KPI ALARM {r['name']}: {r['text']}. Responsible: {r['actor']}. `fk kpi` shows all nine."
 
 
+def send_alarms(res, state, send, now, d):
+    """Send each new alarm to Zero once; the ladder (alarmladder.py) follows the note. A failed send waits for the next pass."""
+    for r in res["kpis"]:
+        if r["status"] == "alarm" and not state[r["id"]].get("sent"):
+            try:
+                note = send(alarm_text(r))
+                state[r["id"]]["sent"] = now
+                try:
+                    from . import alarmladder
+                    alarmladder.told(r["id"], r["text"], str(note or ""), now, d)
+                except Exception:  # noqa: BLE001 - the note went out; a diary that fails is not a reason to send it twice
+                    pass
+                res["sent"].append(r["id"])
+            except Exception as e:  # noqa: BLE001 - no net: the alarm waits for the next pass
+                res["not_sent"].append(f"{r['id']}: {e}"[:200])
+
+
 def run(ports, cfg=None, now=None, send=send_zero):
     """One pass: read, judge, save, send each new alarm to Zero once. A send that fails is tried at the next pass."""
     cfg = cfg or config()
@@ -458,19 +475,7 @@ def run(ports, cfg=None, now=None, send=send_zero):
         res["reuse_saved_min"] = cireuse.saved_minutes(now=now)
     except Exception:  # noqa: BLE001 - a missing number never costs the nine KPIs
         res["reuse_saved_min"] = None
-    for r in res["kpis"]:
-        if r["status"] == "alarm" and not state[r["id"]].get("sent"):
-            try:
-                note = send(alarm_text(r))
-                state[r["id"]]["sent"] = now
-                try:
-                    from . import alarmladder
-                    alarmladder.told(r["id"], r["text"], str(note or ""), now, d)
-                except Exception:  # noqa: BLE001 - the note went out; a diary that fails is not a reason to send it twice
-                    pass
-                res["sent"].append(r["id"])
-            except Exception as e:  # noqa: BLE001 - no net: the alarm waits for the next pass
-                res["not_sent"].append(f"{r['id']}: {e}"[:200])
+    send_alarms(res, state, send, now, d)
     res["owner_told"] = ladder_tick(res, now, d) if send is send_zero else []      # a test sender never speaks
     for name, data in (("state.json", state), ("kpi.json", res)):
         tmp = d / (name + ".tmp")

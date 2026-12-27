@@ -623,6 +623,14 @@ def alarm_line(hours, now=None):
         return ""
 
 
+def first_line(a):
+    """G19.229: the first line of the report: alarms raised, acted on, ignored. Printed unless --json; -> the line."""
+    line = alarm_line(getattr(a, "hours", 24))
+    if line and not getattr(a, "json", False):
+        print(line)
+    return line
+
+
 def main(a):
     """cmd_sitrep's gather action: a is the argparse namespace."""
     global SAY_STEPS
@@ -630,9 +638,7 @@ def main(a):
     if getattr(a, "action", "") == "numbers":
         return numbers()
     f = collect(hours=getattr(a, "hours", 24), github=True)
-    alarms = alarm_line(getattr(a, "hours", 24))
-    if alarms and not getattr(a, "json", False):
-        print(alarms)                                 # G19.229: the first line: alarms raised, acted on, ignored
+    alarms = first_line(a)
     if getattr(a, "words", False):
         text = build_text(f, a.lang, a.order)
         from ..lifecycle import counsel

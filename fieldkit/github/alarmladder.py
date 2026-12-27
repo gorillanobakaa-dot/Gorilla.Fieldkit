@@ -105,7 +105,7 @@ def _save(st, d=None):
 def is_action(did, cfg=None):
     """True when the words name a plan row or a commit (hex with at least one digit). 'acknowledged' is neither."""
     pat = (cfg or config())["action_pattern"]
-    return any(m.group(1)[0] in "Gg" or re.search(r"\d", m.group(1)) for m in re.finditer(pat, str(did or "")))
+    return any(m.group(1)[0] in "Gg" or re.search(r"\d", m.group(1)) for m in re.finditer(pat, str(did or ""), re.I))
 
 
 def told(cause, text, note_id, now, d=None):
@@ -149,41 +149,47 @@ def sentence(cause_text, minutes, n_told):
     return f"{cause_text} for {minutes} minutes, the AI was told {n_told} times"
 
 
+def _due(c, now, cfg):
+    """The minutes an open alarm with no action has stood, when the owner is due to hear of it; else None."""
+    if not c or c.get("open") is None or c.get("acted") is not None:
+        return None
+    age = int((now - c["open"]) // 60)
+    spoke = c.get("spoke")
+    if age < cfg["escalate_min"] or (spoke and now - spoke < cfg["repeat_min"] * 60):
+        return None
+    return age
+
+
+def _tell_owner(cause, c, words, age, now, say, inbox_add, d):
+    """Say it, file it once per episode, write the diary line. A mute machine or a refused item never stops the rest."""
+    try:
+        say(words)
+    except Exception as e:  # noqa: BLE001
+        words += f" (not spoken: {e})"[:80]
+    if not c.get("escalated"):
+        try:
+            inbox_add("An alarm was left alone by the AI", words,
+                      f"An AI was told {c.get('told', 0)} times that work is slowing down, and did nothing for {age} minutes.")
+        except Exception:  # noqa: BLE001 - the diary still says it was tried
+            pass
+        c["escalated"] = now
+    c["spoke"] = now
+    record("owner-told", cause, now, d, text=words)
+
+
 def tick(alarms, now, say, inbox_add, d=None, cfg=None):
     """One keeper pass. `alarms` = {cause: text with the numbers} of the alarms standing now. Alarms no longer standing are
     cleared; an open one past escalate_min with no action is said and filed. -> the causes the owner was told of."""
     cfg = cfg or config()
-    st = _state(d)
-    for cause, c in st.items():
+    for cause, c in _state(d).items():
         if c.get("open") is not None and cause not in alarms:
             cleared(cause, now, d)
-    st = _state(d)
-    out = []
+    st, out = _state(d), []
     for cause, text in alarms.items():
-        c = st.get(cause)
-        if not c or c.get("open") is None or c.get("acted") is not None:
-            continue
-        age = int((now - c["open"]) // 60)
-        if age < cfg["escalate_min"]:
-            continue
-        if c.get("spoke") and now - c["spoke"] < cfg["repeat_min"] * 60:
-            continue
-        words = sentence(text, age, c.get("told", 0))
-        first = not c.get("escalated")
-        try:
-            say(words)
-        except Exception as e:  # noqa: BLE001 - a mute machine never stops the keeper
-            words += f" (not spoken: {e})"[:80]
-        if first:
-            try:
-                inbox_add("An alarm was left alone by the AI", words,
-                          f"An AI was told {c.get('told', 0)} times that work is slowing down, and did nothing for {age} minutes.")
-            except Exception:  # noqa: BLE001 - the diary still says it was tried
-                pass
-            c["escalated"] = now
-        c["spoke"] = now
-        record("owner-told", cause, now, d, text=words)
-        out.append(cause)
+        age = _due(st.get(cause), now, cfg)
+        if age is not None:
+            _tell_owner(cause, st[cause], sentence(text, age, st[cause].get("told", 0)), age, now, say, inbox_add, d)
+            out.append(cause)
     _save(st, d)
     return out
 
