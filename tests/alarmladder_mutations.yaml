@@ -12,8 +12,8 @@
   why: the same cause is spoken at most once an hour
 - file: fieldkit/github/alarmladder.py
   swap:
-  - '            ok = c.get("open") is not None and is_action(did)'
-  - '            ok = c.get("open") is not None'
+  - '                ok = stands and is_action(did)'
+  - '                ok = stands'
   why: a bare acknowledgement does not close an alarm
 - file: fieldkit/github/alarmladder.py
   swap:
