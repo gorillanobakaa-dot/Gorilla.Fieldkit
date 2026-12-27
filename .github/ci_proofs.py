@@ -38,9 +38,9 @@ LIMITS = ROOT / "fieldkit" / "github" / "limits.yaml"
 
 
 def machines(text=None):
-    """-> how many machines a run holds at once: the working limit of fieldkit/github/limits.yaml (the measured total, else the
-    most seen live, times use_pct). The workflow takes it from here and types no number: from 2026-12-24 to 27 it said 10,
-    written with no look at the measurement, and every whole run waited in three waves. Read with no YAML reader, because
+    """-> how many parts a whole run is cut into, one for every machine of the working limit of fieldkit/github/limits.yaml (the measured total, else the
+    most seen live, times use_pct). The workflow types no number and no cap: from 2026-12-24 to 27 it capped itself at 10
+    machines, with no look at the measurement, and every whole run waited in three waves. Read with no YAML reader, because
     the pick step runs before Python is set up; tests/test_ci_proofs.py holds it equal to fieldkit.github.limits.working()."""
     text = LIMITS.read_text(encoding="utf-8") if text is None else text
     pct = int(re.search(r"^use_pct:\s*(\d+)", text, re.M).group(1))
@@ -281,7 +281,6 @@ def _pick(a):
     of = min(len(rows), MACHINES_MOST) if a.only else a.shards
     print("shards=" + json.dumps(list(range(1, min(of, len(rows)) + 1))))         # the two lines GitHub reads
     print(f"of={max(of, 1)}")
-    print(f"machines={machines()}")
     return 0
 
 

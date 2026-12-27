@@ -1,20 +1,17 @@
 # "Don't be a cunt" (docs/DONT-BE-A-CUNT.md): the drill. Each swap plants what a model did or could do; a test must go red.
 #   fieldkit mutate --plan tests/no_sabotage_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_gh_limits.py
 - file: .github/workflows/proofs.yml
-  swap: ["      max-parallel: ${{ fromJSON(needs.pick.outputs.machines) }}", "      max-parallel: 10"]
-  why: the cap of 2026-12-24 comes back, a number typed from caution
+  swap: ["      fail-fast: false\n      matrix:\n        shard: ${{ fromJSON(needs.pick.outputs.shards) }}", "      fail-fast: false\n      max-parallel: 10\n      matrix:\n        shard: ${{ fromJSON(needs.pick.outputs.shards) }}"]
+  why: the cap of 2026-12-24 comes back
 - file: fieldkit/github/limits.py
-  swap: ['              if all(str(b.get(k) or "").strip() for k in ("set_by", "set_on", "measured"))}', '              if True}']
-  why: a row with no measurement counts as paper
+  swap: ['            for value in CAP.findall(path.read_text(encoding="utf-8"))]', '            for value in CAP.findall(path.read_text(encoding="utf-8")) if value.isdigit()]']
+  why: a cap written as an expression is not seen
 - file: fieldkit/github/limits.py
-  swap: ['            if re.search(r"\d", re.sub(r"needs\.[\w.-]+", "", value)):', '            if value.isdigit():']
-  why: a number hidden inside an expression is not seen
-- file: fieldkit/github/limits.py
-  swap: ["    return [cap for cap in typed_caps(root) if cap not in papers]", "    return []"]
-  why: nothing is ever reported
+  swap: ['sorted(Path(root, ".github", "workflows").glob("*.yml"))', 'sorted(Path(root, ".github", "workflows").glob("proofs.yml"))']
+  why: only one workflow is looked at, as the old test looked at three files
 - file: .github/ci_proofs.py
   swap: ["    return int(total.group(1)) * pct // 100", "    return 10"]
-  why: the picker hands down a number of its own instead of the measured one
+  why: the picker cuts a whole run into parts of its own number instead of the measured one
 - file: .github/ci_proofs.py
   swap: ['    total = totals.get("measured") or totals["observed"]', '    total = totals["observed"]']
   why: a measurement no longer beats what was only seen

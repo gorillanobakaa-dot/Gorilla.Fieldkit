@@ -28,19 +28,19 @@ It does not matter whether the model meant harm. Fieldkit's rule says: harm is s
 Think of a shop with ten tills and three open. The check is the manager's rule: when people queue, every till opens,
 and nobody closes a till without writing down why.
 
-1. **One number, one place.** How many machines to use is written in one file, by the owner's measurement. The test
-   job reads it from there. No job types its own number.
-2. **Every brake has its paper.** A number that makes work wait must say who set it, when, and what was measured.
-   A number with no paper is refused before it can reach GitHub.
+1. **No caps.** No job may say "I use at most so many machines". GitHub hands out the machines itself: whoever
+   waits gets the next free one. A job that holds itself back only leaves machines standing idle.
+2. **One number, one place.** The big test job is cut into as many parts as there are machines to work with. That
+   number comes from the owner's measurement, in one file. No job types its own.
 3. **A drill.** GitHub's computers plant the old "10" again, on purpose, and check that the alarm goes off. If the
    alarm ever stays silent, that is itself red.
 
-Nothing here asks you a question. A bad number is refused; you are not asked to approve anything.
+Nothing here asks you a question. A cap is refused before it can reach GitHub; you are not asked to approve anything.
 
 ## What is not built yet
 
 - An alarm for "work is waiting while machines stand idle", said first in every report without being asked.
-- The same paper rule for every other brake in the code (waits, time limits, batch sizes).
+- A paper for every other brake in the code (waits, time limits, batch sizes): who set it, when, what was measured.
 - One sweep of everything written so far, to find brakes like this one.
 
 These are in the plan (row G19.229). Until they are built, this page does not claim them.

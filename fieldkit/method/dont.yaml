@@ -2002,9 +2002,9 @@ rules:
     do: "Order only the path the order was written for; name in the code which uses stay free and test each of them; let the marks belong to one cycle (the lesson start clears them); begin nothing from a look-only command. Proof: tests/aiclean_order_mutations.yaml."
     proof: "tests/test_aiclean_order.py"
   - id: ci.a-machine-cap-comes-from-the-measured-limit
-    dont: "Write a number of machines at once (max-parallel, a count of parts) into a GitHub workflow from caution or from memory."
+    dont: "Cap the machines a GitHub job may use at once (max-parallel), or type a count of parts from caution or from memory."
     cost: "2026-12-24 02:11 (commit e388748a7, pull request 2997): the test audit got max-parallel 10 'to leave machines for the pull requests', eleven days after the owner had measured 40 jobs at once and settled a working limit of 34. Each whole audit run of 24 parts waited in three waves; on 2026-12-27 a night of three audit rounds held release 0.12.4 for hours while about 24 machines stood idle. The owner found it by asking."
-    do: "Type no number: hand the working limit down from fieldkit/github/limits.yaml (as .github/ci_proofs.py machines() does). A number that must be typed gets a row under `brakes:` in that file: who set it, when, what was measured. tests/test_gh_limits.py refuses a typed max-parallel without that row (docs/DONT-BE-A-CUNT.md)."
+    do: "Write no cap (owner, 2026-12-27): GitHub shares the account's machines among the jobs that wait. Where a count is needed (the parts of a whole run), take the working limit from fieldkit/github/limits.yaml, as .github/ci_proofs.py machines() does. tests/test_gh_limits.py refuses any max-parallel in a workflow (docs/DONT-BE-A-CUNT.md)."
     proof: "tests/test_gh_limits.py"
   - id: ci.no-number-of-this-run-in-a-test-name
     dont: "Put a value that differs from process to process (os.getpid(), a time, a random number, a temp path) into a parametrized test case: it becomes part of the test's name."

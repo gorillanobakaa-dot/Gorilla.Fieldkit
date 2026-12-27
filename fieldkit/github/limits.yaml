@@ -19,17 +19,3 @@ measured:                         # owner decision 2026-12-14: the live peak of 
   per_os: {linux: 39, windows: 36, macos: 5}
   total: 40
   runner_spec: {linux: null, windows: null}   # vCPU / RAM of one job (each runner is its own machine)
-# BRAKES ("Don't be a cunt", docs/DONT-BE-A-CUNT.md): every machine count typed in a workflow stands here with its paper: who set it,
-# when, and what was measured. A typed count with no row here fails tests/test_gh_limits.py. The owner settles a number;
-# a model that wants a lower one writes the measurement here first. None of these was the owner's decision.
-brakes:
-  - file: .github/workflows/tests.yml
-    value: "${{ github.event_name == 'push' && 6 || 16 }}"
-    set_by: a model session, commit 361d722fe (no owner order)
-    set_on: 2026-12-22
-    measured: "2026-12-22: 91 of 121 waiting jobs were one run on main; pull requests of 6-11 checks waited behind it. 16 = this project's slots per system (.github/ci.yaml). Not re-measured since: plan row G19.229."
-  - file: .github/workflows/tests.yml
-    value: "${{ github.event_name == 'push' && 8 || 16 }}"
-    set_by: a model session, commit 361d722fe (no owner order)
-    set_on: 2026-12-22
-    measured: "The same measurement as the row above; a test run has 8 parts per system (.github/ci.yaml budget), so 8 and 16 hold nothing back today. Plan row G19.229."

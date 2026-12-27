@@ -3,7 +3,7 @@ name: proofs
 # breaks one rule and its test has to go red. Only plans whose text, code or tests changed since they were last clean run
 # again (.github/ci_proofs.py). Every night, and after a change of this runner; a pull request that changes it runs three
 # plans, so the path is proven before it merges. A rule its own tests do not hold is tried with the other tests that ran
-# its line (the nightly coverage map), then on Windows; only what is left is weak. As many machines at once as GitHub was measured to give us for work: the pick step reads the number from fieldkit/github/limits.yaml (`fk gh limits`), no number is typed here. A cap of ten, typed without that measurement, made every whole run wait in three waves (2026-12-24 to 27, docs/DONT-BE-A-CUNT.md).
+# its line (the nightly coverage map), then on Windows; only what is left is weak. No cap on machines at once (owner, 2026-12-27: no caps, GitHub shares the account's machines itself); a whole run is cut into one part for every machine of the working limit (`fk gh limits`), counted by the pick step. A cap of ten typed here made every whole run wait in three waves (2026-12-24 to 27, docs/DONT-BE-A-CUNT.md).
 on:
   schedule:
     - cron: "40 3 * * *"
@@ -34,7 +34,6 @@ jobs:
     outputs:
       shards: ${{ steps.pick.outputs.shards }}
       of: ${{ steps.pick.outputs.of }}
-      machines: ${{ steps.pick.outputs.machines }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -77,7 +76,6 @@ jobs:
     timeout-minutes: 340       # GitHub's own limit is 360: what is done by then is still handed on
     strategy:
       fail-fast: false
-      max-parallel: ${{ fromJSON(needs.pick.outputs.machines) }}
       matrix:
         shard: ${{ fromJSON(needs.pick.outputs.shards) }}
     steps:

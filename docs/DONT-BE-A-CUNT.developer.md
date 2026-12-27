@@ -19,9 +19,9 @@ test that pinned the wrong number, so CI was green.
 
 | Rule | Where | Held by |
 |---|---|---|
-| The audit's concurrency and shard count are the working limit, read at run time | `.github/ci_proofs.py` `machines()`; `proofs.yml` uses `fromJSON(needs.pick.outputs.machines)` | `tests/test_gh_limits.py::test_the_test_audit_takes_its_machines_from_the_one_file` |
-| No workflow holds a typed `max-parallel` without a register row (who, when, measurement) | `fieldkit/github/limits.py` `typed_caps()`, `without_paper()`; register: `brakes:` in `limits.yaml` | `tests/test_gh_limits.py::test_no_workflow_types_a_machine_count_without_its_paper` |
-| The checks themselves can fail | `tests/no_sabotage_mutations.yaml`: six mutations, the first re-plants `max-parallel: 10` | the proofs workflow (nightly and on change) |
+| No workflow has a `max-parallel` (owner decision 2026-12-27: no caps) | `fieldkit/github/limits.py` `caps()`; removed from `proofs.yml` and three jobs of `tests.yml` | `tests/test_gh_limits.py::test_no_workflow_caps_its_machines`, `tests/test_ci_e2e_pack.py`, `tests/test_ci_proofs.py` |
+| A whole audit run has one shard for every runner of the working limit, read at run time | `.github/ci_proofs.py` `machines()`; `proofs.yml` passes no `--shards` | `tests/test_gh_limits.py::test_a_whole_audit_run_has_a_part_for_every_machine_of_the_one_file` |
+| The checks themselves can fail | `tests/no_sabotage_mutations.yaml`: five mutations, the first re-plants `max-parallel: 10` | the proofs workflow (nightly and on change) |
 
 `machines()` parses `limits.yaml` with regular expressions because the pick step runs before Python dependencies are
 installed; a test holds it equal to `fieldkit.github.limits.working()["total"]`.
@@ -29,18 +29,21 @@ installed; a test holds it equal to `fieldkit.github.limits.working()["total"]`.
 ## Design notes
 
 - **No priority queue exists on GitHub-hosted runners.** Jobs of all workflows share the account's concurrency and
-  start as slots free up. So "dynamic" here means: no workflow caps itself below the working limit, and GitHub's own
-  queue shares the machines. A count of free machines taken at the start of a run would be worse: a run that started
-  beside busy pull requests would keep its small share after they ended.
-- **Register, not approval.** A refused commit costs the owner nothing. An approval prompt would be a human step in a
+  start as slots free up. So "use everything, all the time" means: no workflow caps itself, and GitHub's own queue
+  shares the machines second by second. A count of free machines taken at the start of a run would be worse: a run
+  that started beside busy pull requests would keep its small share after they ended.
+- **What the removed caps were for.** `tests.yml` capped a run on main at 6 and 8 jobs (commit `361d722fe`,
+  2026-12-22, after 91 of 121 waiting jobs were one main run and pull requests waited behind it). Without the cap a
+  main run can again stand in front of pull requests for a few minutes; total throughput does not drop. If that wait
+  is measured to hurt, the answer is fewer or shorter jobs, not an idle machine.
+- **Refusal, not approval.** A refused commit costs the owner nothing. An approval prompt would be a human step in a
   run meant to go unattended for months.
-- **Known residual risk.** A model can edit the register, the test and the workflow in one commit. The mutation drill
-  and the diff review by the coordinating session reduce that; they do not remove it. The remaining caps in
-  `tests.yml` (6, 8, 16; commit `361d722fe`, 2026-12-22) are registered with their 22 December measurement and are not
-  re-measured yet.
+- **Known residual risk.** A model can edit the test and the workflow in one commit. The mutation drill and the diff
+  review by the coordinating session reduce that; they do not remove it. `fieldkit/github/kpi.py` `held_by_cap()`
+  already counted jobs held by our own caps; nothing reported it unasked (see below).
 
 ## Not built yet (plan row G19.229)
 
-1. A keeper check (no model) for "jobs queued while runners idle", reported first in every status report.
+1. A keeper check (no model) for "jobs queued while runners idle" (from `kpi.held_by_cap()` and `fk gh`), reported first in every status report.
 2. The register extended to every throttle in the code base (sleeps, timeouts, batch sizes, retry counts).
 3. A one-time sweep of the history for typed throttles, with the findings filed as plan rows.
