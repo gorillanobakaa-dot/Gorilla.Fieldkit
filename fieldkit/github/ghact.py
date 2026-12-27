@@ -141,12 +141,15 @@ def rerun(target, repo, gh=None, act=None, dry=False):
                    "next": (f"fieldkit ship ci-wait {t}" if t < 10_000_000 else "fk gh runs") if ok else f"fk gh log {t} --repo {repo}"})
 
 
-def _in_batch(base, n):
+def _no_update(base, n, repo, head):
     """G19.468: a merged member's branch is not touched while the batch that carries it is tested."""
     from fieldkit.method import batch
     if b := batch.in_open_batch(".", n):
         return record({**base, "result": "refused", "why": f"#{n} is in batch #{b}, which is still being tested; a merge of "
                        "main on its branch would only put a red head on work that is merging", "next": f"fk gh pr {b}"})
+    if done_before("update", repo, head):
+        return record({**base, "result": "refused", "why": "already updated once at this head; GitHub is still making "
+                       "the new commit (slow is not stuck)", "next": f"fk gh pr {n}"})
     return None
 
 
@@ -156,7 +159,7 @@ def update(n, repo, gh=None, act=None, dry=False):
     base = {"action": "update", "repo": repo, "target": int(n), "head": p["head"]}
     if p["state"] != "open":
         return record({**base, "result": "refused", "why": f"#{n} is {'merged' if p['merged'] else p['state']}", "next": "fk gh pr"})
-    if refused := _in_batch(base, n):
+    if refused := _no_update(base, n, repo, p["head"]):
         return refused
     ms = (p["mergeable_state"] or "").lower()
     if ms == "dirty":
@@ -170,9 +173,6 @@ def update(n, repo, gh=None, act=None, dry=False):
         return record({**base, "result": "refused", "why": f"GitHub says the branch is not behind {p['base']} "
                        f"({ms or 'unknown'}, behind by {behind if behind is not None else 'unknown'}); nothing to bring in",
                        "next": f"fk gh pr {n}"})
-    if done_before("update", repo, p["head"]):
-        return record({**base, "result": "refused", "why": "already updated once at this head; GitHub is still making "
-                       "the new commit (slow is not stuck)", "next": f"fk gh pr {n}"})
     why = f"GitHub says the branch is behind {p['base']}" + (f" by {behind} commit(s)" if behind else "")
     if dry:
         return {**base, "result": "dry-run", "why": why, "would": "GitHub update-branch (merges main into the branch)"}
