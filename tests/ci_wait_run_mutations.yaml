@@ -1,5 +1,5 @@
 # ship ci-wait --run: each mutation must make tests/test_ci_wait_run.py fail
-#   python -m fieldkit mutate --plan tests/ci_wait_run_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ci_wait_run.py
+#   python -m fieldkit mutate --plan tests/ci_wait_run_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ci_wait_run.py tests/test_ci_wait_merged.py
 - file: fieldkit/method/train.py
   swap: ["    if d.get(\"conclusion\") == \"success\":\n        return dict(out, ok=True", "    if True:\n        return dict(out, ok=True"]
   why: "only conclusion success is green"
@@ -15,3 +15,6 @@
 - file: fieldkit/method/train.py
   swap: ["failed job: {', '.join(bad)}", "failed job"]
   why: "the failed job is named"
+- file: fieldkit/method/train.py
+  swap: ["        if state in (\"MERGED\", \"CLOSED\") or clock() >= end:", "        if True:"]
+  why: "ci-wait --merged lasts until the PR is MERGED or CLOSED"

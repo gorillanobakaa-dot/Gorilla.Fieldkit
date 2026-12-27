@@ -1618,6 +1618,23 @@ def wait_run(gh, run_id, max_wait_s=3600, sleep=time.sleep, clock=time.monotonic
                 next=f"read it: gh run view {run_id} --log-failed")
 
 
+def wait_merged(gh, n, max_wait_s=3600, sleep=time.sleep, clock=time.monotonic):
+    """G19.223 `ship ci-wait N --merged`: wait until PR `n` reads MERGED or CLOSED, whatever its checks do (the merge
+    train merges it, nobody else wakes the session). ok only on MERGED. Only the waiter gives up (state pending)."""
+    end = clock() + max_wait_s
+    while True:
+        pr = gh.pr(n) or {}
+        state = str(pr.get("state") or "")
+        if state in ("MERGED", "CLOSED") or clock() >= end:
+            break
+        sleep(max(0, min(RUN_POLL_S, end - clock())))
+    out = {"pr": n, "branch": pr.get("headRefName", ""), "head": pr.get("headRefOid", ""), "log": []}
+    if state in ("MERGED", "CLOSED"):
+        return dict(out, ok=state == "MERGED", state=state.lower(), why=f"#{n} is {state}", next="go on to the next step")
+    return dict(out, ok=False, state="pending", why=f"#{n} is still {state or 'unreadable'}",
+                next=f"run ci-wait {n} --merged again in the background")
+
+
 def run_on_main(gh, run_id, base="main"):
     """-> the head commit a workflow run tested when it is a push run on `base`, else ""."""
     d = gh._json("api", f"repos/{gh.slug}/actions/runs/{run_id}") or {}
@@ -2217,6 +2234,7 @@ def main(argv=None, prog="fieldkit ship"):
     ap.add_argument("action", choices=["ready", "train", "overlap", "freeze", "unfreeze", "ci-wait"])
     ap.add_argument("pr", nargs="?", help="ready, ci-wait: the PR's number or web address (ci-wait: or a run id of that PR)")
     ap.add_argument("--merge", action="store_true", help="ci-wait: merge on green (--match-head-commit)")
+    ap.add_argument("--merged", action="store_true", help="ci-wait: wake when the PR is MERGED or CLOSED (a train PR)")
     ap.add_argument("--direct", action="store_true", help="ci-wait --merge: merge here now, even where the merge train "
                                                            "would take the PR; never under a batch in its tests that "
                                                            "changes the same file")
@@ -2270,6 +2288,10 @@ def main(argv=None, prog="fieldkit ship"):
                 r = wait_run(gh_, int(rid), a.max_wait * 60)
                 emit(r, a.json, lambda d: [f"{d['pr']} {d['branch']}: {d['state'].upper()} - {d.get('why', '')}"])
                 return 0 if r["ok"] else 1
+            if a.merged and a.pr:                     # G19.223: the wake at the merge itself
+                r = wait_merged(gh_, a.pr, a.max_wait * 60)
+                emit(r, a.json, _ci_wait_lines)
+                return 0 if r["ok"] else 3
             if a.pr and a.pr < RUN_ID_FROM and not a.sha and a.pr > newest_pr_number(gh_) > 0:
                 print(f"{a.pr} is above this repository's newest pull request: it looks like a workflow run id.\n"
                       f"NEXT: fieldkit ship ci-wait --run {a.pr}", file=sys.stderr if not a.json else sys.stdout)
