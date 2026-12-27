@@ -72,3 +72,20 @@ def test_the_skeleton_for_a_new_cookbook_has_the_procedure():
     from fieldkit.cookbook import skeleton
     book = yaml.safe_load(skeleton.files("zed", "Zed", "p", "o/zed", "zed")["cookbook.yaml"])
     assert "document-two-tracks" in [p["id"] for p in book["procedures"]]
+
+
+def _all_steps(project, proc):
+    d = yaml.safe_load((ROOT / "projects" / project / "cookbook.yaml").read_text(encoding="utf-8"))
+    return {s["id"]: s for p in d["procedures"] if p["id"] == proc for s in p["steps"]}
+
+
+def test_opencode_release_names_compose_before_check():
+    s = _all_steps("gorilla-opencode", "release")
+    assert s["R2"]["next"] == "R2C" and s["R2C"]["next"] == "R3"
+    assert "fieldkit release-page compose" in s["R2C"]["run"]
+
+
+def test_debian_kernel_install_composes_and_checks_a_page():
+    s = _all_steps("debian-kernel", "install")
+    assert s["I2"]["next"] == "I3"
+    assert "release-page compose" in s["I3"]["run"] and "release-page check" in s["I3"]["check"]
