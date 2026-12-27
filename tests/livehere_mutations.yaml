@@ -7,7 +7,7 @@
   why: an owner file, a rules file or a merged list never runs here ahead of main
 - file: fieldkit/core/livehere.py
   swap:
-  - '    if bad:'
+  - '    if why:'
   - '    if False:'
   why: a change that leaves a file unreadable, or a copy that does not start, is taken off again
 - file: fieldkit/core/livehere.py

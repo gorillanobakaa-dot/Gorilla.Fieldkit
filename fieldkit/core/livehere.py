@@ -80,17 +80,35 @@ def _taken(work, tree, base, git):
 def _applied(tree, patch, files, smoke, git):
     """Apply, then prove the copy still reads and starts. -> '' or why it was taken off again."""
     git(tree, "apply", str(patch))
-    bad = _unreadable(tree, files) or ("" if smoke(tree)[0] else "fieldkit does not start")
-    if bad:
+    why = _unreadable(tree, files) or ("" if smoke(tree)[0] else "fieldkit does not start")
+    if why:
         git(tree, "apply", "--reverse", str(patch))
-    return bad
+    return why
 
 
-def go_live(work, tree=None, base="origin/main", git=installed._git, smoke=None, now=None):
+def _apart(work, tree):
+    """-> the installed tree, or None when there is none apart from the work folder itself."""
+    tree = installed.locate() if tree is None else tree
+    return tree if tree and Path(tree).resolve() != Path(work).resolve() else None
+
+
+def _starts(tree):
+    return True, ""
+
+
+def _noted(tree, name, files, patch, now, fit):
+    _keep(tree, [r for r in entries(tree) if r["name"] != name]
+          + [{"name": name, "files": files, "patch": str(patch), "at": time.time() if now is None else now}])
+    if fit == "already":
+        return f"{LIVE}: already in the installed copy ({len(files)} file(s))"
+    return f"{LIVE}: {len(files)} file(s) of {name} run on this computer now; undo: fieldkit installed live --off {name}"
+
+
+def go_live(work, tree=None, base="origin/main", git=installed._git, smoke=_starts, now=None):
     """Apply what `work` changed in product files to the installed tree. -> one line, LIVE HERE ... or NOT LIVE HERE ...
     Never raises on a refusal; the installed tree is as before whenever the line says NOT."""
-    tree = installed.locate() if tree is None else tree
-    if not tree or Path(tree).resolve() == Path(work).resolve():
+    tree = _apart(work, tree)
+    if not tree:
         return f"{NOT}: no installed copy apart from this folder"
     name, files, patch = _taken(work, tree, base, git)
     if not files:
@@ -98,14 +116,10 @@ def go_live(work, tree=None, base="origin/main", git=installed._git, smoke=None,
     fit = _fits(tree, patch, git)
     if fit not in ("yes", "already"):
         return f"{NOT}: the change does not fit the installed copy ({fit}); it arrives with the merge"
-    bad = _applied(tree, patch, files, smoke or (lambda t: (True, "")), git) if fit == "yes" else ""
+    bad = fit == "yes" and _applied(tree, patch, files, smoke, git)
     if bad:
         return f"{NOT}: taken off again, {bad}"
-    _keep(tree, [r for r in entries(tree) if r["name"] != name]
-          + [{"name": name, "files": files, "patch": str(patch), "at": time.time() if now is None else now}])
-    if fit == "already":
-        return f"{LIVE}: already in the installed copy ({len(files)} file(s))"
-    return f"{LIVE}: {len(files)} file(s) of {name} run on this computer now; undo: fieldkit installed live --off {name}"
+    return _noted(tree, name, files, patch, now, fit)
 
 
 def off(name, tree=None, git=installed._git):
