@@ -1061,6 +1061,10 @@ class Ports(HookPorts):
         state = r.get("state") or ""
         return {"merged": state == "MERGED", "state": state, "sha": (r.get("mergeCommit") or {}).get("oid") or "", "text": _pr_text(r)}
 
+    def run_state(self, n):
+        g = self.gh()
+        return (g._json("run", "view", str(n), "-R", g.slug, "--json", "conclusion") or {}).get("conclusion") or ""
+
     def wake_zero(self, text):
         from . import prwake
         pw = prwake.Ports()
