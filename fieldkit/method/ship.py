@@ -682,6 +682,8 @@ def refused_not_network(out):
     """A push git or a hook REFUSED (never retried: 2026-10-25, a pre-push hook's refusal was retried five times as
     "the network kept failing", its reasons cut to the last 300 characters)."""
     low = out.lower()
+    if "connection refused" in low:                    # the network's word, not a refusal (G19.321 W190)
+        return False
     return any(s in low for s in ("rejected", "non-fast-forward", "denied", "refused", "pre-push hook",
                                   "hook declined", "failed to push some refs",
                                   # no credential (an autopilot run has none, 2026-10-27): not the network either
