@@ -20,6 +20,8 @@ Owner, 2026-10-26 ("fa permanent 1,2,3,4"): the one-approval system becomes part
     pasted lines come back. So WARN_DAYS before the end a single line says so in `mandate status`, `mandate start`
     (the command post's board check) and once per session per day in the UserPromptSubmit hook (room.py). One line,
     never repeated within the session's day: no nag loop.
+    A mandate that ends while a longer one names the same repositories is not that case (2026-12-27, G19.237): pushes
+    go on, so the line is silent, or names only the doors that close with it and says it is not an owner step.
   - renewing is approving: the owner's typed yes and passphrase at a real terminal, the same screen as approve (every
     door, NOT COVERED, the threat model). A stopped mandate is never renewed (a stop is permanent for it). The
     passphrase is checked BEFORE the file changes, and a failed seal puts the old file and seal back, so a renewal
@@ -42,6 +44,10 @@ from pathlib import Path
 WARN_DAYS = 7          # I-56 point 6 (owner, 2026-12-10): the expiry warning comes 7 days ahead
 RENEW_DAYS = 30        # I-56 point 6: a renewal runs longer than the first 7-day period (--days still sets it)
 TEMPLATES = Path(__file__).with_name("hooks")
+# The parts of a mandate that are no door of their own: its name, goal and end; the repositories and their
+# defaults are compared one repository at a time, the install part by itself (own_doors).
+APART = ("project", "id", "goal", "what", "expires", "repos", "defaults", "install")
+WORDS = {"mac": "access to a Mac", "owner_approvals": "owner approvals", "release": "a release cycle"}
 #: a repository whose hook asks the owner flag on purpose for something no mandate covers (owner-only by design)
 BY_DESIGN = {
     "gorilla-firefox": "asks the owner flag only when decisions/gorilla_decisions.json changes: the owner's record, "
@@ -60,8 +66,122 @@ def _ends(path):
         return None
 
 
+def _read(path):
+    """The mandate at `path`, or None when it cannot be read."""
+    from . import mandate as M
+    try:
+        return M.load(path)
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _repos(m):
+    """The repository names a mandate lists; none for a mandate that could not be read."""
+    return set((m or {}).get("repos") or {})
+
+
+def _outlasts(q, states, today):
+    """True when the mandate file `q` is in force and ends after the warning window."""
+    ends = _ends(q)
+    return bool(states[q][0]) and ends is not None and (ends - today).days > WARN_DAYS
+
+
+def _keepers(p, paths, states, today):
+    """The OTHER mandates in force that still run after the warning window, when together they name every repository
+    of `p` -> [(path, mandate, its end)], else []. 2026-12-27 (G19.237): a two-month-old test mandate ended in a day
+    and every session was told "the owner renews it", while the owner-wide mandate covered the same repository for
+    six more weeks; a model handed the owner that command as a chore."""
+    repos = _repos(_read(p))
+    keep = [(q, _read(q), _ends(q)) for q in paths if q != p and _outlasts(q, states, today)]
+    keep = [k for k in keep if k[1] is not None]
+    named = set().union(*(_repos(m) for _, m, _ in keep))
+    return keep if repos and repos <= named else []
+
+
+def _extra_patterns(cfg, theirs, repo):
+    """The push and tag patterns of `cfg` that none of `theirs` lists, compared by their text."""
+    out = []
+    for key, word in (("push", "push"), ("tags", "tag")):
+        have = {x for c in theirs for x in (c.get(key) or [])}
+        extra = [x for x in (cfg.get(key) or []) if x not in have]
+        if extra:
+            out.append(f"{word} {', '.join(extra)} in {repo}")
+    return out
+
+
+def _parts(mine, others, apart, where=""):
+    """Fail closed: every part of `mine` outside `apart` that none of `others` holds identically, by its name. A part
+    nobody thought of when this was written (a license line, a needed program, an owner step) is then said too:
+    a door never closes without a word."""
+    return [WORDS.get(k, f"its part {k}") + where for k, v in mine.items()
+            if k not in apart and v not in (None, "", [], {}) and all(m.get(k) != v for m in others)]
+
+
+def _repo_doors(mine, others, repo):
+    """What `mine` allows in `repo` and none of `others` does: push and tag patterns, the merge condition, and every
+    other setting of the repository by its name."""
+    from . import mandate as M
+    cfg = M.repo_cfg(mine, repo) or {}
+    theirs = [c for c in (M.repo_cfg(m, repo) for m in others) if c is not None]
+    out = _extra_patterns(cfg, theirs, repo)
+    mm = cfg.get("merge_to_main")
+    if mm and all(c.get("merge_to_main") != mm for c in theirs):
+        out.append(f"merge into {repo} main when {', '.join(map(str, mm.get('when') or []))}")
+    return out + _parts(cfg, theirs, ("push", "tags", "merge_to_main"), f" in {repo}")
+
+
+def _budget(m):
+    """The install budget of a mandate in GB; 0 when it has none or the value cannot be read."""
+    try:
+        return float((m.get("install") or {}).get("budget_gb", 0) or 0)
+    except (TypeError, ValueError, AttributeError):
+        return 0.0
+
+
+def _install_rest(m):
+    """The install part of a mandate without its budget; a part that is no table is kept as it is."""
+    inst = m.get("install") or {}
+    return {k: v for k, v in inst.items() if k != "budget_gb"} if isinstance(inst, dict) else inst
+
+
+def _install_doors(mine, others):
+    """The install part, compared whole: a larger budget by its number, any other difference by the part's name."""
+    if not mine.get("install"):
+        return []
+    held = any(_install_rest(m) == _install_rest(mine) for m in others)
+    more = _budget(mine) > max([_budget(m) for m in others] or [0.0])
+    return ([f"installs up to {_budget(mine):g} GB"] if more else []) + ([] if held else ["its part install"])
+
+
+def own_doors(mine, others):
+    """What `mine` allows and none of `others` does, in plain words: the push and tag patterns by name, the merge
+    condition, the install budget, a Mac, owner approvals, a release cycle, and every other part by its name. A
+    pattern is compared by its text and a part as a whole, so one a wider pattern already covers is still named:
+    too much said, never too little."""
+    out = []
+    for repo in mine.get("repos") or {}:
+        out += _repo_doors(mine, others, repo)
+    return out + _install_doors(mine, others) + _parts(mine, others, APART)
+
+
+def _ending(p, ends, left, keep):
+    """The line for a mandate in force that ends within the window -> [line]. With longer mandates (`keep`) naming
+    its repositories it is no owner step: [] when nothing closes with it (history, not news), else what closes."""
+    if not keep:
+        return [f"MANDATE {p.stem} ends {ends} ({left} day(s) left): the owner renews it with "
+                f"fieldkit mandate renew {p} (typed yes + passphrase)"]
+    own = own_doors(_read(p) or {}, [m for _, m, _ in keep])
+    if not own:
+        return []
+    return [f"MANDATE {p.stem} ends {ends} ({left} day(s) left): NOT an owner step, "
+            f"{', '.join(q.stem for q, _, _ in keep)} covers its repositories until "
+            f"{min(e for _, _, e in keep)}. Closing with it: {'; '.join(own)}. Only if that is still "
+            f"wanted: fieldkit mandate renew {p} (typed yes + passphrase)"]
+
+
 def expiry_lines(today=None, paths=None):
-    """One line per mandate in force that ends within WARN_DAYS, or that expired within the last 14 days."""
+    """One line per mandate in force that ends within WARN_DAYS, or that expired within the last 14 days. A mandate
+    whose repositories a longer one covers is no owner step: nothing is said, or only what closes with it."""
     from . import mandate as M
     today = today or date.today()
     out = []
@@ -75,8 +195,7 @@ def expiry_lines(today=None, paths=None):
         ok, why = states[p]
         left = (ends - today).days
         if ok and left <= WARN_DAYS:
-            out.append(f"MANDATE {p.stem} ends {ends} ({left} day(s) left): the owner renews it with "
-                       f"fieldkit mandate renew {p} (typed yes + passphrase)")
+            out.extend(_ending(p, ends, left, _keepers(p, paths, states, today)))
         # an old mandate that expired while another is in force is history, not news
         elif not ok and not any_in_force and why.startswith("expired") and -14 <= left < 0:
             out.append(f"MANDATE {p.stem} EXPIRED on {ends}: pushes need the owner flag again until the owner runs "

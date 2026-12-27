@@ -4679,9 +4679,9 @@ def _main(argv=None):
         if args[:2] == ["gh", "speed"]:                  # merges per day, queue, CI wall, slots, red by cause
             from .github import ghspeed
             return ghspeed.main(args[2:])
-        if args[:2] == ["gh", "cache"]:                  # the Actions cache against the 10 GB limit; prune what no workflow makes
-            from .github import ghcache
-            return ghcache.main(args[2:])
+        if args[:2] in (["gh", "cache"], ["gh", "why"]):  # cache: the 10 GB limit, prune; why (G19.230): why a job is held
+            import importlib
+            return importlib.import_module(".github." + {"cache": "ghcache", "why": "why"}[args[1]], __package__).main(args[2:])
         return ghnow.main(args[1:] if args[0] == "gh" else args[2:])
     if args[:1] == ["ci"]:                            # CI-SPEED-PLAN C1: durations the shard split balances by
         from .method import ciplan

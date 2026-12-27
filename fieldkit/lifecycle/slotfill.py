@@ -48,6 +48,14 @@ REFUSED_AGAIN_S = 3600       # a refused row waits an hour and is tried again: q
 OPEN_HEAD = re.compile(r"^#+\s*Open rows", re.I)
 
 
+PASS_ENDS = ("no free slot", "starts when it cools")   # a start not made for the computer's state (full room, heat): the pass ends, no row is marked
+
+
+def ends_pass(what):
+    """True when a start was not made because of the whole computer, not the row (2026-12-27: thirteen rows slept one hour for 86 °C)."""
+    return any(w in what for w in PASS_ENDS)
+
+
 def norm_queue(items):
     """The queue file is a list; an entry is a path (one per line) or {brief, on, title}. -> list of dicts."""
     out = []
@@ -753,6 +761,7 @@ Nobody else reads a blocked row, so this job is its reader. Take the first step 
    `ROWS: {first}=blocked:<what you saw>, waits for pull request N` (or `waits for row ID`). The keeper reads that
    number and starts this row again when it is merged or done.
 
+Name what the row waits for so a program can read it: "pull request N", "run N", "commit HASH" or a row id.
 Never end with the earlier sentence alone. Say what you checked and what you saw.
 """
 
@@ -1059,7 +1068,19 @@ def _tell(p, text):
 
 RELEASE_PR = re.compile(r"(?:pull request|\bPR)\s*#?(\d{2,6})\b|#(\d{2,6})\b", re.I)
 RELEASE_ROW = re.compile(r"(?<![\w.])([A-Z]{1,3}\d+(?:\.\d+[a-z]?)+)(?![\w.])")
+RELEASE_RUN = re.compile(r"\brun\s*#?(\d{9,13})\b", re.I)
+RELEASE_COMMIT = re.compile(r"\b(?:commit|fixed in)\s+([0-9a-f]{7,40})\b", re.I)
 BLOCK_KEYS = ("blocked_job", "blocked_mark", "blocked_why", "blocked_n", "blocked_at", "blocked_open")
+
+
+def _run_or_commit_over(p, why):
+    """-> "run N is green" or "commit H is on main" for the first one the reason names that is so; '' otherwise."""
+    ask = getattr(p, "run_state", None)
+    green = [n for n in (RELEASE_RUN.findall(why) if ask else ()) if ask(n) == "success"]
+    if green:
+        return f"run {green[0]} is green"
+    on = [h for h in RELEASE_COMMIT.findall(why) if p.on_main(commit=h) == "yes"]
+    return f"commit {on[0]} is on main" if on else ""
 
 
 def released(p, row, why):
@@ -1068,6 +1089,9 @@ def released(p, row, why):
     for n in (int(a or b) for a, b in RELEASE_PR.findall(why)):
         if pr_state(p, n) == "MERGED":
             return f"pull request {n} is merged"
+    over = _run_or_commit_over(p, why)
+    if over:
+        return over
     named = [i for i in RELEASE_ROW.findall(why) if i != row]
     if not named:
         return ""
@@ -1354,8 +1378,8 @@ def rule_slot_fill(p, cfg, st, ctx):
             out.append(a)
             keeper.after_start(p, ctx)               # P59: the next free slot is filled in this same pass
             continue
-        if "no free slot" in a["what"]:
-            return out + [a]
+        if ends_pass(a["what"]):
+            return out + [a]                         # the computer's state, not the row's: no row is marked, the next pass tries again
         if "AlreadyDone" in a["what"]:
             for i in ids:
                 rows[i] = {**(rows.get(i) or {}), "closed": ctx["now"], "kind": "done", "why": "already done",

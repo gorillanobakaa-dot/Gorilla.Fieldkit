@@ -562,6 +562,19 @@ def test_a_refused_start_does_not_use_a_try(env):
     assert "F4" not in (keeper.load_state().get("rows") or {})
 
 
+def test_a_start_refused_for_heat_is_tried_at_the_next_pass_and_marks_no_row(env):
+    """2026-12-27 11:29: the computer read 86 °C during one pass. Thirteen rows were marked refused, which is a wait of
+    one hour; eleven minutes later it was 63 °C, seven of eight job places stood free and nothing started. Heat is the
+    computer's state, not a fault of the row."""
+    from fieldkit.lifecycle import routing
+
+    def hot(brief, **kw):
+        raise routing.ModeRefused("Job row F4 waits: the computer is hot (86 °C). It starts when it cools.")
+    env.start = hot
+    keeper.tick(env, CFG, NOW)
+    assert "refused" not in ((keeper.load_state().get("rows") or {}).get("F4") or {})
+
+
 def test_the_state_file_is_written_whole_or_not_at_all(env):
     keeper.save_state({"rows": {"F4": {"tries": 1}}})
     d = keeper._state_path().parent
@@ -1542,3 +1555,13 @@ def test_a_master_plan_file_that_is_gone_is_said_even_when_rows_were_read(tmp_pa
     here.write_text("x", encoding="utf-8")
     assert slotfill.plan_problem(str(here), rows) == ""
     assert slotfill.plan_problem(str(here), []).startswith("no plan row could be read")
+
+
+def test_g19_241_a_green_run_or_a_commit_on_main_frees_the_row(env):
+    env.run_state = lambda n: {"52075470004": "success", "52075470005": "failure"}.get(n, "")
+    env.main_says = "yes"
+    assert slotfill.released(env, "F4", "waits for run 52075470004") == "run 52075470004 is green"
+    assert slotfill.released(env, "F4", "waits for run 52075470005") == "", "a red run keeps the row"
+    assert slotfill.released(env, "F4", "fixed in abcdef1") == "commit abcdef1 is on main"
+    env.main_says = "no"
+    assert slotfill.released(env, "F4", "fixed in abcdef1") == "", "not on main: the row waits"

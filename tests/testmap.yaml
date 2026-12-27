@@ -45,6 +45,7 @@
 # a test that reads every file of ONE folder runs for any change in that folder (main red 2026-12-22: tests/test_procs.py
 # was not run for lifecycle/tune.py; tests/test_testcost.py now refuses such a test with no row here)
 - {glob: "fieldkit/lifecycle/*.py", tests: [tests/test_jobmodel.py], also: true}
+- {glob: "fieldkit/lifecycle/*.py", tests: [tests/test_wakes_named.py], also: true}   # it reads every file of the folder (G19.253)
 - {glob: "fieldkit/github/*.py", tests: [tests/test_main_red_causes.py], also: true}
 # the overlap check reads other work folders and runs after every push (G17.90)
 - {glob: "fieldkit/method/train.py", tests: [tests/test_ship_overlap_live.py], also: true}
@@ -97,6 +98,7 @@
     - tests/test_proc_tree.py
     - tests/test_python_floor.py
     - tests/test_readable.py
+    - tests/test_rules_readers_wheel.py   # every module that names rules/ asks the resolver
     - tests/test_releasegate.py
     - tests/test_subcommand_help.py
     - tests/test_timers.py

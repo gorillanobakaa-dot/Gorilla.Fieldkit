@@ -11,7 +11,7 @@ import tempfile
 import time
 from pathlib import Path
 
-LAUNCHERS = ("fk.exe", "fieldkit.exe") if sys.platform == "win32" else ("fk", "fieldkit")
+LAUNCHERS = ("fk.exe", "fieldkit.exe", "pfind.exe") if sys.platform == "win32" else ("fk", "fieldkit", "pfind")
 
 
 def lock_path():

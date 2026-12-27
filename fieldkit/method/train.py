@@ -1105,6 +1105,28 @@ WATCH_CHUNK_S = 300
 NO_CI_GRACE_S = 600
 
 
+HELD_LOOK_S = 300           # a wait looks for a held job at most this often (two reads of GitHub)
+
+
+def _held_look(gh, head, said, look_at, state, clock):
+    """-> when to look next; at most every HELD_LOOK_S, and only on the real gh once the wait has begun."""
+    shared, waited = state
+    if shared is None or not waited or clock() < look_at:
+        return look_at
+    _say_held(gh, head, said)
+    return clock() + HELD_LOOK_S
+
+
+def _say_held(gh, head, said):
+    """G19.230: print the line of each job that turned HELD, once (fieldkit gh why); a look never ends the wait."""
+    try:
+        from ..github import ghcore, why
+        for line in why.held_lines(ghcore.reader(), gh.slug, head, said, root=gh.repo):
+            print(line, file=sys.stderr)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
     """-> (state, why). Besides green/red/pending/pr-changed it stops AT ONCE with "conflict" when GitHub reads the PR
     as CONFLICTING (no CI ever starts on it), and with "no-ci" when no run exists for the head after NO_CI_GRACE_S.
@@ -1114,7 +1136,9 @@ def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
     waited = False
     # G11.23 c: the shared board says "still running" for free; only the real gh (a fake run keeps the old path)
     shared = gh.board if hasattr(gh, "board") and getattr(gh, "run", None) is fkproc.run else None
+    said, look_at = set(), start + HELD_LOOK_S
     while True:
+        look_at = _held_look(gh, head, said, look_at, (shared, waited), clock)     # G19.230
         if shared is not None and waited:
             from . import ciwatch
             if ciwatch.pr_hint(shared(), n, head) == "pending":
