@@ -443,7 +443,7 @@ def endex(target, rows=None, jobs=None, now=None, gh=None, alive=None, parked=No
             if now_t - float(r.get("last") or 0) <= ACTIVE_S:
                 row["decision"] = "WAIT"
                 row["do"] = (f"WAIT {r['id']} until {time.strftime('%H:%M', time.localtime(wake))} "
-                             "(the app refuses a session active in the last 10 minutes; never poll, the keeper retries)")
+                             "(the app refuses a session active in the last 10 minutes; nothing retries it by itself: run this check again then, never poll)")
             elif block:
                 row["decision"] = "KEEP"
                 row["do"] = ("read " + "; ".join(f"{x['id']} from {x['from']}" for x in block[:5]) +
