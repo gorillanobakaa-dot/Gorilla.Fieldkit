@@ -141,18 +141,21 @@ def load_spec():
     return load_yaml(PROFILES_YAML.read_text(encoding="utf-8")) or {}
 
 
+def _root_home(root):
+    return root.get("default") or root.get("path") or root.get("base") or ""
+
+
+def _known_in(v, known):
+    return any(c == v or c.startswith(v + "/") or v.startswith(c + "/") for c in known)
+
+
 def roots_outside_catalog(spec=None):
     """(app, root) pairs whose home folder the AI catalog (fieldkit/aiclean/catalog.py) does not know."""
     from fieldkit.aiclean.catalog import known_homes
     known = known_homes()
-    bad = []
-    for app, prof in (spec or load_spec()).get("profiles", {}).items():
-        for root in prof.get("roots", []):
-            v = root.get("default") or root.get("path") or root.get("base")
-            if v and v.startswith("{home}") and not any(
-                    c == v or c.startswith(v + "/") or v.startswith(c + "/") for c in known):
-                bad.append((app, v))
-    return bad
+    homes = [(app, _root_home(r)) for app, prof in (spec or load_spec()).get("profiles", {}).items()
+             for r in prof.get("roots", [])]
+    return [(app, v) for app, v in homes if v.startswith("{home}") and not _known_in(v, known)]
 
 
 def profile_names():
