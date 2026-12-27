@@ -270,8 +270,8 @@ def main_red_warning(root, board_fn=None, branch_fn=None, tell=None, advisory=No
         return None
     try:
         b = (board_fn or (lambda: main_now(_slug(root))))()
-    except Exception:  # noqa: BLE001 - unknown never blocks
-        return None
+    except Exception:  # noqa: BLE001 - unknown never blocks, but it is said (G19.291 W124): a failed read is not a green main
+        return "NOT CHECKED: main state unknown: GitHub did not answer, so a red main cannot be ruled out. The push goes on."
     m = (b or {}).get("main") or {}
     if m.get("state") != "red":
         return None

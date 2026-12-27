@@ -283,3 +283,13 @@ def test_published_history_stops_after_three_rows_older_than_two_windows():
 
     out = list(rg._until_old(listing(), NOW, 48 * H))
     assert [t for t, _ in out] == [f"v{i}" for i in range(8)] and len(seen) == 8
+
+
+def test_g19_288_ship_status_shows_the_hotfix_limit_in_force(tmp_path, monkeypatch):
+    import subprocess
+    from fieldkit.method import releasegate, ship
+    g = lambda *a: subprocess.run(["git", "-C", str(tmp_path), *a], check=True, capture_output=True)
+    g("init", "-q", "-b", "work")
+    monkeypatch.setattr(releasegate, "hotfix_limit", lambda: 7)
+    rep = ship.status(str(tmp_path), fetch=False)
+    assert rep["branch"] == "work" and rep["hotfix_limit"] == 7
