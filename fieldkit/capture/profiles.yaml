@@ -5,6 +5,9 @@
 #   scratch  - generated artifacts, scratchpads, attachments, plans, temp dirs
 #   cache    - logs, diagnostics, browser/Electron caches, crash reports
 #   state    - optional mixed application/IDE state (only with --include-state)
+# Where a root is (G19.198): `catalog: PROVIDER/NAME`, a place named in fieldkit/aiclean/catalog.py, the one list of AI
+# tool folders. A folder that moves is changed there. A root the catalog cannot give says why in `own:`; a row with
+# neither, or with a name the catalog lacks, stops the clean-up.
 
 electron_cache:
   - "Cache/*"
@@ -30,14 +33,14 @@ profiles:
     app_name_pattern: 'Claude(?: Code| Desktop)?'
     installed: ["Claude", "Claude-3p"]
     roots:
-      - {label: native, env: CLAUDE_CONFIG_DIR, default: "{home}/.claude"}
-      - {label: xdg-cache, path: "{cache}/claude"}
-      - {label: temp, kind: temp_roots, env: CLAUDE_CODE_TMPDIR, include_win_local_temp: true}
-      - {label: desktop, kind: desktop, names: ["Claude", "Claude-3p", "com.anthropic.claudefordesktop"], tag: claude_desktop}
-      - {label: desktop-data, kind: named_children, os: nt, base: "{local}/Claude-Data", regex: 'claude_[a-z0-9]+', electron_cache: true, electron_desc: "Claude Desktop cache and logs", tag: claude_desktop}
-      - {label: package, kind: win_packages, os: nt, base: "{local}/Packages", regex: 'claude_[a-z0-9]+', products: ["Claude", "Claude-3p"], cli_cache: "claude-cli-nodejs", tag: claude_desktop}
-      - {label: cli-cache, os: nt, path: "{local}/claude-cli-nodejs"}
-      - {label: desktop-logs, os: nt, path: "{local}/Claude"}
+      - {label: native, env: CLAUDE_CONFIG_DIR, catalog: claude-code/home}
+      - {label: xdg-cache, catalog: claude-code/cache}
+      - {label: temp, kind: temp_roots, env: CLAUDE_CODE_TMPDIR, include_win_local_temp: true, own: "the shared temp folder; the rules pick this app's files in it"}
+      - {label: desktop, kind: desktop, catalog: [claude-code/desktop, claude-code/desktop-3p, claude-code/desktop-id], tag: claude_desktop}
+      - {label: desktop-data, kind: named_children, os: nt, catalog: claude-code/desktop-data, regex: 'claude_[a-z0-9]+', electron_cache: true, electron_desc: "Claude Desktop cache and logs", tag: claude_desktop}
+      - {label: package, kind: win_packages, os: nt, base: "{local}/Packages", regex: 'claude_[a-z0-9]+', products: ["Claude", "Claude-3p"], cli_cache: "claude-cli-nodejs", own: "the Windows folder of every packaged app; the regex picks Claude's", tag: claude_desktop}
+      - {label: cli-cache, os: nt, catalog: claude-code/cli-cache}
+      - {label: desktop-logs, os: nt, catalog: claude-code/desktop-logs}
     rules:
       - root: native
         group: history
@@ -152,12 +155,12 @@ profiles:
     app_name_pattern: 'Kiro(?: CLI| Crew)?'
     installed: ["Kiro", "Kiro Crew", "kirocrew-desktop"]
     roots:
-      - {label: native, env: KIRO_HOME, default: "{home}/.kiro"}
-      - {label: crew, path: "{native}/crew", tag: kiro_crew}
-      - {label: crew-default, path: "{home}/.kiro/crew", if_differs_from: "{native}/crew", tag: kiro_crew}
-      - {label: runtime-logs, path: "{runtime}/kiro-log"}
-      - {label: temp-logs, path: "{temp}/kiro-log", if_differs_from: "{runtime}/kiro-log"}
-      - {label: desktop, kind: desktop, names: ["Kiro", "kirocrew-desktop", "Kiro Crew"], tag: kiro_desktop}
+      - {label: native, env: KIRO_HOME, catalog: kiro/home}
+      - {label: crew, path: "{native}/crew", own: "inside the native root, also when KIRO_HOME moves it", tag: kiro_crew}
+      - {label: crew-default, catalog: kiro/crew, if_differs_from: "{native}/crew", tag: kiro_crew}
+      - {label: runtime-logs, path: "{runtime}/kiro-log", own: "XDG_RUNTIME_DIR, a place the catalog has no token for"}
+      - {label: temp-logs, catalog: kiro/temp-logs, if_differs_from: "{runtime}/kiro-log"}
+      - {label: desktop, kind: desktop, catalog: [kiro/desktop, kiro/desktop-crew-id, kiro/desktop-crew], tag: kiro_desktop}
     rules:
       - root: native
         group: history
@@ -223,14 +226,14 @@ profiles:
     app_name_pattern: 'Gorilla[ .-]OpenCode'
     installed: ["Gorilla OpenCode", "gorilla-opencode"]
     roots:
-      - {label: data, env: FIELDKIT_OPENCODE_DATA_DIR, default: "{data}/gorilla-opencode", tag: gorilla_store}
-      - {label: legacy, path: "{home}/.gorilla-opencode", tag: gorilla_store}
-      - {label: xdg-cache, path: "{cache}/gorilla-opencode"}
-      - {label: xdg-state, path: "{state}/gorilla-opencode"}
-      - {label: config, path: "{config}/gorilla-opencode"}
-      - {label: local-work, os: nt, path: "{local}/gorilla-opencode"}
-      - {label: temp, path: "{temp}", tag: gorilla_temp}
-      - {label: local-temp, os: nt, path: "{local}/Temp", if_differs_from: "{temp}", tag: gorilla_temp}
+      - {label: data, env: FIELDKIT_OPENCODE_DATA_DIR, catalog: gorilla-opencode/data, tag: gorilla_store}
+      - {label: legacy, catalog: gorilla-opencode/old-home, tag: gorilla_store}
+      - {label: xdg-cache, catalog: gorilla-opencode/cache}
+      - {label: xdg-state, catalog: gorilla-opencode/state}
+      - {label: config, catalog: gorilla-opencode/config}
+      - {label: local-work, os: nt, catalog: gorilla-opencode/local}
+      - {label: temp, path: "{temp}", own: "the shared temp folder; the rules pick this app's files in it", tag: gorilla_temp}
+      - {label: local-temp, os: nt, path: "{local}/Temp", if_differs_from: "{temp}", own: "the shared temp folder; the rules pick this app's files in it", tag: gorilla_temp}
     rules:
       - root_tag: gorilla_store
         group: history
@@ -284,11 +287,11 @@ profiles:
     app_name_pattern: '(?:GitHub )?Copilot(?: CLI)?'
     installed: ["GitHub Copilot", "Copilot"]
     roots:
-      - {label: native, env: COPILOT_HOME, default: "{home}/.copilot"}
-      - {label: legacy, path: "{home}/.github-copilot-cli"}
-      - {label: local, os: nt, path: "{local}/copilot"}
-      - {label: temp, os: nt, path: "{temp}"}
-      - {label: desktop, kind: desktop, names: ["GitHub Copilot", "Copilot"], tag: copilot_desktop}
+      - {label: native, env: COPILOT_HOME, catalog: github-copilot/home}
+      - {label: legacy, catalog: github-copilot/old-home}
+      - {label: local, os: nt, catalog: github-copilot/local}
+      - {label: temp, os: nt, path: "{temp}", own: "the shared temp folder; the rules pick this app's files in it"}
+      - {label: desktop, kind: desktop, catalog: [github-copilot/desktop, github-copilot/desktop-short], tag: copilot_desktop}
     rules:
       - root: native
         group: history
@@ -352,8 +355,8 @@ profiles:
     app_name_pattern: '(?:IBM (?:Project )?)?Bob(?:IDE| IDE| CLI)?'
     installed: ["IBM Bob", "BobIDE", "IBM Bob IDE"]
     roots:
-      - {label: native, path: "{home}/.bob"}
-      - {label: desktop, kind: desktop, names: ["IBM Bob", "BobIDE", "IBM Bob IDE"], tag: bob_desktop}
+      - {label: native, catalog: ibm-bob/home}
+      - {label: desktop, kind: desktop, catalog: [ibm-bob/desktop, ibm-bob/desktop-short, ibm-bob/desktop-ide], tag: bob_desktop}
     rules:
       - root: native
         group: cache
@@ -396,10 +399,10 @@ profiles:
     app_name_pattern: 'Qwen[ -]Code(?: Desktop)?'
     installed: ["Qwen Code", "Qwen Code Desktop", "qwen-code-desktop"]
     roots:
-      - {label: native, env: QWEN_HOME, default: "{home}/.qwen", tag: qwen_core}
-      - {label: runtime, env: QWEN_RUNTIME_DIR, default: "{native}", tag: qwen_core}
-      - {label: serve-attachments, env_only: QWEN_SERVE_SESSION_ATTACHMENTS_ROOT}
-      - {label: desktop, kind: desktop, names: ["Qwen Code", "qwen-code-desktop", "Qwen Code Desktop"], tag: qwen_desktop}
+      - {label: native, env: QWEN_HOME, catalog: qwen-code/home, tag: qwen_core}
+      - {label: runtime, env: QWEN_RUNTIME_DIR, default: "{native}", own: "the native root, unless QWEN_RUNTIME_DIR moves it", tag: qwen_core}
+      - {label: serve-attachments, env_only: QWEN_SERVE_SESSION_ATTACHMENTS_ROOT, own: "exists only where the person set this variable"}
+      - {label: desktop, kind: desktop, catalog: [qwen-code/desktop, qwen-code/desktop-id, qwen-code/desktop-long], tag: qwen_desktop}
     rules:
       - root_tag: qwen_core
         group: history
@@ -434,7 +437,7 @@ profiles:
     app_name_pattern: 'Gemini CLI'
     installed: ["Gemini CLI"]
     roots:
-      - {label: native, env_parent: GEMINI_CLI_HOME, child: ".gemini"}
+      - {label: native, env_parent: GEMINI_CLI_HOME, catalog: gemini-cli/home}
     rules:
       - root: native
         group: history
@@ -464,12 +467,12 @@ profiles:
     app_name_pattern: 'OpenCode(?: Desktop)?'
     installed: ["OpenCode", "opencode"]
     roots:
-      - {label: data, path: "{data}/opencode"}
-      - {label: cache, path: "{cache}/opencode"}
-      - {label: state, path: "{state}/opencode"}
-      - {label: config, path: "{config}/opencode"}
-      - {label: desktop, kind: desktop, names: ["ai.opencode.desktop", "ai.opencode.desktop.beta", "OpenCode"], tag: opencode_desktop}
-      - {label: temp, os: nt, path: "{temp}/opencode"}
+      - {label: data, catalog: opencode/data}
+      - {label: cache, catalog: opencode/cache}
+      - {label: state, catalog: opencode/state}
+      - {label: config, catalog: opencode/config}
+      - {label: desktop, kind: desktop, catalog: [opencode/desktop, opencode/desktop-beta, opencode/desktop-name], tag: opencode_desktop}
+      - {label: temp, os: nt, catalog: opencode/temp}
     rules:
       - root: data
         group: history
@@ -513,11 +516,11 @@ profiles:
     app_name_pattern: 'Antigravity(?: IDE)?'
     installed: ["Antigravity", "Antigravity IDE"]
     roots:
-      - {label: native, path: "{home}/.gemini/antigravity", tag: agy_native}
-      - {label: native-ide, path: "{home}/.gemini/antigravity-ide", tag: agy_native}
-      - {label: native-cli, path: "{home}/.gemini/antigravity-cli", tag: agy_native}
-      - {label: backup, path: "{home}/.gemini/antigravity-backup"}
-      - {label: desktop, kind: desktop, names: ["Antigravity", "Antigravity IDE"], tag: agy_desktop}
+      - {label: native, catalog: google-antigravity/home, tag: agy_native}
+      - {label: native-ide, catalog: google-antigravity/ide-home, tag: agy_native}
+      - {label: native-cli, catalog: antigravity-cli/home, tag: agy_native}
+      - {label: backup, catalog: google-antigravity/backup}
+      - {label: desktop, kind: desktop, catalog: [google-antigravity/desktop, google-antigravity/desktop-ide], tag: agy_desktop}
     rules:
       - root_tag: agy_native
         group: history
@@ -573,9 +576,9 @@ profiles:
     app_name_pattern: 'Codex(?: CLI)?'
     installed: ["Codex"]
     roots:
-      - {label: native, env: CODEX_HOME, default: "{home}/.codex"}
-      - {label: temp, path: "{temp}", tag: codex_temp}
-      - {label: local-temp, os: nt, path: "{local}/Temp", if_differs_from: "{temp}", tag: codex_temp}
+      - {label: native, env: CODEX_HOME, catalog: openai-codex/home}
+      - {label: temp, path: "{temp}", own: "the shared temp folder; the rules pick this app's files in it", tag: codex_temp}
+      - {label: local-temp, os: nt, path: "{local}/Temp", if_differs_from: "{temp}", own: "the shared temp folder; the rules pick this app's files in it", tag: codex_temp}
     rules:
       - root: native
         group: history

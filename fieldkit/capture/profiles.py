@@ -30,6 +30,7 @@ from uuid import uuid4
 
 
 from .. import proc as fkproc
+from ..aiclean import catalog
 from . import cleanslate, retention, store as st
 from fieldkit.core.settings import load_yaml
 
@@ -328,11 +329,35 @@ def _os_matches(wanted: str | None) -> bool:
     return sys.platform == wanted
 
 
+# The catalog's path tokens -> the names the profile rows use
+CATALOG_TOKENS = {"HOME": "home", "LOCAL": "local", "APPDATA": "roaming", "LIB": "library", "TEMP": "temp",
+                  "XCFG": "config", "XDATA": "data", "XCACHE": "cache", "XSTATE": "state"}
+
+
+def check_sources(profile, roots):
+    """Every root takes its folder from the AI catalog or says why it cannot: no second list of AI tool folders."""
+    for rdef in roots:
+        if bool(rdef.get("catalog")) == bool(rdef.get("own")):
+            raise ValueError(f"profiles.yaml: root {rdef.get('label')!r} of {profile} needs either `catalog: PROVIDER/NAME` "
+                             "(fieldkit/aiclean/catalog.py) or `own: WHY`")
+
+
+def catalog_path(ref: str, places: dict) -> Path:
+    """The folder the AI catalog names `ref` on this system. An unknown name stops the clean-up."""
+    system = "w" if os.name == "nt" else "m" if sys.platform == "darwin" else "l"
+    template = catalog.place(ref, system)
+    try:
+        return absolute(template.format(**{token: places[name] for token, name in CATALOG_TOKENS.items()}))
+    except KeyError as exc:
+        raise ValueError(f"AI catalog: {ref!r} uses {exc}, a place the cleaner does not know") from None
+
+
 def discover(profile: str, *, include_installations: bool = False):
-    """Expand declarative roots, rules, notes, and installations from profiles.yaml."""
+    """Expand the roots (folders from the AI catalog), and the rules, notes and installations of profiles.yaml."""
     spec = load_spec()
     electron_cache = tuple(spec.get("electron_cache", []))
     cfg = spec["profiles"][profile]
+    check_sources(profile, cfg.get("roots", []))
 
     home = profile_home().resolve()
     vars_map = {
@@ -351,6 +376,9 @@ def discover(profile: str, *, include_installations: bool = False):
 
     def fmt(template: str) -> Path:
         return absolute(template.format(**vars_map))
+
+    def located(rdef: dict, field: str) -> Path:
+        return catalog_path(rdef["catalog"], vars_map) if "catalog" in rdef else fmt(rdef[field])
 
     roots: list[Root] = []
     rules: list[Rule] = []
@@ -375,15 +403,10 @@ def discover(profile: str, *, include_installations: bool = False):
     def note(path: Path | str, description: str):
         mapped.append({"path": str(path), "description": description})
 
-    def add_desktop(names: list[str], tag: str | None):
-        for i, name in enumerate(names, 1):
+    def add_desktop(refs: list[str], tag: str | None):
+        for i, ref in enumerate(refs, 1):
             label = f"desktop{i}"
-            if os.name == "nt":
-                directory = Path(vars_map["roaming"]) / name
-            elif sys.platform == "darwin":
-                directory = Path(vars_map["library"]) / "Application Support" / name
-            else:
-                directory = Path(vars_map["config"]) / name
+            directory = catalog_path(ref, vars_map)
             add(label, directory, tag=tag)
             select(label, "cache", "Desktop browser caches and logs", *electron_cache)
             note(directory / "User" / "globalStorage", "Shared IDE extension settings and databases")
@@ -398,7 +421,7 @@ def discover(profile: str, *, include_installations: bool = False):
         kind = rdef.get("kind", "dir")
         tag = rdef.get("tag")
         if kind == "desktop":
-            add_desktop(rdef["names"], tag)
+            add_desktop(rdef["catalog"], tag)
         elif kind == "temp_roots":
             t_set = {Path(vars_map["temp"])}
             if rdef.get("include_win_local_temp") and os.name == "nt":
@@ -408,7 +431,7 @@ def discover(profile: str, *, include_installations: bool = False):
             for idx, troot in enumerate(sorted(t_set), 1):
                 add(f"temp{idx}", troot, tag=tag or "temp")
         elif kind == "named_children":
-            base = fmt(rdef["base"])
+            base = located(rdef, "base")
             for idx, folder in enumerate(named_children(base, rdef["regex"]), 1):
                 lbl = add(f"{rdef['label']}{idx}", folder, tag=tag)
                 if rdef.get("electron_cache"):
@@ -438,12 +461,11 @@ def discover(profile: str, *, include_installations: bool = False):
                     continue
                 path = absolute(val)
             elif "env_parent" in rdef:
-                parent = env(rdef["env_parent"], home)
-                path = parent / rdef["child"]
+                path = catalog_path(rdef["catalog"], {**vars_map, "home": env(rdef["env_parent"], home)})
             elif "env" in rdef:
-                path = env(rdef["env"], fmt(rdef["default"]))
+                path = env(rdef["env"], located(rdef, "default"))
             else:
-                path = fmt(rdef["path"])
+                path = located(rdef, "path")
             if "if_differs_from" in rdef and path == fmt(rdef["if_differs_from"]):
                 continue
             add(rdef["label"], path, tag=tag)
