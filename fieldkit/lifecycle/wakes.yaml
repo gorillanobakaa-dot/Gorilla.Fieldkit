@@ -8,10 +8,10 @@ kinds:
   ghost: {ends_by: program, how: "the keeper drops a record proven gone"}
   unmerged: {ends_by: job, how: "a job finishes the unmerged branch"}
   stale_checkout: {ends_by: job, how: "one repair job after repair_after_min"}
-  timer_failed: {ends_by: person, how: "G19.254"}
+  timer_failed: {ends_by: person, how: "a person restores the timer; the inbox holds one item for it, not a wake line per round"}
   red-unproven: {ends_by: job, how: "a whole run is started and read"}
   rotating: {ends_by: program, how: "the successor session starts the rotation"}
-  silent: {ends_by: person, how: "G19.254"}
+  silent: {ends_by: person, how: "a person checks the silent seat; the inbox holds one item, and the keeper says it once a day"}
   hung: {ends_by: program, how: "the stall watch ends the proven-hung tree"}
   approved: {ends_by: job, how: "a brief file is written for a session, then inbox done"}
   stale: {ends_by: job, how: "permanence findings get a tidy job"}
