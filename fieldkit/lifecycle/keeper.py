@@ -1427,24 +1427,41 @@ def slot_look(p=None, cfg=None, now=None):
         return ctx["actions"]
 
 
-def _resting_part(name, look):
-    """One look of a resting keeper, billed and rested under its own name. Never raises."""
+SLOT_START = "keeper slot look: jobs started"       # what starting jobs cost: written down, never a rest of the look
+JOB_STARTED = re.compile(r"task T-\S+ started")
+
+
+def started_a_job(actions):
+    """True when one of a look's actions started a job (the words every starter of a pass writes)."""
+    return any(a.get("ok", True) and JOB_STARTED.search(a.get("what") or "") for a in actions)
+
+
+def _resting_part(name, look, work=""):
+    """One look of a resting keeper, billed and rested under its own name. Never raises.
+
+    `work`: the name a look that STARTED JOBS is billed under. 2026-12-27 18:11: the look for free places started five
+    jobs; that cost 183 CPU-seconds in 531 programs (the work folders of the jobs), and the look then rested 25
+    minutes for it. The jobs ended at 18:17 and one of eight places worked until the whole pass of 18:36. A look that
+    starts nothing costs 6 CPU-seconds. Starting a job is the work, not the looking: it is written down under its own
+    name (`hog check` still sees it) and the look rests only for what looking costs."""
     from ..hog import registry as _hog
     if _hog.rest_left(name):
         return
     _hog.count_children()
+    did = []
     try:
-        for a in look():
+        did = list(look())
+        for a in did:
             print(f"keeper {a['rule']}: {a['what']}")
     except Exception as e:  # noqa: BLE001 - GitHub or git did not answer: the next timer run asks again
         print(f"{name}: failed ({type(e).__name__}: {str(e)[:160]})")
-    _hog.note_loop(name)
+    _hog.note_loop(work if work and started_a_job(did) else name)
 
 
 def _resting_look():
     """The scheduled run of a resting keeper: green pull requests and free job places never wait for the rest to end."""
     _resting_part(TRAIN_LOOK, lambda: train_look())
-    _resting_part(SLOT_LOOK, lambda: slot_look())
+    _resting_part(SLOT_LOOK, lambda: slot_look(), SLOT_START)
 
 
 def _green_unmerged(cfg, st, ctx, waiting):

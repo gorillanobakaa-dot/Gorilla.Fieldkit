@@ -2351,3 +2351,8 @@ rules:
     cost: "2026-12-27 18:36: the daily rule called closed batch 3648 lost ('lacks 39 commits') and 3579 too, and wrote a repair row for each; the members were open and merged 20 minutes later. The check read every commit below the batch, not the batch's own line; its test had built the batch as one commit with no second parent, so it passed. Same class the same day: the --first-parent proof in tests/test_cireuse.py."
     do: "Build the shape git really makes: each member with commits of its own, merged in with two parents (git commit-tree -p LINE -p MEMBER). Read a branch's own line with --first-parent. fieldkit/method/batch.py _carried_elsewhere."
     proof: "tests/test_batch.py"
+  - id: loop.starting-work-is-not-billed-as-looking
+    dont: "Rest a look for free job places by what the jobs it started cost."
+    cost: "2026-12-27 18:11: the look started five jobs (183 CPU-seconds, 531 programs: the jobs' work folders) and rested 25 minutes for it. The jobs ended at 18:17; one of eight places worked until 18:36. Looks that started nothing cost 6 CPU-seconds each."
+    do: "keeper._resting_part bills a look that started a job under 'keeper slot look: jobs started' (hog check still sees the cost); the look itself rests only for what looking costs."
+    proof: "tests/test_keeper_train_look.py"
