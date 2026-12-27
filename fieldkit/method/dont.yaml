@@ -373,6 +373,11 @@ rules:
     cost: "Zero's own session could be offered for cleanup when the read failed (audit W160, 2026-12-27)."
     do: "Keep apart no list here (not installed) and the list is here and cannot be read; the second offers nothing (KeepIds.unreadable)."
     proof: tests/test_aiclean.py
+  - id: message.a-push-refusal-names-the-next-command
+    dont: "Refuse a push and say only what did not happen."
+    cost: "A reader of three refusals had to guess the step to take (audit W192-W194, 2026-12-27)."
+    do: "Every refusal of a push says the exact command to type next."
+    proof: tests/test_mandate_owner_wide.py
   - id: message.next-command-runs
     dont: "Print a NEXT command that fails as printed (a missing --repo, a verb that does not exist, wrong flag order)."
     cost: "One wasted call per red change, on every red change (2026-12-22)."
