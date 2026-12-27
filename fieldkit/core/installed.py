@@ -489,6 +489,22 @@ def _sync_sibling_installed(tree, target_sha):
     return f"; Fieldkit-installed moved {srow['head'][:10]} -> {target_sha[:10]}{pyc}"
 
 
+def _stamp_verdict(editable, tree):
+    """-> None when the stamp's folder is not `tree` (that folder does not move this wheel); the dead folder's name when
+    the stamp names a folder that is gone (rebuild and say so, G19.256); "" when the stamp is this tree's."""
+    if tree is None:
+        return ""
+    stamp = editable.read_stamp()
+    gone = editable.stamp_gone(stamp)
+    src = stamp.get("source")
+    try:
+        if gone or (src and Path(src).resolve() == Path(tree).resolve()):
+            return gone or ""
+    except OSError:
+        pass
+    return None
+
+
 def _wheel_level(run=fkproc.run, check=None, fix=None, tree=None):
     """A WHEEL install is a copy: it runs the commit it was built from, whatever the folders say. 2026-12-15: the wheel
     stayed at 11:49 code until 22:50 while every fix merged in between (full suite in batches, fk hung, ...) sat in the
@@ -497,20 +513,15 @@ def _wheel_level(run=fkproc.run, check=None, fix=None, tree=None):
     from . import editable
     if check is None and editable.install_mode()[0] != "wheel":
         return ""                                      # editable: the folder IS the code; nothing to rebuild
-    if tree is not None:                               # only the folder the wheel is built from moves it
-        stamp = editable.read_stamp()
-        src = stamp.get("source")
-        gone = editable.stamp_gone(stamp)              # a dead stamp is a fault, never "nothing to rebuild" (G19.256)
-        try:
-            if not gone and (not src or Path(src).resolve() != Path(tree).resolve()):
-                return ""
-        except OSError:
-            return ""
+    gone = _stamp_verdict(editable, tree)
+    if gone is None:
+        return ""
     row = (check or editable.stale)(run=run)
     if not row or row.get("mode") != "wheel":
         return ""
     code = (fix or editable.repair)(row, run=run)
-    return (f"; install stamp named {gone}, which is gone" if tree is not None and gone else "") + "; wheel rebuilt (it ran " + row["detail"].split("built from ")[-1].split(",")[0] + ")" + (" FAILED" if code else "")
+    said = f"; install stamp named {gone}, which is gone" if gone else ""
+    return said + "; wheel rebuilt (it ran " + row["detail"].split("built from ")[-1].split(",")[0] + ")" + (" FAILED" if code else "")
 
 
 def _dirty_in_the_way(tree, row):
