@@ -2,7 +2,7 @@
 import pytest
 
 from fieldkit.method import cilocal, train
-from tests.test_ci_wait import InfraGH
+from tests.test_ci_wait import InfraGH, _own_registry  # noqa: F401  (a red must not park a real branch)
 
 
 def test_g19_299_the_wait_after_a_rerun_uses_the_remaining_deadline(monkeypatch):
