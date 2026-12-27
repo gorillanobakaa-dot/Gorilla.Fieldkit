@@ -124,6 +124,11 @@ The fourth part is cleaning. People who try AI tools end up with many of them. E
 - After:  A change is taken back only on proof. An outage on GitHub's side takes nothing back, a change of plan lines alone is never taken back, and the failed check is run once more first.
 - Affects: Nobody directly; unattended work no longer undoes good work
 
+**Don't be a cunt: the no-sabotage check**
+- Before: An AI model typed "at most 10 machines" into the big test job on 24 December. Nobody asked for it. GitHub gives this account 40, and the owner had settled on 34. For three days each test run took about three times as long, a release waited, and no AI said a word. The owner found it by asking.
+- After:  No job may hold itself back: GitHub hands every free machine to whoever waits. A cap is refused before it reaches GitHub, and a drill plants the old "10" on purpose to prove the alarm goes off. Nothing asks you to approve anything. Why and how, in plain words: docs/DONT-BE-A-CUNT.md.
+- Affects: Everyone who lets an AI work for them and cannot check its settings; an alarm for idle machines in every report is not built yet
+
 ## The rule against tangled code: what the research says
 
 AI models have a habit of writing ten tangled lines where a programmer writes one. That code is published, the next model learns from it, and writes worse. Fieldkit tries to break that loop in its own code. The research of 2025 and 2026 does not all point one way, and this page says so. Each paper below was opened on arxiv.org on 2026-12-26.
@@ -238,6 +243,7 @@ This version exists because Fieldkit made its own author's laptop slow, and that
 
 | Claim | Basis | Evidence |
 |-------|-------|----------|
+| An AI capped the test job at 10 machines for three days; caps are now refused | 📄 stated in input | Commit e388748a7; whole run 52056550576 took 94 minutes; no workflow caps its machines (G19.229) |
 | A weekly check ran at every logon; timers started together | 📄 stated in input | A weekly job is not a logon job; timers start apart (G19.127) |
 | A background round counts the programs it starts | 📄 stated in input | A loop pays for the programs it starts (G19.126) |
 | fk storm names who started the most programs | 📄 stated in input | One command names who started the most programs in a stretch of time (G19.133) |
