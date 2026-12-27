@@ -388,7 +388,7 @@ rules:
     cost: "The STALL line said GitHub holds the jobs back; a runner or label fault gives the same numbers (audit W182, 2026-12-27)."
     do: "Say what was measured, name the threshold used, and say may be for the cause."
     proof: tests/test_ghnow.py
-  - id: wait.a-typed-try-count-is-a-backoff-with-a-deadline
+  - id: ci.a-typed-try-count-is-a-backoff-with-a-deadline
     dont: "Retry a lookup a typed number of times with no wait that grows, then fall back to the full cost."
     cost: "A short API outage ran all sixteen release shards for one tag (audit W187, 2026-12-27)."
     do: "Back off (5, 10, 20... seconds, capped) until a deadline; only then fall back, and say so in a warning."
