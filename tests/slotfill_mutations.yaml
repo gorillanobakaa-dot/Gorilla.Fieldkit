@@ -94,7 +94,7 @@
   swap: ["    if known:\n        return known", "    if False:\n        return known"]
   why: G18.107 - a pass asks GitHub about every pull request alone again
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["ask Zero through the net, `fieldkit zero send", "ask the owner, `fieldkit inbox add"]
+  swap: ["the keeper reads GitHub with its own sign-in", "Zero reads GitHub with its own sign-in"]
 - file: fieldkit/lifecycle/slotfill.py
   swap: ['        return said_alone(ended[1], row)', '        return ""']
   why: a row whose only job ended blocked gets the same job again five minutes later

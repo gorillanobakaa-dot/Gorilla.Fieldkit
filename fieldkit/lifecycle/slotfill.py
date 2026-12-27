@@ -247,7 +247,7 @@ Repository: {repo}. Plan item: {row}. Status now: {state}.
 5. `fieldkit size recycle` your leftovers; stop your own background jobs by PID; exit.
 
 A question only the owner can answer: `fieldkit inbox add TITLE WHY COMMAND --kind hardline`, then do the rest.
-A GitHub read or download your session cannot make (a run, an artifact, a sign-in): ask Zero through the net, `fieldkit zero send "TEXT"`, never the owner's inbox; Zero's session holds the same GitHub sign-in.
+A GitHub read or download your session cannot make (a run, an artifact, a sign-in): write one line `need: run N` or `need: pull request N` into `../needs.txt` (the job folder above your work folder), go on with what does not need it; the keeper reads GitHub with its own sign-in and the answer is in `../needs-answers.txt` after its next pass. Never wait for Zero, never the owner's inbox.
 
 PLAN ITEM: {row}
 """
