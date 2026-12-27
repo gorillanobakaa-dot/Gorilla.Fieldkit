@@ -2261,6 +2261,11 @@ rules:
     cost: "2026-12-27 audit (W107, W110, W111, W113): a slow scan refused a push, a NOTE-only gate showed ok though it checked nothing, and a failed machine read dropped the pool to one worker."
     do: "A gate that times out runs once more at twice the time (cap 600 s) and refuses only on a second timeout; a NOTE-only result prints UNCH, not ok; a failed machine read keeps two workers and says so once; an import or path error in a new test is a NOTE, an assertion still refuses."
     proof: "tests/test_g19_300_slow_gate.py"
+  - id: loop.a-spent-fix-budget-tries-a-clean-rebuild-first
+    dont: "File a build stage in the owner's inbox the moment its fix budget is spent, or cap fixes for all stages together with one typed number."
+    cost: "2026-12-27 audit W139, W141: one typed cap of 6 fixes counted every stage together; a stage past its budget ended the build in an inbox item no other reader could resume."
+    do: "The cap is the recipe's per-stage max_fix, with the count per stage in the report. A spent budget re-runs the stage once on a fresh read of the recipe; only a second failure reaches the inbox."
+    proof: "tests/test_emerge.py"
   - id: message.a-skill-never-asks-what-the-mandate-answers
     dont: "Write in a skill page a yes per push the owner-wide mandate already gives, or an item left to a report nobody reads."
     cost: "2026-12-27 audit: the fan control test skill stopped after each PASS for a yes; the autopilot skill left unsure items in a report, so leftovers piled up."
