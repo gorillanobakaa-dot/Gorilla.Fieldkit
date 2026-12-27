@@ -1536,7 +1536,7 @@ def test_g19_301_a_not_collected_row_is_written_once_per_reason(world, monkeypat
     assert len([r for r in batch.read_journal(repo) if r["kind"] == "not-collected"]) == 2
     # the company wait finds a first sight that lies beyond the tail by reading the whole journal
     monkeypatch.setattr(batch, "TAIL_ROWS", 2)
-    batch.company_wait(repo, 9, now=1000.0)
+    batch.company_wait(repo, 9, {"company_min": 10}, now=1000.0)
     for i in range(5):
         batch.journal(repo, "x", i=i)
-    assert batch.company_wait(repo, 9, now=1000.0 + 300) == 5          # 10 min wait, 5 min gone
+    assert batch.company_wait(repo, 9, {"company_min": 10}, now=1000.0 + 300) == 5          # 10 min wait, 5 min gone
