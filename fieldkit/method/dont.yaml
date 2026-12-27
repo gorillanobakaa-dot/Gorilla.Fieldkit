@@ -1991,8 +1991,18 @@ rules:
     cost: "2026-12-27 01:13: the plugin manager's pull request was red on Windows twice over. A test brought in with the tool asked for the real Desktop, and a test runner has a made-up home without one. The end-to-end check compared folder names as text, and the runner's temporary folder has a short name (RUNNER~1) and a long one."
     do: "Hand the test its own folder and patch the lookup of the system (assert the lookup was asked and its answer taken); compare folders by their resolved long names (Path.resolve, os.path.realpath)."
     proof: "tests/test_psua_accessible_ui.py"
+  - id: ci.the-watch-thread-outlives-a-failed-sample
+    dont: "Run the stall watch as a bare loop where one raised sample ends the thread for good."
+    cost: "2026-12-27 00:10: a Windows shard stood 36 minutes in one test; the watch printed no TEST-LIMIT line and no stack, and Zero ended the run by hand (G19.218)."
+    do: "cistall.watch wraps each sample in try/except, says each kind of error once on the real stderr and samples again. Cookbook: repair-round."
+    proof: "tests/test_cihang.py"
   - id: loop.a-dropped-job-is-never-restarted
     dont: "Stop a job an owner decision made needless and leave the keeper to read it as a failed job."
     cost: "2026-12-26 22:12 and 22:16: the owner decided (inbox 702) that the AI cleaner comes in as built; the two jobs that rewrote it were stopped, the keeper read them as failed and started each again, costing a work folder, a branch and model time twice."
     do: "Stop it with `fieldkit task stop ID --dropped WHY` the same turn; the newest job of a row that says dropped keeps the row taken (slotfill.taken_now) until a newer job exists."
     proof: "tests/test_row_rechecked_before_start.py"
+  - id: gate.a-new-push-gate-is-tested-as-the-push-calls-it
+    dont: "Test only the helper of a new push gate and merge it: the gate function that the push calls can still be wrong."
+    cost: "2026-12-27 02:07-02:15: the gate that refuses a row number another open pull request adds (G19.219) merged with a test of its helper only. The gate never said which branch asked, so ten minutes later it refused the second push of pull request 3463 for the row that pull request itself adds. Every branch that adds a row would have been refused on its second push."
+    do: "A new push gate has one test that calls the gate function itself (the one preflight.yaml names) with what GitHub answers for a branch that already has an open pull request. planrows.place_gate leaves out the pull request of the branch that asks (_own_branch)."
+    proof: "tests/test_planrows_duplicates.py"
