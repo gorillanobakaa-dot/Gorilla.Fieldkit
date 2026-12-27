@@ -1252,8 +1252,8 @@ def test_g19_275_a_gone_station_is_set_off_on_proof_and_a_new_note_wakes_at_once
     started = []
     ended = lambda s: {"state": "stopped"}  # noqa: E731
     go = lambda s: started.append(s) or {"pid": 7}  # noqa: E731
-    assert net.renew_ear("claude:a@" + net.machine(), True, ended, go) == ["claude:a@" + net.machine() + " ear renewed (pid 7)"]
-    assert net.renew_ear("claude:a@" + net.machine(), False, ended, go) == []            # silent is not live
-    assert net.renew_ear("claude:a@" + net.machine(), True, lambda s: {"state": "running"}, go) == []
-    assert net.renew_ear("claude:a@" + net.machine(), True, lambda s: {"state": "never"}, go) == []
+    assert net.renew_ear("claude:a@" + net.machine(), (0, False, "OK"), ended, go) == ["claude:a@" + net.machine() + " ear renewed (pid 7)"]
+    assert net.renew_ear("claude:a@" + net.machine(), (2, False, "OK"), ended, go) == []            # silent is not live
+    assert net.renew_ear("claude:a@" + net.machine(), (0, False, "OK"), lambda s: {"state": "running"}, go) == []
+    assert net.renew_ear("claude:a@" + net.machine(), (0, False, "OK"), lambda s: {"state": "never"}, go) == []
     assert len(started) == 1
