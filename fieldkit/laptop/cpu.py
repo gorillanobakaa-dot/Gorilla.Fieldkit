@@ -136,6 +136,9 @@ def start_tool(tool, run=fkproc.run, wait=15, sleep=time.sleep):
         return False
     if tool_running(tool, run):
         return True
+    from fieldkit.core.adminask import may_ask_admin
+    if run is fkproc.run and not may_ask_admin():
+        return False
     folder = str(Path(tool).parent)
     q = lambda s: "'" + str(s).replace("'", "''") + "'"
     run(["powershell", "-NoProfile", "-Command",

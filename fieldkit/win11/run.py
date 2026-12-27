@@ -100,6 +100,9 @@ def execute(argv, elevated, runner=fkproc.run):
     if not elevated:
         r = runner(argv, capture_output=True, text=True)
         return r.returncode, ((r.stdout or "") + (r.stderr or "")).strip()
+    from fieldkit.core.adminask import may_ask_admin
+    if runner is fkproc.run and not may_ask_admin():
+        return 3, "no person at a terminal: administrator rights are not asked for; nothing was run"
     fd, out = tempfile.mkstemp(prefix="fieldkit-win11-", suffix=".txt")
     os.close(fd)
     try:

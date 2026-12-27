@@ -837,6 +837,9 @@ def steer_route(iface: str, mode: str = "demote", metric: int | None = None, app
         if admin:
             run_ps(ps_cmd)
             return _steered(hit.index, mode, target_metric, desc, s)
+        from fieldkit.core.adminask import may_ask_admin
+        if not may_ask_admin():
+            return {"ok": False, "exit": 2, "verdict": "no person at a terminal: administrator rights are not asked for; nothing changed"}
         rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", "powershell.exe", f'-NoProfile -Command "{ps_cmd}"', None, 1)
         if rc <= 32:
             return {"ok": False, "exit": 2, "verdict": f"UAC declined or failed (code {rc}); nothing changed"}

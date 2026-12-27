@@ -22,6 +22,9 @@ def is_admin():
 def relaunch_elevated(argv, gui=False, cwd=None):
     """Re-run this program elevated (console, or windowless for GUI commands). UAC
     prompts here if Windows is configured to prompt. True if the process started."""
+    from fieldkit.core.adminask import may_ask_admin
+    if not may_ask_admin():
+        return False
     exe = sys.executable
     base = os.path.dirname(exe)
     exe = os.path.join(base, "pythonw.exe" if gui else "python.exe")

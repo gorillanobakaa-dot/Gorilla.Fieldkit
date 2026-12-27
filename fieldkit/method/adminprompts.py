@@ -25,19 +25,34 @@ def found(root):
     return hits
 
 
+def _text(root, name):
+    try:
+        return (Path(root) / name).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+
+
 def gate(root="."):
     """None when the list and the code agree, else the finding."""
     table = Path(root) / "fieldkit" / "method" / "admin_prompts.yaml"
     try:
-        listed = set((load_yaml(table.read_text(encoding="utf-8")) or {}).get("places") or {})
+        places = (load_yaml(table.read_text(encoding="utf-8")) or {}).get("places") or {}
+        listed = set(places)
     except OSError:
         return "fieldkit/method/admin_prompts.yaml cannot be read: the list of admin-prompt places is missing"
     hits = found(root)
     new, stale = sorted(hits - listed), sorted(listed - hits)
     lines = ["%s can raise an administrator prompt and is not in fieldkit/method/admin_prompts.yaml" % f for f in new]
     lines += ["%s is listed in admin_prompts.yaml but has no administrator-prompt call: remove the line" % f for f in stale]
+    for f, row in sorted(places.items()):
+        door = str((row or {}).get("door", "none"))
+        text = _text(root, f)
+        if door == "none":
+            lines.append("%s can raise an administrator prompt and has no door: call may_ask_admin() first, or say door: text if it only holds text" % f)
+        elif door != "text" and text is not None and "may_ask_admin" not in text:
+            lines.append("%s lists door %r but the file never calls may_ask_admin" % (f, door))
     if lines:
-        lines.append("fix: put the file behind a person-at-a-terminal door (mapper.may_ask_admin), then list it with its door")
+        lines.append("fix: put the file behind a person-at-a-terminal door (fieldkit.core.adminask.may_ask_admin), then list it with its door")
     return "\n".join(lines) or None
 
 

@@ -34,6 +34,9 @@ def ps(command):
     return fkproc.run(["powershell", "-NoProfile", "-Command", command], capture_output=True, text=True)
 
 
+_PS = ps
+
+
 def launch_command(script, log, close=False):
     """The PowerShell line that starts SCRIPT elevated with a transcript (separate so a test can read it). The window
     stays open for the person to read, unless `close`: a harness helper closes its window when it ends (2026-10-18:
@@ -65,6 +68,10 @@ def cmd_run(a):
         return 2
     log = pathlib.Path(a.log) if a.log else script.parent / "results" / f"elevated-{dt.datetime.now():%Y%m%d-%H%M%S}.log"
     log.parent.mkdir(parents=True, exist_ok=True)
+    from fieldkit.core.adminask import may_ask_admin
+    if ps is _PS and not may_ask_admin():
+        print("no person at a terminal: administrator rights are not asked for; nothing was started")
+        return 3
     r = ps(launch_command(script, log, close=getattr(a, "close", False)))
     if r.returncode:
         print(r.stderr.strip()[:500] or "the UAC prompt was refused")

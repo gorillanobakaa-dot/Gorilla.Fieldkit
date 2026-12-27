@@ -1374,6 +1374,9 @@ def windows_sid():
 
 
 def windows_runas(command):
+    from fieldkit.core.adminask import may_ask_admin
+    if not may_ask_admin():
+        raise OSError("no person at a terminal: administrator rights are not asked for")
     from ctypes import wintypes
 
     class ShellExecuteInfo(ctypes.Structure):

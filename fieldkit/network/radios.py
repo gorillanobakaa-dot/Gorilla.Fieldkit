@@ -1026,6 +1026,9 @@ def _elevated_windows_switch(plans: dict[str, list[str]], on: bool) -> tuple[int
         out = run_ps(script_text, timeout=45)
         return 0, out
     ps_arg = f"-NoProfile -ExecutionPolicy Bypass -Command \"& '{sp}' *> '{log}'\""
+    from fieldkit.core.adminask import may_ask_admin
+    if not may_ask_admin():
+        return 2, "no person at a terminal: administrator rights are not asked for; nothing changed"
     rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", "powershell.exe", ps_arg, None, 1)
     if rc <= 32:
         return 2, f"UAC prompt declined or failed (code {rc})"

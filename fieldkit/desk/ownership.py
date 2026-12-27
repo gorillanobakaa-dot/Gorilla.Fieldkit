@@ -100,6 +100,9 @@ def _native():
             local_free(sd)
 
     def elevate(exe, arguments, *, show=False):
+        from fieldkit.core.adminask import may_ask_admin
+        if not may_ask_admin():
+            raise OSError("no person at a terminal: administrator rights are not asked for")
         request = Execute()
         request.cbSize = C.sizeof(request)
         request.fMask = 0x40 | 0x100 | 0x400  # NOCLOSEPROCESS | NOASYNC | FLAG_NO_UI
