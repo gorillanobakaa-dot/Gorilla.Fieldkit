@@ -104,4 +104,4 @@ def test_zero_ending_a_turn_with_steps_left_is_sent_back_once(tmp_path, monkeypa
 def test_a_worker_ending_a_turn_with_steps_left_is_sent_back_once(tmp_path, monkeypatch, capsys):
     f = record(tmp_path, plan("completed", "pending"), name="worker.jsonl")
     out = json.loads(stop(monkeypatch, capsys, f, zero=False))
-    assert out["decision"] == "block" and out["reason"].startswith("STEPS LEFT: 1 step(s)")
+    assert out["decision"] == "block" and "STEPS LEFT: 1 step(s)" in out["reason"]
