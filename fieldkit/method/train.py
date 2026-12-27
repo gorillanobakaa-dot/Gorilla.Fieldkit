@@ -50,6 +50,7 @@ import time
 from pathlib import Path
 
 from ..core import ghhidden
+from ..github import replaced
 from . import emit
 from . import mergeproof as mp
 from . import planonly, strikes
@@ -1583,6 +1584,8 @@ def wait_main(gh, sha=None, max_wait_s=3600, base="main", sleep=time.sleep, cloc
     while True:
         runs = gh._json("run", "list", "-R", gh.slug, "--branch", base, "--event", "push",
                         "--limit", "100", "--json", "databaseId,status,conclusion,headSha,url,workflowName") or []
+        # G19.235: a replaced run is followed forward like a cancelled one
+        runs = replaced.mark(runs, replaced.view_jobs(gh), label="cancelled")
         state, run = main_cover_all(runs, sha)
         if state != "pending" or clock() >= end:
             break
