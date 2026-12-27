@@ -1318,6 +1318,16 @@ def _roadblock_row(text, me, asked):
     return f"PLAN ROW {ident}" + (" written: it is worked on whether Zero reads this or not" if new else ": it is on the plan already")
 
 
+def _send_lines(r, a):
+    if r.get("queued"):
+        return [r["line"]]
+    fw = (r["entry"].get("data") or {}).get("forwarded_from")
+    return ([f"SENT {r['entry']['id']} to {r['entry'].get('to')}" + (" (FLASH)" if a.flash else "")
+             + (", wants an ack" if not a.no_ack else "")
+             + (f" (FORWARDED: {fw} is not Zero any more or has ended)" if fw else "")]
+            + [r[k] for k in ("plan_row", "zero_silence") if r.get(k)] + pushed_lines(r["pushed"]))
+
+
 def send_note(me, text, to, flash=False, want_ack=True, roadblock=False, **kw):
     """What `fieldkit zero send` does: the note, and for a roadblock its plan row. Not inside send(): a hook reaches
     that, and a hook writes no row."""
@@ -1383,26 +1393,35 @@ def stuck_outbox(min_tries=3):
     return [r for r in _outbox_rows() if int(r.get("tries") or 0) >= min_tries]
 
 
+def _queue_over_cap(me, to, text, want_ack, net, now, skip=False):
+    """G19.274: first send what waits (if the minute has room), then queue this note when the cap is reached or older
+    notes still wait: it goes at the next free place, in order; never refused, never dropped. None = send it now."""
+    if skip:
+        return None                                        # a flash, or the drain's own send
+    drain_outbox(me, now)
+    recent = _recent_sends(me, now)
+    queued = [r for r in _outbox_rows() if r.get("from") == me]
+    if len(recent) >= int(cfg(net, "per_minute")) or queued:
+        _outbox_write(_outbox_rows() + [{"from": me, "to": to, "text": text, "flash": False,
+                                         "want_ack": want_ack, "ts": now, "tries": 0}])
+        place = len(queued) + 1
+        return {"entry": {"id": f"queued-{place}", "to": to, "data": {}}, "pushed": [], "wake": None,
+                "zero_silence": None, "queued": place,
+                "line": f"QUEUED, place {place}: sent in order when the minute has room"}
+    return None
+
+
 def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, wake=None, _drain=False):
     now = time.time() if now is None else now
     net = load_net()
     if not is_open(net):
         raise Refused("no net is established (fieldkit zero open)")
-    if not _drain and not flash:
-        drain_outbox(me, now)
     to, forwarded, fwhy = resolve_to(me, to, net, now)
     if forwarded:                                          # logged: the entry says who it was for and why it moved
         text = f"[for {forwarded}, forwarded to Zero: {fwhy}] {text}"
-    recent = _recent_sends(me, now)
-    queued = [r for r in _outbox_rows() if r.get("from") == me]
-    if not flash and not _drain and (len(recent) >= int(cfg(net, "per_minute")) or queued):
-        # G19.274: over the cap a note is queued and sent at the next free place, in order; never refused, never dropped
-        _outbox_write(_outbox_rows() + [{"from": me, "to": to, "text": text, "flash": flash,
-                                         "want_ack": want_ack, "ts": now, "tries": 0}])
-        place = len(queued) + 1
-        return {"entry": {"id": f"queued-{place}", "to": to, "data": {}}, "pushed": [], "wake": None,
-                "zero_silence": None, "queued": place,
-                "line": f"queued, place {place}: sent in order when the minute has room"}
+    held = _queue_over_cap(me, to, text, want_ack, net, now, skip=_drain or flash)
+    if held:
+        return held
     to = to if to == "*" or "@" in to else f"{to}@{machine()}"
     st = load_stations()["stations"]
     expect = [to] if to != "*" else [s for s, r in st.items() if s != me and state_of(r, now) != "OFF"]
@@ -2646,10 +2665,8 @@ def main(argv=None, prog="fieldkit zero"):
                 ap.error("send needs the text")
             to = a.to or ("*" if me == zero_of(load_net()) else "zero")    # I-59: a station's note goes to Zero
             r = send_note(me, " ".join(a.rest), to, a.flash, not a.no_ack, roadblock=a.roadblock)
-            if r.get("queued"):
-                _emit(a, r, [f"QUEUED, place {r['queued']}: sent in order when the minute has room "
-                             f"(net discipline: {cfg(load_net(), 'per_minute')} a minute)"])
-                return OK
+            _emit(a, r, _send_lines(r, a))
+            return OK
             fw = (r["entry"].get("data") or {}).get("forwarded_from")
             _emit(a, r, [f"SENT {r['entry']['id']} to {r['entry'].get('to')}" + (" (FLASH)" if a.flash else "")
                          + (", wants an ack" if not a.no_ack else "")
