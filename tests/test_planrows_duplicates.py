@@ -135,3 +135,14 @@ def test_same_writer_compares_content_with_the_branchs_own_commits(tmp_path):
             r.stdout = "blobZ\n"
         return r
     assert planrows.same_writer(tmp_path, "x.md", 7, run=other) is False
+
+
+def test_g19_463_a_batch_pull_request_is_not_a_second_user_of_a_row_id():
+    """G19.463: a batch holds its members' commits, so every member clashed with its own batch."""
+    import json
+    import types
+    row = {"path": "docs/plan/rows/G19.500.md", "additions": 5}
+    out = json.dumps([{"number": 9, "headRefName": "night/batch-20261227-2010", "files": [row]},
+                      {"number": 8, "headRefName": "fix/member", "files": [row]}])
+    run = lambda *a, **k: types.SimpleNamespace(returncode=0, stdout=out)
+    assert planrows.open_pr_rows(".", run) == {"G19.500": [8]}      # the batch (9) is left out, a real second user stays

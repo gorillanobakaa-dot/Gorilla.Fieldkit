@@ -100,7 +100,7 @@ def test_a_held_pr_comes_first_then_zeros_unread_order_then_the_oldest_free_row(
     d = _decide(ports=held)
     assert d["kind"] == "own_pr" and "#77" in d["text"] and "culprit of batch #80" in d["text"]
     d = _decide(ports=FakePorts(unread=[{"id": "M-1", "text": "do X"}]))
-    assert d["kind"] == "zero_order" and "M-1" in d["text"] and "fieldkit net ack M-1" in d["text"]
+    assert d["kind"] == "zero_order" and "M-1" in d["text"] and "fieldkit zero ack M-1 --did WHAT" in d["text"]
     d = _decide(ports=FakePorts())
     assert d["kind"] == "plan_row" and d["key"] == "row:A4"            # A1 done, A2 parked, A3 in an open PR's range
 

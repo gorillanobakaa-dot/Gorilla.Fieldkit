@@ -349,8 +349,15 @@ def own_startup(read=None):
 def run_now(job, platform=None, run=fkproc.run):
     """Ask the scheduler to start `job` now, the way its timer starts it: the same program, folder, user and priority.
     One start, not waited for; while a round still runs it changes nothing (IgnoreNew, a unit already active, and the
-    round's own lock). -> True when the scheduler took the order."""
+    round's own lock). A job naming its `loop` is not started while that loop rests (hog rest_left).
+    -> True when the scheduler took the order."""
     platform = platform or sys.platform
+    if job.get("loop"):                     # G19.465: a loop that still rests is not started: its round would be skipped in silence
+        from ..hog import registry
+        line = registry.rest_line(job["loop"])
+        if line:
+            print(line, file=sys.stderr)
+            return False
     cmd = (["schtasks", "/Run", "/TN", job["task"]] if platform == "win32" else
            ["systemctl", "--user", "start", "--no-block", f"{job['unit']}.service"] if platform.startswith("linux") else
            ["launchctl", "kickstart", f"gui/{getattr(os, 'getuid', int)()}/{job['label']}"] if platform == "darwin" else None)
