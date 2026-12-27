@@ -2426,6 +2426,11 @@ rules:
     cost: "2026-12-27 whole-code audit W154, W155, W157, W166: a 12 hour kill of the full browser build, a 20 GB floor and a 128 MiB unpack cap that named no number and no way past."
     do: "fieldkit.proc.run(..., timeout=N, moving=True): N seconds without progress. A refusal prints the number met, the number needed and the command or variable that moves it."
     proof: "tests/test_firefox_linux.py"
+  - id: loop.a-refusal-that-passes-holds-the-work
+    dont: "Refuse a build for a cause that passes (the heat governor down, a fan status stale) and leave nothing that starts it again."
+    cost: "2026-12-27 whole-code audit W14, W41: a refused build was lost; a person had to notice and start it again."
+    do: "A refused build writes a hold record (command, folder, why) and says 'held: starts when the heat governor is up'; buildguard.ready() lists the holds whose cause has passed. The refusal itself stays."
+    proof: "tests/test_buildguard.py"
   - id: message.the-woken-mark-comes-after-the-send
     dont: "Mark a note woken before the cap, the rate limit or the cost guard decide, skip every note older than a day for ever, or read a failed scan as nothing waiting."
     cost: "2026-12-27 whole-code audit W159, W163, W164, W165: a note held back in one pass was never offered again; a failed scan wrote no line."
