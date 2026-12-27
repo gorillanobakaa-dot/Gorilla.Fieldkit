@@ -2386,3 +2386,8 @@ rules:
     cost: "2026-12-27: a job got seven rows, did one and said blocked:not-reached for six. All seven stood behind its pull request 3634 as 'waits for the merge'. At 19:30, 48 of 117 open rows waited on a pull request that was not theirs; 1 to 2 of 8 job places worked for hours."
     do: "slotfill.own_request(job, row): the job's word about THAT row counts first (done or partly with a number waits on that number; blocked waits on nothing); the job's one pr field counts only when the job said nothing about the row."
     proof: "tests/test_row_rechecked_before_start.py"
+  - id: gate.a-proof-that-cannot-fail-is-no-proof
+    dont: "Write a proof step that is meant to fail (continue-on-error on a dirty fixture) and leave the job green whatever the step does."
+    cost: "2026-12-27 whole-code audit W81: action-proof.yml step `dirty` cannot fail the job by itself; only the step after it makes the proof real."
+    do: "Give the step an id and add a later step that fails unless its outcome is failure; a test reads the workflow and fails when that step is missing."
+    proof: "tests/test_g19_280_proof_asserts.py"
