@@ -323,24 +323,31 @@ def start_pending(now=None, pol=None, start=None):
     handover waits, and each sweep starts it when a place is free. -> the hashes started."""
     pol = pol or policy()
     now = time.time() if now is None else now
-    done, today, pend = set(), 0, []
+    done, today, pend, last_wait, fails = set(), 0, [], None, {}
     for r in rows():
-        if r["kind"] == "fresh":
+        if r["kind"] == "waiting":
+            last_wait = r.get("count")
+        elif r["kind"] == "start_failed":
+            fails[r.get("hash")] = r["ts"]
+        elif r["kind"] == "fresh":
             done.add(r.get("hash"))
             if now - r["ts"] < 86400 and r.get("started"):
                 today += 1
         elif r["kind"] == "pending":
             pend.append({k: r.get(k) for k in ("hash", "brief", "cwd", "session")})
     out = []
-    for r in pend:
+    live = [r for r in pend if r.get("hash") not in done and Path(r.get("brief") or "").is_file()]
+    if live and today >= int(pol["fresh"]["max_per_day"]) and last_wait != len(live):
+        log("waiting", now, count=len(live), oldest=live[0].get("hash"), why="daily limit of fresh jobs reached")  # G19.264 W96
+    for r in live:
         h = r.get("hash")
-        if h in done or not Path(r.get("brief") or "").is_file():
-            continue
         if today >= int(pol["fresh"]["max_per_day"]):
             break
         try:
             (start or _start_job)(Path(r["brief"]), pol, r.get("cwd") or "")
-        except Exception:  # noqa: BLE001 - it stays pending for the next sweep
+        except Exception as e:  # noqa: BLE001 - it stays pending for the next sweep, and the reason is written (W78)
+            if now - fails.get(h, 0) >= 86400:               # the first failure, then once a day, not at every sweep
+                log("start_failed", now, hash=h, error=f"{type(e).__name__}: {e}"[:300])
             continue
         log("fresh", now, session=r.get("session", ""), hash=h, started=True)
         done.add(h)
