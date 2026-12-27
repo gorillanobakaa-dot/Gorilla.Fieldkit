@@ -1476,3 +1476,12 @@ def test_a_closed_batch_branch_with_every_member_merged_is_not_lost_but_a_real_o
     gh.states = {50: "MERGED", 51: "OPEN"}
     found = _found(world["repo"], gh)
     assert [x.split(":")[0] for x in found] == ["LOST #3"] and "status --lost 3" in found[0]
+
+
+def test_g19_298_members_of_a_stuck_or_infra_red_batch_get_a_row_and_go_on(world):
+    repo, gh = world["repo"], world["gh"]
+    batch.release_members(repo, gh, [{"pr": 7, "head": "h7"}, {"pr": 8, "head": "h8"}], 99, "ci-runner-dns")
+    rows = [r for r in batch.read_journal(repo) if r["kind"] == "released"]
+    assert [(r["pr"], r["batch"]) for r in rows] == [(7, 99), (8, 99)]          # each member has its own row
+    assert sorted(n for n, _ in gh.comments) == [7, 8]
+    assert not batch._dropped_heads(batch.read_journal(repo), batch.gates_sig(repo))   # released is not dropped

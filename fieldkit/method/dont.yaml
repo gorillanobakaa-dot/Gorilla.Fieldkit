@@ -2226,3 +2226,8 @@ rules:
     cost: "2026-12-27 audit: a dead worker's lock blocked until its age passed; an unreadable lock let a second worker start."
     do: "The lock holds the PID and start time of its holder (mandate/jobs.write_lock, stamp_lock). Busy means that process lives; a dead holder frees the lock at once with one log line; an unreadable lock is busy."
     proof: "tests/test_orchestrate_work.py"
+  - id: loop.a-batch-that-ends-another-way-releases-its-members
+    dont: "Close a batch pull request for the runner's outage and leave its members with no row, so only a close comment says what happened."
+    cost: "2026-12-27 audit (W116, W119): after an infra red the members were ordinary waiting pull requests with no journal line of their own."
+    do: "batch.release_members writes a `released` row and a comment for each member; none is dropped, so the next pass takes it at the same head. A batch is never closed on time alone: only a red or conflicting one is closed (_open_batch)."
+    proof: "tests/test_batch.py"

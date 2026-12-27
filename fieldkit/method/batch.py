@@ -1097,6 +1097,14 @@ def drop_member(repo, gh, rep, bad, n, found, log):
             gates=gates_sig(repo))
 
 
+def release_members(repo, gh, members, n, why):
+    """G19.298: a batch closed for the runner's outage lets its members go: each gets a journal row and a comment, and
+    none is "dropped" (it did nothing wrong), so the next pass takes it again at the same head."""
+    for m in members:
+        journal(repo, "released", pr=m["pr"], head=m.get("head"), batch=n, why=why)
+        gh.comment(m["pr"], f"Batch PR #{n} was closed because the runner failed ({why}); this pull request joins the next batch.")
+
+
 def _land(gh, n, head, members):
     """Merge the green batch PR and close its members. -> "" or GitHub's refusal: then nobody is closed, for their
     commits are not in main (2026-12-23: a refusal was ignored and every member would have been closed as merged)."""
@@ -1295,6 +1303,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         r["culprit"] = {k: v for k, v in found.items() if k != "owners"}
         if found["state"] == "infra":                  # ci-wait already re-ran it: nothing to split
             gh.close(n, "Batch CI red by the runner: " + found.get("why", ""))
+            release_members(repo, gh, members, n, found.get("why", ""))
             return dict(rep, ok=False, state="infra", error=found.get("why"), next=found.get("next"), log=log[-30:])
         if found["state"] != "culprit":
             gh.close(n, "Batch CI red: " + (f"split in halves to find the PR ({found.get('why', '')})"
