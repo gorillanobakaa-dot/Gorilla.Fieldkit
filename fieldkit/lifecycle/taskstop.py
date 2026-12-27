@@ -108,3 +108,9 @@ def stop(t, rows=None, kill=os.kill, alive=None, sleep=time.sleep, grace=GRACE_S
         except OSError:
             pass
     return {"signalled": found, "killed": killed, "left": [p for p in killed if alive(p)]}
+
+
+def mark_dropped(tasks, tid, t, why):
+    """G19.214: write `dropped: why` on the job record so the keeper never restarts it (slotfill.taken_now)."""
+    if why:
+        tasks._append({**(tasks.find(tid) or t), "id": tid, "dropped": why})
