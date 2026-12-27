@@ -21,7 +21,7 @@ from fieldkit.core.settings import load_yaml
 DATA = Path(__file__).with_name("findings.yaml")
 STATUSES = ("open", "rule", "tool", "verified", "kept")
 KINDS = ("github", "limit", "timer", "rule", "setting", "tool", "repeat", "idle")
-MAX_ASKED = 3                      # at most this many owner questions open at once (G15.46)
+MAX_ASKED = 3                      # at most this many owner questions open at once (G15.46). G19.251: right; a queue, the rest wait unasked (Cowan 2001: at most 4 things in mind); not measured
 OVERDUE_H = 24
 
 

@@ -1,0 +1,22 @@
+# a reader of rules/ asks the resolver, never the folder of its code (2026-12-27: rules/song.yaml missing from a wheel):
+#   fieldkit mutate --plan tests/rules_readers_wheel_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_rules_readers_wheel.py
+- file: fieldkit/rules_song.py
+  swap:
+  - 'ROOT = rules_root(Path(__file__).resolve().parents[1])'
+  - 'ROOT = Path(__file__).resolve().parents[1]'
+  why: the song sheet read beside the code crashes from a wheel
+- file: fieldkit/memory_trace.py
+  swap:
+  - 'ROOT = rules_root(Path(__file__).resolve().parents[1])'
+  - 'ROOT = Path(__file__).resolve().parents[1]'
+  why: the memory trace read beside the code crashes from a wheel
+- file: fieldkit/rules_repos.py
+  swap:
+  - 'ROOT = rules_root(Path(__file__).resolve().parents[1])'
+  - 'ROOT = Path(__file__).resolve().parents[1]'
+  why: the shared files read beside the code are missing from a wheel
+- file: tests/test_rules_readers_wheel.py
+  swap:
+  - '    return bool(NAMES_RULES.search(text)) and bool(CODE_ROOT.search(text))'
+  - '    return False'
+  why: a gate that sees no reader lets the next one merge
