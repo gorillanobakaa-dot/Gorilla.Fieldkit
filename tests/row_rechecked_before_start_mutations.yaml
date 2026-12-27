@@ -155,3 +155,13 @@
   - '    n = 0 if judged or t.get("status") != "done" else pr_number(t.get("pr"))'
   - '    n = 0 if judged else pr_number(t.get("pr"))'
   "why": "a job that failed after its pull request merged frees the row"
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    if not said:'
+  - '    if True:'
+  why: G19.461 a row its job did not reach waited on the pull request of the job's other row (48 rows, 2026-12-27)
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    return (int(detail) if (detail or "").isdigit() else 0), said == "done"'
+  - '    return (int(detail) if (detail or "").isdigit() else 0), True'
+  why: G19.461 a row the job called blocked is not closed as done with no pull request

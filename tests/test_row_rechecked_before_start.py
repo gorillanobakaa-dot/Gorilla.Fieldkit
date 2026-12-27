@@ -322,3 +322,32 @@ def test_g19_458_the_look_for_free_places_starts_no_job_on_a_merged_row_and_says
     assert slotfill._still_free(env, ctx, [row], {"F4": {"job": "J3"}}, waits) == []
     assert waits == {"F4": slotfill.WAITS_MARK}
     assert slotfill._still_free(env, ctx, [row], {"F4": {"job": ""}}, {}) == [row], "judged a part: the row starts again"
+
+
+# ---------------------------------------------------------------- G19.461: a job of several rows speaks row by row
+
+SEVERAL = [("F5=blocked:not-reached", ["row-F5.md"], ""),            # not reached: the row is free, the next job takes it
+           ("F5=partly:2722", [], slotfill.WAITS_MERGE),             # its first stage is in the open pull request
+           ("F5=done:2722", [], slotfill.WAITS_MERGE),
+           ("", [], slotfill.WAITS_MERGE)]                           # nothing said about the row: the job's one field counts
+
+
+@pytest.mark.parametrize("said,started,waits", SEVERAL)
+def test_g19_461_a_row_its_job_did_not_reach_does_not_wait_on_that_jobs_pull_request(env, tmp_path, said, started, waits):
+    """2026-12-27: one job got seven rows, did one and said not-reached for six; all seven waited on pull request 3634."""
+    env.led = {"J7": {"status": "done", "at": "2026-11-12 15:10:48", "plan": "F4", "on": "here", "pr": PR,
+                      "note": f"ROWS: F4=done:2722 {said}"}}
+    state(env, "OPEN")
+    st = run(env, {"F4": {"job": "J7", "tries": 1, "at": NOW}, "F5": {"job": "J7", "tries": 1, "at": NOW}}, env.led)
+    assert [b.name for b, _ in env.started] == started
+    assert st["slot_waits"]["F4"] == slotfill.WAITS_MERGE, "the row the job did keeps waiting for its merge"
+    assert st["slot_waits"].get("F5", "") == waits
+
+
+def test_g19_461_the_word_about_the_row_comes_before_the_one_field_of_the_job():
+    done = {"status": "done", "pr": PR}
+    assert slotfill.own_request({**done, "note": "ROWS: F4=done:2722 F5=blocked:not-reached"}, "F5") == (0, False)
+    assert slotfill.own_request({**done, "note": "ROWS: F4=done:2722 F5=partly:77"}, "F5") == (77, False)
+    assert slotfill.own_request({**done, "note": "ROWS: F4=done F5=blocked:x"}, "F4") == (0, True), "done, no pull request"
+    assert slotfill.own_request({**done, "note": "no row words"}, "F5") == (2722, True)
+    assert slotfill.own_request({"status": "started", "pr": PR}, "F5") == (0, False)

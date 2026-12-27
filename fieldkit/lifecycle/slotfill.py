@@ -566,6 +566,24 @@ def pr_of_row(t, row):
     return pr_number(t.get("pr")) if len(_row_ids_cached(str(t.get("brief") or ""))) <= 1 else 0
 
 
+def own_request(t, row):
+    """-> (n, plain_done) for the job `t` the keeper wrote down for `row`: the pull request `row` waits on (0: none),
+    and whether the job ended done with nothing said against the row.
+
+    2026-12-27: job T-20261227-170501-a5445e got seven rows, did one (`G19.258=partly:3634`) and said
+    `blocked:not-reached` for the six others. All seven stood behind pull request 3634 as "waits for the merge": the
+    pass read the job's one pr field for every row of the job. At 19:30, 48 of 117 open rows waited that way on a pull
+    request that was not theirs, and nothing could start. The job's word about the row counts first: done or partly
+    with a number waits on that number; blocked waits on nothing and is no "done with no pull request" either."""
+    if t.get("status") != "done":
+        return 0, False
+    from . import batchrows
+    said, detail = batchrows.outcomes(t.get("note") or "").get(row, ("", ""))
+    if not said:
+        return pr_number(t.get("pr")), True
+    return (int(detail) if (detail or "").isdigit() else 0), said == "done"
+
+
 WAITS_DROPPED = "dropped by a decision"
 
 
@@ -1262,12 +1280,12 @@ def rule_slot_fill(p, cfg, st, ctx):
             continue
         job = mine.get("job")
         jt = ctx["led"].get(job) or {} if job else {}
-        if jt.get("status") == "started" or (jt.get("status") == "done" and pr_number(jt.get("pr"))
-                                             and pr_waits(p, pr_number(jt.get("pr")))):
+        n, plain_done = own_request(jt, r["row"])     # G19.461: what the job said about THIS row, not about its others
+        if jt.get("status") == "started" or (n and pr_waits(p, n)):
             if jt.get("status") == "done":
                 waits[r["row"]] = WAITS_MERGE
             continue                                 # running, or its PR waits for the merge (rule plan_flip)
-        if jt.get("status") == "done" and not mine.get("verify"):
+        if plain_done and not mine.get("verify"):
             rows[r["row"]] = {**mine, "closed": ctx["now"], "kind": "nopr", "why": "job done with no PR: already on main"}
             continue                                 # never restarted: the start would be refused as AlreadyDone
         hits = []
