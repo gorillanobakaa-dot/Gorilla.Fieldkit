@@ -4282,6 +4282,8 @@ def cmd_thermal(a):
 
 # G9.15 (owner 2026-12-09): the tools made from the SECOND.BRAIN scripts and lessons. name -> (module, what it is).
 LESSON_TOOLS = {
+    "aiclean": ("fieldkit.aiclean.cli", "map and clean the files of 83 AI tools (map | menu | slate | tidy | leftovers | "
+                "uninstall); everything goes to the Recycle Bin (G19.197)"),
     "ff-ftl-repair": ("fieldkit.firefox.ftl_repair", "Fluent locale files damaged by a brand rename: collapse doubled "
                       "brand words, fix PLATFORM() variant keys, graft missing messages, parse gate (dry run unless --apply)"),
     "ff-manifest-verify": ("fieldkit.firefox.manifest_verify", "a source tree against the sha256 manifests of a snapshot"),

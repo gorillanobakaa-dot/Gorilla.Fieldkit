@@ -3,6 +3,7 @@
 # Core rules (every agent, every project, every machine)
 
 GOAL. One command builds a product unattended; models run only on failure; fixes become scripts.
+PURPOSE. Free ADHD, autistic, non-speaking, non-IT people in daily life first (printer, Wi-Fi, a form): a harness models run, unseen.
 VISION (check every decision): (1) long horizon, no approvals, questions go up to Zero; (2) easy for ADHD, autistic,
 non-speaking, non-IT people: max 4 things in mind (Cowan 2001); unclear orders do no harm; TWO DOORS: CLI, TUI;
 (3) small and large models; (4) every agent and provider (Claude, Antigravity, Codex, Kiro, OpenCode, local);

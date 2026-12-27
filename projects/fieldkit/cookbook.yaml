@@ -20,6 +20,7 @@ params:
 programs:
   python: "Python 3, the one Fieldkit runs on"
   claude: "Claude Code, which checks a plugin folder (claude.com/claude-code)"
+  gh: "GitHub's own command line program (cli.github.com), the one fieldkit gh uses"
 procedures:
   - id: change
     title: "Change Fieldkit and get it merged"
@@ -74,6 +75,13 @@ procedures:
          run: "fieldkit gh log {run}", check: "fieldkit gh log {run}", systems: [linux, windows, macos], next: W2, enforced_by: [ci:test_cihang.py]}
       - {id: W2, does: "Give that test its answer without a keyboard (pass it in or mock the asking), and push.", say: {es: "Dale a esa prueba su respuesta sin teclado y sube el cambio.", it: "Dai a quel test la risposta senza tastiera e pubblica.", pt: "Dê a esse teste a resposta sem teclado e envie.", ro: "Dă testului răspunsul fără tastatură și trimite."},
          uses: github/merge, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cihang.py]}
+  - id: red-twice-on-different-tests
+    title: "A pull request is red again on a different test: get every failure in one run"
+    steps:
+      - {id: R1, does: "Start one whole test run on the branch, which does not stop at the first failure the way a pull request's run does.", say: {es: "Inicia una ejecución completa de pruebas en la rama, que no se detiene en el primer fallo.", it: "Avvia un'esecuzione completa dei test sul ramo, che non si ferma al primo errore.", pt: "Inicie uma execução completa dos testes no ramo, que não para na primeira falha.", ro: "Pornește o rulare completă a testelor pe ramură, care nu se oprește la prima eroare."},
+         run: "gh workflow run tests.yml --ref {name}", check: "fieldkit gh pr {pr}", systems: [linux, windows, macos], next: R2, enforced_by: [{none: "a model or a person starts the run; the don't list names when"}]}
+      - {id: R2, does: "Wait for that run in the background, then repair everything it names in one push.", say: {es: "Espera esa ejecución en segundo plano y repara todo lo que nombra en un solo envío.", it: "Attendi quell'esecuzione in background e ripara tutto ciò che nomina in un solo invio.", pt: "Aguarde essa execução em segundo plano e repare tudo o que ela nomeia em um só envio.", ro: "Așteaptă rularea în fundal și repară tot ce numește într-o singură trimitere."},
+         run: "fieldkit ship ci-wait --run {run}", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [{none: "the wait reports; the repair is the model's work"}]}
   - id: check-said-fine-without-looking
     title: "A check said OK and had read nothing: find the failed read and make it speak"
     steps:
@@ -345,7 +353,9 @@ procedures:
       - {id: G2, does: "When a batch is red on a test that none of its pull requests touches, measure what that test reads from the real repository on the batch commit and on main, then set aside the one pull request that changed it.", say: {es: "Cuando un lote está rojo en una prueba que ninguna de sus solicitudes toca, mide lo que esa prueba lee del repositorio real en el commit del lote y en main, y aparta la única solicitud que lo cambió.", it: "Quando un lotto è rosso su un test che nessuna delle sue richieste tocca, misura ciò che quel test legge dal repository reale sul commit del lotto e su main, poi metti da parte l'unica richiesta che lo ha cambiato.", pt: "Quando um lote está vermelho num teste que nenhum dos seus pedidos toca, meça o que esse teste lê do repositório real no commit do lote e na main, e ponha de parte o único pedido que o mudou.", ro: "Când un lot este roșu la un test pe care nicio cerere din el nu îl atinge, măsoară ce citește testul din depozitul real pe commitul lotului și pe main, apoi pune deoparte singura cerere care l-a schimbat."},
          run: "fieldkit plan next", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: G3, enforced_by: [ci:test_antigravity_rotate_300k.py]}
       - {id: G3, does: "When a check that counts over every file is red on a file your change added, run the push gates again: the same count now runs there on the changed files, and it names the file and what it may keep.", say: {es: "Cuando una comprobación que cuenta sobre todos los archivos está roja por un archivo que añadió tu cambio, pasa otra vez las puertas de envío: el mismo recuento corre ahí sobre los archivos cambiados y nombra el archivo y lo que puede conservar.", it: "Quando un controllo che conta su tutti i file è rosso per un file aggiunto dalla tua modifica, riesegui i controlli di invio: lo stesso conteggio gira lì sui file modificati e nomina il file e quanto può tenere.", pt: "Quando uma verificação que conta sobre todos os ficheiros está vermelha por um ficheiro que a sua alteração acrescentou, corra outra vez as portas de envio: a mesma contagem corre aí sobre os ficheiros alterados e nomeia o ficheiro e o que pode manter.", ro: "Când o verificare care numără peste toate fișierele e roșie din cauza unui fișier adăugat de schimbarea ta, rulează din nou porțile de trimitere: aceeași numărătoare rulează acolo pe fișierele schimbate și numește fișierul și cât poate păstra."},
-         uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [gate:ship-preflight, ci:test_shortwaits_gate.py]}
+         uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: G4, enforced_by: [gate:ship-preflight, ci:test_shortwaits_gate.py]}
+      - {id: G4, does: "When a revert pull request appears for a red main, read the failed job before it merges: a line of the runner's own outage or a merge that changed only plan files proves no merge broke main, so run the failed jobs again and close the revert with that line.", say: {es: "Cuando aparece una solicitud de reversión por un main rojo, lee el trabajo fallido antes de que se fusione: una línea de avería del propio servicio o una fusión que solo cambió archivos del plan prueba que ninguna fusión rompió main, así que repite los trabajos fallidos y cierra la reversión con esa línea.", it: "Quando compare una richiesta di ripristino per un main rosso, leggi il lavoro fallito prima che venga unita: una riga di guasto del servizio stesso o un'unione che ha cambiato solo file del piano prova che nessuna unione ha rotto main, quindi riesegui i lavori falliti e chiudi il ripristino con quella riga.", pt: "Quando aparece um pedido de reversão por uma main vermelha, leia o trabalho falhado antes de ser fundido: uma linha de avaria do próprio serviço ou uma fusão que só mudou ficheiros do plano prova que nenhuma fusão partiu a main, por isso repita os trabalhos falhados e feche a reversão com essa linha.", ro: "Când apare o cerere de revenire pentru un main roșu, citește lucrarea eșuată înainte să fie îmbinată: o linie de pană a serviciului însuși sau o îmbinare care a schimbat doar fișiere de plan dovedește că nicio îmbinare nu a stricat main, deci rulează din nou lucrările eșuate și închide revenirea cu acea linie."},
+         uses: github/preflight, check: "fieldkit ci mainred", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_mainred_revert_guards.py]}
 
   - id: new-short-name
     title: "A new fk short name is run through the message rules before it merges"
@@ -365,6 +375,12 @@ procedures:
     steps:
       - {id: Q1, does: "Read the last refusal with `fieldkit ship batch status`: a gate marked `at: push` (new-tests) must never refuse the queue, which asks its gates at=batch; the refusal names the test, and a test that needs a console is a NOTE, not a failure.", say: {es: "Lee la última negativa con `fieldkit ship batch status`: una puerta marcada `at: push` nunca debe negar a la cola; la negativa nombra la prueba, y una prueba que necesita consola es una nota, no un fallo.", it: "Leggi l'ultimo rifiuto con `fieldkit ship batch status`: un controllo segnato `at: push` non deve mai rifiutare la coda; il rifiuto nomina il test, e un test che richiede una console è una nota, non un errore.", pt: "Lê a última recusa com `fieldkit ship batch status`: uma porta marcada `at: push` nunca deve recusar a fila; a recusa nomeia o teste, e um teste que precisa de consola é uma nota, não uma falha.", ro: "Citește ultimul refuz cu `fieldkit ship batch status`: o poartă marcată `at: push` nu trebuie să refuze niciodată coada; refuzul numește testul, iar un test care cere consolă este o notă, nu un eșec."},
          run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19172_queue_gate.py]}
+
+  - id: test-left-a-thread-running
+    title: "A test is red with LEAK: left a thread running"
+    steps:
+      - {id: L1, does: "Read how the test stops what it started: a server whose port answers is not yet handed to the test, so make the test wait for the handover itself, stop exactly those servers and join the thread with no time limit.", say: {es: "Lee cómo la prueba detiene lo que inició: un servidor cuyo puerto responde aún no fue entregado a la prueba, así que haz que espere la entrega, detenga exactamente esos servidores y espere el hilo sin límite de tiempo.", it: "Leggi come il test ferma ciò che ha avviato: un server la cui porta risponde non è ancora stato consegnato al test, quindi fallo attendere la consegna, fermare proprio quei server e attendere il thread senza limite di tempo.", pt: "Leia como o teste para o que iniciou: um servidor cuja porta responde ainda não foi entregue ao teste, por isso faça-o esperar a entrega, parar exatamente esses servidores e esperar a thread sem limite de tempo.", ro: "Citește cum oprește testul ce a pornit: un server al cărui port răspunde nu a fost încă predat testului, deci fă-l să aștepte predarea, să oprească exact acele servere și să aștepte firul fără limită de timp."},
+         uses: github/preflight, check: "fieldkit ci mainred", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_hub_server.py]}
 
   - id: memory-test-red
     title: "A memory test is red on a change that did not touch it"
@@ -457,14 +473,57 @@ procedures:
       - {id: P4, does: "Undo puts back the last change from the journal, and remove is only for what you have backed up and tried first on a practice folder with --sandbox.", say: {es: "Deshacer restaura el último cambio desde el diario. Usa remove NAME --yes solo con lo que tiene copia. Pruébalo antes en una carpeta de práctica con --sandbox, nunca en un home real.", it: "Annulla rimette l'ultima modifica dal diario. Usa remove NAME --yes solo per ciò che ha una copia. Provalo prima su una cartella di prova con --sandbox, mai su una home reale.", pt: "Desfazer repõe a última mudança a partir do diário. Use remove NAME --yes só para o que tem cópia. Experimente antes numa pasta de prática com --sandbox, nunca numa home real.", ro: "Anularea pune la loc ultima schimbare din jurnal. Folosește remove NAME --yes doar pentru ce are copie. Încearcă întâi pe un folder de practică cu --sandbox, niciodată pe un home real."},
          run: "fieldkit psua undo", check: "fieldkit psua list plugins", systems: [linux, windows], next: null, enforced_by: [ci:test_psua.py]}
 
-  - id: document-two-tracks
-    title: "Write the two documents: one for everyone, one for developers"
+  - id: ai-clean-slate
+    title: "Start a clean lesson: see what 83 AI tools left on this computer, clean one tool or all, and put it back if needed"
     steps:
-      - {id: D1, does: "Plan: list the document groups and what each must say, for everyone and for developers.", say: {es: "Planifica: lista los grupos de documentos y qué debe decir cada uno, para todos y para desarrolladores.", it: "Pianifica: elenca i gruppi di documenti e cosa deve dire ciascuno, per tutti e per sviluppatori.", pt: "Planeje: liste os grupos de documentos e o que cada um deve dizer, para todos e para desenvolvedores.", ro: "Planifică: listează grupurile de documente și ce trebuie să spună fiecare, pentru toți și pentru dezvoltatori."},
-         run: "fieldkit docs plan", check: "fieldkit docs plan", systems: [linux, windows], next: D2, enforced_by: [{none: "a person or a model writes the text"}]}
-      - {id: D2, does: "Write: fill docs/FOR-EVERYONE.md (short plain sentences) and docs/FOR-DEVELOPERS.md; a missing starting file is added by this step.", say: {es: "Escribe: completa docs/FOR-EVERYONE.md (frases cortas y sencillas) y docs/FOR-DEVELOPERS.md.", it: "Scrivi: compila docs/FOR-EVERYONE.md (frasi brevi e semplici) e docs/FOR-DEVELOPERS.md.", pt: "Escreva: preencha docs/FOR-EVERYONE.md (frases curtas e simples) e docs/FOR-DEVELOPERS.md.", ro: "Scrie: completează docs/FOR-EVERYONE.md (propoziții scurte și simple) și docs/FOR-DEVELOPERS.md."},
-         run: "fieldkit project fix", check: "fieldkit project check", systems: [linux, windows], next: D3, enforced_by: [gap:G19.203]}
-      - {id: D3, does: "Render: make the two tracks from the sources.", say: {es: "Genera: crea las dos vías a partir de las fuentes.", it: "Genera: crea le due vie dalle fonti.", pt: "Gere: crie as duas trilhas a partir das fontes.", ro: "Generează: creează cele două căi din surse."},
-         run: "fieldkit docs render", check: "fieldkit docs check", systems: [linux, windows], next: D4, enforced_by: [gap:G19.203]}
-      - {id: D4, does: "Check: the rendered documents are current and read plainly; at a release the page step judges them again.", say: {es: "Comprueba: los documentos generados están al día y se leen con claridad.", it: "Controlla: i documenti generati sono aggiornati e si leggono chiaramente.", pt: "Verifique: os documentos gerados estão atualizados e são claros.", ro: "Verifică: documentele generate sunt la zi și se citesc clar."},
-         run: "fieldkit docs check --strict", check: "fieldkit docs check --strict", systems: [linux, windows], next: null, enforced_by: [gate:release-gate]}
+      - {id: A0, does: "Before starting the cleaner from a script, a gate or a send-off check, know that it never asks for administrator rights by itself: only a person at a terminal types --elevate, and with CI, PYTEST_CURRENT_TEST or FIELDKIT_SWEEP_MARK set, or no terminal, asking is refused.", say: {es: "El limpiador nunca pide derechos de administrador por sí solo: solo una persona en una terminal escribe --elevate.", it: "Il pulitore non chiede mai da solo i diritti di amministratore: solo una persona in un terminale scrive --elevate.", pt: "O limpador nunca pede direitos de administrador sozinho: só uma pessoa num terminal escreve --elevate.", ro: "Curățătorul nu cere singur drepturi de administrator: doar o persoană la un terminal scrie --elevate."},
+         run: "fieldkit aiclean map --preview", check: "fieldkit aiclean map --preview", systems: [linux, windows], next: A1, enforced_by: [ci:test_aiclean_no_admin_prompt.py]}
+      - {id: A1, does: "List the AI tools the cleaner knows (the catalog, nothing is scanned, nothing is written).", say: {es: "Lista las herramientas de IA que conoce el limpiador (el catálogo; no se escanea ni se escribe nada).", it: "Elenca gli strumenti di IA che il pulitore conosce (il catalogo; non si scansiona né si scrive nulla).", pt: "Liste as ferramentas de IA que o limpador conhece (o catálogo; nada é varrido nem escrito).", ro: "Listează uneltele AI pe care le știe curățătorul (catalogul; nu se scanează și nu se scrie nimic)."},
+         run: "fieldkit aiclean map --preview", check: "fieldkit aiclean map --preview", systems: [linux, windows], next: A2, enforced_by: [ci:test_aiclean.py]}
+      - {id: A2, does: "Preview the clean slate for one tool alone (cursor here), then for all: the list and the size, nothing moves.", say: {es: "Previsualiza la limpieza para una sola herramienta (aquí cursor) y luego para todas: la lista y el tamaño, nada se mueve.", it: "Anteprima della pulizia per un solo strumento (qui cursor) e poi per tutti: elenco e dimensione, nulla si sposta.", pt: "Pré-visualize a limpeza de uma só ferramenta (aqui cursor) e depois de todas: a lista e o tamanho, nada se move.", ro: "Previzualizează curățarea pentru o singură unealtă (aici cursor) și apoi pentru toate: lista și mărimea, nu se mută nimic."},
+         run: "fieldkit aiclean slate --only cursor --preview", check: "fieldkit aiclean slate --only cursor --preview", systems: [linux, windows], next: A3, enforced_by: [ci:test_aiclean.py]}
+      - {id: A3, does: "Clean for real, where the cleaner shows the list again, asks one yes and moves everything to the Recycle Bin or Trash.", say: {es: "Limpia de verdad: el limpiador muestra la lista otra vez y pide un sí; todo va a la Papelera. Después graba la lección.", it: "Pulisci davvero: il pulitore mostra di nuovo l'elenco e chiede un sì; tutto va nel Cestino. Poi registra la lezione.", pt: "Limpe de verdade: o limpador mostra a lista outra vez e pede um sim; tudo vai para a Reciclagem. Depois grave a lição.", ro: "Curăță pe bune: curățătorul arată din nou lista și cere un da; totul merge în Coșul de reciclare. Apoi înregistrează lecția."},
+         run: "fieldkit aiclean slate", check: "fieldkit aiclean map --preview", systems: [linux, windows], next: A4, enforced_by: [ci:test_aiclean.py]}
+      - {id: A4, does: "To put it back, open the menu and choose undo, or restore from the Recycle Bin or Trash by hand.", say: {es: "Para devolverlo, abre el menú y elige deshacer, o restaura a mano desde la Papelera.", it: "Per rimetterlo a posto, apri il menu e scegli annulla, oppure ripristina a mano dal Cestino.", pt: "Para repor, abra o menu e escolha desfazer, ou restaure à mão da Reciclagem.", ro: "Ca să pui totul la loc, deschide meniul și alege anulare, sau restaurează manual din Coșul de reciclare."},
+         run: "fieldkit aiclean menu", check: "fieldkit aiclean map --preview", systems: [linux, windows], next: null, enforced_by: [ci:test_aiclean.py]}
+
+  - id: document-two-tracks
+    title: 'Write the two documents: one for everyone, one for developers'
+    steps:
+    - id: D1
+      does: 'Plan: read what each document must say, for everyone and for developers.'
+      run: fieldkit docs guide
+      check: fieldkit project check
+      systems: &id001
+      - linux
+      - windows
+      next: D2
+      enforced_by:
+      - none: a person or a model writes the text
+    - id: D2
+      does: 'Write: fill docs/FOR-EVERYONE.md (short plain sentences) and docs/FOR-DEVELOPERS.md; remove the line `STATUS:
+        starting text` from each when done.'
+      run: fieldkit project fix
+      check: fieldkit project check --written
+      systems: *id001
+      next: D3
+      enforced_by:
+      - gap:G19.203
+    - id: D3
+      does: 'Page: write docs/opening.md (what it is, should you get it, why it matters), then compose the page from the two
+        documents.'
+      run: fieldkit release-page compose --opening docs/opening.md --layman docs/FOR-EVERYONE.md --developer docs/FOR-DEVELOPERS.md
+        --out docs/page.md
+      check: fieldkit release-page check docs/page.md
+      systems: *id001
+      next: D4
+      enforced_by:
+      - gate:release-gate
+    - id: D4
+      does: 'Check: both documents read plainly and every number comes from the project''s own sources (README.md).'
+      run: fieldkit docs release --source README.md --layman-doc docs/FOR-EVERYONE.md --developer-doc docs/FOR-DEVELOPERS.md
+      check: fieldkit docs release --source README.md --layman-doc docs/FOR-EVERYONE.md --developer-doc docs/FOR-DEVELOPERS.md
+      systems: *id001
+      next: null
+      enforced_by:
+      - gate:release-gate

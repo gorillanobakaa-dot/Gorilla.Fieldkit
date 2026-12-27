@@ -1,6 +1,6 @@
 # run: fieldkit mutate --plan tests/ownerfiles_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ownerfiles.py
 - file: fieldkit/method/ownerfiles.py
-  swap: ['    mine = [f for f in files if ENFORCING.fullmatch(f)]', '    mine = []']
+  swap: ['    mine = [f for f in files if ENFORCING.fullmatch(f) or f in OWNER_LISTS]', '    mine = []']
   why: a branch that changes a guard is seen
 - file: fieldkit/method/ownerfiles.py
   swap: [' and it.get("approved") is True)', ')']
@@ -11,3 +11,6 @@
 - file: fieldkit/method/ownerfiles.py
   swap: ['        if r.returncode:', '        if False:']
   why: a git call that failed is not a pass
+- file: fieldkit/method/ownerfiles.py
+  swap: [' or f in OWNER_LISTS]', ']']
+  why: the list that lets code past the length check is the owner's file

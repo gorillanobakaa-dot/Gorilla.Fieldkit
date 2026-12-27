@@ -22,6 +22,7 @@ ALLOWED = {
     "psua/ui.py": "full-screen keys, emptied before the screen by asking.flush_typed",
     "ui/theme.py": "picker keys, emptied by asking.flush_typed", "sessioncontrol/pick.py": "picker keys, emptied by asking.flush_typed",
     "kits/hdmi_harness/fix.py": "keep or revert keys, emptied by asking.flush_typed",
+    "aiclean/pick.py": "picker keys, emptied by asking.flush_typed",
 }
 KEYS = {"getwch", "getch", "get_wch"}
 

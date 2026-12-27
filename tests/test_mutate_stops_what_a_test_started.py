@@ -65,3 +65,22 @@ def test_what_a_finished_test_left_running_is_stopped(tmp_path, monkeypatch):
 def test_a_test_that_passes_still_passes_and_its_output_comes_back():
     assert mu.run_test([sys.executable, "-c", "print('1 passed')"], timeout=60) == (True, "1 passed\n")
     assert mu.run_test(["no-such-program-fieldkit"])[0] is None
+
+
+def test_a_leftover_that_holds_no_output_open_is_stopped_when_the_test_ends_by_itself(tmp_path, monkeypatch):
+    """The test ends and its pipes close at once, so only the last stop can end the spinner it was seen to start."""
+    monkeypatch.setattr(mu, "TICK_S", 0.2)
+    note = tmp_path / "pid"
+    test = [sys.executable, "-c",
+            "import subprocess, sys, time\n"
+            "p = subprocess.Popen([sys.executable, '-c', 'while True: pass'], stdin=subprocess.DEVNULL,\n"
+            "                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
+            f"open({str(note)!r}, 'w').write(str(p.pid))\n"
+            "time.sleep(2)\n"]                          # longer than a tick: the spinner is seen while the test runs
+    passed, _out = mu.run_test(test, timeout=60)
+    pid = int(note.read_text())
+    try:
+        assert passed is True
+        assert _gone(pid)
+    finally:
+        _never_left_behind(pid)

@@ -177,6 +177,11 @@ def test_a_wheel_lets_the_folder_it_was_built_from_do_the_update(tmp_path, monke
     stamp.write_text(json.dumps({"source": str(wheel)}), encoding="utf-8")
     monkeypatch.setattr("fieldkit.core.installed._sibling_installed", lambda env: None)
     assert sync.source_tree(wheel, stamp) is None               # a stamp that names a package folder is no source
+    other = tmp_path / "other" / "site-packages"                # a package folder that does hold sync.py is still no source
+    (other / "fieldkit" / "core").mkdir(parents=True)
+    (other / "fieldkit" / "core" / "sync.py").write_text("", encoding="utf-8")
+    stamp.write_text(json.dumps({"source": str(other)}), encoding="utf-8")
+    assert sync.source_tree(wheel, stamp) is None
     ran = []
     run = lambda cmd, **kw: ran.append((cmd, kw)) or subprocess.CompletedProcess(cmd, 3)  # noqa: E731
     monkeypatch.setattr(sync, "cwd_checkout", lambda cwd=None: tmp_path / "mine")

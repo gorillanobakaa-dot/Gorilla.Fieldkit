@@ -1232,6 +1232,133 @@ pages:
     see:
     - fk sessions-list
     - fk sessions-find
+  ai-map:
+    examples:
+    - args:
+      - ai-map
+      - --show
+      out: 'ai-map = map every AI tool on this computer: where each keeps its files (read-only; --preview lists the
+        83 known tools) (full command: fieldkit aiclean map)'
+    errors:
+    - when: the catalog lists tools but a scan found none on this computer.
+      next: fk ai-map --help
+    see:
+    - fk ai-clean
+    - fk ai-slate
+  ai-clean:
+    examples:
+    - args:
+      - ai-clean
+      - --show
+      out: 'ai-clean = the AI cleaner menu: shows what each choice frees, asks YES (full command: fieldkit aiclean
+        menu)'
+    errors:
+    - when: the screen cannot read single keys.
+      next: fk ai-slate --preview
+    see:
+    - fk ai-map
+    - fk ai-slate
+  ai-slate:
+    examples:
+    - args:
+      - ai-slate
+      - --show
+      out: 'ai-slate = clean slate for every AI tool (--preview shows the list; --only ID cleans one tool alone) (full
+        command: fieldkit aiclean slate)'
+    errors:
+    - when: a tool is running, so what it touched today stays where it is.
+      next: fk ai-slate --preview
+    see:
+    - fk ai-map
+    - fk ai-clean
+  ai-tidy:
+    examples:
+    - args:
+      - ai-tidy
+      - --show
+      out: 'ai-tidy = caches and logs of AI tools only (full command: fieldkit aiclean tidy)'
+    errors:
+    - when: nothing is old enough to move.
+      next: fk ai-slate --preview
+    see:
+    - fk ai-map
+    - fk ai-clean
+  ai-leftovers:
+    examples:
+    - args:
+      - ai-leftovers
+      - --show
+      out: 'ai-leftovers = what uninstalled AI tools left behind (full command: fieldkit aiclean leftovers)'
+    errors:
+    - when: no uninstalled tool left anything.
+      next: fk ai-map
+    see:
+    - fk ai-map
+    - fk ai-clean
+  ai-uninstall:
+    examples:
+    - args:
+      - ai-uninstall
+      - --show
+      out: 'ai-uninstall = uninstall AI tools you pick, every trace (full command: fieldkit aiclean uninstall)'
+    errors:
+    - when: the tool is running, so it is not removed.
+      next: fk ai-leftovers
+    see:
+    - fk ai-map
+    - fk ai-clean
+  clean-cursor:
+    examples:
+    - args:
+      - clean-cursor
+      - --show
+      out: 'clean-cursor = clean slate for Cursor only (--preview first) (full command: fieldkit aiclean slate --only
+        cursor)'
+    errors:
+    - when: the tool is running, so what it touched today stays where it is.
+      next: fk ai-slate --preview
+    see:
+    - fk ai-slate
+    - fk ai-map
+  cursor-clean:
+    examples:
+    - args:
+      - cursor-clean
+      - --show
+      out: 'cursor-clean = clean slate for Cursor only (--preview first) (full command: fieldkit aiclean slate --only
+        cursor)'
+    errors:
+    - when: the tool is running, so what it touched today stays where it is.
+      next: fk ai-slate --preview
+    see:
+    - fk ai-slate
+    - fk ai-map
+  clean-antigravity-cli:
+    examples:
+    - args:
+      - clean-antigravity-cli
+      - --show
+      out: 'clean-antigravity-cli = clean slate for the Antigravity CLI only (--preview first) (full command: fieldkit
+        aiclean slate --only antigravity-cli)'
+    errors:
+    - when: the tool is running, so what it touched today stays where it is.
+      next: fk ai-slate --preview
+    see:
+    - fk ai-slate
+    - fk ai-map
+  antigravity-cli-clean:
+    examples:
+    - args:
+      - antigravity-cli-clean
+      - --show
+      out: 'antigravity-cli-clean = clean slate for the Antigravity CLI only (--preview first) (full command: fieldkit
+        aiclean slate --only antigravity-cli)'
+    errors:
+    - when: the tool is running, so what it touched today stays where it is.
+      next: fk ai-slate --preview
+    see:
+    - fk ai-slate
+    - fk ai-map
   msdocs:
     examples:
     - args:

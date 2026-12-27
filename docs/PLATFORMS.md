@@ -65,7 +65,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 
 ## Beyond cards: pipelines, skills, workflows, hooks, modules
 
-59 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 42 native-only.
+61 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 44 native-only.
 
 | Id | Present on | Missing on | Status | Action | Target / reason | Effort | # | Evidence |
 |---|---|---|---|---|---|---|---|---|
@@ -86,6 +86,8 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `stage:firefox-linux` | linux | windows | INCOMPATIBLE | DOCUMENT | the firefox-windows pipeline is the Windows counterpart (same stages, Windows tools) | M |  | fieldkit/build/pipelines/firefox-linux.yaml |
 | `stage:firefox-windows` | windows | linux | INCOMPATIBLE | DOCUMENT | the firefox-linux pipeline is the Linux counterpart (same stages, Linux tools) | M |  | fieldkit/build/pipelines/firefox-windows.yaml |
 | `stage:sensors-gorilla` | linux | windows | INCOMPATIBLE | DOCUMENT | gorilla-tpfancontrol and fieldkit hog read the sensors on Windows | M |  | fieldkit/emerge/recipes/sensors-gorilla.yaml |
+| `module:fieldkit/aiclean/cleaner.py` | windows | linux | NATIVE-ONLY | CREATE | the registry backup and delete exist on Windows only; on Linux the cleaner moves files to… | M |  | fieldkit/aiclean/cleaner.py |
+| `module:fieldkit/aiclean/forensic.py` | windows | linux | NATIVE-ONLY | CREATE | the Store (MSIX) package list exists on Windows only; Linux has snap and flatpak, which t… | M |  | fieldkit/aiclean/forensic.py |
 | `module:fieldkit/build/kernel.py` | linux | windows | NATIVE-ONLY | CREATE | a Linux kernel is built only on Linux (POSIX date shim, make, dpkg-buildpackage); Windows… | M |  | fieldkit/build/kernel.py |
 | `module:fieldkit/buildh/task.py` | windows | linux | NATIVE-ONLY | CREATE | UAC elevation (the _elevated check) exists only on Windows; a root action on Linux goes t… | M |  | fieldkit/buildh/task.py |
 | `module:fieldkit/core/editable.py` | windows | linux | NATIVE-ONLY | CREATE | only Windows refuses to overwrite a running .exe (a sharing violation); Linux replaces a… | M |  | fieldkit/core/editable.py |
