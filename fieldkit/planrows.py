@@ -303,18 +303,30 @@ def tidy(root=None):
     return moved
 
 
-def open_pr_rows(root, run=fkproc.run):
+def _own_branch(root, run=fkproc.run):
+    """-> the branch this checkout is on ('' when it is on none or git cannot say)."""
+    rc, out = _git(Path(root), "branch", "--show-current", run=run)
+    return "" if rc else out.strip()
+
+
+def open_pr_rows(root, run=fkproc.run, but=""):
     """-> {row id: [open pull request numbers]} for the row files open pull requests add (one `gh pr list`), or None
-    when GitHub cannot be read (G19.219: two branches took one number and only the second merge showed it)."""
+    when GitHub cannot be read (G19.219: two branches took one number and only the second merge showed it). `but` = the
+    branch that asks: its own pull request is left out (G19.221: the gate refused the second push of every such branch)."""
     import json
     try:
-        r = run(["gh", "pr", "list", "--state", "open", "--limit", "200", "--json", "number,files"], cwd=str(root),
+        r = run(["gh", "pr", "list", "--state", "open", "--limit", "200", "--json", "number,files,headRefName"], cwd=str(root),
                 capture_output=True, text=True, encoding="utf-8", timeout=60, moving=True)
         prs = json.loads(r.stdout) if r.returncode == 0 else None
     except (OSError, ValueError, fkproc.subprocess.SubprocessError):
         prs = None
     if prs is None:
         return None
+    return _rows_added([pr for pr in prs if pr.get("headRefName") != but])
+
+
+def _rows_added(prs):
+    """-> {row id: [pull request numbers]} for the row files these pull requests add."""
     found = {}
     for pr in prs:
         for f in pr.get("files") or []:
@@ -356,7 +368,7 @@ def place_gate(root, base="main", run=fkproc.run):
     rc, added = _git(Path(root), "diff", "--name-only", "--no-renames", "--diff-filter=A", f"origin/{base}...HEAD", "--",
                      FOLDER, DONE_FOLDER, run=run)
     if not rc and added.split():
-        refusal = clash_gate(root, added.split(), open_pr_rows(root, run))
+        refusal = clash_gate(root, added.split(), open_pr_rows(root, run, but=_own_branch(root, run)))
         if refusal:
             return refusal
     bad = misplaced(out.split(), root)
