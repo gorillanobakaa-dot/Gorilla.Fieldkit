@@ -6175,6 +6175,7 @@ tools:
   output: own
   platforms: [linux, windows]
   exits: {2: "usage", 3: "a function CHANGED or was LOST, or a file could not be read (NOT CHECKED)"}
+  e2e: {linux: e2e-lessons-linux, windows: e2e-lessons-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_funcdiff.py"]
   skill: skills/fieldkit-ship/SKILL.md
   person:
