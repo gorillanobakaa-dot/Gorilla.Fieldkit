@@ -130,6 +130,15 @@ def tool_running(tool, run=fkproc.run):
         return False
 
 
+def restart_tool(tool, run, sleep):
+    """Stop the unlock tool and start it again; never stops it when the start would be refused (no person, not elevated)."""
+    from fieldkit.core.adminask import may_ask_admin
+    if not may_ask_admin(record=False):
+        return False
+    stop_tool(tool, run)
+    return start_tool(tool, run, wait=10, sleep=sleep)
+
+
 def start_tool(tool, run=fkproc.run, wait=15, sleep=time.sleep):
     """Start the unlock tool as administrator (a logon task already is; a manual run asks Windows) and wait for it."""
     if not tool or not Path(tool).is_file():
@@ -213,11 +222,8 @@ def check(fix=False, platform=None, run=fkproc.run, sleep=time.sleep, tool=None,
         v = verdict(mhz, base, running, ratio)
         if v == "throttled" and fix:
             before = mhz
-            from fieldkit.core.adminask import may_ask_admin
-            if tool and may_ask_admin(record=False):   # never stop the tool when it could not be started again
-                stop_tool(tool, run)
-                if start_tool(tool, run, wait=10, sleep=sleep):
-                    st["actions"].append("restarted the unlock tool")
+            if tool and restart_tool(tool, run, sleep):
+                st["actions"].append("restarted the unlock tool")
             from ..thermal import governor
             governor.set_cap(100)
             st["actions"].append("maximum processor state back to 100%")

@@ -244,6 +244,11 @@ def _install_helper(paths, drives):
     return 0 if code == 0 else 3
 
 
+def _click(args):
+    """The right-click is a person asking (core/adminask.py)."""
+    return {"FIELDKIT_PERSON_CLICK": "1"} if getattr(args, "explorer", False) else {}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="fieldkit ownership")
     sub = parser.add_subparsers(dest="action", required=True)
@@ -265,8 +270,7 @@ def main(argv=None):
     elev.add_argument("--drive", action="append", default=[])
     sub.add_parser("install-explorer", help="register the current user's Take Ownership Explorer action")
     args = parser.parse_args(argv)
-    if getattr(args, "explorer", False):
-        os.environ["FIELDKIT_PERSON_CLICK"] = "1"  # the right-click is a person asking (core/adminask.py)
+    os.environ.update(_click(args))
     if sys.platform != "win32":
         print("Take Ownership is available on Windows.")
         return 2

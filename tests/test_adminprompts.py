@@ -69,6 +69,7 @@ def person(monkeypatch, tmp_path):
 
 
 def test_a_click_with_no_stdin_is_allowed_and_recorded(person, monkeypatch):
+    monkeypatch.delenv("PYTEST_CURRENT_TEST")   # pytest sets its mark after the fixtures ran
     monkeypatch.setenv(adminask.CLICK, "1")
     assert adminask.may_ask_admin() is True
     assert len(person.read_text().splitlines()) == 1
