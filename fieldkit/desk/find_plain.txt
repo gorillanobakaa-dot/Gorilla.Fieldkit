@@ -1838,3 +1838,4 @@ command:plan master closed|Lists the closed master plans with their counts.|Arat
 command:plan master verify|Proves every closed master plan is unchanged.|Arată că fiecare plan principal închis a rămas neschimbat.
 tool:psua|Lists, pauses, removes and restores the plugins and skills of your AI programs.|Listează, pune pe pauză, elimină și restaurează pluginurile și abilitățile programelor AI.
 tool:aiclean|clean up the leftovers of AI tools, one tool or all of them, and see first what would go|curata ramasitele uneltelor AI, una singura sau toate, si vezi mai intai ce ar disparea
+command:lessons brakes|Lists every typed number that stops or delays work and refuses a new one with no reason written beside it.|Listează fiecare număr scris de mână care oprește sau întârzie munca și refuză unul nou fără motiv scris alături.
