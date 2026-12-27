@@ -52,7 +52,8 @@ def _note(path=None, now=None):
         tmp = "%s.%d.tmp" % (path, os.getpid())
         with open(tmp, "w", encoding="utf-8") as f:
             f.write("\n".join(old + [json.dumps(row)]) + "\n")
-        os.replace(tmp, path)
+        from fieldkit.core import heldfile
+        heldfile.replace_quiet(tmp, path)
     except OSError:
         pass  # a record that cannot be written never stops the person's own request
 
