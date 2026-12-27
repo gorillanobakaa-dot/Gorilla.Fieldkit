@@ -1494,3 +1494,19 @@ def test_a_batch_merged_by_github_gets_its_merged_row(world):
     rows = [r for r in batch.read_journal(repo) if r["kind"] == "merged"]
     assert [(r["pr"], r["members"]) for r in rows] == [(7, [1, 2])]
     assert batch.note_merged(repo, GH()) == []          # written once
+
+
+def test_g19_301_a_not_collected_row_is_written_once_per_reason(world, monkeypatch):
+    repo = world["repo"]
+    left = [{"pr": 5, "why": "its own CI is red"}]
+    for _ in range(3):                                           # three passes, the same reason
+        batch.journal_left(repo, batch.read_journal(repo), left)
+    assert [r["pr"] for r in batch.read_journal(repo) if r["kind"] == "not-collected"] == [5]
+    batch.journal_left(repo, batch.read_journal(repo), [{"pr": 5, "why": "draft"}])      # a changed reason is written
+    assert len([r for r in batch.read_journal(repo) if r["kind"] == "not-collected"]) == 2
+    # the company wait finds a first sight that lies beyond the tail by reading the whole journal
+    monkeypatch.setattr(batch, "TAIL_ROWS", 2)
+    batch.company_wait(repo, 9, now=1000.0)
+    for i in range(5):
+        batch.journal(repo, "x", i=i)
+    assert batch.company_wait(repo, 9, now=1000.0 + 300) == 5          # 10 min wait, 5 min gone
