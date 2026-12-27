@@ -31,7 +31,8 @@ def idle_window():
     try:
         from fieldkit.method import ciplan
         return float(ciplan.load_config()["hang"]["idle"])
-    except Exception:                                  # no config to read: the watchdog's documented least window
+    except Exception as e:                             # no config to read: the watchdog's documented least window
+        print(f"::warning title=fallback::ci.yaml hang.idle unreadable ({type(e).__name__}); idle window 120 s", file=sys.stderr)
         return 120.0
 
 
