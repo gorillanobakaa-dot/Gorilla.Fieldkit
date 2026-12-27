@@ -26,7 +26,7 @@ if $SUDO dpkg -i "$DEB" && command -v desktop-file-validate >/dev/null 2>&1; the
   echo "desktop-file-validate installed from the pinned package (no network)"; exit 0
 fi
 echo "dpkg could not install the pinned package; falling back to apt (bounded)"
-$SUDO dpkg -r desktop-file-utils >/dev/null 2>&1 || true
+$SUDO dpkg -r desktop-file-utils >/dev/null 2>&1 || echo "::warning title=fallback::dpkg -r desktop-file-utils failed; apt fallback goes on over a possible half install"
 for wait in 30 60 0; do
   $SUDO apt-get -o Acquire::Retries=3 update &&
     $SUDO apt-get -o Acquire::Retries=3 install -y --no-install-recommends desktop-file-utils && exit 0
