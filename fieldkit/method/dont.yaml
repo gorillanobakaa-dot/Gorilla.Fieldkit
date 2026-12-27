@@ -2051,3 +2051,8 @@ rules:
     cost: "2026-12-27 02:36: the wait ended in two seconds with exit 0 while the pull request was open; two changes waited for that merge and the session looked again by hand, because the router refuses a hand-made wait."
     do: "Run `fieldkit ship ci-wait PR --merged` in the background: it returns when the pull request reads MERGED or CLOSED. The router's refusal names it. Cookbook: repair-round."
     proof: "tests/test_autopilot_toolrouter.py"
+  - id: message.a-warning-names-an-owner-step-only-when-there-is-one
+    dont: "Tell every session 'the owner renews it' for a mandate that ends soon without asking whether a longer mandate names the same repositories."
+    cost: "2026-12-27: a test mandate from October ended in a day; every session got the renew command once a day for a week and one handed it to the owner as a chore, while the owner-wide mandate covered the repository for six more weeks."
+    do: "A warning that sends someone to the owner first checks that the step changes something. `fieldkit mandate status` is silent for a covered mandate, or says NOT an owner step and names the doors that close with it. Cookbook: a-mandate-ends-soon."
+    proof: "tests/test_mandate_upkeep.py"

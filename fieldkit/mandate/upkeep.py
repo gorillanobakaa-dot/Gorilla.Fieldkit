@@ -20,6 +20,8 @@ Owner, 2026-10-26 ("fa permanent 1,2,3,4"): the one-approval system becomes part
     pasted lines come back. So WARN_DAYS before the end a single line says so in `mandate status`, `mandate start`
     (the command post's board check) and once per session per day in the UserPromptSubmit hook (room.py). One line,
     never repeated within the session's day: no nag loop.
+    A mandate that ends while a longer one names the same repositories is not that case (2026-12-27, G19.237): pushes
+    go on, so the line is silent, or names only the doors that close with it and says it is not an owner step.
   - renewing is approving: the owner's typed yes and passphrase at a real terminal, the same screen as approve (every
     door, NOT COVERED, the threat model). A stopped mandate is never renewed (a stop is permanent for it). The
     passphrase is checked BEFORE the file changes, and a failed seal puts the old file and seal back, so a renewal
@@ -60,8 +62,64 @@ def _ends(path):
         return None
 
 
+def _keepers(p, paths, states, today):
+    """The OTHER mandates in force that still run after the warning window, when together they name every repository
+    of `p` -> [(path, mandate, its end)], else []. 2026-12-27 (G19.237): a two-month-old test mandate ended in a day
+    and every session was told "the owner renews it", while the owner-wide mandate covered the same repository for
+    six more weeks; a model handed the owner that command as a chore."""
+    from . import mandate as M
+    try:
+        repos = M.load(p).get("repos") or {}
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    keep = []
+    for q in paths:
+        ends = _ends(q)
+        if q == p or not states[q][0] or ends is None or (ends - today).days <= WARN_DAYS:
+            continue
+        try:
+            keep.append((q, M.load(q), ends))
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    named = {r for _, m, _ in keep for r in (m.get("repos") or {})}
+    return keep if repos and set(repos) <= named else []
+
+
+def own_doors(mine, others):
+    """What `mine` allows and none of `others` does, in plain words: the push and tag patterns by name, the merge
+    condition, the install budget, a Mac, owner approvals, a release cycle. A pattern is compared by its text, so one
+    a wider pattern already covers is still named: too much said, never too little."""
+    from . import mandate as M
+    out = []
+    for repo in mine.get("repos") or {}:
+        cfg = M.repo_cfg(mine, repo) or {}
+        theirs = [c for c in (M.repo_cfg(m, repo) for m in others) if c is not None]
+        for key, word in (("push", "push"), ("tags", "tag")):
+            have = {x for c in theirs for x in (c.get(key) or [])}
+            extra = [x for x in (cfg.get(key) or []) if x not in have]
+            if extra:
+                out.append(f"{word} {', '.join(extra)} in {repo}")
+        mm = cfg.get("merge_to_main")
+        if mm and all(c.get("merge_to_main") != mm for c in theirs):
+            out.append(f"merge into {repo} main when {', '.join(map(str, mm.get('when') or []))}")
+
+    def budget(m):
+        try:
+            return float((m.get("install") or {}).get("budget_gb", 0) or 0)
+        except (TypeError, ValueError, AttributeError):
+            return 0.0
+    if budget(mine) > max([budget(m) for m in others] or [0.0]):
+        out.append(f"installs up to {budget(mine):g} GB")
+    for key, word in (("mac", "access to a Mac"), ("owner_approvals", "owner approvals"), ("release", "a release cycle")):
+        v = mine.get(key)
+        if v and (key != "release" or isinstance(v, dict)) and all(m.get(key) != v for m in others):
+            out.append(word)
+    return out
+
+
 def expiry_lines(today=None, paths=None):
-    """One line per mandate in force that ends within WARN_DAYS, or that expired within the last 14 days."""
+    """One line per mandate in force that ends within WARN_DAYS, or that expired within the last 14 days. A mandate
+    whose repositories a longer one covers is no owner step: nothing is said, or only what closes with it."""
     from . import mandate as M
     today = today or date.today()
     out = []
@@ -74,7 +132,15 @@ def expiry_lines(today=None, paths=None):
             continue
         ok, why = states[p]
         left = (ends - today).days
-        if ok and left <= WARN_DAYS:
+        keep = _keepers(p, paths, states, today) if ok and left <= WARN_DAYS else []
+        if keep:
+            own = own_doors(M.load(p), [m for _, m, _ in keep])
+            if own:                                    # covered and nothing of its own: history, not news
+                out.append(f"MANDATE {p.stem} ends {ends} ({left} day(s) left): NOT an owner step, "
+                           f"{', '.join(q.stem for q, _, _ in keep)} covers its repositories until "
+                           f"{min(e for _, _, e in keep)}. Closing with it: {'; '.join(own)}. Only if that is still "
+                           f"wanted: fieldkit mandate renew {p} (typed yes + passphrase)")
+        elif ok and left <= WARN_DAYS:
             out.append(f"MANDATE {p.stem} ends {ends} ({left} day(s) left): the owner renews it with "
                        f"fieldkit mandate renew {p} (typed yes + passphrase)")
         # an old mandate that expired while another is in force is history, not news
