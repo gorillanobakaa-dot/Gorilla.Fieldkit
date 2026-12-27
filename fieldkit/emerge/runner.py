@@ -533,6 +533,13 @@ def own_checks(recipe, mode, offloads, disk=None, ram=None, longpath_rows=None, 
     return rows
 
 
+def fixes_by_stage(fixes):
+    out = {}
+    for f in fixes:
+        out[f["stage"]] = out.get(f["stage"], 0) + 1
+    return out
+
+
 class Emerge:
     def __init__(self, recipe, mode="iterate", say=print, fixer=None, offloader=None, inbox_add=None,
                  clock=time.monotonic, hold=False, guard=True, allow_fix=True, local_only=False, who=None,
@@ -960,11 +967,7 @@ class Emerge:
             sid, key, tail, fixable = failed
             n_fix = fixes.get(sid, 0)
             max_fix = int(self.recipe.by_id[sid].get("max_fix", 2))
-            if fixable and self.allow_fix and n_fix >= max_fix > 0 and sid not in self.spent_retried:
-                # G19.292: the fix budget is spent; the stage runs once more on a fresh read of the recipe (no cached
-                # state) before the owner is asked. Only a second failure reaches the inbox. The cap is per stage (max_fix).
-                self.spent_retried.add(sid)
-                self.say(f"    {sid}: fix budget of {max_fix} spent; one clean re-run before anyone is asked")
+            if self._spent_rerun(sid, fixable, n_fix, max_fix):
                 continue
             if not (fixable and self.allow_fix and n_fix < max_fix):
                 self._always(report, sid)
@@ -1021,6 +1024,15 @@ class Emerge:
                 return
             refresh_bytecode(before, repos)              # the re-run imports the fixed source, not a stale .pyc
             self.recipe = self.recipe.reload()
+
+    def _spent_rerun(self, sid, fixable, n_fix, max_fix):
+        """G19.292: the fix budget is spent: the stage runs once more on a fresh read of the recipe before the owner is
+        asked. Only a second failure reaches the inbox. The cap is per stage (max_fix), never one number for all."""
+        if not (fixable and self.allow_fix and n_fix >= max_fix > 0) or sid in self.spent_retried:
+            return False
+        self.spent_retried.add(sid)
+        self.say(f"    {sid}: fix budget of {max_fix} spent; one clean re-run before anyone is asked")
+        return True
 
     def _found_elsewhere(self, repos, tail, tips, detached=None):
         """The model committed, but not where the build reads: name the commit(s); bring them in when they apply.
@@ -1115,8 +1127,7 @@ class Emerge:
               "counts": {"stages": len(report["stages"]),
                          "built": sum(e.get("status") == "pass" for e in report["stages"]),
                          "cached": sum(e.get("status") == "skip" for e in report["stages"]),
-                         "fixes": len(report["fixes"]), "fixes_by_stage": {sid: sum(f["stage"] == sid for f in report["fixes"]) for sid in {f["stage"] for f in report["fixes"]}},
-                         "llm_calls": self.llm_calls, "owner_prompts": 0},
+                         "fixes": len(report["fixes"]), "fixes_by_stage": fixes_by_stage(report["fixes"]), "llm_calls": self.llm_calls, "owner_prompts": 0},
               "sessions": [], "baseline_s": int(base * 60) if base else None,
               "notes": [f"mode {self.mode}", f"host {self.who}", "ratio = wall / (bare + tests)"]
               + ([f"vs the pre-AI baseline {base} min: {wall / 60:.1f} min wall"] if base else [])}

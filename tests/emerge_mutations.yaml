@@ -25,7 +25,7 @@
   swap: ['if not (fixable and self.allow_fix and n_fix < max_fix):', 'if not (fixable and self.allow_fix):']
   why: retries are bounded; past max_fix the run stops and the inbox gets it
 - file: fieldkit/emerge/runner.py
-  swap: ['and sid not in self.spent_retried:', 'and False:']
+  swap: ['or sid in self.spent_retried:', 'or False:']
   why: a stage whose fix budget is spent runs once more before the owner is asked (G19.292)
 - file: fieldkit/emerge/runner.py
   swap: ['failed = (sid, x["key"], f"offload to {s[''offload''].get(''device'')}: {res.get(''why'')}", False)', 'failed = (sid, x["key"], f"offload to {s[''offload''].get(''device'')}: {res.get(''why'')}", True)']
