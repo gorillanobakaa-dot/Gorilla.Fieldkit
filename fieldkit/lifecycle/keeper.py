@@ -576,6 +576,13 @@ class Ports(HookPorts):
         done = {"SUCCESS", "FAILURE", "ERROR", "NEUTRAL", "SKIPPED", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STALE"}
         return bool(checks) and all(c.get("status") == "COMPLETED" or c.get("state") in done for c in checks)
 
+    def _read_whole(self, g, r):
+        try:
+            whole = g._json("pr", "view", str(r["number"]), "-R", g.slug, "--json", "statusCheckRollup") or {}
+            return whole.get("statusCheckRollup") or []
+        except Exception:  # noqa: BLE001 - not known: no verdict from a cut list, never green
+            return []
+
     def _whole_rollups(self, g, rows):
         """G19.479: a list answer of CUT checks is a cut answer; read that one pull request whole (`gh pr view`).
         G19.508: a settled whole answer is kept by head (13 `gh pr view` a round came from here), the newest WHOLE_KEEP."""
@@ -584,27 +591,15 @@ class Ports(HookPorts):
             kept = json.loads(kept_file.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             kept = {}
-        new = False
-        for r in rows:
-            if len(r.get("statusCheckRollup") or ()) < Ports.CUT:
-                continue
+        n0 = len(kept)
+        for r in (r for r in rows if len(r.get("statusCheckRollup") or ()) >= Ports.CUT):
             oid = str(r.get("headRefOid") or "")
-            if oid in kept:
-                r["statusCheckRollup"] = kept.pop(oid)
-                kept[oid] = r["statusCheckRollup"]          # newest last
-                continue
-            try:
-                whole = g._json("pr", "view", str(r["number"]), "-R", g.slug, "--json", "statusCheckRollup") or {}
-                r["statusCheckRollup"] = whole.get("statusCheckRollup") or []
-            except Exception:  # noqa: BLE001 - not known: no verdict from a cut list, never green
-                r["statusCheckRollup"] = []
+            r["statusCheckRollup"] = kept.pop(oid, None) or self._read_whole(g, r)
             if oid and self._settled(r["statusCheckRollup"]):
-                kept[oid] = r["statusCheckRollup"]
-                new = True
-        if new:
-            kept = dict(list(kept.items())[-self.WHOLE_KEEP:])
+                kept[oid] = r["statusCheckRollup"]          # newest last
+        if len(kept) != n0 or kept:
             with contextlib.suppress(OSError):
-                kept_file.write_text(json.dumps(kept), encoding="utf-8", newline="\n")
+                kept_file.write_text(json.dumps(dict(list(kept.items())[-self.WHOLE_KEEP:])), encoding="utf-8", newline="\n")
 
     def pr_now(self, n):
         """-> how the pull request stands at this moment (state, head, mergeable), {} when GitHub does not say."""
