@@ -146,6 +146,54 @@ def clear_base_wait(repo, pr):
         path.write_text(json.dumps(rows), encoding="utf-8", newline="\n")
 
 
+def _open_head(run, repo, n):
+    """-> (head sha, '') for an open pull request, ('', 'closed') when it is not open, ('', '') when unreadable."""
+    ok, o, _e = _gh(run, repo, "pr", "view", n, "--json", "headRefOid,state")
+    try:
+        info = json.loads(o or "{}") if ok else {}
+    except ValueError:
+        info = {}
+    if info and info.get("state") != "OPEN":
+        return "", "closed"
+    return info.get("headRefOid") or "", ""
+
+
+def _waiting_rows(repo):
+    """{pr: row} from base-waits.json, read from files: a quiet round starts no program for this. {} when unreadable."""
+    from ..core import installed
+    common = installed._gitdirs(repo)[1]
+    try:
+        return json.loads((common / "fieldkit" / "base-waits.json").read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError, TypeError):
+        return {}
+
+
+def rearm_base_waits(repo, run=fkproc.run):
+    """G19.272: each pull request held for a missing required check is looked at again; when its base now requires both
+    OS checks, GitHub's auto-merge (or the train label) is switched on for its head and the wait is cleared.
+    Unreadable settings change nothing. -> [line] for each one released."""
+    from . import batch
+    from .shiprelease import repo_slug
+    rows = _waiting_rows(repo)
+    if not rows:
+        return []
+    out, train = [], batch.train_on(repo_slug(repo)) and batch.keeper_runs_train(repo_slug(repo))
+    for n, r in sorted(rows.items()):
+        missing, _ = unrequired(run, repo, r["base"])
+        if missing is None or missing:
+            continue
+        head, state = _open_head(run, repo, n)
+        if state:
+            clear_base_wait(repo, n)
+        elif head:
+            args = (("pr", "edit", n, "--add-label", batch.train_label()) if train else
+                    ("pr", "merge", n, "--auto", "--merge", "--match-head-commit", head))
+            if _gh(run, repo, *args)[0]:
+                clear_base_wait(repo, n)
+                out.append(f"PR #{n}: {r['base']} requires the checks now; it goes its normal way")
+    return out
+
+
 def status(repo=".", base="main", fetch=True):
     branch = git(repo, "branch", "--show-current").stdout.strip()
     if not branch:

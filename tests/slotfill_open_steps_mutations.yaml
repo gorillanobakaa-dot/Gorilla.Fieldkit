@@ -1,0 +1,45 @@
+# G19.515: "nothing left to do" on a row whose file marks steps open gets one more job, with the steps in its order.
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '_unmerged_request(p, led, r["row"]) or _once_more(p, rows, r):'
+  - '_unmerged_request(p, led, r["row"]):'
+  why: a row with open steps gets one more job
+  tests: [tests/test_slotfill.py::test_g19_515_nothing_left_on_a_row_with_open_steps_gets_one_more_job_with_the_steps]
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    if not r.get("open") or mine.get("open_mark") == mark:'
+  - '    if not r.get("open"):'
+  why: the same answer again waits and is not paid job after job
+  tests: [tests/test_slotfill.py::test_g19_515_nothing_left_on_a_row_with_open_steps_gets_one_more_job_with_the_steps]
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '"looked", "open_mark", *BLOCK_KEYS)'
+  - '"looked", *BLOCK_KEYS)'
+  why: the mark outlives the start of the job
+  tests: [tests/test_slotfill.py::test_g19_515_nothing_left_on_a_row_with_open_steps_gets_one_more_job_with_the_steps]
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - 'state=row["state"]) + open_text(row)'
+  - 'state=row["state"])'
+  why: the order names the open steps
+  tests: [tests/test_slotfill.py::test_g19_515_nothing_left_on_a_row_with_open_steps_gets_one_more_job_with_the_steps]
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - 'if STEP_OPEN.match(ln) and "release" not in ln.lower()]'
+  - 'if STEP_OPEN.match(ln)]'
+  why: the release step is no work for a job
+  tests: [tests/test_slotfill.py::test_g19_515_nothing_left_on_a_row_with_open_steps_gets_one_more_job_with_the_steps]
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    return "" if only_partly(note) else (note or "no reason given").split(". ")[0][:200]'
+  - '    return (note or "no reason given").split(". ")[0][:200]'
+  why: a job that only says partly and names no block did not block its row
+  tests:
+  - tests/test_slotfill.py::test_g19_515_a_job_that_only_says_partly_and_names_no_block_did_not_block_its_row
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    return bool(PARTLY_SAID.search(first)) and not NAMES_A_BLOCK.search(first)'
+  - '    return bool(PARTLY_SAID.search(first))'
+  why: words that name what blocks the row keep it blocked
+  tests:
+  - tests/test_slotfill.py::test_g19_515_a_job_that_only_says_partly_and_names_no_block_did_not_block_its_row

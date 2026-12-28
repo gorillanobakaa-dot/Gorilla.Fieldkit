@@ -984,6 +984,20 @@ procedures:
       - {id: M1, does: "Read the last line of the train's journal, because a batch is refused whole when one change moves or removes a file that a rule in fieldkit/method/dont.yaml names as proof; a plan row that moved to docs/plan/done is found there by mistakes.proof_there, any other moved proof is repaired inside the change that moved it.",
          run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_dont.py]}
 
+  - id: a-background-wait-ended-with-a-network-error
+    title: "A background wait on a pull request ended with a network error and nobody was woken"
+    steps:
+      - {id: W1, does: "Read the last line of the wait, because words such as forcibly closed, connection reset or i/o timeout mean the network dropped one question and the pull request itself is fine; a wait from a release that has train.read_pr goes on by itself, an older one is started again in the background.",
+         run: "fieldkit ship ci-wait {pr} --merged", check: "fieldkit ship ci-wait {pr} --merged", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_ci_wait_merged.py]}
+
+  - id: the-processor-is-full-and-no-program-shows-a-number
+    title: "Task Manager shows the processor full while every program in the list reads 0 %"
+    steps:
+      - {id: S1, does: "Run the storm tool, because many programs that each live under a second fill the processor while none shows a number; it names who started the most programs on the whole laptop, and the place number then starts no new job while the processor is full.",
+         run: "fieldkit who storm", check: "fieldkit route status", systems: [linux, windows, macos], next: S2, enforced_by: [ci:test_routing.py]}
+      - {id: S2, does: "Read the line THIS COMPUTER of the status, because it says what the machine was measured as at first start and the share of it work may fill (80 % on a modern laptop, less on an old one), and past that share a new job is refused with the live numbers.",
+         run: "fieldkit route status", check: "fieldkit route status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_machine.py]}
+
   - id: the-job-check-asks-github-about-every-job
     title: "A keeper round makes dozens of GitHub questions for jobs that ended days ago"
     steps:
@@ -995,3 +1009,32 @@ procedures:
     steps:
       - {id: N1, does: "Read the idle line (SLOTS IDLE) and the note of each row's last job, because slotfill.gave_answer counts a done job with no pull request as an answer only when its ROWS line names the row or the row was its only one; rows that wait for the release are counted apart as waits for the release.",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_never_reached.py]}
+
+  - id: the-train-is-refused-again-and-again-and-no-change-is-refused-alone
+    title: "The merge train says push-refused several times in a row and merges nothing"
+    steps:
+      - {id: T1, does: "Read the refusal's words in the train's journal, because a change that is green alone can break the joined batch (it moved a file another change or a rule names); the train leaves that change out by itself when the words name one of its files, and when they name none the change that causes it is found by reading which batch member touches the thing the words are about.",
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_batch.py]}
+
+  - id: job-places-stand-free-and-rows-say-nothing-left-to-do
+    title: "Job places stand free while open rows say their last job found nothing left to do"
+    steps:
+      - {id: O1, does: "Read the Steps of each such row, because a job that checked only the merged commit says nothing is left while the row's file still marks steps OPEN; the keeper gives such a row one more job with the steps in its order, and a row whose steps are really done gets them marked DONE in its file.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_slotfill.py]}
+
+  - id: a-spoken-answer-is-asked-for-and-nothing-is-heard
+    title: "A person asks for a spoken answer and nothing is heard"
+    steps:
+      - {id: V1, does: "Say one short sentence with the say command and read its one-word answer, because 'spoken' means a voice said it and 'no-voice' means this computer has no voice for it (on Windows a language needs its own voice, added by the person in Settings, Time and language, Speech).",
+         run: "fieldkit voice say hello", check: "fieldkit voice say hello", systems: [linux, windows], next: null, enforced_by: [ci:test_voice.py]}
+
+  - id: a-red-main-waits-for-the-keeper-to-rest
+    title: "Main stays red on a flaky check while the keeper rests"
+    steps:
+      - {id: R1, does: "Read the keeper status for the rest line and the journal for the minutes from main red to re-run started (wanted: under 6); a resting keeper runs keeper.main_look (mainred.rerun_look) once per red run under its own loop name, and the revert, the fix job and the words to Zero stay with the whole round.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_keeper_train_look.py]}
+  - id: the-commit-check-starts-a-program-per-gate
+    title: "A commit takes many seconds and starts a dozen small programs"
+    steps:
+      - {id: H1, does: "Run the storm tool and read how often the commit check appears, because each cheap gate of the check used to be its own program and hookrun now runs each group of gates as one program with the same words and exit codes.",
+         run: "fieldkit who storm", check: "python -m fieldkit.method.hookrun head", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_hookrun.py]}

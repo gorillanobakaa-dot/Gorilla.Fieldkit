@@ -200,7 +200,7 @@ def test_cli_fallback_exact_agy_argv(tmp_path):
     launched = {}
 
     class FakeProc:
-        pid = 43210
+        pid = 2_000_000_001
         returncode = None
 
         def poll(self):
