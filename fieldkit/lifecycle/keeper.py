@@ -3661,6 +3661,17 @@ def stop_guard(led=None, timer=None, now=None):
 
 # ---- the command ------------------------------------------------------------------------------------------------------
 
+def alarm_screen_lines():
+    """G19.470 step 3: the standing empty-places alarm as the same three plain lines the notice shows (what, numbers,
+    what to say to the model), for a person who reads the terminal with no model. '' when no alarm stands."""
+    line = slots_alarm_text()
+    if not line:
+        return ""
+    from ..github import alarmscreen
+    title, lines = alarmscreen.three_lines("slots-empty", line)
+    return "\n".join(["!! " + title] + ["   " + x for x in lines if x]) + "\n"
+
+
 def _status(as_json):
     led = tasks.ledger()
     from ..hog import registry as _hog
@@ -3669,7 +3680,7 @@ def _status(as_json):
          "last": last_actions(5), "rest": _hog.rest_line("keeper tick")}
     print(json.dumps(d, indent=1, ensure_ascii=False) if as_json else
           f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n" +
-          _status_notes(led, port) +
+          alarm_screen_lines() + _status_notes(led, port) +
           (d["rest"] + "\n" if d["rest"] else "") +
           "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
     return 0

@@ -81,3 +81,13 @@ def test_g19_470_the_switch_keeps_the_notice_off_and_no_test_starts_a_real_one(m
     monkeypatch.delenv("FIELDKIT_ALARM_SCREEN")
     assert A.show("t", ["a"], platform="linux", start=lambda *a, **k: started.append(a), which=lambda n: n) == "shown"
     assert len(started) == 1
+
+
+def test_g19_470_keeper_status_shows_the_same_three_lines(monkeypatch):
+    from fieldkit.lifecycle import keeper
+    monkeypatch.setattr(keeper, "slots_alarm_text", lambda: "")
+    assert keeper.alarm_screen_lines() == ""
+    monkeypatch.setattr(keeper, "slots_alarm_text", lambda: "SLOTS EMPTY: 2 free slot(s)")
+    out = keeper.alarm_screen_lines()
+    assert out.startswith("!! ") and "SLOTS EMPTY: 2 free slot(s)" in out
+    assert A.words()["say_label"]["en"] in out, "the sentence to say to the model is there"
