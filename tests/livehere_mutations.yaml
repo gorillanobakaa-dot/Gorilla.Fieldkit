@@ -61,3 +61,18 @@
   - '        elif (s := state(tree, r["name"])) == "MERGED":'
   - '        elif (s := state(tree, r["name"])) != "":'
   why: G19.490 a repair is called "on main now" only when its pull request reads MERGED
+- file: fieldkit/core/livehere.py
+  swap:
+  - '           or _stopped_reading(tree, reads))'
+  - '           )'
+  why: G19.493 a live change that makes GitHub refuse the keeper's question stays on and no plan row starts (2026-12-28, 15 min)
+- file: fieldkit/core/livehere.py
+  swap:
+  - '    return reads if any(KEEPER_FILES.match(f) for f in files) and reads(tree)[0] else None'
+  - '    return reads if any(KEEPER_FILES.match(f) for f in files) else None'
+  why: G19.493 with GitHub down every keeper repair would be refused for a fault that is not its own
+- file: fieldkit/core/livehere.py
+  swap:
+  - '    return reads if any(KEEPER_FILES.match(f) for f in files) and reads(tree)[0] else None'
+  - '    return reads if reads(tree)[0] else None'
+  why: G19.493 every live change would pay two GitHub reads, also one that cannot touch the keeper

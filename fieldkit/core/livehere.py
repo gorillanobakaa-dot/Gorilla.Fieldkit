@@ -10,8 +10,14 @@ carries such a change across an update and puts it aside when the update brings 
 fit, or that leaves a file Python cannot read, is taken off again and said plainly. Owner files, rules, tests and the
 merged lists are never taken: they reach this computer only through main.
 
-Door statement: reads two git folders, writes files of the installed tree and state/live/ in it. No network."""
+A change to the keeper's own files (fieldkit/lifecycle, fieldkit/github) must leave the keeper able to read GitHub:
+the installed keeper reads the open pull requests once before the change and once after it, each in a new program.
+What read before and no longer reads is taken off again (G19.493).
+
+Door statement: reads two git folders, writes files of the installed tree and state/live/ in it. Network: only that
+read of GitHub's open pull requests, through gh, by the tree's own keeper."""
 import json
+import os
 import py_compile
 import re
 import sys
@@ -79,10 +85,35 @@ def _taken(work, tree, base, git):
     return name, files, patch
 
 
-def _applied(tree, patch, files, smoke, git):
+KEEPER_FILES = re.compile(r"fieldkit/(lifecycle|github)/")
+READS = "from fieldkit.lifecycle import keeper; p = keeper.Ports(); p.row_requests(); p.prs()"
+
+
+def _reads(tree):
+    """-> (True, '') when the keeper of this tree reads GitHub's open pull requests now, else (False, the last line it
+    wrote). A new program with the tree's own code: what is loaded here is the code from before the change."""
+    from .. import proc
+    r = proc.run([sys.executable, "-c", READS], cwd=str(tree), capture_output=True, text=True, encoding="utf-8",
+                 errors="replace", env={**os.environ, "PYTHONPATH": str(tree)})
+    return r.returncode == 0, ((r.stderr or "").strip().splitlines() or [""])[-1][:200]
+
+
+def _read_before(tree, files, reads):
+    """-> the read check to repeat after the change, or None: the change is not the keeper's, or GitHub did not answer
+    before it either (then a failed read afterwards proves nothing against the change)."""
+    return reads if any(KEEPER_FILES.match(f) for f in files) and reads(tree)[0] else None
+
+
+def _stopped_reading(tree, reads):
+    ok, why = reads(tree) if reads else (True, "")
+    return "" if ok else f"the keeper read GitHub before this change and no longer does ({why})"
+
+
+def _applied(tree, patch, files, smoke, git, reads=None):
     """Apply, then prove the copy still reads and starts. -> '' or why it was taken off again."""
     git(tree, "apply", str(patch))
-    why = _unreadable(tree, files) or ("" if smoke(tree)[0] else "fieldkit does not start")
+    why = (_unreadable(tree, files) or ("" if smoke(tree)[0] else "fieldkit does not start")
+           or _stopped_reading(tree, reads))
     if why:
         git(tree, "apply", "--reverse", str(patch))
     return why
@@ -106,7 +137,7 @@ def _noted(tree, name, files, patch, now, fit):
     return f"{LIVE}: {len(files)} file(s) of {name} run on this computer now; undo: fieldkit installed live --off {name}"
 
 
-def go_live(work, tree=None, base="origin/main", git=installed._git, smoke=_starts, now=None):
+def go_live(work, tree=None, base="origin/main", git=installed._git, smoke=_starts, now=None, reads=_reads):
     """Apply what `work` changed in product files to the installed tree. -> one line, LIVE HERE ... or NOT LIVE HERE ...
     Never raises on a refusal; the installed tree is as before whenever the line says NOT."""
     tree = _apart(work, tree)
@@ -118,7 +149,7 @@ def go_live(work, tree=None, base="origin/main", git=installed._git, smoke=_star
     fit = _fits(tree, patch, git)
     if fit not in ("yes", "already"):
         return f"{NOT}: the change does not fit the installed copy ({fit}); it arrives with the merge"
-    bad = fit == "yes" and _applied(tree, patch, files, smoke, git)
+    bad = fit == "yes" and _applied(tree, patch, files, smoke, git, _read_before(tree, files, reads))
     if bad:
         return f"{NOT}: taken off again, {bad}"
     return _noted(tree, name, files, patch, now, fit)
