@@ -2721,6 +2721,11 @@ rules:
     cost: "2026-12-28 05:48: two live changes were put on within 83 seconds while eight jobs sent repairs; fieldkit/cli.py and fieldkit/review_view.py were gone and every Fieldkit command on this computer failed until Zero put them back by hand (about two minutes)."
     do: "livehere.alone: every writer (go live, take off, settle) holds one system lock and waits for the one before it; when it leaves, each file the commit has and the folder lacks is written back."
     proof: "tests/livehere_mutations.yaml"
+  - id: ci.measure-before-cutting-a-run
+    dont: "Run the whole suite every night on a main that did not change, or cut a scheduled run with no weekly run left."
+    cost: "Audit W84 (2026-12-27): the nightly whole suite and e2e took runners every night; not measured."
+    do: "The nightly run ends early when main's head is the head of the last green nightly run; Sunday always runs in full (the world moves under unpinned versions). Test: tests/test_g19_281_nightly.py."
+    proof: "tests/test_g19_281_nightly.py"
   - id: gate.a-proof-row-stands-with-the-test-that-reaches-its-line
     dont: "Put a proof row into a list whose tests never run the line it swaps, or leave a row behind when a change moves what its test proves."
     cost: "2026-12-28 05:41: the proofs run on main was red a fourth time in a row on three such rows (one named a line its test never reached, one stood in the wrong list, one lost its test when the next batch began to be built early); release 0.12.4 cannot be called ready while it is red."
