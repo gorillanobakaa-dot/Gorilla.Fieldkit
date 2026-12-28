@@ -65,9 +65,11 @@ def probe(item, runner=None, timeout=60):
     """True only when the probe command exits 0: the device answers. Anything else, or a probe that cannot run, is
     'not answering' (the item keeps waiting; nothing is guessed)."""
     run = runner or (lambda c: fkproc.run(c, shell=True, capture_output=True, text=True, timeout=timeout).returncode)
+    item.pop("probe_error", None)
     try:
         return run(item["probe"]) == 0
-    except Exception:  # noqa: BLE001 - a probe that cannot run means no answer
+    except Exception as e:  # noqa: BLE001 - a probe that cannot run means no answer
+        item["probe_error"] = f"{type(e).__name__}: {e}"      # G19.318 W169: the release page can say why it waits
         return False
 
 def skip_line(item):
