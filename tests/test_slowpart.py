@@ -51,3 +51,11 @@ def test_progress_wait_starts_one_second_copy_per_slow_part():
     answers = iter([{"state": "pending", "head": "h"}, {"state": "pending", "head": "h"}, {"state": "success", "head": "h"}])
     batch.progress_wait(GH, 7, ci_wait=lambda: next(answers))
     assert started == [("night/batch-x", "windows:2")]
+
+
+def test_output_lines_keep_one_shard_and_turn_the_other_system_off():
+    from fieldkit.method import ciplan
+    pl = {"windows": {"n": 4}, "linux": {"n": 2}}
+    assert "matrix_windows=[1, 2, 3, 4]" in ciplan.output_lines(pl, "")
+    got = ciplan.output_lines(pl, "windows:2")
+    assert got == ["n_windows=4", "matrix_windows=[2]", "n_ubuntu=0", "matrix_ubuntu=[1]"]

@@ -1268,6 +1268,20 @@ def still_open(gh, queue, rnd):
     return [x for x in queue if x[0]]
 
 
+def _say_slow(gh, n, res, said):
+    """G19.484 steps 2-3: name each slow part once and start one second copy of it (the first copy is never cancelled)."""
+    for part in getattr(gh, "slow_parts", lambda *a: [])(res.get("head"), time.time()):
+        if part["name"] in said:
+            continue
+        said.add(part["name"])
+        print(slowpart.wait_line(part), file=sys.stderr)
+        spec = slowpart.part_spec(part["name"])
+        branch = (gh.pr(n) or {}).get("headRefName") if spec and getattr(gh, "start_copy", None) else None
+        if branch:
+            ok = gh.start_copy(branch, spec)
+            print(f"second copy of {spec}: {'started' if ok else 'GitHub refused; the first copy goes on'}", file=sys.stderr)
+
+
 def progress_wait(gh, n, chunk_s=3600, ci_wait=None):
     """G19.278: wait for a batch PR's CI in chunks. A chunk that ends 'timeout' or 'pending' with more checks finished
     than at the last look goes on; only a chunk with no progress gives up (and only the waiter: the PR stays open)."""
@@ -1279,15 +1293,7 @@ def progress_wait(gh, n, chunk_s=3600, ci_wait=None):
         res = ci_wait()
         if res.get("state") not in ("timeout", "pending") or count is None:
             return res
-        for part in getattr(gh, "slow_parts", lambda *a: [])(res.get("head"), time.time()):   # G19.484 step 3
-            if part["name"] not in said:
-                said.add(part["name"])
-                print(slowpart.wait_line(part), file=sys.stderr)
-                spec = slowpart.part_spec(part["name"])
-                branch = (gh.pr(n) or {}).get("headRefName") if spec and getattr(gh, "start_copy", None) else None
-                if branch:
-                    ok = gh.start_copy(branch, spec)
-                    print(f"second copy of {spec}: {'started' if ok else 'GitHub refused; the first copy goes on'}", file=sys.stderr)
+        _say_slow(gh, n, res, said)
         now = count(res.get("head"))
         if now is None or (seen is not None and now <= seen):
             return res
