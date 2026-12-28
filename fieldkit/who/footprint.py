@@ -1,0 +1,73 @@
+"""G19.521: what Fieldkit itself costs, in megabytes and programs, never in per cent of this computer.
+
+Owner, 2026-12-28: "10%, 11% of my CPU and 30% of our memory ... that's way above of what an i5 or sub i5 processor
+from 2011, 2012 ... can actually support." A share of a 64 GB laptop says nothing about a 4 GB one. So the memory
+answer splits the running programs in three groups and sets Fieldkit's own group beside the old laptop it is built
+for: megabytes, a count of programs, and that many megabytes as a share of OLD_MB.
+
+Pure: `groups(table)` reads the rows `who.started.live_table()` already made; it starts no program.
+"""
+from __future__ import annotations
+
+OLD_MB = 4096          # the laptop Fieldkit is written for (rules/CORE.md VISION 7: 2-4 GB), the yardstick, not a limit
+MB = 1024 * 1024
+
+# the AI programs a session runs as; every agent, not one vendor (a name is matched without .exe, lower case)
+AGENTS = ("claude", "codex", "kiro", "kiro-cli", "opencode", "gorilla-opencode", "antigravity", "agy", "gemini",
+          "lms", "lm studio", "ollama", "llama-server")
+
+RUNS = ("-m fieldkit", "fieldkit.exe", "fk.exe", "bin/fieldkit", "bin/fk ")
+
+OWN = "Fieldkit's own programs"
+AI = "the AI programs"
+ASKED = "commands the AI programs started"
+ORDER = (OWN, AI, ASKED)
+
+
+def _name(r):
+    return (r.get("name") or "").lower().removesuffix(".exe")
+
+
+def is_own(r) -> bool:
+    """A program that is Fieldkit: it runs the fieldkit module or launcher, or it is the small hook helper.
+    A folder called Fieldkit in the command is not enough: an AI session standing in that folder is not Fieldkit."""
+    cmd, name = (r.get("cmd") or "").lower(), _name(r)
+    return name in ("fieldkit", "fk") or name.startswith("gorilla-hook") or any(w in cmd for w in RUNS)
+
+
+def _under_agent(r, by, agents) -> bool:
+    """True when a parent, at any depth, is an AI program. A parent started after its child is a reused number."""
+    seen, cur = set(), r
+    while cur is not None and cur["pid"] not in seen:
+        seen.add(cur["pid"])
+        par = by.get(cur.get("ppid") or 0)
+        if par is None or (par.get("create") or 0) > (cur.get("create") or 0):
+            return False
+        if par["pid"] in agents:
+            return True
+        cur = par
+    return False
+
+
+def groups(table, old_mb=OLD_MB) -> dict:
+    """-> {"rows": [{group, count, mb}], "own_mb", "own_count", "old_mb", "old_share", "line"}."""
+    by = {r["pid"]: r for r in table}
+    agents = {r["pid"] for r in table if _name(r) in AGENTS}
+    got = {g: {"group": g, "count": 0, "mb": 0.0} for g in ORDER}
+    for r in table:
+        if r["pid"] in agents:
+            g = AI
+        elif is_own(r):
+            g = OWN
+        elif _under_agent(r, by, agents):
+            g = ASKED
+        else:
+            continue
+        got[g]["count"] += 1
+        got[g]["mb"] += (r.get("bytes") or 0) / MB
+    own = got[OWN]
+    share = 100.0 * own["mb"] / old_mb if old_mb else 0.0
+    line = (f"FIELDKIT ITSELF: {own['count']} program(s), {own['mb']:.0f} MB; on the {old_mb / 1024:.0f} GB laptop it is "
+            f"written for that is {share:.0f} % of all its memory")
+    return {"rows": [got[g] for g in ORDER], "own_mb": own["mb"], "own_count": own["count"], "old_mb": old_mb,
+            "old_share": share, "line": line}
