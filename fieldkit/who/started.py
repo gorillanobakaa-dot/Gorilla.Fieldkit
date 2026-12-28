@@ -387,10 +387,6 @@ def _is_name(target) -> bool:
     return sys.platform == "win32" and not str(target).isdigit()
 
 
-def _is_name(target) -> bool:
-    return sys.platform == "win32" and not str(target).isdigit()
-
-
 def _starts_of(target) -> dict:
     named = not str(target).isdigit()
     return {"autostart": autostart(target) if named else [], "lent_by": shortcuts(target) if _is_name(target) else []}
