@@ -2730,7 +2730,7 @@ rules:
     dont: "Put a proof row into a list whose tests never run the line it swaps, or leave a row behind when a change moves what its test proves."
     cost: "2026-12-28 05:41: the proofs run on main was red a fourth time in a row on three such rows (one named a line its test never reached, one stood in the wrong list, one lost its test when the next batch began to be built early); release 0.12.4 cannot be called ready while it is red."
     do: "Run the row's own list before sending (fieldkit mutate --plan LIST -- the command in the list's first line); a row that survives moves to the list of the test that reaches it, or gets that test."
-    proof: "docs/plan/rows/G19.497.md"
+    proof: "tests/row_own_proof_mutations.yaml"
   - id: loop.the-prepared-batch-takes-what-turned-green-since
     dont: "Build the next batch of the merge train once and leave out every change that turns green after that."
     cost: "2026-12-28 06:14 to 07:25: the next batch was built minutes after the tested one opened and never again; batches held 4, 9 and 4 changes while 11 to 18 green ones stood outside, a change waited two rounds (about 45 minutes) and one plan change kept 15 rows waiting 48 minutes, so job places stood free and the alarm fired five times."
@@ -2746,3 +2746,8 @@ rules:
     cost: "2026-12-28 07:58 to 08:20: the merge train's run (pid 7860, marked 07:46) stopped on a refused push; at 08:03 a job window got number 7860, the keeper read the train as running and started no batch run. Nothing merged for 35 minutes with 15 green changes waiting, and the marker would have held for four hours."
     do: "batchwatch.another_program: the marker's number counts only when its program was started before the marker was written (core.proc.create_time); a start time that cannot be read changes nothing."
     proof: "tests/batchwatch_pid_mutations.yaml"
+  - id: message.the-idle-line-says-starts-again-only-when-the-row-can-start
+    dont: "Say a row 'starts again' in the idle alarm when the rule that starts rows will not start it."
+    cost: "2026-12-28 08:26: the alarm said 20 rows start again while 0 of 8 job places were busy. All 20 had four or more jobs that worked on the row; the line took the unused starts off a count that was already without them. Zero looked for a fault in the starter that was not there."
+    do: "slotfill._tries_word counts the jobs that reached the row (the starts minus the unused ones); four or more reads 'all tries used', the same answer the starter gives."
+    proof: "tests/row_rechecked_before_start_mutations.yaml"
