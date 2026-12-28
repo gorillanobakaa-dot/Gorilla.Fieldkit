@@ -1001,3 +1001,9 @@ procedures:
     steps:
       - {id: N1, does: "Read the idle line (SLOTS IDLE) and the note of each row's last job, because slotfill.gave_answer counts a done job with no pull request as an answer only when its ROWS line names the row or the row was its only one; rows that wait for the release are counted apart as waits for the release.",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_never_reached.py]}
+
+  - id: the-train-is-refused-again-and-again-and-no-change-is-refused-alone
+    title: "The merge train says push-refused several times in a row and merges nothing"
+    steps:
+      - {id: T1, does: "Read the refusal's words in the train's journal, because a change that is green alone can break the joined batch (it moved a file another change or a rule names); the train leaves that change out by itself when the words name one of its files, and when they name none the change that causes it is found by reading which batch member touches the thing the words are about.",
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_batch.py]}
