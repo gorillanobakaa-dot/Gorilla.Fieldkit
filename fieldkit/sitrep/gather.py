@@ -337,6 +337,10 @@ def roadmap_line():
     return f"Roadmap and plan copy: {outs[0].parent}" if outs else None
 
 
+def _roadmap_fact(kw, real):
+    return kw.get("roadmap", _try(roadmap_line) if real else None)
+
+
 def collect(now=None, hours=24, **kw):
     now = now or time.time()
     real = bool(kw.get("github"))              # only the real sitrep reads GitHub; injected facts never do
@@ -358,7 +362,7 @@ def collect(now=None, hours=24, **kw):
                 "progress": _try(progress, kw.get("progress_root")), "watchers": _try(watchers), "net": _try(net, now),
                 "tidy": _try(tidy, kw.get("tidy_repo")),
                 "slots": kw["slots"] if "slots" in kw else (_try(slots) if real else None),
-                "roadmap": kw["roadmap"] if "roadmap" in kw else (_try(roadmap_line) if real else None)})
+                "roadmap": _roadmap_fact(kw, real)})
     step_done()
     return out
 
@@ -549,8 +553,7 @@ def build_text(f, lang="en", order="ask-first"):
                       or "0"))
     if isinstance(f.get("slots"), str) and f["slots"]:
         now_.append(f["slots"])
-    if isinstance(f.get("roadmap"), str) and f["roadmap"]:
-        now_.append(f["roadmap"])
+    now_ += [x for x in [f.get("roadmap")] if isinstance(x, str) and x]
     now_ += not_read(f, s)
     if isinstance(f["watchers"], list) and f["watchers"]:
         now_.append(s("watchers", n=len(f["watchers"])))
