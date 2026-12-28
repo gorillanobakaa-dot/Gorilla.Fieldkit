@@ -420,10 +420,11 @@ def test_g19_336_each_release_refusal_names_its_next_step(monkeypatch):
 
 def test_g19_339_a_wait_over_an_hour_says_so_and_still_waits(capsys):
     waits = []
-    out = ["HTTP/2 429\nretry-after: 7200\n\n", "HTTP/2 200\n\n{\"a\": 1}"]
+    out = [(1, "HTTP/2 429\nretry-after: 7200\n\n"), (0, "HTTP/2 200\n\n{\"a\": 1}")]
 
     def run(cmd, **kw):
-        return SimpleNamespace(returncode=0, stdout=out.pop(0), stderr="")
+        code, text = out.pop(0)
+        return SimpleNamespace(returncode=code, stdout=text, stderr="")
     gh = rc.GitHub("o/r", run=run, pause=waits.append)
     assert gh.api("x") == {"a": 1}
     assert waits == [7200]
