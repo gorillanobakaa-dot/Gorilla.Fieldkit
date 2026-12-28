@@ -1479,6 +1479,8 @@ def rule_slot_fill(p, cfg, st, ctx):
         if not group:
             continue
         parts = [brief_text(r, (with_(r) or "") if with_ else "") for r in group]
+        from fieldkit.lifecycle import needs
+        parts = [t + needs.proofs_line(t) for t in parts]       # G19.509 step 1
         ids = [r["row"] for r in group]
         head = group[0]
         name = f"row-{'-'.join(ids)}.md"
