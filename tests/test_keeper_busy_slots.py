@@ -210,3 +210,12 @@ def test_an_ended_job_whose_checkpoint_says_done_is_done_and_not_died(monkeypatc
     monkeypatch.setattr(tasks, "_checkpoint_done", lambda t: t["id"] == "T-done")
     tasks.settle(led, alive=lambda pid: False, merged=lambda *a: "")
     assert (led["T-done"]["status"], led["T-not"]["status"]) == ("done", "died")
+
+
+def test_g19_480_an_ended_repair_job_that_left_the_head_is_offered_again_up_to_the_limit(env):
+    env.status.write_text(rows_status(0), encoding="utf-8")
+    env.pr_list = [pr(6, "c1", "fix/b", state="DIRTY")]
+    for _ in range(keeper.CONFLICT_TRIES + 2):
+        keeper.tick(env, CFG, NOW)
+        env.led = {}                     # the job ended: nothing live, head unchanged
+    assert len(env.started) == keeper.CONFLICT_TRIES
