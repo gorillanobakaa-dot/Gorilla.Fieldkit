@@ -276,18 +276,26 @@ def places(d, mode, m=None):
     try:
         m = MACHINE() if m is None else m
         cores, ram, free = int(m["cores"]), float(m["ram_gb"]), float(m["free_gb"])
-        temp, hot = m.get("temp_c"), m.get("hot")
         n = max(1, min(cap, cores - int(par.get("spare_cores", 1)), int(ram // float(par["ram_gib_per_job"]))))
     except Exception:  # noqa: BLE001
         return 1, "this computer's cores and memory could not be read: one job at a time"
-    if temp is not None and hot is not None and temp >= hot:
-        return 1, f"the processor is at {temp:.0f} C (pause line {hot:.0f} C): one job at a time until it cools"
-    if free < float(par.get("free_gib_floor", 0)):
-        return 1, f"{free:.1f} GiB of memory is free (floor {par['free_gib_floor']} GiB): one job at a time"
-    if full_now(m, par):
-        return 1, (f"the processor is {m['cpu']:.0f} % in use (full line {par['full_cpu_percent']} %): no new job starts "
-                   f"beside a running one until it has room")
+    why = held_to_one(m, par)
+    if why:
+        return 1, why
     return n, ("" if n == cap else f"this computer ({cores} cores, {ram:.0f} GiB) carries {n} of the {cap} allowed")
+
+
+def held_to_one(m, par):
+    """-> why this computer runs one job at a time now ("" = it does not): heat, memory, or a full processor."""
+    free, temp, hot = float(m["free_gb"]), m.get("temp_c"), m.get("hot")
+    if temp is not None and hot is not None and temp >= hot:
+        return f"the processor is at {temp:.0f} C (pause line {hot:.0f} C): one job at a time until it cools"
+    if free < float(par.get("free_gib_floor", 0)):
+        return f"{free:.1f} GiB of memory is free (floor {par['free_gib_floor']} GiB): one job at a time"
+    if full_now(m, par):
+        return (f"the processor is {m['cpu']:.0f} % in use (full line {par['full_cpu_percent']} %): no new job starts "
+                f"beside a running one until it has room")
+    return ""
 
 
 def full_now(m, par):
