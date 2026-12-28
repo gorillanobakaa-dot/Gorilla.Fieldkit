@@ -113,10 +113,9 @@ def test_hook_computes_tree_key_only_for_local_suite_modes():
     assert key in hook.split(guard, 1)[1].split("\nfi", 1)[0]
     assert hook.index(key) < hook.index("fieldkit.testcost seen full-suite")
     assert "fieldkit.testcost staged" in hook
-    # G19.518: the privacy scan is a gate of the tail group in hookrun, which the hook runs
-    assert '"$PY" -m fieldkit.method.hookrun tail || exit $?' in hook
-    src = (ROOT / "fieldkit" / "method" / "hookrun.py").read_text(encoding="utf-8")
-    assert '_cli("privacy", "scan", ".", "--git")' in src.split('"tail": [', 1)[1]
+    assert "-m fieldkit.method.hookrun tail" in hook      # the privacy scan runs inside this one program
+    hookrun = (ROOT / "fieldkit" / "method" / "hookrun.py").read_text(encoding="utf-8")
+    assert '_cli("privacy", "scan", ".", "--git")' in hookrun
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="needs git")

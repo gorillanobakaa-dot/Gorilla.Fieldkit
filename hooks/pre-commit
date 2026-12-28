@@ -41,9 +41,12 @@ MARK="$(git rev-parse --git-common-dir)/pre-commit.running.$$"
 # 2026-10-26: the checkout too, so `fieldkit ship ready` in one worktree is not blocked by another worktree's hook
 echo "$(date '+%Y-%m-%d %H:%M:%S') $(git rev-parse --show-toplevel)" > "$MARK" 2>/dev/null || true
 trap 'rm -rf "$BT" "$OUT" "${BT2:-}" "$MARK"' EXIT
-# 2026-12-28 (G19.518): the cheap gates before the tests run as ONE program (fieldkit/method/hookrun.py: merge driver,
-# docs assign, card rationale, identity, mutate --staged, one master plan), not one Python start each.
-"$PY" -m fieldkit.method.hookrun head || exit $?
+# G19.519 (owner 2026-12-28: a swarm of small programs filled the processor): the cheap gates BEFORE the tests (merge driver,
+# docs map, card rationale, stranger's email, a broken test line, a second plan list) run as ONE program, with the same
+# words and exit codes as the lines they replace (fieldkit/method/hookrun.py). A gate that breaks refuses the commit.
+"$PY" -m fieldkit.method.hookrun head
+HRC=$?
+[ "$HRC" -eq 0 ] || exit "$HRC"
 # 2026-10-26: the suite runs under the one run guard (fieldkit/core/preflight.py): idle local models unloaded and dead
 # sessions' orphans stopped first, RAM and temperature sampled during it, one end line after it. A checkout without
 # the guard runs the suite bare.
@@ -175,6 +178,9 @@ if [ -z "$SKIP" ]; then
     "$PY" -m fieldkit.testcost record full-suite pass "$(( $(date +%s) - T0 ))" --key "$KEY" >/dev/null 2>&1 || true
   fi
 fi
-# 2026-12-28 (G19.518): the gates after the tests (skills, rules size, built in, repair health, privacy) as ONE program.
-"$PY" -m fieldkit.method.hookrun tail || exit $?
+# The gates AFTER the tests (skills, rules size, built in, repair health, privacy scan) are one program too; each runs
+# only for the staged files it concerns (hookrun.py GROUPS).
+"$PY" -m fieldkit.method.hookrun tail
+HRC=$?
+[ "$HRC" -eq 0 ] || exit "$HRC"
 exit 0
