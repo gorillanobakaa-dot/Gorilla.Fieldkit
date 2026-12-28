@@ -2676,3 +2676,13 @@ rules:
     cost: "2026-12-28 04:20: rows G19.132, G19.281, G19.452, G19.455 and G19.148 stood blocked up to a day on 'gh not signed in'; `fk gh pr N` and `fk gh log RUN` worked in the job's environment all along."
     do: "The row brief names the reader (`fk gh pr N`, `fk gh runs`, `fk gh log RUN`) before the request file; a job reads GitHub with it."
     proof: "tests/row_rechecked_before_start_mutations.yaml"
+  - id: tool.a-live-change-keeps-the-keeper-reading
+    dont: "Put a change to the keeper's files live on this computer without one real read of GitHub before and after it."
+    cost: "2026-12-28 04:06-04:21: a job's change went live when Zero re-sent its branch; GitHub refused the keeper's question (1,000,000 nodes), no plan row started, 7 of 8 job places stood free for 15 minutes."
+    do: "livehere.go_live reads the open pull requests with the tree's own keeper before and after a change to fieldkit/lifecycle or fieldkit/github; what read before and no longer reads is taken off again."
+    proof: "tests/livehere_mutations.yaml"
+  - id: session.read-a-branch-before-sending-it-again
+    dont: "Send another job's branch again (ship push --auto) without reading its diff first."
+    cost: "2026-12-28 04:06: Zero joined main into a job's branch and sent it; the send put the job's unread change live here and it stopped every row start for 15 minutes."
+    do: "Read `git diff origin/main...HEAD` of the branch first; a change to the keeper is tried with one real read (the live-here tool now does it)."
+    proof: "docs/plan/rows/G19.493.md"
