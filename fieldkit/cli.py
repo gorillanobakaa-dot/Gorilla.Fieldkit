@@ -2949,6 +2949,7 @@ def build_parser():
                     "is needed, what it already tried, why a person must do it, links; name devices L15 Windows / VAIO Linux / "
                     "Mac Air (filled from the job when the job is known)"),
                    ("worst-case", "the worst thing that can happen if the owner presses a, and if nothing is done"),
+                   ("refuses", "for a rule, limit or check: how many of the owner's tools and files it refuses, counted, and what happens to them (or none: why)"),
                    ("undo", "can it be undone: yes or no, and how")):
         ib.add_argument("--" + _k, dest="x_" + _k.replace("-", "_"), default="", help="add/explain: " + _h)
     ib.set_defaults(fn=cmd_inbox_door)
