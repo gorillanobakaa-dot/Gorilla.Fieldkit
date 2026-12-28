@@ -297,3 +297,20 @@ def test_g19_496_taking_off_and_settling_hold_the_same_lock(two, monkeypatch):
     monkeypatch.setattr(L, "alone", spy)
     assert L.settle(tree, look=lambda t, n: "red")[0].startswith("taken off: fix/tries")
     assert seen == [0, 1], seen                                      # settle takes it, off finds it held
+
+
+def test_g19_496_a_sync_puts_repairs_on_again_under_the_writer_lock(two, monkeypatch):
+    """`installed sync` rebuilt the live changes with no lock: a job sending a repair at that moment met it."""
+    tree, work = two
+    change(work, "fieldkit/keeper.py")
+    L.go_live(work, tree, now=1)
+    held = []
+    real = L._rebuilt
+
+    def spy(*a, **k):
+        held.append(len(L._MINE))
+        return real(*a, **k)
+    monkeypatch.setattr(L, "_rebuilt", spy)
+    L.again(tree)
+    assert held == [1], held                                         # the rebuild ran while this process held the lock
+    assert L._MINE == []                                             # and the lock is given back
