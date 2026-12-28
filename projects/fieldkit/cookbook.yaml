@@ -745,6 +745,18 @@ procedures:
       - {id: I3, does: "Read the held hook notes from the installed copy; with no rules folder found it says one line that names every folder asked.", say: {es: "Read the held hook notes from the installed copy; with no rules folder found it says one line that names every folder asked.", it: "Read the held hook notes from the installed copy; with no rules folder found it says one line that names every folder asked.", pt: "Read the held hook notes from the installed copy; with no rules folder found it says one line that names every folder asked.", ro: "Read the held hook notes from the installed copy; with no rules folder found it says one line that names every folder asked."},
          run: "fieldkit rules hooks --held", check: "fieldkit rules hooks --held", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_rulesroot.py]}
 
+  - id: the-plan-number-differs-by-folder
+    title: "The plan command gives another number in another folder"
+    steps:
+      - {id: N1, does: "Read the one plan number in any folder; it is the checkout's plan, never the count of the folder the code is in.", say: {es: "Read the one plan number in any folder; it is the checkout's plan, never the count of the folder the code is in.", it: "Read the one plan number in any folder; it is the checkout's plan, never the count of the folder the code is in.", pt: "Read the one plan number in any folder; it is the checkout's plan, never the count of the folder the code is in.", ro: "Read the one plan number in any folder; it is the checkout's plan, never the count of the folder the code is in."},
+         run: "fieldkit plan master", check: "fieldkit plan master", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_rules_readers_wheel.py]}
+
+  - id: the-report-shows-nothing
+    title: "The status report shows nothing and says it failed its own check"
+    steps:
+      - {id: R1, does: "Type the report command; when it says the report failed its own check, the line it names came from another tool and must pass through the plain-words step.", say: {es: "Type the report command; when it says the report failed its own check, the line it names came from another tool and must pass through the plain-words step.", it: "Type the report command; when it says the report failed its own check, the line it names came from another tool and must pass through the plain-words step.", pt: "Type the report command; when it says the report failed its own check, the line it names came from another tool and must pass through the plain-words step.", ro: "Type the report command; when it says the report failed its own check, the line it names came from another tool and must pass through the plain-words step."},
+         run: "fieldkit sitrep gather --render", check: "fieldkit sitrep gather --render", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_sitrep_gather.py]}
+
   - id: the-merge-train-stands
     title: "The merge train stands still: read the batch"
     steps:

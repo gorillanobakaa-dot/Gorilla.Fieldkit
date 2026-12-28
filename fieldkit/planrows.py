@@ -27,7 +27,9 @@ from pathlib import Path
 from fieldkit import proc as fkproc
 from .core import heldfile
 
-ROOT = Path(__file__).resolve().parents[1]
+from fieldkit.core.rulesroot import rules_root
+
+ROOT = rules_root(Path(__file__).resolve().parents[1])    # G19.506: from a wheel the plan is in the checkout, not in site-packages
 FOLDER = "docs/plan/rows"              # the OPEN plan: unfinished rows only (G19.166)
 DONE_FOLDER = "docs/plan/done"         # finished and dropped rows of the open plan; nothing is deleted (G19.166)
 MARK = f"{FOLDER}/README.md"          # a branch started from a main that has this file must use row files

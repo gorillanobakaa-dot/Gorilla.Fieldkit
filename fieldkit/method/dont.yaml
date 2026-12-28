@@ -2251,6 +2251,16 @@ rules:
     cost: "2026-12-28 10:19: the owner typed `fk roadmap` in the home folder and got three empty stages (First step, Second step, Done) while the real page (135 of 221 done) lay in a Desktop folder nobody had named. On a computer with no desktop the command line is the only door."
     do: "A folder with no project of its own shows the newest job page the keeper wrote, with the path of its file in the second line (roadmap.cli.newest_job_page); a typed folder and a real project are shown as they are. Cookbook: where-is-the-roadmap."
     proof: "tests/test_roadmap.py"
+  - id: message.a-line-from-another-tool-enters-the-report-in-plain-words
+    dont: "Put a line another tool wrote into the status report as it is: one plan row code in it fails the report's own check and the person is shown nothing."
+    cost: "2026-12-28 10:53: `fk sitrep` printed only that the report failed its own check; the job-places line said which row starts next by its code. The owner asked for the state and got none."
+    do: "Every line of the page passes gather.rows_plain in gather.fitted: a named row is said as a plan row. A new source of lines needs no code of its own. Cookbook: the-report-shows-nothing."
+    proof: "tests/test_sitrep_gather.py"
+  - id: code.a-reader-of-the-plan-asks-the-resolver
+    dont: "Read the master plan (docs/plan, the plan tables) from the folder the code is in: from a copied install that is site-packages and holds no plan."
+    cost: "2026-12-28 10:53: `fk master` typed in the home folder said 10 left, 1 done, 11 rows; the plan stood at 88 left, 135 done, 223 rows. The owner's command read site-packages; four modules kept the folder of their code (masterplan, planrows, plan, plan_progress)."
+    do: "Write `ROOT = rules_root(Path(__file__).resolve().parents[1])`; tests/test_rules_readers_wheel.py reads every module and refuses the next plan reader that keeps the folder of its code. Cookbook: the-plan-number-differs-by-folder."
+    proof: "tests/test_rules_readers_wheel.py"
   - id: loop.a-note-is-not-a-release
     dont: "Say a wait to one reader (a note to Zero) and call it ended."
     cost: "2026-12-27: a helper listed about 20 notes and 30 parking states; many were told to one reader only."
