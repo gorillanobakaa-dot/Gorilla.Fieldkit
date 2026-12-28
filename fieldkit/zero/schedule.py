@@ -297,10 +297,26 @@ def differs(steps):
     return False
 
 
-def enabled(job, platform=None, run=fkproc.run, home=None):
+def task_listing(run=fkproc.run):
+    """ONE `schtasks /Query` for every task -> {name: status lower-cased}, or None when it cannot be read (G19.511)."""
+    import csv
+    if sys.platform != "win32":
+        return None   # Linux and macOS ask systemd and launchd, one unit at a time (scheduled)
+    try:
+        r = run(["schtasks", "/Query", "/FO", "CSV", "/NH"], capture_output=True, text=True, errors="replace")
+    except OSError:
+        return None
+    if r.returncode != 0:
+        return None
+    return {row[0].lstrip("\\"): row[-1].lower() for row in csv.reader((r.stdout or "").splitlines()) if len(row) >= 3}
+
+
+def enabled(job, platform=None, run=fkproc.run, home=None, listing=None):
     """True when the timer exists AND is switched on. `scheduled` reads a disabled Windows task as installed (`capture
     off` disables the task and leaves it); writing that task again would switch it on (G19.130)."""
     platform = platform or sys.platform
+    if platform == "win32" and listing is not None:
+        return job["task"] in listing and "disabled" not in listing[job["task"]]
     if platform == "win32":
         try:
             r = run(["schtasks", "/Query", "/TN", job["task"], "/FO", "CSV", "/NH"], capture_output=True, text=True, errors="replace")
@@ -323,12 +339,18 @@ def follow_update(apply_fn=None):
     py, root = python_exe(), settings.state_root()
     state = Path(root) / "state" / "coordination"
     out = []
+    memo = {}
+
+    def ls():   # one ask for all five timers, and only when a timer may need writing (a quiet round starts nothing)
+        if "v" not in memo:
+            memo["v"] = task_listing() if sys.platform == "win32" else None
+        return memo["v"]
     for name, steps, on in (
-            (NET["task"], plan(python=py, root=root, state=state), lambda: scheduled()[0]),
+            (NET["task"], plan(python=py, root=root, state=state), lambda: scheduled(listing=ls())[0]),
             (hog.TASK, hog.plan(python=py, root=root), lambda: hog.scheduled()[0]),
-            (card["task"], plan(python=py, root=root, state=state, job=card), lambda: scheduled(job=card)[0]),
-            (CAPTURE_JOB["task"], plan(python=py, root=root, state=state, job=CAPTURE_JOB), lambda: enabled(CAPTURE_JOB)),
-            (thermal.TASK, thermal.steps(py, root), lambda: enabled(thermal.JOB))):
+            (card["task"], plan(python=py, root=root, state=state, job=card), lambda: scheduled(job=card, listing=ls())[0]),
+            (CAPTURE_JOB["task"], plan(python=py, root=root, state=state, job=CAPTURE_JOB), lambda: enabled(CAPTURE_JOB, listing=ls())),
+            (thermal.TASK, thermal.steps(py, root), lambda: enabled(thermal.JOB, listing=ls()))):
         if differs(steps) and on():
             rc = (apply_fn or (lambda s: apply(s, say=lambda *_: None)))(steps)
             out.append(name + ("" if rc == 0 else " NOT written"))
@@ -367,13 +389,20 @@ def run_now(job, platform=None, run=fkproc.run):
         return False
 
 
-def scheduled(platform=None, run=fkproc.run, home=None, job=NET):
-    """-> (installed?, detail)."""
+def _win_task(job, run, listing):
+    if sys.platform != "win32" and listing is None:   # a Windows reader: nothing to ask elsewhere
+        return False, "not a Windows computer"
+    ok = job["task"] in listing if listing is not None else run(
+        ["schtasks", "/Query", "/TN", job["task"]], capture_output=True, text=True).returncode == 0
+    return ok, f"task {job['task']!r} " + ("installed" if ok else "not installed")
+
+
+def scheduled(platform=None, run=fkproc.run, home=None, job=NET, listing=None):
+    """-> (installed?, detail). `listing` (task_listing) answers a Windows ask with no program started."""
     platform = platform or sys.platform
     try:
         if platform == "win32":
-            r = run(["schtasks", "/Query", "/TN", job["task"]], capture_output=True, text=True)
-            return r.returncode == 0, f"task {job['task']!r} " + ("installed" if r.returncode == 0 else "not installed")
+            return _win_task(job, run, listing)
         if platform.startswith("linux"):
             r = run(["systemctl", "--user", "is-enabled", f"{job['unit']}.timer"], capture_output=True, text=True)
             return r.returncode == 0, f"{job['unit']}.timer {(r.stdout or '').strip() or 'not installed'}"
