@@ -65,7 +65,10 @@ def pr_lookup(gh, slug, name):
         return None, f"unreadable gh output: {e}"
 
 
-BULK_LIMIT = 5000   # G19.301 (W112): was 1000, so a repository with 1000 pull requests ever asked branch by branch
+# G19.301 (W112): the list is asked whole; gh pages it by itself. The limit was 1000, then 5000: at that count every
+# branch is asked one by one. Measured 2026-12-28: 4,007 pull requests in ONE call of 18 s; 638 remote branches would
+# be 638 calls. The number below is no limit anybody reaches, only the mark of a cut list.
+BULK_LIMIT = 1_000_000
 
 
 def pr_index(gh, slug):

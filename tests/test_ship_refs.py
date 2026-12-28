@@ -130,6 +130,16 @@ def test_g19_301_a_thousand_pull_requests_are_still_one_list(tmp_path):
     assert len(gh.calls) == 1 and "--head" not in gh.calls[0]
 
 
+def test_g19_301_the_list_is_asked_whole_at_any_count(tmp_path):
+    # 2026-12-28: 4,007 pull requests, limit 5000: two days later every one of 638 branches would be asked alone
+    w = _repo(tmp_path)
+    _branch(w, "fix/a")
+    _g(w, "fetch", "-q", "origin")
+    gh = _gh({"fix/a": [_pr(n, "MERGED", "0" * 40) for n in range(6000)]})
+    shiprefs.classify(w, "main", gh=gh, slug=SLUG, content_on_base=lambda *a: False)
+    assert len(gh.calls) == 1 and "--head" not in gh.calls[0]
+
+
 def test_a_cut_list_falls_back_to_one_call_per_branch(tmp_path, monkeypatch):
     w = _repo(tmp_path)
     _branch(w, "fix/a")

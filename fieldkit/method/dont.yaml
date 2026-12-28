@@ -2801,6 +2801,11 @@ rules:
     cost: "G19.304 audit W131 (2026-12-27): e2e-l15.yml snap step was green on failure; every job then made its own GitHub reads, with no red on the run."
     do: "The producer step fails red; only the consumers keep continue-on-error, and their warning step runs on that outcome only (if: failure() && steps.snap.outcome == 'failure')."
     proof: "tests/test_g19_304_snapshot.py"
+  - id: loop.a-list-read-whole-has-no-count-where-it-falls-apart
+    dont: "Give a list that is read in one call a count past which every item is asked alone."
+    cost: "2026-12-28: the pull request list was asked up to 5000; the repository stood at 4,007 and grows by some 400 a day. Two days later ship status, prune and the keeper would have asked each of 638 remote branches alone: 638 GitHub calls where one call of 18 s does it."
+    do: "shiprefs.BULK_LIMIT is a mark of a cut list, not a working limit: gh pages the whole list in one call. The per-branch way stays only for a list GitHub itself cut."
+    proof: "tests/ship_refs_whole_list_mutations.yaml"
   - id: loop.a-cost-line-names-the-program-not-only-the-count
     dont: "Write down how many programs a loop started without their names: the count says the round was costly and not which call to take out."
     cost: "2026-12-28 09:53: a keeper round started 1,340 programs, cost 546 CPU-seconds and rested up to an hour with job places free. The log named the rule (333 starts in the look between rules) and no program; finding the call meant reading the code of every rule."
@@ -2856,6 +2861,11 @@ rules:
     cost: "2026-12-28: hooks/pre-commit started a new Python for each cheap gate, seven on every commit and up to eleven; it was 64 of 206 program starts in 30 seconds while the laptop stood at 100 % processor. Seven separate starts took 10.5 s, the same gates in two programs 4.0 s (measured on the L15)."
     do: "fieldkit/method/hookrun.py runs the gates before the tests and the gates after them as one program each, with the hook's words and exit codes; a new cheap gate is one row in its GROUPS table. A gate that breaks refuses the commit."
     proof: "tests/hookrun_mutations.yaml"
+  - id: ci.a-proof-list-names-its-test-in-its-comment
+    dont: "Write a proof list whose tests stand only in its rows' tests key, when no test file carries the list's name or the broken module's name."
+    cost: "2026-12-28 16:59: tests/ship_refs_whole_list_mutations.yaml (shiprefs.py, test file test_ship_refs.py) had no command line in its comments; the change's own tests were green because the selection did not run test_ci_proofs.py for a new list, and the batch of 25 changes it joined went red, with job places idle for over an hour."
+    do: "The first comment lines of a proof list carry its command (fieldkit mutate --plan LIST -- python -m pytest ... TESTFILE); .github/ci_proofs.py tests_of reads it. Check before sending: pick({}) shows no list without tests."
+    proof: "tests/test_ci_proofs.py"
   - id: data.a-copy-refreshed-with-its-page
     dont: "Write a copy of a roadmap or master plan for the owner once and never again, or leave its refresh to a separate command."
     cost: "2026-12-28 10:15: the owner's MASTER-PLAN.md copy beside ROADMAP.md still said 130 left while the plan stood at 88 left; the keeper refreshed only the page."
