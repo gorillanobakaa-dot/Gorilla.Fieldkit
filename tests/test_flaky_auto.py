@@ -187,8 +187,8 @@ def test_a_list_answer_of_100_checks_is_read_whole_and_never_trusted_cut():
         slug = SLUG
 
         def _json(self, *a):
-            asked.append(a[1])
-            if a[1] == "7":
+            asked.append(a[2])
+            if a[2] == "7":
                 return {"statusCheckRollup": whole}
             raise OSError("down")
     rows = [{"number": 7, "statusCheckRollup": list(cut)}, {"number": 8, "statusCheckRollup": list(cut)},
