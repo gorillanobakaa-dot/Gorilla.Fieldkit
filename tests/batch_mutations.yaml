@@ -228,8 +228,8 @@
   why: a member the push gates refuse alone leaves the batch and the rest is pushed
 - file: fieldkit/method/batch.py
   swap:
-  - '    for m in named or joined:'
-  - '    for m in joined:'
+  - '    asked = [(m, _alone(work, start, branch, m, pol, who, base)) for m in named or joined]'
+  - '    asked = [(m, _alone(work, start, branch, m, pol, who, base)) for m in joined]'
   why: only the members whose files the refusal names are asked alone
 - file: fieldkit/method/batch.py
   swap:

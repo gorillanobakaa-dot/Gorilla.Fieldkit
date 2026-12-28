@@ -963,3 +963,9 @@ procedures:
     steps:
       - {id: J1, does: "Read what_parts of the newest keeper line in state/hog/loops.jsonl, because job_truth should show one gh pr list and no gh pr view: lifecycle/prmirror.py keeps the pull requests in state/keeper/pr-mirror.json and asks only what changed since the last look.",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_prmirror.py]}
+
+  - id: the-train-is-refused-again-and-again-and-no-change-is-refused-alone
+    title: "The merge train says push-refused several times in a row and merges nothing"
+    steps:
+      - {id: T1, does: "Read the refusal's words in the train's journal, because a change that is green alone can break the joined batch (it moved a file another change or a rule names); the train leaves that change out by itself when the words name one of its files, and when they name none the change that causes it is found by reading which batch member touches the thing the words are about.",
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_batch.py]}
