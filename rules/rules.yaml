@@ -60,7 +60,7 @@ core:
   owner: '2026-12-15 (explain sabotage to every session and LLM); roadblocks 2026-12-16 (a proper rule: "do you want to eliminate this roadblock?")'
   public: |-
     SABOTAGE. Harm whatever the intent, even when green. Verify what RUNS; never weaken a check. Write down each
-    roadblock; fix it if it is yours to fix, else ask ONE yes/no. docs/MANIFESTO.md.
+    roadblock; fix it if it is yours to fix, else ONE inbox yes/no with a default, and the job runs on the default. docs/MANIFESTO.md.
   proofs:
   - demand: a branch that removes an assert from a test is refused unless a commit says why
     test: tests/test_weaken.py::test_a_removed_assert_is_a_finding
@@ -68,7 +68,7 @@ core:
   - demand: a report line that names a blocker (blocked, stuck, waiting on, slowed) under "What is left" or "Where we are now" carries a finding id or an inbox id
     test: tests/test_roadblock_register.py::test_a_blocker_line_without_an_id_fails_and_names_the_command
     mutate: [fieldkit/sitrep/__init__.py, "            if _BLOCK_WORDS.search(line) and not _BLOCK_ID.search(line):", "            if False:"]
-  - demand: a roadblock is asked of the owner once, at most 3 at a time, and a NO comes back only when its cost doubles
+  - demand: a roadblock is asked of the owner once, at most 3 at a time (the fourth is queued, never dropped), and a NO comes back only when its cost doubles
     test: tests/test_roadblock_register.py::test_a_no_needs_its_reason_and_is_asked_again_only_when_the_cost_doubles
     mutate: [fieldkit/github/findings.py, "        if open_now >= MAX_ASKED:", "        if False:"]
   text: |-
@@ -246,7 +246,7 @@ core:
   - fieldkit review
   - fieldkit backup
   owner: 2026-10-31
-  owner_decision: the owner answers parked ideas himself, once per milestone, in `fieldkit review` (owner 2026-10-31)
+  owner_decision: the owner answers parked ideas himself, once per milestone, in `fieldkit review`; an idea not answered by the next milestone takes its default (stay parked) and is said once (owner 2026-10-31)
   text: |-
     IDEAS. Mid-job owner idea: `fieldkit ideas add TITLE --why W` unless told "now"; Zero asks the owner at milestones.
 - id: SHORT SESSIONS
