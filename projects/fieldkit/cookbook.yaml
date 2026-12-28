@@ -848,6 +848,12 @@ procedures:
       - {id: W1, does: "When job places stand free and rows wait, read why each row waits before anything else.", say: {es: "When job places stand free and rows wait, read why each row waits before anything else.", it: "When job places stand free and rows wait, read why each row waits before anything else.", pt: "When job places stand free and rows wait, read why each row waits before anything else.", ro: "When job places stand free and rows wait, read why each row waits before anything else."},
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_slotfill.py]}
 
+  - id: a-row-was-built-twice
+    title: "Two jobs built one plan row: read what the held list said at the start"
+    steps:
+      - {id: B1, does: "When a row was built twice, read state start_held in the keeper state: it says what the held list said for each row at its start, or GitHub not read.", say: {es: "When a row was built twice, read state start_held in the keeper state.", it: "When a row was built twice, read state start_held in the keeper state.", pt: "When a row was built twice, read state start_held in the keeper state.", ro: "When a row was built twice, read state start_held in the keeper state."},
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_read_failed_holds_rows.py]}
+
   - id: something-was-stopped-on-time
     title: "Something was stopped on time alone: read what ended it"
     steps:

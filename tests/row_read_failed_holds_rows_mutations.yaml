@@ -1,0 +1,8 @@
+# G19.481: a failed read of the open pull requests holds every row; each rule broken once, all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/row_read_failed_holds_rows_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_row_read_failed_holds_rows.py
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "        why = f\"GitHub not read, no row started: {type(e).__name__} {e}\".strip()"
+  - "        why = \"\""
+  "why": "a failed read gives no reason, so a row is no longer said to wait for GitHub"
+  "tests": ["tests/test_row_read_failed_holds_rows.py::test_a_failed_read_starts_no_row"]
