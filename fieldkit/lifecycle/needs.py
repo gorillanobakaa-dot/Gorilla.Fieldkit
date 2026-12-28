@@ -40,3 +40,24 @@ def answer_folder(folder, ask):
         with dst.open("a", encoding="utf-8") as f:
             f.write("\n".join(new) + "\n")
     return len(new)
+
+
+_PROOFS = re.compile(r"proofs?\s+run|green\s+proofs", re.I)
+
+
+def proofs_line(row_text, gh=None):
+    """G19.509 step 1: for a row whose text names a proofs run, one line with the newest proofs run on main (number,
+    verdict, time), read with the keeper's own reader so the job needs no sign-in. "" when the row names none; a failed
+    read says so (never a silent empty)."""
+    if not _PROOFS.search(row_text or ""):
+        return ""
+    if gh is None:
+        from fieldkit.github import ghcore
+        gh = ghcore.reader()
+    rows, why = gh.json("run", "list", "--workflow", "proofs.yml", "--branch", "main", "--limit", "1",
+                        "--json", "databaseId,status,conclusion,createdAt")
+    if not rows:
+        return f"\nLast proofs run on main: NOT READ by the keeper ({why or 'no run listed'}); write `need: run N`.\n"
+    r = rows[0]
+    verdict = r.get("conclusion") or r.get("status") or "unknown"
+    return f"\nLast proofs run on main (read by the keeper): run {r.get('databaseId')}, {verdict}, started {r.get('createdAt')}.\n"
