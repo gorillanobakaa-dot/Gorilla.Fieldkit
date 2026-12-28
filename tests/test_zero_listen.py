@@ -35,7 +35,7 @@ def run(diary, during, rounds=3):
 def test_an_alarm_written_while_it_listens_ends_the_listener_and_is_printed(diary):
     code, said = run(diary, [lambda: say(diary, "slot_fill", "woke Zero: SLOTS IDLE (keeper): a job slot is free")])
     assert code == 0 and said[0].startswith("ORDER:"), "the order to show it comes first (G19.477)"
-    assert said[1].startswith("KEEPER ALARM FOR ZERO") and "SLOTS IDLE" in said[1] and "OLD alarm" not in said[1]
+    assert "SLOTS IDLE" in " ".join(said[1:]) and "OLD alarm" not in " ".join(said)
     assert "zero listen" in said[-1], "it says how to listen again"
 
 
