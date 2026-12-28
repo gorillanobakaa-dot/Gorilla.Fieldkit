@@ -44,7 +44,9 @@ def post(stdin=sys.stdin, stdout=sys.stdout):
     try:
         json.load(stdin)
         msg = budget.hook_post(job)
-    except Exception:  # noqa: BLE001 - a message is a courtesy; never break the run over it
+    except Exception as e:  # noqa: BLE001 - a message is a courtesy; never break the run over it
+        from fieldkit.autopilot import room
+        room.note_failure("budget warning (claude_hook.post)", e)      # G19.333 W209: quiet no more, still fail-open
         return 0
     if msg:
         stdout.write(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": msg}}))
