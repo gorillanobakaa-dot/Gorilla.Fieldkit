@@ -594,6 +594,8 @@ def sync(tree=None, fetch=True, run=fkproc.run):
     if code:
         return _fail(row, f"refused: checkout of {new[:10]} failed: {err[:160]}")
     row["action"] = "moved"
+    from . import livehere                     # G19.490: a repair that runs here and is not merged goes on again
+    sib_again = livehere.again_line(tree)
     from . import sync as _sync
     row["why"] = row.get("why", "") + _sync._journal_take(str(tree), old, new)
     _, changed, _ = _git(tree, "diff", "--name-only", old, new, "--", "pyproject.toml")
@@ -615,7 +617,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         pip = _wheel_level(run, tree=tree)             # any moved commit: a wheel copy is rebuilt, not only on pyproject
     _, head, _ = _git(tree, "rev-parse", "HEAD")
     pyc = _precompile(tree)
-    sib = _sync_sibling_installed(tree, head) + moved
+    sib = _sync_sibling_installed(tree, head) + moved + sib_again
     ok, ver = _smoke(tree, run)
     if head != new:
         return _fail(row, f"HEAD {head[:10]} != origin/{BRANCH} {new[:10]} after the move")

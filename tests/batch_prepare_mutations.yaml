@@ -16,9 +16,9 @@
   why: an unusable prepared branch is dropped and the batch is built as before
 - file: fieldkit/method/batch.py
   swap:
-  - '        drop_prepared(repo, "the tested batch was red: its members change")'
+  - '            drop_prepared(repo, "the tested batch was red by the runner")'
   - '        pass'
-  why: a red tested batch found inside run drops the prepared one
+  why: a tested batch found red by the runner inside run drops the prepared one (G19.495, the row named a line its test never reached and survived)
 - file: fieldkit/method/batchwatch.py
   swap:
   - '    if busy != BATCH_OPEN:'
@@ -29,3 +29,13 @@
   - '    if marker:   #'
   - '    if True:   #'
   why: the preparing run leaves the holder's in-flight marker alone
+- file: fieldkit/method/batch.py
+  swap:
+  - '    while not lock.take():'
+  - '    while False:'
+  why: G19.495 a run that starts while the next batch is still being prepared builds a second one (17 minutes with nothing at GitHub, 2026-12-28)
+- file: fieldkit/method/batch.py
+  swap:
+  - '    lock.release()                                       # only looked: the preparer''s lock is never kept'
+  - '    pass'
+  why: G19.495 the run keeps the preparer's lock and no next batch is prepared again

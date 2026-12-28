@@ -47,6 +47,51 @@ def test_next_batch_is_built_during_the_test_and_sent_at_once_when_main_is_the_t
     assert batch.prepared_row(repo) is None
 
 
+class _Held:
+    """A lock another process holds for `n` looks."""
+
+    def __init__(self, n):
+        self.n, self.released = n, 0
+
+    def take(self):
+        self.n -= 1
+        return self.n < 0
+
+    def release(self):
+        self.released += 1
+
+
+def test_g19_495_a_run_waits_for_the_preparer_and_sends_its_batch(world, monkeypatch):
+    """The tested batch merged while the next one was still being prepared: the run waits for the preparer to end and
+    sends the prepared batch; it does not build a second one."""
+    w, gh, repo = world, world["gh"], world["repo"]
+    n, b = _tested_batch(w)
+    assert batch.prepare_next(repo, gh, POL, push=w["push"])["state"] == "prepared"
+    gh.merge(n, b["head"])
+    lock, slept, row = _Held(2), [], batch.prepared_row
+    # the preparer writes its row only when it ends, during the second wait
+    monkeypatch.setattr(batch, "prepared_row", lambda repo: row(repo) if len(slept) == 2 else None)
+    preparer_works = slept.append
+    real = batch.preparer_ended
+    monkeypatch.setattr(batch, "preparer_ended", lambda repo, sleep: real(repo, sleep, lock))
+    out = batch.run(repo, gh, pol=RUN, push=w["push"], builder=_no_build, waiter=lambda m: {"ok": True},
+                    sleep=preparer_works)
+    assert out["ok"] and sorted(out["merged"]) == [3, 4], out
+    assert len(slept) == 2 and lock.released == 1, (slept, lock.released)
+    assert [r["waits"] for r in batch.read_journal(repo) if r["kind"] == "waited-for-preparer"] == [2]
+    monkeypatch.setattr(batch, "prepared_row", row)
+    assert batch.prepared_row(repo) is None, "the prepared batch was sent, its row is used up"
+
+
+def test_g19_495_no_preparer_no_wait_and_the_lock_is_given_back(world):
+    repo, slept = world["repo"], []
+    assert batch.preparer_ended(repo, slept.append) == 0 and slept == []
+    from fieldkit.core import oslock
+    again = oslock.FileLock(batch.mp.state_dir(repo) / batch.PREPARE_LOCK)
+    assert again.take(), "the run kept the preparer's lock"
+    again.release()
+
+
 def test_a_red_tested_batch_throws_the_prepared_one_away_and_it_is_built_again(world):
     w, gh, repo = world, world["gh"], world["repo"]
     n, b = _tested_batch(w)
@@ -114,4 +159,4 @@ def test_a_red_batch_found_inside_run_drops_the_prepared_one(world):
                   finder=lambda *a: {"state": "infra", "why": "runner"})
     finally:
         batch.drop_prepared = real
-    assert any("red" in r for r in rows), rows
+    assert "the tested batch was red by the runner" in rows, rows     # not `"red" in r`: "prepared" has it too
