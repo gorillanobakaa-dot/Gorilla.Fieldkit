@@ -777,7 +777,8 @@ def _context(call, event):
     ctx = _ideas(call, event, ctx)
     ctx = _refusals(call, event, ctx)
     ctx = _workflows(call, event, ctx)
-    from . import replysize
+    from . import replysize, answerfirst
+    answerfirst.mark(call, event)
     out = "\n".join(x for x in (goal, replysize.note(call, event), rows, only_new(call.get("session_id"), ctx), _ear(call, event), _link(call, event),
                                 _unread(call, event)) if x)
     try:                                            # P37: the riders on a byte budget, and what was injected counted
