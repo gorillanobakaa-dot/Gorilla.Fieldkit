@@ -50,6 +50,11 @@ def _gb(b):
     return f"{(b or 0) / 1e9:.1f} GB"
 
 
+def _lent_lines(r):
+    for x in r.get("lent_by") or []:
+        print(f"  lent name: {x['line']}")
+
+
 def _started_lines(r):
     if not r["live"]:
         print(f"{r['target']}: not running now")
@@ -63,6 +68,7 @@ def _started_lines(r):
         print(f"  (+{r['running'] - len(r['live'])} more running)")
     for a in r.get("autostart") or []:
         print(f"  starts with the computer: {a}")
+    _lent_lines(r)
     h = r.get("history")
     if h:
         for j in h["journal"][-5:]:

@@ -79,3 +79,18 @@
 - file: fieldkit/method/train.py
   swap: ["    if not batch.owner_files(files):", "    if False:"]
   why: an ordinary change asks GitHub for no commit messages
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if owners and not owner_yes(owners, mp._git(work, "log", f"{before}..HEAD", "--format=%B")):'
+  - '    if owners:'
+  why: G19.528 a guard change with the owner yes is left out of every batch
+- file: fieldkit/method/batch.py
+  swap:
+  - '    return bool(owners) and all(f in text for f in owners)'
+  - '    return bool(owners) and any(f in text for f in owners)'
+  why: G19.528 a yes that names one guarded file lets a second one ride
+- file: fieldkit/method/batch.py
+  swap:
+  - '    return bool(owners) and all(f in text for f in owners)'
+  - '    return True'
+  why: G19.528 a guard change with no owner yes rides the train

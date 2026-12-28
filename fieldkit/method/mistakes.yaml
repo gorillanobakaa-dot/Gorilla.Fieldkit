@@ -521,7 +521,7 @@ entries:
     every_project:
     - fieldkit
     ships_in: '0.12.4'
-    status: open
+    status: barrier-built
   - id: loop.no-batch-is-built-on-a-main-that-fails-what-the-batch-runs
     seen:
     - '2026-12-28 19:59, 20:37, 20:58: three batches built on a main red since 19:53 (pull requests 4135, 4143, 4147), each failed on main own check after 20 to 30 minutes'
