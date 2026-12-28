@@ -47,3 +47,27 @@ def test_eighty_rows_ask_github_once_not_eighty_times():
         slotfill.round_end()
     assert got[:80] == ["OPEN"] * 80 and all(got[80:])
     assert calls == {"list": 1, "one": 0}
+
+
+def test_eighty_rows_start_under_a_hundred_programs_with_the_real_ports(monkeypatch):
+    """G19.503 done-when: the real Ports over 80 open rows starts fewer than 100 programs (here: gh calls) in one round."""
+    started = []
+
+    class G:
+        slug = "o/r"
+
+        def _json(self, *args, **kw):
+            started.append(args)
+            return {}
+
+    ports = keeper.Ports()
+    monkeypatch.setattr(ports, "newest_prs", lambda: [{"number": n, "state": "OPEN"} for n in range(1, 81)], raising=False)
+    monkeypatch.setattr(ports, "gh", lambda: G(), raising=False)
+    slotfill.round_begin()
+    try:
+        got = [slotfill.pr_state(ports, n) for n in range(1, 81)] + [slotfill.pr_waits(ports, n) for n in range(1, 81)]
+    finally:
+        slotfill.round_end()
+    assert len(got) == 160 and got[:80] == ["OPEN"] * 80   # the case was there: 160 questions asked
+    assert len(started) < 100
+    assert started == []                                      # the list answered them all: no `gh pr view` at all
