@@ -17,8 +17,8 @@
   why: only a repair branch goes live by itself; new features wait for main
 - file: fieldkit/core/livehere.py
   swap:
-  - '        rows += [r] if ahead else []'
-  - '        rows += [r]'
+  - "            out.append(f\"{r['name']}: on main now\")\n"
+  - "            out.append(f\"{r['name']}: on main now\")\n            rows.append(r)\n"
   why: a change that reached main is forgotten, the list of live changes does not grow for ever
 
 - file: fieldkit/core/livehere.py
