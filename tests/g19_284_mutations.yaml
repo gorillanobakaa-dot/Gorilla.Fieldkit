@@ -1,0 +1,11 @@
+# G19.284: every rule broken once; all CAUGHT.
+#   python -m fieldkit mutate --plan tests/g19_284_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_installed_g19_284.py
+- file: fieldkit/core/installed.py
+  swap: ["        return f\"cannot tell whether this fieldkit runs old code: {type(e).__name__}: {str(e)[:100]}\"", "        return \"\""]
+  why: "a broken git call is cannot tell"
+- file: fieldkit/core/sync.py
+  swap: ["    return \"\", \"\" if known else err[:160] or f\"git exit {r.returncode}\"", "    return \"\", \"\""]
+  why: "a failed read is not no-upstream"
+- file: fieldkit/core/sync.py
+  swap: ["        return f\"; this sync cannot be undone: {type(e).__name__}: {str(e)[:100]}\"", "        return \"\""]
+  why: "a lost journal is said"

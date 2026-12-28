@@ -1272,3 +1272,33 @@ def test_g19_274_a_send_over_the_cap_is_queued_and_delivered_in_order(monkeypatc
     texts = [e["text"] for _, e in net.entries(0) if e.get("kind") == "msg"]
     assert texts[cap:] == ["q0", "q1", "q2", "q3"]
     assert net._outbox_rows() == []
+
+
+def test_g19_275_a_missing_station_with_a_gone_process_is_set_off_not_filed(monkeypatch):
+    opened()
+    net.checkin(GEM, now=T0, env={"GEMINI_SESSION_ID": "known-session"})
+    box = []
+    add = lambda *a: box.append(a)                                   # noqa: E731
+    monkeypatch.setattr(net.alive, "proof", lambda *a: (None, "no proof"))
+    net.check(heal=False, now=T0 + 3601, inbox_add=add, board=False)
+    assert len([b for b in box if GEM in b[0]]) == 1                 # the case is there: silent, no proof, one line
+    net.checkin(GEM, now=T0 + 4000, env={"GEMINI_SESSION_ID": "known-session"})
+    box.clear()
+    monkeypatch.setattr(net.alive, "proof", lambda *a: (True, "its process 9 is gone"))
+    r = net.check(heal=False, now=T0 + 4000 + 3601, inbox_add=add, board=False)
+    assert not [b for b in box if GEM in b[0]]
+    assert any(f"{GEM} set OFF" in e for e in r["events"])
+    assert net.load_stations()["stations"][GEM]["off"] is True
+
+
+def test_g19_275_a_note_new_to_the_session_wakes_at_once_a_repeat_stays_held():
+    from fieldkit.peers import ear_wake as ew
+    rate = {}
+    assert ew.allow("s", 1000.0, rate=rate, ids=["A"])
+    assert not ew.allow("s", 1010.0, rate=rate, ids=["A"])           # the same note: held and counted
+    assert ew.allow("s", 1020.0, rate=rate, ids=["B"])               # a new note: at once
+    assert rate["s"]["suppressed"] == 1 and rate["s"]["sent"] == 2
+    for i in range(ew.EARLY_WAKES):
+        ew.allow("s", 1030.0, rate=rate, ids=[f"N{i}"])
+    assert not ew.allow("s", 1031.0, rate=rate, ids=["Z"])           # a burst of new notes is still capped
+    assert ew.allow("s", 1000.0 + ew.WAKE_WINDOW_S, rate=rate, ids=["Z"])

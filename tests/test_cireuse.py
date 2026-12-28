@@ -66,7 +66,7 @@ def test_salvage_builds_a_receipt_from_what_passed_before_the_cancel(tmp_path, m
     assert "1 reused files, 1 passed tests" in proof.salvage(out, nodes, carried)
     data = json.loads(out.read_text())
     assert data["nodes"] == ["tests/test_a.py::t1"] and data["reused"] == {"tests/test_old.py": "5"}
-    assert proof.salvage(out, nodes, carried) == ""                          # a real receipt is never overwritten
+    assert proof.salvage(out, nodes, carried) == "receipt exists"                       # a real receipt is never overwritten
 
 
 def test_the_workflow_keeps_results_when_cancelled():

@@ -337,3 +337,14 @@ def test_g19_312_a_blocked_port_step_is_offered_once_more(monkeypatch):
     assert s["status"] == "failed" and seen == [("offered-again", "p1")]
     s["status"] = "blocked"                      # refused a third time: parked for good
     assert autoport.offer_blocked_again(t, now=1000.0 + 999999) == [] and s["status"] == "blocked"
+
+
+def test_g19_312_a_blocked_step_is_offered_at_once_when_a_stronger_model_is_usable(monkeypatch):
+    seen = []
+    monkeypatch.setattr(autoport.task, "journal", lambda t, ev, **kw: seen.append((ev, kw["why"])))
+    s = {"id": "p2", "kind": "model", "status": "blocked", "blocked_at": 1000.0, "attempts": 2, "model": "a", "tried": ["a"]}
+    monkeypatch.setattr(autoport, "_stronger_usable", lambda s: False)
+    assert autoport.offer_blocked_again({"steps": [s]}, now=1001.0) == [] and s["status"] == "blocked"   # young, none above
+    monkeypatch.setattr(autoport, "_stronger_usable", lambda s: True)
+    assert autoport.offer_blocked_again({"steps": [s]}, now=1001.0) == ["p2"]
+    assert s["status"] == "failed" and "stronger model" in seen[0][1]

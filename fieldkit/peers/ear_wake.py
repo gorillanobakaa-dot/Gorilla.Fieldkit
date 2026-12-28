@@ -25,6 +25,7 @@ KEEP_IDS = 2000
 TAIL_BYTES = 4 << 20   # G11.38: read at most the last 4 MB of the net log (a 127 MB log made every ear 570 MB)
 MAX_AGE_S = 86400   # older notes are history, not a wake (no flood on the first run)
 WAKE_WINDOW_S = 600     # I-58 (2026-12-10 17:51: 100+ identical WAKE notes in one burst): one wake per session per window
+EARLY_WAKES = 3         # G19.275 W98: a note new to the session wakes at once, at most this many times inside one window
 MAX_WAKES_PER_RUN = 5   # and never more than this many sessions woken in one pass
 
 
@@ -167,22 +168,53 @@ def save_rate(d):
     heldfile.replace_quiet(tmp, p)
 
 
-def allow(target, now=None, notes=1, rate=None, window=WAKE_WINDOW_S):
-    """The rate limit with its counter (I-58): -> True when `target` may be woken now; counts every wake sent and every
-    note folded into an earlier wake ("suppressed"). `rate` (the loaded file) is updated in place when given; else the
-    file is read and written here."""
+def _early(r, ids):
+    """G19.275 W98: inside the window, the ids of notes the session was not woken for, while the early wakes are not
+    used up. -> the new ids to wake for (empty: hold it)."""
+    new = [i for i in ids if i not in (r.get("ids") or [])]
+    if len(ids) > EARLY_WAKES:      # a burst is a flood, not a new note: it stays folded into the window's wake
+        return []
+    return new if int(r.get("early") or 0) < EARLY_WAKES else []
+
+
+def _count(r, key, by=1):
+    r[key] = int(r.get(key) or 0) + by
+
+
+def _book(r, now, ok, new, notes):
+    """Write one decision into the session's rate record: a wake sent (in the window or early) or a wake held."""
+    if not (ok or new):
+        _count(r, "suppressed", int(notes))
+        return
+    _count(r, "sent")
+    if ok:
+        r.update(last=now)
+        r.pop("early", None)
+        if new and len(new) <= EARLY_WAKES:     # remember a small group's ids so a repeat of them stays held
+            r["ids"] = new
+        else:
+            r.pop("ids", None)
+        return
+    _count(r, "early")
+    r["ids"] = (list(r.get("ids") or []) + new)[-50:]
+
+
+def allow(target, now=None, notes=1, rate=None, window=WAKE_WINDOW_S, ids=()):
+    """The rate limit with its counter (I-58): -> True when `target` may be woken now; counts every wake sent, every
+    note folded into an earlier wake ("suppressed") and every wake held ("held"). A note whose id the session was not
+    woken for wakes at once (G19.275 W98), at most EARLY_WAKES times a window; a repeat of a woken note stays held.
+    `rate` (the loaded file) is updated in place when given; else the file is read and written here."""
     now = time.time() if now is None else now
     own = rate is None
     rate = load_rate() if own else rate
     r = rate.setdefault(target, {"last": 0, "sent": 0, "suppressed": 0})
+    ids = [i for i in ids if i]
     ok = now - float(r.get("last") or 0) >= window
-    if ok:
-        r.update(last=now, sent=int(r.get("sent") or 0) + 1)
-    else:
-        r["suppressed"] = int(r.get("suppressed") or 0) + int(notes)
+    new = ids if ok else _early(r, ids)
+    _book(r, now, ok, new, notes)
     if own:
         save_rate(rate)
-    return ok
+    return ok or bool(new)
 
 
 def group(items):
@@ -191,6 +223,13 @@ def group(items):
     for w in items:
         out.setdefault(w["host_session"] or w["station"], []).append(w)
     return list(out.items())
+
+
+def _count_held(rate, target, notes, sent):
+    """A wake held by the per-pass cap is counted here; one held by the window was counted in allow."""
+    if sent >= MAX_WAKES_PER_RUN:
+        r = rate.setdefault(target, {"last": 0, "sent": 0, "suppressed": 0})
+        r["suppressed"] = int(r.get("suppressed") or 0) + notes
 
 
 def run(now=None, send=None):
@@ -207,10 +246,8 @@ def run(now=None, send=None):
     done, rate, sent = load_woken(), load_rate(), []
     for target, ws in group(items):
         # G19.313: a note is marked woken only when its wake was sent; held ones wait for the next pass
-        if len(sent) >= MAX_WAKES_PER_RUN or not allow(target, now, len(ws), rate):
-            if len(sent) >= MAX_WAKES_PER_RUN:
-                r = rate.setdefault(target, {"last": 0, "sent": 0, "suppressed": 0})
-                r["suppressed"] = int(r.get("suppressed") or 0) + len(ws)
+        if len(sent) >= MAX_WAKES_PER_RUN or not allow(target, now, len(ws), rate, ids=[x["id"] for x in ws]):
+            _count_held(rate, target, len(ws), len(sent))
             continue
         w = ws[0] if len(ws) == 1 else dict(ws[0], more=len(ws) - 1)
         if not costguard.guard(target, f"Read net note {w['id']} to {target} and do what it asks.")["allow"]:

@@ -813,6 +813,10 @@ class Ports(HookPorts):
         from ..method import batchwatch
         return batchwatch.start(self.repo)
 
+    def batch_prepare(self):
+        from ..method import batchwatch
+        return batchwatch.start(self.repo, marker=False)
+
     def train_running(self):                             # rule train_run: the train's own lock (a live pid), never an age
         from ..method import train
         return train.running(self.repo)
@@ -1375,8 +1379,25 @@ def rule_batch_join(p, cfg, st, ctx):
     return out + _batch_go(p, cfg, st, d, waiting, now)
 
 
+def _prepare_go(p, st, d, waiting):
+    """G19.476: a tested batch is on CI and green pull requests wait: start the second `batch run` once per tested head and
+    green set. It finds the queue held and only joins the next batch (batch.prepare_alone); the marker stays the holder's."""
+    nums = set(d["waiting"])
+    green = sorted(f"{x['number']}@{x['headRefOid'][:8]}" for x in waiting if x["number"] in nums)
+    sig = f"{d.get('a_head', '')[:8]}|" + ",".join(green)
+    if st.get("prepare_last") == sig or not hasattr(p, "batch_prepare"):
+        return []
+    st["prepare_last"] = sig
+    r = p.batch_prepare()
+    return [_act("batch_join", "prepare:" + sig, f"{d['why']}: second `fieldkit ship batch run` " +
+                 (f"started (pid {r.get('pid')})" if r.get("ok") else f"NOT started ({r.get('error')})"), bool(r.get("ok")))]
+
+
 def _batch_go(p, cfg, st, d, waiting, now):
-    """Start the one batch run for the green pull requests `d` says to run, once per set (and main) within the pause."""
+    """Start the one batch run for the green pull requests `d` says to run, once per set (and main) within the pause.
+    A decision that names a tested batch (`a_head`) starts the preparation of the next one instead."""
+    if d.get("a_head"):
+        return _prepare_go(p, st, d, waiting)
     sig = ",".join(f"{x['number']}@{x['headRefOid'][:8]}" for x in sorted(waiting, key=lambda x: x["number"]) if x["number"] in d["waiting"])
     tried = _batch_try(p, sig)
     last = st.setdefault("batch_last", {})
