@@ -230,7 +230,8 @@ def _upstream_read(repo):
     err = (r.stderr or "").strip()
     if not r.returncode:
         return r.stdout.strip(), ""
-    known = any(w in err for w in ("no upstream", "does not point to a branch", "ambiguous argument"))
+    known = any(w in err for w in ("no upstream", "does not point to a branch", "ambiguous argument",
+                                   "not stored as a remote-tracking branch"))    # G19.132: the fetch rule leaves it out
     return "", "" if known else err[:160] or f"git exit {r.returncode}"
 
 
