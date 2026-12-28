@@ -162,14 +162,16 @@ def test_a_privacy_refusal_scans_once_and_prints_that_result(tmp_path):
     import sys
     log = tmp_path / "scans.log"
     w = tmp_path / "bin" / "python3"   # the hook tries python3 first
-    w.write_text(f'#!/bin/sh\ncase "$*" in *"privacy scan"*) echo x >> "{log.as_posix()}";; esac\nexec "{sys.executable}" "$@"\n',
+    w.write_text(f'#!/bin/sh\ncase "$*" in *"hookrun tail"*|*"privacy scan"*) echo x >> "{log.as_posix()}";; esac\nexec "{sys.executable}" "$@"\n',
                  encoding="utf-8")
     w.chmod(0o755)
     (r / "leak.txt").write_text("C:" + "/Users/" + "realperson/Documents/x\n", encoding="utf-8")
     subprocess.run(["git", "add", "-A"], cwd=r, check=True, env=env)
     rc, out = _run(r, env)
     assert rc == 1 and "privacy findings" in out, out
+    # the scan runs inside the one tail program (hookrun): one start, no second scan program just to print it
     assert log.read_text().count("x") == 1, out
+    assert out.count("privacy findings") == 1, out
 
 
 @pytest.mark.skipif(not SH, reason="no sh")
