@@ -2851,6 +2851,11 @@ rules:
     cost: "2026-12-28 14:56: the owner's Task Manager showed 94 to 100 % processor on a 12-thread laptop; 3,895 programs started in ten minutes (commit checks, keeper, five jobs' commands). The place number looked at heat and memory only, no profile of the machine existed, no AI session was told what laptop it stood on, and earlier repairs had measured the keeper alone. Nothing merged for an hour."
     do: "core/machine.py measures the computer once at first start (threads, memory and its type, disk kind) and saves it; a spinning or unknown disk, four threads or fewer, or 4 GiB or less is the old class. routing.full_now reads processor and memory fresh at every job start: past the share of the class (routing.yaml parallel.use_percent, owner: 80 % modern, lower for old) no new job starts beside a running one, and the refusal says the live numbers. Every session gets the line THIS COMPUTER beside the job places. Measure the whole laptop with `fieldkit who storm` before and after a load repair."
     proof: "tests/routing_full_cpu_mutations.yaml"
+  - id: hook.a-commit-check-starts-one-program-per-group
+    dont: "Add a gate to the commit check as one more program start of its own, or count the cost of a hook by its seconds alone."
+    cost: "2026-12-28: hooks/pre-commit started a new Python for each cheap gate, seven on every commit and up to eleven; it was 64 of 206 program starts in 30 seconds while the laptop stood at 100 % processor. Seven separate starts took 10.5 s, the same gates in two programs 4.0 s (measured on the L15)."
+    do: "fieldkit/method/hookrun.py runs the gates before the tests and the gates after them as one program each, with the hook's words and exit codes; a new cheap gate is one row in its GROUPS table. A gate that breaks refuses the commit."
+    proof: "tests/hookrun_mutations.yaml"
   - id: data.a-copy-refreshed-with-its-page
     dont: "Write a copy of a roadmap or master plan for the owner once and never again, or leave its refresh to a separate command."
     cost: "2026-12-28 10:15: the owner's MASTER-PLAN.md copy beside ROADMAP.md still said 130 left while the plan stood at 88 left; the keeper refreshed only the page."

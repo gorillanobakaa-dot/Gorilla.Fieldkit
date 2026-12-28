@@ -1033,3 +1033,8 @@ procedures:
     steps:
       - {id: R1, does: "Read the keeper status for the rest line and the journal for the minutes from main red to re-run started (wanted: under 6); a resting keeper runs keeper.main_look (mainred.rerun_look) once per red run under its own loop name, and the revert, the fix job and the words to Zero stay with the whole round.",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_keeper_train_look.py]}
+  - id: the-commit-check-starts-a-program-per-gate
+    title: "A commit takes many seconds and starts a dozen small programs"
+    steps:
+      - {id: H1, does: "Run the storm tool and read how often the commit check appears, because each cheap gate of the check used to be its own program and hookrun now runs each group of gates as one program with the same words and exit codes.",
+         run: "fieldkit who storm", check: "python -m fieldkit.method.hookrun head", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_hookrun.py]}
