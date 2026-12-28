@@ -268,6 +268,13 @@ def _status_notes(led, port):
     return left_marked_line(led, live) + unread_rows_line(_row_files(getattr(port, "repo", None)))
 
 
+def repair_wait_line(st):
+    """G19.456 step 3: why a repair was told "no free slot" while places stood free: the refusal's own words."""
+    if not st.get("repair_waits"):
+        return ""
+    return f"a repair waits for a job place; it was refused: {st.get('repair_why') or 'no reason kept'}\n"
+
+
 def capped_line(st):
     """G19.263: how many wake findings wait over the daily cap, and since when (each opens again 24 h after it was capped)."""
     w, at = st.get("woken") or {}, st.get("capped_at") or {}
@@ -2639,6 +2646,8 @@ def _start(p, rule, key, brief, what, ctx, **kw):
         ctx["retry"].append(key)                         # no free slot, or the computer is hot: the next tick tries again
         if "starts when it cools" in str(e):             # thermal/budget.py: say it in the one plain line
             return _act(rule, key, f"{what}: {str(e)[:140]}", False)
+        if rule in TURN_WITH:
+            ctx["repair_why"] = " ".join(str(e).split())       # the refusal's own words, whole: `keeper status` shows them
         return _act(rule, key, f"{what}: no free slot ({str(e)[:80]})", False)
     except Exception as e:  # noqa: BLE001 - refusals are named, never retried blind
         return _act(rule, key, f"{what}: not started ({type(e).__name__}: {str(e)[:120]})", False)
@@ -3822,6 +3831,10 @@ def _tick(p=None, cfg=None, now=None, dry=False):
         for k in ctx["retry"]:
             st["done"].pop(k, None)
         st["repair_waits"] = repair_refused(ctx["actions"])   # read by refill() in the next pass: the repair's turn
+        if st["repair_waits"]:
+            st["repair_why"] = ctx.get("repair_why") or "the admission check gave no reason"
+        else:
+            st.pop("repair_why", None)
         open_ = is_open(p, cfg, led, prs, st) or any(k not in st["woken"] for k in st["wake"])
         st["ticked"], st["open"] = now, bool(open_)          # the hook's pulse and watchdog read these (hook_tick)
         timer = ""
@@ -3999,7 +4012,7 @@ def _status(as_json):
          "last": last_actions(5), "rest": _hog.rest_line("keeper tick")}
     print(json.dumps(d, indent=1, ensure_ascii=False) if as_json else
           f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n" +
-          alarm_screen_lines() + _status_notes(led, port) + capped_line(load_state()) +
+          alarm_screen_lines() + _status_notes(led, port) + capped_line(load_state()) + repair_wait_line(load_state()) +
           (d["rest"] + "\n" if d["rest"] else "") +
           "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
     return 0
