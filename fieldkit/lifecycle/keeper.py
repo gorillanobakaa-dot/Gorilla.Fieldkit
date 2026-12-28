@@ -1426,6 +1426,31 @@ def main_look(p=None, cfg=None, now=None):
         return out
 
 
+FLIP_LOOK = "keeper flip look"        # its own loop in loops.jsonl: its cost rests only itself
+
+
+def flip_look(p=None, cfg=None, now=None):
+    """What a resting keeper still does for the plan: a row whose job ended with a merged pull request is ticked off,
+    or noted as a part, so the row is work again (rule plan_flip, nothing else of a round). 2026-12-28 01:08: twelve
+    rows stood as "waits for the merge" behind pull requests merged up to three hours before, six of eight job places
+    were free, and the keeper rested 32 minutes more. -> the actions taken."""
+    cfg = cfg or load()
+    rc = cfg["rules"].get("plan_flip", {})
+    now = time.time() if now is None else now
+    p = p or Ports()
+    if not rc.get("enabled"):
+        return []
+    with lock(now) as held:
+        if not held:
+            return []
+        st = load_state()
+        out = rule_plan_flip(p, rc, st, {"led": p.ledger(), "now": now}) or []
+        if out:
+            save_state(st)                 # a ticked row is remembered: the free-place look after it starts its next step
+            journal(p, out, now)
+        return out
+
+
 SLOT_LOOK = "keeper slot look"        # its own loop in loops.jsonl: its cost rests only itself
 
 
@@ -1488,10 +1513,11 @@ def _resting_part(name, look, work=""):
 
 
 def _resting_look():
-    """The scheduled run of a resting keeper: a red main, green pull requests and free job places never wait for the
-    rest to end."""
+    """The scheduled run of a resting keeper: a red main, green pull requests, merged plan rows and free job places never
+    wait for the rest to end."""
     _resting_part(MAIN_LOOK, lambda: main_look())
     _resting_part(TRAIN_LOOK, lambda: train_look())
+    _resting_part(FLIP_LOOK, lambda: flip_look())     # before the free-place look: a row it frees starts in this same run
     _resting_part(SLOT_LOOK, lambda: slot_look(), SLOT_START)
 
 

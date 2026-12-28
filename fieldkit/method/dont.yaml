@@ -2576,3 +2576,8 @@ rules:
     cost: "2026-12-27: 7 to 12 minutes of every 25 to 30 the train had nothing at GitHub; at 22:17 nine green pull requests waited and the machines in use fell to 8 of 34."
     do: "A second `batch run` while the queue is held prepares the next batch on the tested batch's branch (journal row prepared, no pull request). It is sent only when main's tree is the tested batch's tree and every member head is unchanged; a red or changed first batch deletes the row (batch.prepared_for, batch.drop_prepared)."
     proof: "tests/test_batch_prepared.py"
+  - id: loop.a-merged-row-never-waits-for-a-rest
+    dont: "Tick a plan row off only in the keeper's whole round: a keeper that rests after a costly round leaves merged rows marked as waiting, and job places stand free."
+    cost: "2026-12-28 01:08: 12 rows waited behind pull requests merged up to three hours before; 2 of 8 job places were busy with 106 rows open."
+    do: "keeper.flip_look runs the rule plan_flip in every scheduled run of a resting keeper, before the free-place look, under its own loop name."
+    proof: "tests/keeper_slot_look_mutations.yaml"

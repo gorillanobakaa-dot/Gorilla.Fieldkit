@@ -36,7 +36,7 @@ def test_a_resting_keeper_starts_the_batch_and_only_once(monkeypatch, capsys, tm
     monkeypatch.setattr(registry, "count_children", lambda: True)
     assert keeper.main(["tick", "--scheduled"]) == 0
     assert port.started == 1, capsys.readouterr().out
-    assert noted == [keeper.MAIN_LOOK, keeper.TRAIN_LOOK, keeper.SLOT_LOOK], "each billed under its own name: the round's rest does not grow"
+    assert noted == [keeper.MAIN_LOOK, keeper.TRAIN_LOOK, keeper.FLIP_LOOK, keeper.SLOT_LOOK], "each billed under its own name: the round's rest does not grow"
     assert keeper.main(["tick", "--scheduled"]) == 0
     assert port.started == 1, "the same set is not started again within the pause"
 
@@ -46,6 +46,7 @@ def test_a_resting_train_look_asks_nothing(monkeypatch):
     monkeypatch.setattr(keeper, "train_look", lambda: (_ for _ in ()).throw(AssertionError("asked while resting")))
     monkeypatch.setattr(keeper, "slot_look", lambda: (_ for _ in ()).throw(AssertionError("asked while resting")))
     monkeypatch.setattr(keeper, "main_look", lambda: (_ for _ in ()).throw(AssertionError("asked while resting")))
+    monkeypatch.setattr(keeper, "flip_look", lambda: (_ for _ in ()).throw(AssertionError("asked while resting")))
     assert keeper.main(["tick", "--scheduled"]) == 0
 
 
@@ -159,3 +160,31 @@ def test_g19_483_the_look_leaves_a_green_main_and_a_second_attempt_alone(monkeyp
         _resting(monkeypatch, tmp_path, port)
         assert keeper.main(["tick", "--scheduled"]) == 0
         assert port.reran == [], main
+
+
+# ---------------------------------------------------------------- G19.486: a resting keeper ticks merged rows off
+
+
+def test_g19_486_a_resting_keeper_ticks_merged_rows_off_before_it_fills_places(monkeypatch, tmp_path):
+    """2026-12-28 01:08: twelve rows waited behind pull requests merged up to three hours before; the keeper rested."""
+    order = []
+    filled, noted = _resting(monkeypatch, tmp_path, Places(free=6))
+    monkeypatch.setattr(keeper, "refill", lambda p, cfg, st, ctx: order.append("fill"))
+
+    def flip(p, cfg, st, ctx):
+        order.append("flip")
+        st.setdefault("rows", {})["G1.1"] = {"closed": True, "job": "T-1"}
+        return [keeper._act("plan_flip", "row:G1.1", "row G1.1: DONE, PR 7, merge abcdef12", True)]
+    monkeypatch.setattr(keeper, "rule_plan_flip", flip)
+    assert keeper.main(["tick", "--scheduled"]) == 0
+    assert order == ["flip", "fill"], "the row is ticked off first: the free place can take its next step in the same run"
+    assert keeper.FLIP_LOOK in noted, "billed under its own name"
+    assert keeper.load_state()["rows"]["G1.1"]["closed"], "what the look ticked off is kept"
+
+
+def test_g19_486_the_flip_look_stays_off_when_the_rule_is_off(monkeypatch, tmp_path):
+    _resting(monkeypatch, tmp_path, Places(free=0))
+    monkeypatch.setattr(keeper, "rule_plan_flip", lambda *a: (_ for _ in ()).throw(AssertionError("the rule is off")))
+    cfg = keeper.load()
+    cfg["rules"]["plan_flip"] = {"enabled": False}
+    assert keeper.flip_look(cfg=cfg) == []

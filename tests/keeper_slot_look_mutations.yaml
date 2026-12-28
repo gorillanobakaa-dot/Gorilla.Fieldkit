@@ -35,3 +35,13 @@
   - '    return _rerun(p, r, rid, st["mainred"], ctx) if rid else []'
   - '    return _rerun(p, r, rid, st["mainred"], ctx)'
   why: G19.483 a green main, a second attempt or a main with a newer run waiting is run again by the look
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '    _resting_part(FLIP_LOOK, lambda: flip_look())     # before the free-place look: a row it frees starts in this same run'
+  - '    pass'
+  why: G19.486 a merged row waits for the keeper's rest to end before it is ticked off (12 rows, up to 3 hours, 2026-12-28)
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '            save_state(st)                 # a ticked row is remembered: the free-place look after it starts its next step'
+  - '            pass'
+  why: G19.486 the look ticks a row off and forgets it at once
