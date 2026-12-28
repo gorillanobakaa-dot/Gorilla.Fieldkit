@@ -325,6 +325,6 @@ def test_g19_339_a_release_wait_past_an_hour_says_so_and_a_failed_room_note_is_l
     assert releasegate.backoff() == (60, 4)
     assert rc.retry_delay(429, {}, "", 0, 9) == 960
     rc.note_wait("o/r", "releases", 7200, 5.0)
-    assert "more than one hour" in capsys.readouterr().err
+    assert "over one hour" in capsys.readouterr().err
     wait = json.loads((tmp_path / "releasegate" / "waits.jsonl").read_text(encoding="utf-8"))
     assert wait["wait_s"] == 7200
