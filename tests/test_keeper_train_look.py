@@ -32,7 +32,7 @@ def test_a_resting_keeper_starts_the_batch_and_only_once(monkeypatch, capsys, tm
     monkeypatch.setattr(keeper, "Ports", lambda *a, **k: port)
     monkeypatch.setattr(keeper, "tick", lambda **k: (_ for _ in ()).throw(AssertionError("a resting keeper ran a round")))
     monkeypatch.setattr(registry, "rest_left", lambda name, *a, **k: 900 if name == "keeper tick" else 0)
-    monkeypatch.setattr(registry, "note_loop", lambda name, *a: noted.append(name))
+    monkeypatch.setattr(registry, "note_loop", lambda name, *a, part=False: noted.append(name) if part else None)
     monkeypatch.setattr(registry, "count_children", lambda: True)
     assert keeper.main(["tick", "--scheduled"]) == 0
     assert port.started == 1, capsys.readouterr().out
@@ -74,7 +74,7 @@ def _resting(monkeypatch, tmp_path, port):
     monkeypatch.setattr(keeper, "tick", lambda **k: (_ for _ in ()).throw(AssertionError("a resting keeper ran a round")))
     monkeypatch.setattr(keeper, "refill", lambda p, cfg, st, ctx: filled.append(ctx["led"]))
     monkeypatch.setattr(registry, "rest_left", lambda name, *a, **k: 1900 if name == "keeper tick" else 0)
-    monkeypatch.setattr(registry, "note_loop", lambda name, *a: noted.append(name))
+    monkeypatch.setattr(registry, "note_loop", lambda name, *a, part=False: noted.append(name) if part else None)
     monkeypatch.setattr(registry, "count_children", lambda: True)
     return filled, noted
 

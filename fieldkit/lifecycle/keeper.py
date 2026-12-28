@@ -1585,7 +1585,7 @@ def _resting_part(name, look, work=""):
             print(f"keeper {a['rule']}: {a['what']}")
     except Exception as e:  # noqa: BLE001 - GitHub or git did not answer: the next timer run asks again
         print(f"{name}: failed ({type(e).__name__}: {str(e)[:160]})")
-    _hog.note_loop(work if work and started_a_job(did) else name)
+    _hog.note_loop(work if work and started_a_job(did) else name, part=True)     # its own cost only
 
 
 def _resting_look():

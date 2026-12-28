@@ -12,8 +12,8 @@
   why: a free place is read as none, and nothing is started
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - '    _hog.note_loop(work if work and started_a_job(did) else name)'
-  - '    _hog.note_loop(name)'
+  - '    _hog.note_loop(work if work and started_a_job(did) else name, part=True)     # its own cost only'
+  - '    _hog.note_loop(name, part=True)'
   why: G19.462 a look that started five jobs rested 25 minutes while seven of eight places stood free (2026-12-27 18:11)
 - file: fieldkit/lifecycle/keeper.py
   swap:
