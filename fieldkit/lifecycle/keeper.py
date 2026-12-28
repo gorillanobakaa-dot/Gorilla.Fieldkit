@@ -1272,8 +1272,8 @@ class Ports(HookPorts):
     def watch_findings(self, led):
         return watch.findings(led, notes=(), stalled_min=60)   # a worker thinking for 20 minutes is not stalled
 
-    def watch_act(self, found, led):
-        return watch.act(found, led=led)
+    def watch_act(self, found, led, said=None):
+        return watch.act(found, led=led, said=said)
 
     def timer_off(self):
         return remove()
@@ -3182,7 +3182,8 @@ def rule_wake(p, cfg, st, ctx):
     if new and not ctx["dry"]:
         with contextlib.suppress(Exception):
             p.watch_act([{"state": f["state"] if f["state"] in ("UNHANDLED", "DIED", "STALLED") else "STALLED", "id": f["key"],
-                          "line": f["line"], "next": f["next"]} for f in found], ctx["led"])
+                          "line": f["line"], "next": f["next"]} for f in found], ctx["led"],
+                        said=_told_zero(found, cfg))  # G19.524: the room line names what Zero is told, no more
         out += [_act("wake", f["key"], "needs a model, said in the room and Zero's hook file: " + f["line"][:160]) for f in new]
         # G19.524: an unhandled job is ended by the headless wake job below (wakes.yaml ends_by: job): no line to Zero for it
         poke = _zero_poke(p, new, cfg)  # item 3: a hook file is read only when Zero takes a turn; the net note starts one
