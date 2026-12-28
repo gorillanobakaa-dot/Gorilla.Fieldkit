@@ -2656,3 +2656,8 @@ rules:
     cost: "2026-12-28 02:05: 30 rows waited 16 to 24 hours as every try used; in 22 the counted tries had merged parts; 2 of 8 job places were busy with 108 rows open."
     do: "slotfill.real_tries gives back each try whose job named a merged pull request for the row (merged_a_part); only a job that moved nothing uses a try."
     proof: "tests/row_rechecked_before_start_mutations.yaml"
+  - id: loop.the-train-waits-for-the-batch-being-prepared
+    dont: "Start building a batch while another process is still preparing the next one."
+    cost: "2026-12-28 04:34-04:51: the tested batch merged six minutes before its prepared successor was ready; the new run built a second batch for 16 minutes and GitHub tested nothing for 17 minutes with 10 green pull requests waiting."
+    do: "batch.preparer_ended: the run looks at the preparer's lock (held by the system while that process lives) and waits for it, then sends the prepared batch."
+    proof: "tests/batch_prepare_mutations.yaml"
