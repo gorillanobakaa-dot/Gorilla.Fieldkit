@@ -2581,6 +2581,11 @@ rules:
     cost: "2026-12-27 audit W140: the owner or Zero started the build again by hand after every repair of the installed copy."
     do: "emerge.runner waits for the repair branch to reach origin/main (repair_merged), then runs the stage again in the same call; only the waiter gives up (merge_wait_s), nothing is cancelled."
     proof: "tests/test_emerge.py"
+  - id: loop.a-row-is-held-by-the-pull-request-that-names-it
+    dont: "Take a row as free because no open pull request changes its file."
+    cost: "2026-12-27: Zero built G19.470 in pull request 3703, whose file reached main in another one; the keeper started a second paid job on the same row (pull request 3729, closed)."
+    do: "keeper._rows_held also counts every row id an open pull request names in its title or commit headlines (_rows_named)."
+    proof: "tests/test_row_named_holds.py"
   - id: loop.a-standing-alarm-is-told-again-when-it-opens-again
     dont: "Send an alarm to the AI once per episode of the measurement when the alarm ladder keeps episodes of its own: a cause that stands for weeks is told once and never again."
     cost: "2026-12-27 22:17: red share (sent 2026-12-13), queue time (sent 2026-12-24) and old findings (sent 2026-12-17) were said to the owner as 'the AI could not be told' after 42 minutes; Zero had no note of any of them that day."

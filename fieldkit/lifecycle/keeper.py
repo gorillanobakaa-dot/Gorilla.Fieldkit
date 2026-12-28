@@ -548,7 +548,7 @@ class Ports(HookPorts):
         ask = ("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX), "--json",
                "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels,statusCheckRollup")
         try:                                             # G19.132: one list, `row_requests_listed` reads its files
-            rows = g._json(*ask[:-1], ask[-1] + ",files")
+            rows = g._json(*ask[:-1], ask[-1] + ",files,commits")
             slotfill.round_keep(("open_prs",), {"rows": rows or []})
         except Exception:  # noqa: BLE001 - too much for one answer (1,000 requests with their files): the list as before
             rows = g._json(*ask)
@@ -1079,7 +1079,7 @@ class Ports(HookPorts):
         asked NOW: a start rests on it."""
         g = self.gh()
         return self._rows_held(g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX),
-                                       "--json", "number,headRefName,files") or [])
+                                       "--json", "number,title,headRefName,files,commits") or [])
 
     def row_requests_listed(self):
         """The same from the open list this round already read (G19.132); asked when the round keeps none: the read
@@ -1088,10 +1088,27 @@ class Ports(HookPorts):
         kept = slotfill.round_kept(("open_prs",))
         return self._rows_held(kept["rows"]) if kept else self.row_requests()
 
+    _ROW_ID = re.compile(r"(?<![\w.])G\d+\.\d+(?![\w]|\.\w)")
+
     def _rows_held(self, rows):
-        """A parked request holds no row: nobody works on it."""
-        return {Path(f["path"]).stem: r["number"] for r in rows if not self.parked(r.get("headRefName") or "")
+        """A parked request holds no row: nobody works on it. It holds the row files it changes and (G19.474) the row
+        ids its title or commits name."""
+        held = {Path(f["path"]).stem: r["number"] for r in rows if not self.parked(r.get("headRefName") or "")
                 for f in r.get("files") or [] if f["path"].startswith(("docs/plan/rows/", "docs/plan/done/"))}
+        for rid, n in self._rows_named(rows).items():
+            held.setdefault(rid, n)
+        return held
+
+    def _rows_named(self, rows):
+        """2026-12-27: a request built G19.470 without its file; a second paid job built it again."""
+        named = {}
+        for r in rows:
+            if self.parked(r.get("headRefName") or ""):
+                continue
+            said = [r.get("title") or ""] + [c.get("messageHeadline") or "" for c in r.get("commits") or []]
+            for rid in self._ROW_ID.findall(" ".join(said)):
+                named.setdefault(rid, r["number"])
+        return named
 
     def pr_merged(self, n):
         """One question per pull request and pass, whoever asks. 2026-12-23: 25 rows of one job asked 25 times about the
