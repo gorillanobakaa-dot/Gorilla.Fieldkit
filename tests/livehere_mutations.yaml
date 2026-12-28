@@ -86,3 +86,8 @@
   - '        _missing_back(tree, git)'
   - '        pass'
   why: G19.496 a file the commit has stays missing after a writer left
+- file: fieldkit/core/installed.py
+  swap:
+  - '    with livehere.alone(tree):'
+  - '    with contextlib.nullcontext():'
+  why: G19.496 a sync moves the installed copy while a live change is being applied

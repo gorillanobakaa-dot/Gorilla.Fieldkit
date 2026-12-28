@@ -545,8 +545,17 @@ def _load_the_rest():
 
 
 def sync(tree=None, fetch=True, run=fkproc.run):
-    """Fetch, fast-forward the installed tree to origin/main, verify. Never resets, never deletes."""
+    """Fetch, fast-forward the installed tree to origin/main, verify. Never resets, never deletes.
+    G19.496: one writer of the installed copy at a time; a live change in progress is waited for, never raced."""
     tree = tree if tree is not None else locate()
+    if not tree or not Path(tree).is_dir():          # nothing to lock: inspect says NOT-FOUND
+        return _sync(tree, fetch, run)
+    from . import livehere
+    with livehere.alone(tree):
+        return _sync(tree, fetch, run)
+
+
+def _sync(tree, fetch, run):
     row = inspect(tree, fetch=fetch)
     row["action"] = "none"
     parked = row["verdict"] == "DIVERGED" and not row["dirty"] and _git(tree, "symbolic-ref", "--quiet", "--short", "HEAD")[1]
