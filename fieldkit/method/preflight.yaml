@@ -397,6 +397,13 @@ gates:
   source: "PR 2592 and PR 2588, 2026-12-23: two plan rows; and 8 of 250 red runs of 2026-12-17..24 (tests/test_cmdtree.py): a check of two seconds"
   reads: *naming
 
+- id: swap-left
+  what: no changed file still holds the swapped (second) half of a proof row where the first half belongs
+  fn: fieldkit.method.swapleft:swap_left_gate
+  timeout: 60
+  fix: "`git diff -- FILE` shows the swapped line; put the original text back (git checkout -- FILE if the diff is only that line), then push again"
+  source: "G19.489, 2026-12-28: a time limit ended fieldkit mutate inside a swap and the swapped line stayed in the work folder"
+
 - id: proof-rows
   what: no proof plan row (tests/*mutations*.yaml) this branch touches was killed by it - the text a row swaps is still in its file exactly once
   fn: fieldkit.method.mutate:plans_gate
