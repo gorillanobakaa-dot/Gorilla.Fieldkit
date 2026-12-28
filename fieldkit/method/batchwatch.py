@@ -91,17 +91,28 @@ def decide(prs, *, parked=lambda b: False, now=None, alive=None, eager=False, gr
     if not behind and not eager and not train:
         return dict(rep, action="none", why="none of them is BEHIND main yet")
     busy = inflight(prs, now, alive, red)
-    if busy == BATCH_OPEN:   # G19.476: a tested batch is out: the next one is JOINED now (never opened), not after the merge
-        a = next((p for p in prs if isinstance(p, dict) and batch.is_batch_pr(p)), None)
-        return dict(rep, action="prepare", a_head=(a or {}).get("headRefOid", ""),
-                    why=f"{len(wait)} green PR(s) wait while the tested batch is on CI: the next batch is built now")
     if busy:
-        return dict(rep, action="none", why=f"never two batches at once: {busy}")
+        return _busy_answer(rep, prs, busy, len(wait))
     if train:
         return dict(rep, action="run", why=f"{len(wait)} green PR(s) wait for the train" +
                     (": one branch, one CI, one merge" if len(wait) > 1 else ": it goes alone"))
     return dict(rep, action="run", why=f"{len(wait)} PRs wait with auto-merge on" +
                 (f", {len(behind)} BEHIND main" if behind else "") + ": one branch, one CI, one merge")
+
+
+def _busy_answer(rep, prs, busy, n):
+    """G19.476: a tested batch is out: the next one is JOINED now (never opened), not after the merge (`a_head` says so)."""
+    from . import batch
+    if busy != BATCH_OPEN:
+        return dict(rep, action="none", why=f"never two batches at once: {busy}")
+    a = next((p for p in prs if isinstance(p, dict) and batch.is_batch_pr(p)), None)
+    return dict(rep, action="run", a_head=(a or {}).get("headRefOid", ""),
+                why=f"{n} green PR(s) wait while the tested batch is on CI: the next batch is built now")
+
+
+def _mark(repo, pid, now, marker):
+    if marker:   # the preparing run never overwrites the marker of the run that holds the queue
+        (_dir() / "batch-inflight.json").write_text(json.dumps({"pid": pid, "at": now, "repo": str(repo)}), encoding="utf-8")
 
 
 def command(repo=None):
@@ -141,8 +152,7 @@ def start(repo, spawn=None, now=None, marker=True):
             with contextlib.suppress(Exception):
                 from ..core import procs
                 procs.record(pid, "batch-run", "fieldkit ship batch run started by the keeper / ship push --auto")
-        if marker:   # the preparing run never overwrites the marker of the run that holds the queue
-            (_dir() / "batch-inflight.json").write_text(json.dumps({"pid": pid, "at": now, "repo": str(repo)}), encoding="utf-8")
+        _mark(repo, pid, now, marker)
         return {"ok": True, "pid": pid}
     except Exception as e:  # noqa: BLE001 - a courtesy start never breaks the caller
         return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:120]}"}

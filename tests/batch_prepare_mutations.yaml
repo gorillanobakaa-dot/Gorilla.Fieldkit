@@ -6,8 +6,8 @@
   why: the preparer never shares the holder's clone
 - file: fieldkit/method/batch.py
   swap:
-  - '            if m["pr"] not in inside and (m["pr"], m["head"]) not in bad]'
-  - '            if m["pr"] not in inside]'
+  - '    return [m for m in green if m["pr"] not in inside and (m["pr"], m["head"]) not in _dropped_heads(rows, gates_sig(repo))]'
+  - '    return [m for m in green if m["pr"] not in inside]'
   why: a member dropped at its head is not prepared again
 - file: fieldkit/method/batch.py
   swap:
@@ -21,11 +21,11 @@
   why: a red tested batch found inside run drops the prepared one
 - file: fieldkit/method/batchwatch.py
   swap:
-  - '    if busy == BATCH_OPEN:'
-  - '    if False:'
+  - '    if busy != BATCH_OPEN:'
+  - '    if True:'
   why: an open tested batch lets the keeper start the next one's preparation
 - file: fieldkit/method/batchwatch.py
   swap:
-  - '        if marker:   #'
-  - '        if True:   #'
+  - '    if marker:   #'
+  - '    if True:   #'
   why: the preparing run leaves the holder's in-flight marker alone
