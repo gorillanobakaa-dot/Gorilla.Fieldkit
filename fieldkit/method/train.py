@@ -1637,6 +1637,18 @@ def covered_merges(gh, run_head, sha):
     return [sha] + [c.get("sha", "") for c in d.get("commits") or [] if c.get("sha")]
 
 
+def main_answer(gh, sha=None, **kw):
+    """wait_main plus what the run covers (G19.304 W132): `covered` and `uncovered` merge shas when its own run was replaced."""
+    out = wait_main(gh, sha, **kw)
+    head = out.get("run_head")
+    if head and out.get("head") and not _same_commit(head, out["head"]):
+        order = covered_merges(gh, head, out["head"])
+        got = covering_run(order, [{"status": "completed", "conclusion": "success", "headSha": head, "databaseId": out.get("run") or 1}])
+        out["covered"] = [c for c, r in got.items() if r]
+        out["uncovered"] = [c for c, r in got.items() if not r]
+    return out
+
+
 def wait_main(gh, sha=None, max_wait_s=3600, base="main", sleep=time.sleep, clock=time.monotonic):
     """`ship ci-wait --main [SHA]`: one wake when the main run that tested SHA (default: main's head now) has ended.
     Long horizon: only the waiter gives up (max_wait_s, state pending); no run is cancelled or re-run."""
@@ -1658,12 +1670,8 @@ def wait_main(gh, sha=None, max_wait_s=3600, base="main", sleep=time.sleep, cloc
     via = "" if run.get("headSha") is None or _same_commit(run["headSha"], sha) else f" (its own run was replaced in the queue; {str(run['headSha'])[:10]} contains it)"
     out = {"ok": state == "green", "state": state, "pr": base, "branch": base, "head": sha, "run": run.get("databaseId"),
            "run_head": run.get("headSha"), "url": run.get("url", ""), "log": []}
-    if via and run.get("headSha"):
-        order = covered_merges(gh, run["headSha"], sha)
-        out["covered"] = [c for c, r in covering_run(order, runs).items() if r]
-        out["uncovered"] = [c for c, r in covering_run(order, runs).items() if not r]
     if state == "green":
-        return dict(out, why=f"run {run.get('databaseId')} green{via}" + (f"; covers {len(out['covered'])} merges" if out.get("covered") else ""), next=f"fieldkit sync --apply takes {base} up to it")
+        return dict(out, why=f"run {run.get('databaseId')} green{via}", next=f"fieldkit sync --apply takes {base} up to it")
     if state == "red":
         return dict(out, why=f"run {run.get('databaseId')} ended {run.get('conclusion')}{via}",
                     log=gh.failed_log(run["headSha"]), next="fieldkit ci mainred names the merges; fix main on fix/main-*")
@@ -2411,7 +2419,7 @@ def main(argv=None, prog="fieldkit ship"):
                 return 2
             on_main = a.sha or ("" if not a.pr or a.pr < RUN_ID_FROM else run_on_main(gh_, a.pr, a.base))
             if a.main or on_main:                     # G15.15: a main run belongs to a merged PR; wait on main itself
-                r = wait_main(gh_, on_main or None, a.max_wait * 60, base=a.base)
+                r = main_answer(gh_, on_main or None, max_wait_s=a.max_wait * 60, base=a.base)
                 emit(r, a.json, _ci_wait_lines)
                 return 0 if r["ok"] else 3
             if a.pr >= RUN_ID_FROM:
