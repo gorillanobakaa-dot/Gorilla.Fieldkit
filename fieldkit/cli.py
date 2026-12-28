@@ -4062,7 +4062,7 @@ def cmd_voice(a):
         if not a.args:
             raise SystemExit('fieldkit voice say "the sentence to speak"')
         r = voice.speak(" ".join(a.args))
-        _emit({"result": r}, a.json, lambda x: print(x["result"]))
+        _emit({"result": r, "text": " ".join(a.args)}, a.json, lambda x: print(voice.written(x)))
         return 0 if r in ("spoken", "not-this-platform") else 3
     if a.action == "install":
         if a.apply:
