@@ -136,7 +136,25 @@ def test_the_cleaner_checks_its_rows_before_it_selects(person, monkeypatch):
         P.discover("bob")
 
 
+def test_every_slate_root_names_a_catalog_place_or_says_why_not():
+    from fieldkit.aiclean import catalog
+    from fieldkit.capture import slate
+    from fieldkit.core.settings import load_yaml
+    rows = load_yaml((CAPTURE / "slate_roots.yaml").read_text(encoding="utf-8"))["roots"]
+    assert any("catalog" in r for r in rows) and any("own" in r for r in rows)
+    for row in rows:
+        assert bool(row.get("catalog")) != bool(row.get("own")), row
+        if "catalog" in row:
+            assert "path" not in row, row
+            assert slate.row_path(row).startswith("~/"), row
+    with pytest.raises(ValueError):
+        slate.row_path({"agent": "x", "path": "~/.x"})
+    with pytest.raises(ValueError):
+        slate.row_path({"agent": "x", "catalog": "claude-code/no-such-place"})
+
+
 def test_no_second_profile_list_beside_profiles_yaml():
     others = [p.name for p in CAPTURE.glob("*.yaml")
-              if p.name != "profiles.yaml" and "\nprofiles:" in "\n" + p.read_text(encoding="utf-8")]
+              if p.name not in ("profiles.yaml", "slate_roots.yaml")
+              and any(k in "\n" + p.read_text(encoding="utf-8") for k in ("\nprofiles:", "\nroots:"))]
     assert others == []
