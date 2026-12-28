@@ -68,8 +68,7 @@ def _started_lines(r):
         print(f"  (+{r['running'] - len(r['live'])} more running)")
     for a in r.get("autostart") or []:
         print(f"  starts with the computer: {a}")
-    for x in r.get("lent_by") or []:
-        print(f"  lent name: {x['line']}")
+    _lent_lines(r)
     h = r.get("history")
     if h:
         for j in h["journal"][-5:]:
