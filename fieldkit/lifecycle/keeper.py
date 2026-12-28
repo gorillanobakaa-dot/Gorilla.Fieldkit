@@ -552,9 +552,23 @@ class Ports(HookPorts):
             slotfill.round_keep(("open_prs",), {"rows": rows or []})
         except Exception:  # noqa: BLE001 - too much for one answer (1,000 requests with their files): the list as before
             rows = g._json(*ask)
+        self._whole_rollups(g, rows or [])
         self._rollups = {r.get("headRefOid"): r.get("statusCheckRollup") for r in rows or []}
         self.train_green = self._train_green(g, rows or [])
         return rows
+
+    CUT = 100                      # `gh pr list` gives at most this many checks per request: a list this long was cut
+
+    def _whole_rollups(self, g, rows):
+        """G19.479: a list answer of CUT checks is a cut answer; read that one pull request whole (`gh pr view`)."""
+        for r in rows:
+            if len(r.get("statusCheckRollup") or ()) < Ports.CUT:
+                continue
+            try:
+                whole = g._json("pr", "view", str(r["number"]), "-R", g.slug, "--json", "statusCheckRollup") or {}
+                r["statusCheckRollup"] = whole.get("statusCheckRollup") or []
+            except Exception:  # noqa: BLE001 - not known: no verdict from a cut list, never green
+                r["statusCheckRollup"] = []
 
     def pr_now(self, n):
         """-> how the pull request stands at this moment (state, head, mergeable), {} when GitHub does not say."""
@@ -1435,6 +1449,59 @@ def main_look(p=None, cfg=None, now=None):
         return out
 
 
+RED_LOOK = "keeper red look"          # its own loop in loops.jsonl: its cost rests only itself
+
+
+def _ci_once(p):
+    """-> ci(sha) -> (state, why): each head's checks are read once per look; a failed read is "none", never red."""
+    cache = {}
+
+    def ci(sha):
+        if sha not in cache:
+            try:
+                cache[sha] = p.ci_state(sha)
+            except Exception as e:  # noqa: BLE001 - not read is not red
+                cache[sha] = ("none", str(e)[:80])
+        return cache[sha]
+    return ci
+
+
+def _red_rule(p, rc, cfg, now):
+    """The rule red_fix for the red pull requests of now, under the keeper's lock. -> the actions taken."""
+    st, led = load_state(), p.ledger()
+    prs, ci = p.prs(), _ci_once(p)
+    if not any(ci(pr["headRefOid"])[0] == "red" for pr in prs):
+        return []
+    ctx = {"led": led, "prs": prs, "ci": ci, "now": now, "stamp": _stamp(now), "hours": cfg["hours"], "wake": [],
+           "retry": [], "actions": [], "watch": [], "dry": False, "own": st.setdefault("own", {}),
+           "model_jobs_per_day": cfg.get("model_jobs_per_day", MODEL_JOBS_PER_DAY)}
+    out = rule_red_fix(p, rc, st, ctx) or []
+    for k in ctx["retry"]:
+        st["done"].pop(k, None)
+    save_state(st)                               # a judged head is remembered: judged once, never once per look
+    if out:
+        journal(p, out, now)
+    return out
+
+
+def red_look(p=None, cfg=None, now=None):
+    """What a resting keeper still does for a red pull request: the rule red_fix (whose red it is, then its repair job;
+    a conflicting one is joined with main), when a job place is free. 2026-12-28 02:45: 14 finished changes stood red
+    for up to 16 hours; a round came once in 45 minutes and no shorter look read them. -> the actions taken."""
+    cfg = cfg or load()
+    rc = cfg["rules"].get("red_fix", {})
+    now = time.time() if now is None else now
+    p = p or Ports()
+    if not rc.get("enabled") or not getattr(p, "free_slots", None):
+        return []
+    with lock(now) as held:
+        if not held:
+            return []
+        if not p.free_slots(p.ledger()) > 0:         # no place for a repair job: GitHub is not even asked
+            return []
+        return _red_rule(p, rc, cfg, now)
+
+
 FLIP_LOOK = "keeper flip look"        # its own loop in loops.jsonl: its cost rests only itself
 
 
@@ -1527,6 +1594,7 @@ def _resting_look():
     _resting_part(MAIN_LOOK, lambda: main_look())
     _resting_part(TRAIN_LOOK, lambda: train_look())
     _resting_part(FLIP_LOOK, lambda: flip_look())     # before the free-place look: a row it frees starts in this same run
+    _resting_part(RED_LOOK, lambda: red_look())       # before the free-place look: a finished change's repair goes first
     _resting_part(SLOT_LOOK, lambda: slot_look(), SLOT_START)
 
 

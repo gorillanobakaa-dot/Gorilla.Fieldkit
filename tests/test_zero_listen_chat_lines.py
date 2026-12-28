@@ -11,5 +11,5 @@ def test_woken_turn_output_orders_the_alarm_into_the_chat(tmp_path, monkeypatch)
         diary.write_text('{"what": "SLOTS IDLE woke Zero"}\n', encoding="utf-8")
 
     assert listen.listen(every=0, out=seen.append, sleep=sleep, rounds=3) == 0
-    assert seen[0].startswith("ORDER: show these lines")
+    assert seen[0].startswith("ORDER: show these three lines")
     assert any("SLOTS IDLE woke Zero" in x for x in seen)

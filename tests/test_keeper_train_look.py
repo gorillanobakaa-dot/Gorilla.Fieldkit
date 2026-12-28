@@ -36,7 +36,7 @@ def test_a_resting_keeper_starts_the_batch_and_only_once(monkeypatch, capsys, tm
     monkeypatch.setattr(registry, "count_children", lambda: True)
     assert keeper.main(["tick", "--scheduled"]) == 0
     assert port.started == 1, capsys.readouterr().out
-    assert noted == [keeper.MAIN_LOOK, keeper.TRAIN_LOOK, keeper.FLIP_LOOK, keeper.SLOT_LOOK], "each billed under its own name: the round's rest does not grow"
+    assert noted == [keeper.MAIN_LOOK, keeper.TRAIN_LOOK, keeper.FLIP_LOOK, keeper.RED_LOOK, keeper.SLOT_LOOK], "each billed under its own name: the round's rest does not grow"
     assert keeper.main(["tick", "--scheduled"]) == 0
     assert port.started == 1, "the same set is not started again within the pause"
 
@@ -47,6 +47,7 @@ def test_a_resting_train_look_asks_nothing(monkeypatch):
     monkeypatch.setattr(keeper, "slot_look", lambda: (_ for _ in ()).throw(AssertionError("asked while resting")))
     monkeypatch.setattr(keeper, "main_look", lambda: (_ for _ in ()).throw(AssertionError("asked while resting")))
     monkeypatch.setattr(keeper, "flip_look", lambda: (_ for _ in ()).throw(AssertionError("asked while resting")))
+    monkeypatch.setattr(keeper, "red_look", lambda: (_ for _ in ()).throw(AssertionError("asked while resting")))
     assert keeper.main(["tick", "--scheduled"]) == 0
 
 
@@ -188,3 +189,47 @@ def test_g19_486_the_flip_look_stays_off_when_the_rule_is_off(monkeypatch, tmp_p
     cfg = keeper.load()
     cfg["rules"]["plan_flip"] = {"enabled": False}
     assert keeper.flip_look(cfg=cfg) == []
+
+
+# --- G19.488: a red pull request gets its repair job while the keeper rests -------------------------------------------
+
+class RedPort(Places):
+    def __init__(self, free, state="red"):
+        super().__init__(free=free)
+        self.state, self.asked = state, 0
+
+    def prs(self):
+        self.asked += 1
+        return [{"number": 7, "headRefOid": "7" * 40, "headRefName": "fix/seven", "baseRefName": "main", "labels": []}]
+
+    def ci_state(self, sha):
+        return (self.state, "")
+
+
+def _red_rule(monkeypatch, seen):
+    def rule(p, rc, st, ctx):
+        seen.append([pr["number"] for pr in ctx["prs"] if ctx["ci"](pr["headRefOid"])[0] == "red"])
+        st["done"]["counted:fix/seven:" + "7" * 40] = ctx["stamp"]
+        return [keeper._act("red_fix", "fix:fix/seven", "fix job for red PR 7 started")]
+    monkeypatch.setattr(keeper, "rule_red_fix", rule)
+
+
+def test_g19_488_a_resting_keeper_starts_the_repair_of_a_red_pull_request(monkeypatch, tmp_path):
+    """2026-12-28 02:45: 14 finished changes stood red for up to 16 hours; only a whole round read them."""
+    port, seen = RedPort(free=2), []
+    _, noted = _resting(monkeypatch, tmp_path, port)
+    _red_rule(monkeypatch, seen)
+    assert keeper.main(["tick", "--scheduled"]) == 0
+    assert seen == [[7]], "the rule red_fix ran with the red pull request"
+    assert keeper.RED_LOOK in noted, "billed under its own name"
+    assert noted.index(keeper.RED_LOOK) < noted.index(keeper.SLOT_LOOK), "a repair takes the free place before a new row"
+    assert "counted:fix/seven:" + "7" * 40 in keeper.load_state()["done"], "what the rule judged is remembered"
+
+
+def test_g19_488_no_free_place_or_no_red_asks_nothing(monkeypatch, tmp_path):
+    port, seen = RedPort(free=0), []
+    _resting(monkeypatch, tmp_path, port)
+    _red_rule(monkeypatch, seen)
+    assert keeper.red_look(port) == [] and port.asked == 0, "no place for a repair job: GitHub is not asked"
+    port = RedPort(free=2, state="green")
+    assert keeper.red_look(port) == [] and seen == [], "nothing red: the rule is not run"
