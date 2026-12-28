@@ -69,3 +69,21 @@ def test_g19_521_the_memory_answer_carries_the_groups(monkeypatch):
     monkeypatch.setattr(answers, "loaded_models", lambda cfg=None: [])
     r = answers.memory(3)
     assert r["fieldkit"]["own_count"] == 3 and r["fieldkit"]["line"].startswith("FIELDKIT ITSELF: 3 program(s)")
+
+
+def test_g19_521_over_the_written_budget_names_the_three_largest():
+    r = footprint.groups(table(), budget_mb=80)
+    assert round(r["over_mb"]) == 22 and "80 MB" in r["budget_line"] and "OVER by 22 MB" in r["budget_line"]
+    assert [g["pid"] for g in r["largest"]] == [B, A + 12, A + 13]
+    assert [round(g["mb"]) for g in r["largest"]] == [60, 40, 2]
+
+
+def test_g19_521_within_the_budget_says_how_much_is_left():
+    r = footprint.groups(table(), budget_mb=150)
+    assert r["over_mb"] == 0 and "within it, 48 MB to spare" in r["budget_line"]
+
+
+def test_g19_521_the_budget_is_the_number_already_written_for_a_4_gb_laptop():
+    from fieldkit.hog import budget
+    assert footprint.written_budget() == budget.limits(ram=4096 * MB)["total_mb"] > 0
+    assert footprint.groups(table())["budget_mb"] == footprint.written_budget()

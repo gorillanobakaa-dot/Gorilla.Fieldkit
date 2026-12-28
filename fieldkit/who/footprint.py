@@ -58,15 +58,38 @@ def group_of(r, by, agents) -> str:
     return ASKED if _under_agent(r, by, agents) else ""
 
 
-def groups(table, old_mb=OLD_MB) -> dict:
+def written_budget(old_mb=OLD_MB) -> float:
+    """-> the megabytes fieldkit/hog/budget.yaml allows all of Fieldkit's background programs on the old laptop.
+    The number is already written there (total_background_mb, scaled down on a small computer): no second number here."""
+    from ..hog import budget
+    return budget.limits(ram=int(old_mb) * MB)["total_mb"]
+
+
+def against_budget(mine, own_mb, budget_mb) -> dict:
+    """-> {"budget_mb", "over_mb", "largest": [three largest own programs], "budget_line"}; no budget -> empty words."""
+    largest = [{"pid": r["pid"], "name": r.get("name") or "?", "mb": (r.get("bytes") or 0) / MB, "cmd": (r.get("cmd") or "")[:90]}
+               for r in sorted(mine, key=lambda r: -(r.get("bytes") or 0))[:3]]
+    if not budget_mb:
+        return {"budget_mb": 0, "over_mb": 0.0, "largest": largest, "budget_line": ""}
+    over = own_mb - budget_mb
+    word = f"OVER by {over:.0f} MB" if over > 0 else f"within it, {-over:.0f} MB to spare"
+    return {"budget_mb": budget_mb, "over_mb": max(0.0, over), "largest": largest,
+            "budget_line": f"WRITTEN BUDGET for that laptop: {budget_mb:.0f} MB for all of Fieldkit's programs: {word}"}
+
+
+def groups(table, old_mb=OLD_MB, budget_mb=None) -> dict:
     """-> {"rows": [{group, count, mb}], "own_mb", "own_count", "old_mb", "old_share", "line"}."""
+    budget_mb = written_budget(old_mb) if budget_mb is None else budget_mb
     by = {r["pid"]: r for r in table}
     agents = {r["pid"] for r in table if _name(r) in AGENTS}
     got = {g: {"group": g, "count": 0, "mb": 0.0} for g in ORDER}
+    mine = []
     for r in table:
         g = group_of(r, by, agents)
         if not g:
             continue
+        if g == OWN:
+            mine.append(r)
         got[g]["count"] += 1
         got[g]["mb"] += (r.get("bytes") or 0) / MB
     own = got[OWN]
@@ -74,4 +97,4 @@ def groups(table, old_mb=OLD_MB) -> dict:
     line = (f"FIELDKIT ITSELF: {own['count']} program(s), {own['mb']:.0f} MB; on the {old_mb / 1024:.0f} GB laptop it is "
             f"written for that is {share:.0f} % of all its memory")
     return {"rows": [got[g] for g in ORDER], "own_mb": own["mb"], "own_count": own["count"], "old_mb": old_mb,
-            "old_share": share, "line": line}
+            "old_share": share, "line": line, **against_budget(mine, own["mb"], budget_mb)}

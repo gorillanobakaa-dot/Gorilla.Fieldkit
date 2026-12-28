@@ -37,3 +37,22 @@
   - '"fieldkit": footprint.groups([]), '
   why: the memory answer counts the real running programs
   tests: *id001
+- file: fieldkit/who/footprint.py
+  swap:
+  - '    over = own_mb - budget_mb'
+  - '    over = budget_mb - own_mb'
+  why: over the budget means more megabytes than the budget, not fewer
+  tests: &id002
+  - tests/test_who_footprint.py
+- file: fieldkit/who/footprint.py
+  swap:
+  - '               for r in sorted(mine, key=lambda r: -(r.get("bytes") or 0))[:3]]'
+  - '               for r in sorted(mine, key=lambda r: (r.get("bytes") or 0))[:3]]'
+  why: the three programs named are the largest, the ones to repair first
+  tests: *id002
+- file: fieldkit/who/footprint.py
+  swap:
+  - '    return budget.limits(ram=int(old_mb) * MB)["total_mb"]'
+  - '    return budget.limits()["total_mb"] * 16'
+  why: the budget is the one written for the old laptop, not a number of this computer
+  tests: *id002
