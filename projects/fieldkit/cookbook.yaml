@@ -1052,3 +1052,8 @@ procedures:
     steps:
       - {id: H1, does: "Run the storm tool and read how often the commit check appears, because each cheap gate of the check used to be its own program and hookrun now runs each group of gates as one program with the same words and exit codes.",
          run: "fieldkit who storm", check: "python -m fieldkit.method.hookrun head", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_hookrun.py]}
+  - id: task-manager-shows-a-name-no-program-carries
+    title: "Task Manager shows many lines under a program's name that is not running"
+    steps:
+      - {id: L1, does: "Run who started with the name, and read the installer's own check before changing any shortcut it names as the lender.",
+         run: "fieldkit who started {name}", check: "fieldkit who started {name}", systems: [windows], next: null, enforced_by: [ci:test_who_started_lenders.py]}
