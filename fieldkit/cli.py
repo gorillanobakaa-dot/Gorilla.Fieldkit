@@ -2079,6 +2079,7 @@ METHODS = {
     "wait": ("wait", "wait on a condition, never on a clock (--until CMD --matches RE --timeout S)"),
     "mutate": ("mutate", "prove a test can fail: break a rule, run the test, restore the file (FILE --swap A B -- TEST)"),
     "regress": ("regress", "test failures by name before and after a change (record LABEL -- CMD; compare A B)"),
+    "funcs": ("funcdiff", "the functions of a file or folder before and after an edit: MOVED, CHANGED with the parts, LOST, ADDED (BEFORE AFTER)"),
     "drift": ("drift", "does a committed generated file still match its generator? reports, never rewrites"),
     "merge-driver": ("mergedriver", "cards and generated indexes merged entry by entry, so two branches adding cards "
                                     "never conflict (check | install)"),
@@ -2948,6 +2949,7 @@ def build_parser():
                     "is needed, what it already tried, why a person must do it, links; name devices L15 Windows / VAIO Linux / "
                     "Mac Air (filled from the job when the job is known)"),
                    ("worst-case", "the worst thing that can happen if the owner presses a, and if nothing is done"),
+                   ("refuses", "for a rule, limit or check: how many of the owner's tools and files it refuses, counted, and what happens to them (or none: why)"),
                    ("undo", "can it be undone: yes or no, and how")):
         ib.add_argument("--" + _k, dest="x_" + _k.replace("-", "_"), default="", help="add/explain: " + _h)
     ib.set_defaults(fn=cmd_inbox_door)

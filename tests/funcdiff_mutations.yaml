@@ -1,0 +1,22 @@
+# fieldkit mutate --plan tests/funcdiff_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_funcdiff.py
+- file: fieldkit/method/funcdiff.py
+  swap: ['return "const " + repr(n.value)', 'return None']
+  why: a changed constant must be named
+- file: fieldkit/method/funcdiff.py
+  swap: ['by_key[a.key].append(a)', 'pass']
+  why: a pure move must be found, in another file too
+- file: fieldkit/method/funcdiff.py
+  swap: ['same_name.append(Entry(file, shown, node, key))', 'same_name[:] = [Entry(file, name, node, key)]']
+  why: a later definition of the same name must not hide a changed earlier one
+- file: fieldkit/method/funcdiff.py
+  swap: ['_functions(tree) + [(MODULE, _outside(tree))]', '_functions(tree)']
+  why: a changed constant outside every function must be found
+- file: fieldkit/method/funcdiff.py
+  swap: ['return [f"same parts, different order or form: before `{was}`, after `{now}`"]', 'return []']
+  why: CHANGED must always say what changed
+- file: fieldkit/method/funcdiff.py
+  swap: ['("CHANGED", "LOST", "NOT CHECKED") for r', '("CHANGED", "LOST") for r']
+  why: a file that could not be read must never end as exit 0
+- file: fieldkit/method/funcdiff.py
+  swap: ['if as_json else why if state', 'if False else why if state']
+  why: a refusal under --json must be JSON

@@ -485,3 +485,21 @@ entries:
     - fieldkit
     ships_in: ''
     status: open
+  - id: session.read-a-branch-before-sending-it-again
+    seen:
+    - '2026-12-28 04:06 Zero joined main into a job branch (PR 3765) and sent it again without reading its diff; the send put it live here; its gh pr list asked files,commits for 1000 pull requests, GitHub refused (over 500,000 nodes), no row started 04:06-04:21'
+    what_happened: 'A change nobody had read ran on this laptop the moment it was sent again, and it stopped the keeper reading GitHub.'
+    cost: '15 minutes with 1-2 of 8 job places used, one alarm, an hour of repair'
+    rule_that_existed: 'Zero verifies each side job diff before it merges (text only; a second send makes a fix branch live before any merge)'
+    why_it_was_skipped: rule-only-in-text
+    barriers:
+      in_command: 'fieldkit installed live / ship push --auto: livehere.go_live runs the keeper reads of GitHub before and after a change to fieldkit/lifecycle or fieldkit/github and takes the change off when the read worked before and fails after (PR 3876)'
+      hook: 'n/a: the check sits in the one command that makes a change live'
+      fail_fast: 'the change comes off in the same call, with the reason GitHub gave'
+      ci_test: 'tests/test_livehere.py (test_g19_493_*), tests/test_row_named_holds.py::test_the_open_list_never_asks_github_for_commits'
+      mutation: 'tests/livehere_mutations.yaml'
+      signature: 'n/a: no CI failure; the fault showed only on the computer where the change ran'
+    every_project:
+    - fieldkit
+    ships_in: '0.12.4'
+    status: barrier-built

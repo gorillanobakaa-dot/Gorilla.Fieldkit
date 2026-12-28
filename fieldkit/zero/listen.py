@@ -14,6 +14,8 @@ import time
 WOKE = "woke Zero"
 EVERY_S = 20
 MARK = "zero-listener.json"
+SHOWN = "alarm-shown.json"          # G19.477 step 2: the first line the woken turn must show, and whether it was asked once
+MISSES = "alarm-misses.log"
 
 
 def _dir():
@@ -68,11 +70,54 @@ def refusal():
             "then stop again.")
 
 
+def _replied(tp, first):
+    """True when an assistant text in the last 200 KB of the transcript holds `first`."""
+    size = os.path.getsize(tp)
+    with open(tp, "rb") as f:
+        f.seek(max(0, size - 200_000))
+        data = f.read().decode("utf-8", "replace")
+    for line in data.splitlines():
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        c = (e.get("message") or {}).get("content")
+        text = c if isinstance(c, str) else " ".join(str(x.get("text", "")) for x in c or [] if isinstance(x, dict))
+        if e.get("type") == "assistant" and first in text:
+            return True
+    return False
+
+
+def unshown(tp):
+    """-> the words that send back a turn an alarm started when its reply lacks the first of the three lines. One refusal,
+    then the turn passes and the miss is written to alarm-misses.log. Never raises."""
+    try:
+        mark = _dir() / SHOWN
+        st = json.loads(mark.read_text(encoding="utf-8"))
+        if _replied(tp, st["first"]):
+            mark.unlink()
+            return ""
+        if not st.get("asked"):
+            st["asked"] = True
+            mark.write_text(json.dumps(st), encoding="utf-8")
+            return "ALARM NOT SHOWN: write these three lines to the person first, as they are: " + st["first"]
+        with open(_dir() / MISSES, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"at": time.time(), "first": st["first"]}) + "\n")
+        mark.unlink()
+    except (OSError, ValueError, KeyError):
+        pass
+    return ""
+
+
 def alarm_lines(said):
     """-> the lines the listener prints: the order to show the three plain lines of the alarm (what, the numbers, what to
     say; the person's language) in the chat first, then the lines. G19.477: the person looks in the chat window."""
     from ..github import alarmscreen
     title, three = alarmscreen.three_lines("default", " | ".join(said[-3:]))
+    try:
+        (_dir() / SHOWN).write_text(json.dumps({"first": three[0], "asked": False, "pid": os.getpid()}), encoding="utf-8")
+    except OSError:
+        pass                                       # the order is still printed; only the stop check is lost
     return ["ORDER: show these three lines to the person in your first reply, as they are, before anything else.",
             "!! " + title] + ["   " + x for x in three if x]
 

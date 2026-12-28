@@ -226,8 +226,8 @@ def running_behind(root=None):
             return ""
         return (f"WARNING: this fieldkit runs OLD code: {root} is {behind} commit(s) behind {BRANCH}. "
                 "Fix: fieldkit installed sync")
-    except Exception:  # noqa: BLE001
-        return ""
+    except Exception as e:  # noqa: BLE001 - a broken git call is "cannot tell", never "level"
+        return f"cannot tell whether this fieldkit runs old code: {type(e).__name__}: {str(e)[:100]}"
 
 
 def inspect_cached(tree, env=None, now=None):
@@ -594,8 +594,10 @@ def sync(tree=None, fetch=True, run=fkproc.run):
     if code:
         return _fail(row, f"refused: checkout of {new[:10]} failed: {err[:160]}")
     row["action"] = "moved"
+    from . import livehere                     # G19.490: a repair that runs here and is not merged goes on again
+    sib_again = livehere.again_line(tree)
     from . import sync as _sync
-    _sync._journal_take(str(tree), old, new)
+    row["why"] = row.get("why", "") + _sync._journal_take(str(tree), old, new)
     _, changed, _ = _git(tree, "diff", "--name-only", old, new, "--", "pyproject.toml")
     pip = ""
     if changed:
@@ -615,7 +617,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         pip = _wheel_level(run, tree=tree)             # any moved commit: a wheel copy is rebuilt, not only on pyproject
     _, head, _ = _git(tree, "rev-parse", "HEAD")
     pyc = _precompile(tree)
-    sib = _sync_sibling_installed(tree, head) + moved
+    sib = _sync_sibling_installed(tree, head) + moved + sib_again
     ok, ver = _smoke(tree, run)
     if head != new:
         return _fail(row, f"HEAD {head[:10]} != origin/{BRANCH} {new[:10]} after the move")
@@ -714,7 +716,7 @@ def hook_line(call, event):
             return ""
         row = inspect_cached(locate_cached())
         if row["verdict"] == "NOT-FOUND":
-            return ""
+            return ""   # normal on a machine that runs from a checkout (module docstring): never a line per session
         if row["verdict"] == "OK":
             from ..github import standing
             return standing.hook_line()

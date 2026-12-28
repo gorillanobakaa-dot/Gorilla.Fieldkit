@@ -416,3 +416,17 @@ def test_g19_266_a_failed_owner_write_leaves_one_event_line_with_the_age(tmp_pat
     ev = json.loads(lines[0])
     assert ev["event"] == "seat-owner-write-failed" and ev["notes"] >= 1 and "disk full" in ev["error"]
     assert ev["oldest_min"] >= 0
+
+
+def test_g19_266_a_note_raised_to_the_owner_keeps_waking_and_a_second_is_named(tmp_path, monkeypatch):
+    monkeypatch.setattr(ul, "store_path", lambda: tmp_path / "unread" / "notes.json")
+    seat_notes(20)
+    added = []
+    assert ul.escalate_seat(NOW, lambda *a: added.append(a) or True)
+    woken = []
+    assert ul.rewake_seat(NOW, lambda t: woken.append(t) or True), "an owner-marked note wakes Zero again"
+    assert woken and "STILL UNREAD" in woken[0]
+    assert ul.rewake_seat(NOW, lambda t: woken.append(t) or True) == [], "once per hour"
+    assert ul.rewake_seat(NOW + 7200, lambda t: woken.append(t) or True), "and again the next hour"
+    assert ul.escalate_seat(NOW + 7200, lambda *a: added.append(a) or True) == []
+    assert len(added) == 1, "the one owner item is never repeated"

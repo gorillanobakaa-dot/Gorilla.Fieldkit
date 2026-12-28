@@ -1169,13 +1169,26 @@ def drop_member(repo, gh, rep, bad, n, found, log):
     """One member leaves the train at this head: brief, comment on its PR, journal. It joins again after a new commit."""
     brief = mp.state_dir(repo) / f"batch-brief-{bad['pr']}.md"
     brief.write_text(brief_for(bad["pr"], bad["branch"], found, log), encoding="utf-8", newline="\n")
+    row = _drop_repair_row(bad, found)
     gh.comment(bad["pr"], f"Dropped from {f'batch PR #{n}' if n else 'the batch being built'}: "
-                          f"{found.get('what') or 'it fails joined with the others'} ({found.get('how')}). Push a fix and it "
-                          f"joins a later batch. Brief: {brief.name} in the clone's git folder (fieldkit/)"   # never a local path
+                          f"{found.get('what') or 'it fails joined with the others'} ({found.get('how')}). "
+                          f"The keeper starts a repair job for it (row {row}); its new commit joins a later batch. Brief: {brief.name} in the clone's git folder (fieldkit/)"   # never a local path
                           "\n\n```\n" + "\n".join(log[-25:]) + "\n```")
     rep["dropped"].append({"pr": bad["pr"], "how": found.get("how"), "runs": found.get("runs", 0), "brief": str(brief)})
     journal(repo, "dropped", pr=bad["pr"], head=bad["head"], batch=n, how=found.get("how"), runs=found.get("runs", 0),
             gates=gates_sig(repo))
+
+
+def _drop_repair_row(bad, found):
+    """G19.270 (W36): a pull request dropped at its head gets a repair row, so a job (not nobody) makes the new commit.
+    -> the row's name; one row per pull request, never a second."""
+    from ..lifecycle import keeper
+    name = f"G19.270-dropped-pr-{bad['pr']}"
+    keeper.write_gap_row(name, "OPEN (a pull request dropped from the merge batch, NOT started)",
+                         f"Pull request {bad['pr']} ({bad['branch']}) was dropped from the merge batch: "
+                         f"{found.get('what') or 'it fails joined with the others'} ({found.get('how')}).\n\n"
+                         "Repair the cause on its branch and push; it joins the next batch. Done when it merges.")
+    return name
 
 
 def journal_left(repo, rows, left):
@@ -1270,6 +1283,9 @@ def progress_wait(gh, n, chunk_s=3600, ci_wait=None):
         seen = now
 
 
+PREPARE_CLONE = "batch-prepare-clone"
+
+
 # -- the next batch is built while the last one is tested (G19.476) ------------------------------------------------------
 def prepared_row(repo):
     """The newest `prepared` journal row nothing ended yet (not dropped, not opened as a pull request), or None."""
@@ -1296,6 +1312,12 @@ def _members_of(repo, n):
             for p in x.get("members") or []}
 
 
+def _prepare_take(repo, green, inside):
+    """The green pull requests outside batch A that `run` would take too: a head dropped from a batch is never prepared."""
+    rows = read_journal(repo)
+    return [m for m in green if m["pr"] not in inside and (m["pr"], m["head"]) not in _dropped_heads(rows, gates_sig(repo))]
+
+
 def prepare_next(repo, gh, pol=None, base="main", max_n=None, only=None, builder=None, push=None, work=None):
     """While batch A is tested: join the green pull requests that are not in A on top of A's branch, push that branch,
     open nothing, write one `prepared` row. -> {"state", ...}. Nothing is merged that A's test did not cover: `prepared_for`
@@ -1309,7 +1331,8 @@ def prepare_next(repo, gh, pol=None, base="main", max_n=None, only=None, builder
         return {"state": "already-prepared", "branch": have["branch"]}
     drop_prepared(repo, "the tested batch changed")
     inside = _members_of(repo, a["number"])
-    take = [m for m in collect_unmerged(repo, gh, pol, max_n, only, base)["take"] if m["pr"] not in inside]
+    take = _prepare_take(repo, collect_unmerged(repo, gh, pol, max_n, only, base)["take"], inside)
+    work = work or train.clone_for(repo, PREPARE_CLONE)            # never the holder's `batch-clone`: two programs, one clone
     return _build_prepared(repo, a, take, pol, builder, push, work) if take else {"state": "nothing-to-prepare"}
 
 
@@ -1327,10 +1350,35 @@ def _build_prepared(repo, a, take, pol, builder, push, work):
     return {"state": "prepared", "branch": b["branch"], "members": [m["pr"] for m in b["members"]]}
 
 
+PREPARE_LOCK = "batch-prepare.lock"
+
+
+def preparer_ended(repo, sleep=time.sleep, lock=None):
+    """A run that starts while another process still builds the next batch waits for that process, and builds nothing
+    twice. 2026-12-28: the tested batch merged at 04:34, its successor was still being prepared (ready 04:40); the new
+    run saw no prepared batch, built its own for 16 minutes and GitHub tested nothing from 04:34 to 04:51. No time
+    limit: the system lets go of the lock when the preparer ends, in any way. -> how many times it waited."""
+    from ..core import oslock
+    mp.state_dir(repo).mkdir(parents=True, exist_ok=True)
+    lock, waits = lock or oslock.FileLock(mp.state_dir(repo) / PREPARE_LOCK), 0
+    while not lock.take():
+        waits += 1
+        sleep(2)
+    lock.release()                                       # only looked: the preparer's lock is never kept
+    return waits
+
+
+def _waited_prepared(repo, gh, take, base, sleep):
+    """-> the prepared batch `run` sends at once, after the preparer that is still building it has ended."""
+    if waits := preparer_ended(repo, sleep):
+        journal(repo, "waited-for-preparer", waits=waits)
+    return prepared_for(repo, gh, take, base)
+
+
 def prepare_alone(repo, gh):
     """The second `batch run`, while the queue is held: prepare under a lock of its own (one preparer at a time)."""
     from ..core import oslock
-    lock = oslock.FileLock(mp.state_dir(repo) / "batch-prepare.lock")
+    lock = oslock.FileLock(mp.state_dir(repo) / PREPARE_LOCK)
     if not lock.take():
         return {"state": "preparing-elsewhere"}
     try:
@@ -1352,8 +1400,15 @@ def prepared_for(repo, gh, take, base="main"):
     tree = (getattr(tree, "stdout", tree) or "").strip()
     heads = {(m["pr"], m["head"]) for m in take}
     if tree == x["a_tree"] and {(m["pr"], m["head"]) for m in x["members"]} <= heads:
-        mp._git(x["work"], "fetch", "--quiet", "origin", x["branch"], check=False)
-        mp._git(x["work"], "checkout", "--quiet", "-B", x["branch"], f"refs/remotes/origin/{x['branch']}")
+        ref = f"refs/remotes/origin/{x['branch']}"
+        try:
+            mp._git(x["work"], "fetch", "--quiet", "origin", x["branch"])
+            if mp.rev(x["work"], ref) != x["head"]:
+                raise RuntimeError("the prepared branch is not at the head that was prepared")
+            mp._git(x["work"], "checkout", "--quiet", "-B", x["branch"], ref)
+        except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+            drop_prepared(repo, f"the prepared branch cannot be used: {str(e)[:120]}")
+            return None
         journal(repo, "prepared-used", branch=x["branch"])
         return {"ok": True, "state": "prepared", "branch": x["branch"], "head": x["head"], "members": x["members"],
                 "left": [], "work": x["work"]}
@@ -1385,6 +1440,11 @@ def _solo(gh, rep, take, base):
                 next=f"#{take[0]['pr']} goes alone: GitHub merges it" if ok else said)
 
 
+def _last_refusal(last):
+    """G19.270 (W87): the same-heads line names what was refused last, whole, on one line."""
+    return f" (last refusal: {' '.join(str(last.get('why') or last.get('state') or '').split())})"
+
+
 def _early_stop(repo, gh, rep, take, rows, pol, base, sig):
     """The answers that end a run before anything is built: the same refusal again, a lone PR (company wait, solo),
     fewer than two PRs. -> the run's answer, or None when the group is built."""
@@ -1392,7 +1452,7 @@ def _early_stop(repo, gh, rep, take, rows, pol, base, sig):
     if take and last.get("heads") == sig:              # G18.94: the same heads on the same main get the same refusal
         return dict(rep, ok=False, state="refused-unchanged", next="the push gates refused these same PR heads on this same "
                     "main and no PR is refused alone: nothing is built until one of them or main changes "
-                    "(`fieldkit ship batch status` shows the refusal)")
+                    + _last_refusal(last))
     fresh, early = _lone_wait(repo, gh, rep, take, pol, base)
     if early:
         return early
@@ -1434,7 +1494,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
                                      for m in c["take"] if (m["pr"], m["head"]) in bad_heads]
     rep["collected"] = [m["pr"] for m in take]
     journal_left(repo, rows, rep["left"])
-    pre = prepared_for(repo, gh, take, base) if take else None   # G19.476: built while the last batch was tested
+    pre = _waited_prepared(repo, gh, take, base, sleep) if take else None   # G19.476: built while the last was tested
     builder = _first_prepared(pre, builder)
     sig = sorted(m["head"] for m in take) + [gh.base_head(base) if hasattr(gh, "base_head") else ""]
     if not pre and (early := _early_stop(repo, gh, rep, take, rows, pol, base, sig)):
@@ -1509,9 +1569,11 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         found = (finder or find_culprit)(log, files, repo)
         r["culprit"] = {k: v for k, v in found.items() if k != "owners"}
         if found["state"] == "infra":                  # ci-wait already re-ran it: nothing to split
+            drop_prepared(repo, "the tested batch was red by the runner")
             gh.close(n, "Batch CI red by the runner: " + found.get("why", ""))
             release_members(repo, gh, members, n, found.get("why", ""))
             return dict(rep, ok=False, state="infra", error=found.get("why"), next=found.get("next"), log=log[-30:])
+        drop_prepared(repo, "the tested batch was red: its members change")
         if found["state"] != "culprit":
             gh.close(n, "Batch CI red: " + (f"split in halves to find the PR ({found.get('why', '')})"
                                             if len(members) > 1 else found.get("why", found["state"])))

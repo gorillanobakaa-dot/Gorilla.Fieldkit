@@ -322,3 +322,29 @@ def test_g19_338_a_failed_publish_gives_its_hotfix_slot_back_and_both_paths_name
     pub = [(f"v{i}-linux", NOW - i) for i in range(11)]   # the first of a chain is no hotfix: 11 releases = 10 hotfixes
     hist = rg.guard("o/r", "v99-linux", "x", last=pub, now=NOW, published_only=True)
     assert hist["state"] == "hotfix-used" and "GitHub history" in hist["error"]
+
+
+def test_g19_339_a_release_wait_past_an_hour_says_so_and_a_failed_room_note_is_logged(tmp_path, monkeypatch, capsys):
+    import json
+    import sys
+    import types
+
+    from fieldkit.method import releasecandidate as rc, releasegate
+
+    monkeypatch.setenv("FIELDKIT_STATE_DIR", str(tmp_path))
+    boom = types.ModuleType("fieldkit.zero.net")
+    boom.append = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("room down"))
+    monkeypatch.setitem(sys.modules, "fieldkit.zero.net", boom)
+    monkeypatch.setattr("fieldkit.zero.net", boom, raising=False)
+    releasegate._record("o/r", "v1", "why", 1.0)
+    assert "room down" in capsys.readouterr().err
+    failed = (tmp_path / "releasegate" / "hotfix-note-failures.jsonl").read_text(encoding="utf-8")
+    assert json.loads(failed.splitlines()[0])["failed"] == "room note"
+    assert len((tmp_path / "releasegate" / "hotfixes.jsonl").read_text(encoding="utf-8").splitlines()) == 1
+
+    assert releasegate.backoff() == (60, 4)
+    assert rc.retry_delay(429, {}, "", 0, 9) == 960
+    rc.note_wait("o/r", "releases", 7200, 5.0)
+    assert "over one hour" in capsys.readouterr().err
+    wait = json.loads((tmp_path / "releasegate" / "waits.jsonl").read_text(encoding="utf-8"))
+    assert wait["wait_s"] == 7200

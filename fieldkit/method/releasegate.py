@@ -80,6 +80,15 @@ def min_hours():
         return DEFAULT_HOURS
 
 
+def backoff():
+    """(base seconds, doublings cap) of the rate-limit wait, from releasegate.yaml; 60 and 4 when absent."""
+    cfg = _cfg().get("rate_limit_backoff") or {}
+    base, cap = cfg.get("base_s", 60), cfg.get("max_doublings", 4)
+    if type(base) is not int or base <= 0 or type(cap) is not int or cap < 0:
+        raise ConfigUnreadable("rate_limit_backoff in releasegate.yaml needs a positive base_s and a max_doublings of 0 or more")
+    return base, cap
+
+
 def hotfix_limit():
     limit = _cfg().get("hotfix_limit")
     if type(limit) is not int or limit <= 0:
@@ -195,13 +204,23 @@ def _record(slug, tag, why, now, systems=None):
     try:                                                              # the room and the ledger; never silent, never raises
         from ..zero import net
         net.append("note", os.environ.get("CLAUDE_SESSION_ID", "releasegate"), text=text)
-    except Exception as e:  # noqa: BLE001
-        print(f"releasegate: the room note for the hotfix was not written ({type(e).__name__}: {e}); the ledger line stands", file=sys.stderr)
+    except Exception as exc:  # noqa: BLE001
+        _note_failed(p, row, "room note", exc)
     try:
         from .. import refusals
         refusals.record("releasegate-hotfix", text)
-    except Exception as e:  # noqa: BLE001
-        print(f"releasegate: the refusals record for the hotfix was not written ({type(e).__name__}: {e}); the ledger line stands", file=sys.stderr)
+    except Exception as exc:  # noqa: BLE001
+        _note_failed(p, row, "refusals record", exc)
+
+
+def _note_failed(ledger, row, what, exc):
+    """The hotfix line is already written; say on stderr and in a ledger beside it that its courtesy note failed."""
+    print(f"releasegate: the {what} of the hotfix {row['tag']} failed: {exc!r}", file=sys.stderr)
+    try:
+        with open(ledger.with_name("hotfix-note-failures.jsonl"), "a", encoding="utf-8") as f:
+            f.write(json.dumps({**row, "failed": what, "error": repr(exc)}) + "\n")
+    except OSError as err:
+        print(f"releasegate: the failure line could not be written either: {err!r}", file=sys.stderr)
 
 
 @contextmanager

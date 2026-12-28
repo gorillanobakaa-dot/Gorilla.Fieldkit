@@ -17,8 +17,8 @@
   why: only a repair branch goes live by itself; new features wait for main
 - file: fieldkit/core/livehere.py
   swap:
-  - '        rows += [r] if ahead else []'
-  - '        rows += [r]'
+  - "            out.append(f\"{r['name']}: on main now\")\n"
+  - "            out.append(f\"{r['name']}: on main now\")\n            rows.append(r)\n"
   why: a change that reached main is forgotten, the list of live changes does not grow for ever
 
 - file: fieldkit/core/livehere.py
@@ -56,3 +56,38 @@
   - '        return "closed"'
   - '        return ""'
   why: G19.475 a live change whose pull request was closed unmerged stays on this computer
+- file: fieldkit/core/livehere.py
+  swap:
+  - '        elif (s := state(tree, r["name"])) == "MERGED":'
+  - '        elif (s := state(tree, r["name"])) != "":'
+  why: G19.490 a repair is called "on main now" only when its pull request reads MERGED
+- file: fieldkit/core/livehere.py
+  swap:
+  - '           or _stopped_reading(tree, reads))'
+  - '           )'
+  why: G19.493 a live change that makes GitHub refuse the keeper's question stays on and no plan row starts (2026-12-28, 15 min)
+- file: fieldkit/core/livehere.py
+  swap:
+  - '    return reads if any(KEEPER_FILES.match(f) for f in files) and reads(tree)[0] else None'
+  - '    return reads if any(KEEPER_FILES.match(f) for f in files) else None'
+  why: G19.493 with GitHub down every keeper repair would be refused for a fault that is not its own
+- file: fieldkit/core/livehere.py
+  swap:
+  - '    return reads if any(KEEPER_FILES.match(f) for f in files) and reads(tree)[0] else None'
+  - '    return reads if reads(tree)[0] else None'
+  why: G19.493 every live change would pay two GitHub reads, also one that cannot touch the keeper
+- file: fieldkit/core/livehere.py
+  swap:
+  - '    while not lock.take():'
+  - '    while False and not lock.take():'
+  why: G19.496 two writers change the installed copy at once and its main file is gone (2026-12-28 05:48)
+- file: fieldkit/core/livehere.py
+  swap:
+  - '        lock.release()                                   # the next writer goes on'
+  - '        pass'
+  why: G19.496 the first writer keeps the lock and no later repair goes live
+- file: fieldkit/core/livehere.py
+  swap:
+  - '        _missing_back(tree, git)'
+  - '        pass'
+  why: G19.496 a file the commit has stays missing after a writer left

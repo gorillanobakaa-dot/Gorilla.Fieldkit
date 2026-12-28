@@ -10,8 +10,15 @@ carries such a change across an update and puts it aside when the update brings 
 fit, or that leaves a file Python cannot read, is taken off again and said plainly. Owner files, rules, tests and the
 merged lists are never taken: they reach this computer only through main.
 
-Door statement: reads two git folders, writes files of the installed tree and state/live/ in it. No network."""
+A change to the keeper's own files (fieldkit/lifecycle, fieldkit/github) must leave the keeper able to read GitHub:
+the installed keeper reads the open pull requests once before the change and once after it, each in a new program.
+What read before and no longer reads is taken off again (G19.493).
+
+Door statement: reads two git folders, writes files of the installed tree and state/live/ in it. Network: only that
+read of GitHub's open pull requests, through gh, by the tree's own keeper."""
+import contextlib
 import json
+import os
 import py_compile
 import re
 import sys
@@ -79,10 +86,35 @@ def _taken(work, tree, base, git):
     return name, files, patch
 
 
-def _applied(tree, patch, files, smoke, git):
+KEEPER_FILES = re.compile(r"fieldkit/(lifecycle|github)/")
+READS = "from fieldkit.lifecycle import keeper; p = keeper.Ports(); p.row_requests(); p.prs()"
+
+
+def _reads(tree):
+    """-> (True, '') when the keeper of this tree reads GitHub's open pull requests now, else (False, the last line it
+    wrote). A new program with the tree's own code: what is loaded here is the code from before the change."""
+    from .. import proc
+    r = proc.run([sys.executable, "-c", READS], cwd=str(tree), capture_output=True, text=True, encoding="utf-8",
+                 errors="replace", env={**os.environ, "PYTHONPATH": str(tree)})
+    return r.returncode == 0, ((r.stderr or "").strip().splitlines() or [""])[-1][:200]
+
+
+def _read_before(tree, files, reads):
+    """-> the read check to repeat after the change, or None: the change is not the keeper's, or GitHub did not answer
+    before it either (then a failed read afterwards proves nothing against the change)."""
+    return reads if any(KEEPER_FILES.match(f) for f in files) and reads(tree)[0] else None
+
+
+def _stopped_reading(tree, reads):
+    ok, why = reads(tree) if reads else (True, "")
+    return "" if ok else f"the keeper read GitHub before this change and no longer does ({why})"
+
+
+def _applied(tree, patch, files, smoke, git, reads=None):
     """Apply, then prove the copy still reads and starts. -> '' or why it was taken off again."""
     git(tree, "apply", str(patch))
-    why = _unreadable(tree, files) or ("" if smoke(tree)[0] else "fieldkit does not start")
+    why = (_unreadable(tree, files) or ("" if smoke(tree)[0] else "fieldkit does not start")
+           or _stopped_reading(tree, reads))
     if why:
         git(tree, "apply", "--reverse", str(patch))
     return why
@@ -106,19 +138,57 @@ def _noted(tree, name, files, patch, now, fit):
     return f"{LIVE}: {len(files)} file(s) of {name} run on this computer now; undo: fieldkit installed live --off {name}"
 
 
-def go_live(work, tree=None, base="origin/main", git=installed._git, smoke=_starts, now=None):
+_MINE = []
+
+
+def _missing_back(tree, git):
+    """Every file under fieldkit/ that the commit has and the folder lacks is written back. -> their names."""
+    gone = [f for f in git(tree, "ls-files", "--deleted", "--", "fieldkit")[1].splitlines() if f.strip()]
+    if gone:
+        git(tree, "checkout", "HEAD", "--", *gone)
+    return gone
+
+
+@contextlib.contextmanager
+def alone(tree, git=installed._git, sleep=time.sleep, lock=None):
+    """One writer of the installed copy at a time, and no file missing when it leaves. 2026-12-28 05:48: eight jobs sent
+    repairs within minutes; two rebuilds ran at once (05:48:22 and 05:49:45), fieldkit/cli.py and fieldkit/review_view.py
+    were gone and every Fieldkit command on this computer ended with "No module named fieldkit.cli" until Zero put them
+    back by hand. The lock is the system's (it lets go when the holder ends, in any way): no time limit."""
+    if _MINE:                                            # settle -> off: this process holds it already
+        yield
+        return
+    from . import oslock
+    lock = lock or oslock.FileLock(folder(tree) / "writer.lock")
+    while not lock.take():
+        sleep(1)
+    _MINE.append(lock)
+    try:
+        yield
+    finally:
+        _missing_back(tree, git)
+        _MINE.pop()
+        lock.release()                                   # the next writer goes on
+
+
+def go_live(work, tree=None, base="origin/main", git=installed._git, smoke=_starts, now=None, reads=_reads):
     """Apply what `work` changed in product files to the installed tree. -> one line, LIVE HERE ... or NOT LIVE HERE ...
     Never raises on a refusal; the installed tree is as before whenever the line says NOT."""
     tree = _apart(work, tree)
     if not tree:
         return f"{NOT}: no installed copy apart from this folder"
+    with alone(tree, git):
+        return _go_live(work, tree, base, git, smoke, now, reads)
+
+
+def _go_live(work, tree, base, git, smoke, now, reads):
     name, files, patch = _taken(work, tree, base, git)
     if not files:
         return f"{NOT}: this change holds no product file (owner files, rules, tests and merged lists wait for main)"
     fit = _fits(tree, patch, git)
     if fit not in ("yes", "already"):
         return f"{NOT}: the change does not fit the installed copy ({fit}); it arrives with the merge"
-    bad = fit == "yes" and _applied(tree, patch, files, smoke, git)
+    bad = fit == "yes" and _applied(tree, patch, files, smoke, git, _read_before(tree, files, reads))
     if bad:
         return f"{NOT}: taken off again, {bad}"
     return _noted(tree, name, files, patch, now, fit)
@@ -159,22 +229,56 @@ def _rebuilt(tree, rows, git):
 def off(name, tree=None, git=installed._git):
     """Take one live change off again. -> one line."""
     tree = installed.locate() if tree is None else tree
-    if not any(r["name"] == name for r in entries(tree)):
-        return f"nothing live under the name {name}"
-    said = _rebuilt(tree, [r for r in entries(tree) if r["name"] != name], git)
-    return "; ".join([f"taken off: {name}"] + said)
+    with alone(tree, git):
+        if not any(r["name"] == name for r in entries(tree)):
+            return f"nothing live under the name {name}"
+        said = _rebuilt(tree, [r for r in entries(tree) if r["name"] != name], git)
+        return "; ".join([f"taken off: {name}"] + said)
 
 
-def status(tree=None, git=installed._git):
-    """-> lines; a change whose files equal the commit the tree stands on has arrived with main and is forgotten."""
+def _pr_state(tree, name, run=None):
+    """-> the state GitHub gives the branch's pull request (OPEN, MERGED, CLOSED), '' when it could not be read."""
+    try:
+        from fieldkit import proc as fkproc
+        r = (run or fkproc.run)(["gh", "pr", "view", name, "--json", "state"], cwd=str(tree), capture_output=True, text=True)
+        return str(json.loads(r.stdout or "{}").get("state", ""))
+    except Exception:  # noqa: BLE001 - not read: never called merged
+        return ""
+
+
+def status(tree=None, git=installed._git, state=_pr_state):
+    """-> lines. 'on main now' only when the pull request reads MERGED (G19.490); a change whose files equal the commit
+    the tree stands on but whose pull request is not merged was taken off by an update: it stays listed, said so."""
     tree = installed.locate() if tree is None else tree
     rows, out = [], []
     for r in entries(tree):
-        ahead = git(tree, "diff", "--quiet", "HEAD", "--", *r["files"])[0]
-        out.append(f"{r['name']}: " + (f"live here, not on main yet ({len(r['files'])} file(s))" if ahead else "on main now"))
-        rows += [r] if ahead else []
+        if git(tree, "diff", "--quiet", "HEAD", "--", *r["files"])[0]:
+            out.append(f"{r['name']}: live here, not on main yet ({len(r['files'])} file(s))")
+            rows.append(r)
+        elif (s := state(tree, r["name"])) == "MERGED":
+            out.append(f"{r['name']}: on main now")
+        else:
+            out.append(f"{r['name']}: NOT live here and not merged (pull request {s or 'not read'}): an update took it off; "
+                       f"fieldkit installed live --again")
+            rows.append(r)
     _keep(tree, rows)
     return out or ["nothing is live here ahead of main"]
+
+
+def again(tree=None, git=installed._git):
+    """G19.490 step 2: after `installed sync` moved the tree, every change of the ledger goes on again from its patch.
+    One that arrived with main is forgotten; one that no longer fits is said by name. -> lines."""
+    tree = installed.locate() if tree is None else tree
+    rows = entries(tree)
+    return _rebuilt(tree, rows, git) if rows else []
+
+
+def again_line(tree):
+    """`again` for the sync's result line; a fault is said once and never stops the sync."""
+    try:
+        return "".join("; " + x for x in again(tree))
+    except Exception as e:  # noqa: BLE001
+        return f"; live repairs not put on again ({str(e)[:80]})"
 
 
 def _pr_look(tree, name, run=None):
@@ -204,10 +308,11 @@ def settle(tree=None, look=_pr_look, git=installed._git):
     this computer. Any other answer (open, merged, not read) leaves it: never on time alone. -> one line each."""
     tree = installed.locate() if tree is None else tree
     out = []
-    for r in entries(tree):
-        said = WHY_OFF.get(look(tree, r["name"]))
-        if said:
-            out.append(off(r["name"], tree, git) + said)
+    with alone(tree, git):
+        for r in entries(tree):
+            said = WHY_OFF.get(look(tree, r["name"]))
+            if said:
+                out.append(off(r["name"], tree, git) + said)
     return out
 
 
@@ -232,6 +337,9 @@ def main(argv=None):
     a = sys.argv[1:] if argv is None else list(argv)
     if a[:1] == ["--off"] and len(a) == 2:
         print(off(a[1]))
+        return 0
+    if a[:1] == ["--again"]:
+        print("\n".join(again() or ["nothing to put on again"]))
         return 0
     if a[:1] == ["--list"] or not a:
         print("\n".join(settle() + status()))

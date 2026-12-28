@@ -142,8 +142,23 @@ def _open(st, cause, text, now, d):
     c = st.setdefault(cause, {"told": 0})
     if c.get("open") is None:
         c.update(open=now, acted=None, escalated=None, spoke=None, told=0)      # a new episode counts its own notes
+        c["episodes"] = c.get("episodes", 0) + 1
         record("alarm", cause, now, d, text=text)
+        if c["episodes"] == 3:                      # 4b: the third alarm with one cause is a repair row, no model
+            _file_row(cause, text, d)
     return c
+
+
+def _file_row(cause, text, d):
+    """The keeper files the plan row itself (state/gaps/rows), once per cause; a failed write is said on stderr."""
+    try:
+        from ..lifecycle import keeper
+        name = "G19.229-alarm-" + re.sub(r"[^A-Za-z0-9]+", "-", str(cause)).strip("-")
+        keeper.write_gap_row(name, "OPEN (an alarm raised three times with one cause, NOT started)",
+                             f"{text}\n\nThis alarm opened a third time. Find the cause and repair it so it stops. "
+                             "Done when the cause is gone and a test holds it.")
+    except Exception as e:
+        print(f"alarmladder: could not file the row for {cause}: {e}", file=sys.stderr)
 
 
 def opened(cause, text, now, d=None):

@@ -1,0 +1,7 @@
+# Rules the inbox must hold for an item that puts a rule to the owner (G19.205):
+#   fieldkit mutate --plan tests/inbox_refuses_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_inbox_add_fields.py
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    return "n/a" if not re.search(RULE_WORDS, title) else'
+  - '    return "n/a" if True else'
+  why: a rule item with no counted line of what it refuses must be refused

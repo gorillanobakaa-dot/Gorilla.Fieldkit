@@ -523,8 +523,10 @@ def _attempt(branch, job, own, p=None):
     try:
         from ..lifecycle import models
         models.record_attempt(branch, job, attempt_model(), "fail", own=own)
-    except (OSError, ValueError, KeyError):
-        pass
+    except (OSError, ValueError, KeyError) as err:
+        import sys
+        print(f"strikes: attempt ledger write failed for {branch} ({err}); the success table counts one round fewer",
+              file=sys.stderr)
 
 
 def _tried(rounds):
@@ -630,8 +632,8 @@ def refusal(branches, p=None):
     for br in branches:
         r = d["parked"][br]
         out.append(f"{br}{' (PR #' + str(r['pr']) + ')' if r.get('pr') else ''} is PARKED since {r['at']}: "
-                   f"{r.get('why') or 'own failed CI rounds'}. The owner or a stronger model than any tried repairs it, "
-                   f"then `fieldkit strikes unpark {r.get('pr') or br}`.")
+                   f"{r.get('why') or 'own failed CI rounds'}. A new head that is green ends the park by itself (the keeper); otherwise the owner or a stronger "
+                   f"model repairs it, then `fieldkit strikes unpark {r.get('pr') or br}`.")
     return " ".join(out)
 
 
@@ -728,6 +730,17 @@ def recount(branch, fetch=runs_from_gh, p=None, logger=run_log, base_of=merge_ba
     parked = branch in d["parked"]
     return {"ok": True, "branch": branch, "heads": out, "own": own, "parked": parked,
             "would_unpark": parked and own < LIMIT}
+
+
+def release_green(branch, head, green, p=None):
+    """G19.320: a parked branch whose newest `head` none of its own rounds judged, and whose CI is `green`, leaves the
+    park by program (logged: who keeper, branch, head, why). -> True when it was released. Silent or red: stays parked."""
+    d = load(p)
+    rec = d["parked"].get(branch)
+    if not rec or not head or not green or any(r.get("head") == head for r in rec.get("rounds") or ()):
+        return False
+    unpark(branch, note=f"head {head[:10]} is new and its CI is green", who="keeper", p=p)
+    return True
 
 
 def _list_lines(d):

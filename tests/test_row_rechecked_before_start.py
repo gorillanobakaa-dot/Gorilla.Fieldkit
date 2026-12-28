@@ -420,3 +420,19 @@ def test_g19_487_a_job_that_merged_a_part_used_no_try(tmp_path):
     assert slotfill.real_tries(led, "F5", full, 4) == slotfill.MAX_TRIES, "nobody to ask about pull requests: nothing is given back"
     assert slotfill.merged_a_part({"note": "ROWS: F5=blocked:3563"}, "F5", merged) is False, "a blocked job merged nothing"
     assert slotfill.merged_a_part({"note": "ROWS: F4=partly:3563"}, "F5", merged) is False, "another row's part is not this row's"
+
+
+def test_g19_458_the_plan_count_says_how_many_rows_wait_for_their_mark(tmp_path, monkeypatch):
+    from fieldkit import masterplan
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path / "k"))
+    keeper.save_state({"slot_waits": {"A": slotfill.WAITS_MARK, "B": slotfill.WAITS_MARK, "C": "other"}})
+    assert masterplan.merged_waiting() == 2
+
+
+def test_g19_492_the_brief_names_the_github_reader_that_works_in_a_job():
+    """2026-12-28: five open rows stood "blocked: gh not signed in" for up to a day. A job has no GitHub sign-in by
+    design; `fk gh` reads with Fieldkit's own and worked in the job's environment all along. The brief never said so."""
+    brief = slotfill.brief_text({"row": "F4", "repo": "Fieldkit", "what": "a row", "state": "OPEN"})
+    assert "`fk gh pr N`" in brief and "`fk gh log RUN`" in brief, "the reader is named with what it reads"
+    assert "never a reason to call a row blocked" in brief
+    assert brief.index("`fk gh log RUN`") < brief.index("needs.txt"), "the reader first, the request file for the rest"
