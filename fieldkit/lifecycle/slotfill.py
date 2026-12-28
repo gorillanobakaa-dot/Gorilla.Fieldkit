@@ -1713,6 +1713,18 @@ def _close_judged(p, pend):
     return out
 
 
+def _judged_once(p, row, rec, n):
+    """rowproof.judged of the row's pull request. G19.132: one closed unmerged is asked once, then marked on the row
+    (older than the newest-1000 list, it was asked with `gh pr view` every round); its row's next job names another."""
+    from . import rowproof
+    if rec.get("pr_closed") == n:
+        return {}
+    m = rowproof.judged(p, row, _merged(p, n))     # G19.232: main's own newer word (PARTLY) counts before the PR
+    if not m.get("merged") and m.get("state") == "CLOSED":
+        rec["pr_closed"] = n
+    return m
+
+
 def rule_plan_flip(p, cfg, st, ctx):
     """A keeper job from a plan row that ended with a MERGED PR: DONE + PR + merge commit into the plan row, counts redone."""
     from . import keeper
@@ -1779,12 +1791,8 @@ def rule_plan_flip(p, cfg, st, ctx):
                     if holds != "yes":
                         _tell_unchecked(p, row, ev, how, rec["job"])
                     continue
-        if rec.get("pr_closed") == n:
-            continue                                   # G19.132: closed unmerged, asked once; a pull request older than the newest-1000 list was asked every round
-        m = rowproof.judged(p, row, _merged(p, n))     # G19.232: main's own newer word (PARTLY) counts before the PR
+        m = _judged_once(p, row, rec, n)
         if not m.get("merged"):
-            if m.get("state") == "CLOSED":
-                rec["pr_closed"] = n                   # final: the row's next job names another pull request, which is asked again
             continue                                   # an unmerged job changes nothing; it is looked at again next tick
         if not names_row(m.get("text") or "", row):
             rec["job"] = ""                            # G15.19: the PR never names this row: it stays open, tried again
