@@ -213,7 +213,8 @@ RESET_NEAR_S = 60                 # the hour refills within this many seconds: n
 
 def floor_for(r0, now=None):
     """The reads that must stay: RATE_FLOOR, or 1/FLOOR_SHARE of a smaller hourly limit, or 0 when the limit refills at once."""
-    if (r0.get("reset") or 0) - (now or time.time()) <= RESET_NEAR_S and r0.get("reset"):
+    now = time.time() if now is None else now      # 0 is a real clock value in a test, not "no clock"
+    if (r0.get("reset") or 0) - now <= RESET_NEAR_S and r0.get("reset"):
         return 0
     return min(RATE_FLOOR, (r0.get("core_limit") or RATE_FLOOR * FLOOR_SHARE) // FLOOR_SHARE)
 
