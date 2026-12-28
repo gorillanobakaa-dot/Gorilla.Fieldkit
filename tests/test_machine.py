@@ -80,4 +80,4 @@ def test_g19_521_an_old_computer_is_full_by_megabytes_and_programs_not_only_by_s
     assert "MB of memory is free" in routing.full_now(m, par)          # 99 % free by share, 500 MB in fact
     assert "programs are alive" in routing.full_now(dict(m, free_gb=50.0, programs=300), par)
     assert routing.full_now(dict(m, free_gb=50.0), par) == ""
-    assert routing.full_now(dict(m, klass="modern", programs=300), par) == ""
+    assert routing.full_now(dict(m, klass="modern", programs=300, free_gb=50.0), par) == ""
