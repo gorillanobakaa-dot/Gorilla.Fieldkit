@@ -169,7 +169,8 @@ def audit(repo=".", base="main", offline=False, max_commits=MAX_COMMITS, max_day
             desc = []
             for p in prs:
                 checks = p.get("statusCheckRollup") or []
-                ci = ("green" if checks and all(c.get("conclusion") == "SUCCESS" for c in checks) else
+                ci = ("not known (GitHub cut the list at 100; fk gh pr %s)" % p["number"] if len(checks) >= 100 else
+                      "green" if checks and all(c.get("conclusion") == "SUCCESS" for c in checks) else
                       "red" if any(c.get("conclusion") in ("FAILURE", "CANCELLED", "TIMED_OUT") for c in checks) else
                       "running" if checks else "no CI")
                 desc.append(f"#{p['number']} {ci}")
