@@ -290,6 +290,14 @@ def _answer(rows, as_json):
     return 3 if any(r["verdict"] in ("CHANGED", "LOST", "NOT CHECKED") for r in rows) else 0
 
 
+def _gate_names(git, folders, base):
+    """The changed .py files of the proven folders, or a NOT CHECKED line."""
+    out = git("diff", "--name-only", "--diff-filter=AM", f"origin/{base}...HEAD")
+    if out.returncode:
+        return f"NOT CHECKED: git diff said {(out.stderr or '').strip()[:200]}"
+    return [n for n in out.stdout.split() if n.endswith(".py") and n.startswith(folders)]
+
+
 def gate(root, base="main"):
     """Preflight gate: None, or the finding. A change to a file of a proven tool (codegate_proven.yaml) may only change
     what it means to: a function CHANGED or LOST there needs a commit line `Funcs-changed: WHY`."""
@@ -299,13 +307,10 @@ def gate(root, base="main"):
     def git(*a):
         return proc.run(["git", "-C", str(root), *a], capture_output=True, text=True, encoding="utf-8", errors="replace")
 
-    folders = tuple(codegate.proven_folders(Path(root) / "fieldkit" / "method" / codegate.PROVEN.name))
-    names = git("diff", "--name-only", "--diff-filter=AM", f"origin/{base}...HEAD")
-    if names.returncode:
-        return f"NOT CHECKED: git diff said {(names.stderr or '').strip()[:200]}"
-    names = [n for n in names.stdout.split() if n.endswith(".py") and n.startswith(folders)] if folders else []
-    if not names or "Funcs-changed:" in git("log", f"origin/{base}..HEAD", "--format=%B").stdout:
-        return None
+    folders = codegate.proven_folders(Path(root) / "fieldkit" / "method" / codegate.PROVEN.name)
+    names = _gate_names(git, folders, base) if folders else []
+    if isinstance(names, str) or not names or "Funcs-changed:" in git("log", f"origin/{base}..HEAD", "--format=%B").stdout:
+        return names or None
     mb = git("merge-base", f"origin/{base}", "HEAD").stdout.strip() or f"origin/{base}"
     after, before = texts(root, "HEAD", names), texts(root, mb, names)
     rows = compare({n: before[n] for n in names if before.get(n)}, {n: after[n] for n in names if after.get(n)})
