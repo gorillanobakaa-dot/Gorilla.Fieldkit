@@ -102,11 +102,10 @@ def _open_numbers():
         return None
 
 
-def _close_gone(rows, live=None):
+def _close_gone(rows, live):
     """G19.306: a question whose inbox item is no longer open (answered, replaced) leaves the count."""
-    live = _open_numbers() if live is None else live
     for r in rows:
-        if live is not None and isinstance(r.get("asked"), int) and r["asked"] not in live and r["status"] == "open":
+        if isinstance(r.get("asked"), int) and r["asked"] not in live and r["status"] == "open":
             r.update(asked=None, answered="closed")
 
 
@@ -116,7 +115,9 @@ def ask_owner(rows, add_item=None, open_numbers=None):
     if add_item is None:
         from fieldkit.autopilot import inbox
         add_item = inbox.add
-    _close_gone(rows, open_numbers)
+        open_numbers = _open_numbers() if open_numbers is None else open_numbers
+    if open_numbers is not None:    # another inbox than the real one: its item numbers say nothing about the real list
+        _close_gone(rows, open_numbers)
     open_now = sum(1 for r in rows if r.get("asked") and r["status"] == "open")
     out = []
     for r in sorted((r for r in rows if _wants_ask(r)), key=lambda r: -float(r.get("cost_per_day") or 0)):
