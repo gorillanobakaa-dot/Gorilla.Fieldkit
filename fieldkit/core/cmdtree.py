@@ -649,13 +649,13 @@ def printed_problem(command, t=None, aliases=None):
     return f"`{command}`: {bad[0]}" if bad else ""
 
 
-def printed_findings(root, t=None):
-    """-> ["file:line: problem"] for every command a string in the Python files under `root` prints."""
+def printed_findings(root, t=None, files=None):
+    """-> ["file:line: problem"] for every command a string in the Python files under `root` prints (or only `files`)."""
     t = t or tree()
     from .. import aliases as fkal
     names = fkal.load_all()[0]
     found = []
-    for p in sorted(Path(root).rglob("*.py")):
+    for p in sorted(Path(root).rglob("*.py")) if files is None else sorted(files):
         if "__pycache__" in p.parts or p.name == "cmdtree.py":
             continue
         for line, text in _py_strings(p):
@@ -739,3 +739,16 @@ def named_commands_gate(root):
         return None
     more = f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""
     return f"{bad[0]}{more}. Name a command that exists, or say it in other words"
+
+
+def printed_gate(root, base="main", run=None):
+    """Push gate printed-commands (G19.464): every command a changed fieldkit/*.py file prints exists. -> None or the finding.
+    A failed git read leaves it to CI (tests/test_command_strings.py)."""
+    from .. import proc as fkproc
+    r = (run or fkproc.run)(["git", "-C", str(root), "diff", "--name-only", "--diff-filter=AMR", f"origin/{base}...HEAD", "--", "fieldkit"],
+                            capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode:
+        return None
+    files = [Path(root) / x for x in (r.stdout or "").splitlines() if x.endswith(".py") and (Path(root) / x).is_file()]
+    found = printed_findings(root, files=files) if files else []
+    return "; ".join(found[:5]) + (f" (+{len(found) - 5} more)" if len(found) > 5 else "") or None
