@@ -2766,3 +2766,8 @@ rules:
     cost: "2026-12-28 08:03 to 08:18: row G19.483, which waits only for a week of numbers and the next release, got four model jobs in 16 minutes. Each answered partly with the same pull request 3909; the count read each as a new merged step and started the row again. Rows G19.233, G19.461 and G19.497 went the same way all morning."
     do: "slotfill.parts_moved counts the different merged pull requests the jobs named; a number named again is a used try, so the fifth such job ends the row's tries for the day."
     proof: "tests/row_rechecked_before_start_mutations.yaml"
+  - id: loop.the-halves-of-a-red-batch-are-tested-at-the-same-time
+    dont: "Search a red batch one half after the other while GitHub machines stand free: every round is a whole CI run and every green change waits behind it."
+    cost: "2026-12-28 10:31 to 11:40: a red batch of 12 was searched in four rounds of about 20 minutes on 14 of 40 machines; the half that was green all along merged 70 minutes late, 17 green changes waited, job places stood at 1 of 8 and the alarm fired five times."
+    do: "batch.open_half opens the waiting half's pull request before the wait; batch.after_ahead lets the tested half go first; batch.built_ahead builds it again when main moved. Cookbook: a-red-batch-is-searched-one-round-after-the-other."
+    proof: "tests/test_batch.py"
