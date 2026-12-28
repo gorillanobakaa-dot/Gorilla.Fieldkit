@@ -41,6 +41,12 @@ def test_a_broken_call_is_denied_not_waved_through():
     assert out["hookSpecificOutput"]["permissionDecision"] == "deny"
 
 
+def test_g19_334_a_broken_hook_denies_and_says_how_to_repair_it():
+    why = json.loads(hook("this is not json"))["hookSpecificOutput"]["permissionDecisionReason"]
+    assert "denied to be safe" in why and why.endswith(claude_hook.ERROR_FIX)
+    assert "by hand" in claude_hook.ERROR_FIX and "try the call again" in claude_hook.ERROR_FIX
+
+
 def test_an_autopilot_run_cannot_reach_a_credential(state):
     env = run.isolated_env({"GH_TOKEN": "ghp_secret", "PATH": "x"})
     assert env["GH_TOKEN"] == "" and env["GIT_CONFIG_PARAMETERS"] == "'credential.helper='"
@@ -314,3 +320,14 @@ def test_g19_334_a_broken_or_timed_out_hook_names_the_fix(tmp_path):
     data = _json.loads(run.settings(tmp_path / "s.json").read_text(encoding="utf-8"))
     hook = data["hooks"]["PreToolUse"][0]["hooks"][0]
     assert hook["onFailure"] == "block" and run.TIMEOUT_FIX in hook["statusMessage"]
+
+
+def test_g19_333_a_failed_budget_read_leaves_a_log_line_and_still_passes(tmp_path, monkeypatch):
+    from fieldkit.autopilot import budget
+    monkeypatch.setattr(hardlines, "STATE", tmp_path)
+    monkeypatch.setenv("FIELDKIT_JOB_DIR", str(tmp_path))
+    monkeypatch.setattr(budget, "hook_post", lambda job: (_ for _ in ()).throw(RuntimeError("budget boom")))
+    out = io.StringIO()
+    assert claude_hook.post(io.StringIO("{}"), out) == 0 and out.getvalue() == ""        # fail-open: the call goes on
+    log = (tmp_path / "hook.log").read_text(encoding="utf-8")
+    assert "FAILOPEN" in log and "budget warning" in log and "RuntimeError: budget boom" in log

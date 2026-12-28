@@ -343,6 +343,13 @@ def main(argv=None) -> int:
                 print(f"  {_gb(g['bytes']):>8}  {g['name']} x{g['count']} (biggest pid {g['biggest_pid']})")
             for mo in r["models"]:
                 print(f"  model {mo['server']}: {mo['model']} {_gb(mo['bytes'])}")
+            print(r["fieldkit"]["line"])                      # G19.521: megabytes and programs, not a share of this computer
+            for g in r["fieldkit"]["rows"]:
+                print(f"  {g['mb']:>7.0f} MB  {g['count']:>3} program(s)  {g['group']}")
+            if r["fieldkit"]["budget_line"]:
+                print(r["fieldkit"]["budget_line"])
+            for g in r["fieldkit"]["largest"] if r["fieldkit"]["over_mb"] else []:
+                print(f"  {g['mb']:>7.0f} MB  pid {g['pid']}  {g['name']}  {g['cmd']}")
             print(f"NEXT: fieldkit who started {r['top'][0]['biggest_pid']}" if r["top"] else "NEXT: none")
         _print(r, a.json, human)
         return 0

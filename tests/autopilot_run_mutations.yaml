@@ -9,3 +9,13 @@
   - 'if not __package__:                                    # started by its path (run.hook_command): this copy''s code first,'
   - 'if False:'
   why: started by its path the hook finds another copy of fieldkit (or none) instead of the one it belongs to
+- file: fieldkit/autopilot/claude_hook.py
+  swap:
+  - denied to be safe. {ERROR_FIX}"
+  - denied to be safe"
+  why: a broken hook's refusal names the repair (G19.334, owner yes inbox 710)
+- file: fieldkit/autopilot/claude_hook.py
+  swap:
+  - '        room.note_failure("budget warning (claude_hook.post)", e)      # G19.333 W209: quiet no more, still fail-open'
+  - '        pass'
+  why: a failed budget read leaves one line in the hook log (G19.333 W209)

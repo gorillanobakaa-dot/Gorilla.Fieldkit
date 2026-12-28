@@ -7,3 +7,15 @@
   why: a failed privacy scan still refuses the commit
   tests:
   - tests/test_hookrun.py
+# G11.38 hook audit: every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/precommit_privacy_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_hook_reproduce.py -k privacy
+- file: fieldkit/method/hookrun.py
+  swap:
+  - '"--git"), "first": True,'
+  - '"--git"), "first": False,'
+  why: a privacy refusal prints the first scan's result; it never scans a second time just to print it
+- file: fieldkit/method/hookrun.py
+  swap:
+  - '"--git"), "first": True,'
+  - '"--git"), "first": True, "never": True,'
+  why: a failed privacy scan still refuses the commit

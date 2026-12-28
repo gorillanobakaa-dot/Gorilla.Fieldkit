@@ -118,3 +118,14 @@ def test_g19_519_the_second_list_gate_calls_plan_master_check(monkeypatch):
     step = next(s for s in hookrun.GROUPS["head"] if s["name"] == "one master plan")
     assert step["call"]() == 0
     assert seen == [["plan", "master", "check"]]
+
+
+def test_the_hook_starts_one_program_per_gate_group():
+    """G19.518 step 5: the commit hook runs its cheap gates through hookrun, never one Python start per gate."""
+    import pathlib
+    text = (pathlib.Path(__file__).resolve().parents[1] / "hooks" / "pre-commit").read_text(encoding="utf-8")
+    assert text.count("fieldkit.method.hookrun head") == 1
+    assert text.count("fieldkit.method.hookrun tail") == 1
+    for old in ("-m fieldkit docs assign", "-m fieldkit mutate --staged", "-m fieldkit privacy scan",
+                "-m fieldkit integration check", "-m fieldkit plan master check", "-m fieldkit.method.identity"):
+        assert old not in text

@@ -1385,6 +1385,22 @@ def _batch_pause(cfg, d):
     return min(pause, float(batch.policy().get("company_min", 0))) if len(d["waiting"]) == 1 else pause
 
 
+def _red_fix_takes(p, pr):
+    """True when rule_red_fix will start a repair job for this red PR (same filter as that rule)."""
+    branch = pr["headRefName"]
+    return not pr.get("isDraft") and branch.startswith(BRANCHES) and not p.parked(branch)
+
+
+def _wake_red(p, ctx, pr, failed):
+    """A red PR no repair job can take (draft, parked, other branch) is said to Zero; rule_red_fix ends the others (wakes.yaml)."""
+    if _red_fix_takes(p, pr):
+        return
+    n, head = pr["number"], pr["headRefOid"]
+    ctx["wake"].append({"key": f"batchred:{n}:{head}", "state": "RED",
+                        "line": f"PR {n} ({pr['headRefName']}) is red at {head[:8]}: {', '.join(sorted(failed))[:140] or 'see its log'}",
+                        "next": f"send it back to its session or `fieldkit strikes check {pr['headRefName']}`"})
+
+
 def rule_batch_join(p, cfg, st, ctx):
     """2+ green PRs wait with auto-merge on and one is BEHIND main: ONE `fieldkit ship batch run` (collect, build, one PR,
     auto-merge, wait) instead of one update-branch and one CI per PR (docs/METHODS.md 45, 46). Never while a batch is in
@@ -1419,9 +1435,7 @@ def rule_batch_join(p, cfg, st, ctx):
         ok, _ = p.comment(n, note(n, head, strikes.failed_tests(log)))
         out.append(_act("batch_join", key, f"PR {n} is red at {head[:8]}: {'not batched' if batching else 'GitHub will not merge it'}, "
                         "its failing tests were posted on the PR", ok))
-        ctx["wake"].append({"key": f"batchred:{n}:{head}", "state": "RED",        # an idle author must not leave it: said to Zero too
-                            "line": f"PR {n} ({pr['headRefName']}) is red at {head[:8]}: {', '.join(sorted(strikes.failed_tests(log)))[:140] or 'see its log'}",
-                            "next": f"send it back to its session or `fieldkit strikes check {pr['headRefName']}`"})
+        _wake_red(p, ctx, pr, strikes.failed_tests(log))
     ghost, looked = st.setdefault("ghost_runs", {}), st.setdefault("ghost_looked", {})
     for h in [h for h in looked if h not in {x["headRefOid"] for x in waiting}]:
         looked.pop(h)                                    # a head no longer waiting is forgotten: the state stays small
@@ -1672,6 +1686,8 @@ def slot_look(p=None, cfg=None, now=None):
                "dry": False, "own": st.setdefault("own", {}),
                "model_jobs_per_day": cfg.get("model_jobs_per_day", MODEL_JOBS_PER_DAY)}
         from . import slotfill as _sf
+        from ..hog import registry as _hog
+        ctx["cost_stop_s"] = _hog.spent_s() + _hog.look_allowance_s()   # G19.462 step 4: starts are limited by measured cost
         _sf.round_begin()                    # G19.503: one list of pull request states, not one `gh pr view` per row
         try:                                 # (2026-12-28: 98 of 312 programs of one slot look)
             refill(p, cfg, st, ctx)
@@ -2487,6 +2503,25 @@ def _say_unproven(ctx, pr):
                         "next": f"fieldkit strikes check {branch}; read `gh pr checks {n}`"})
 
 
+RED_HOUR_S = 3600
+
+
+def _say_red_hour(st, ctx, pr):
+    """G19.488 step 4: an own-red pull request that stood RED_HOUR_S with no repair job started is written once as a repair
+    row (plain words, one per pull request) that the keeper reads as open work. The clock starts when the head was first
+    seen red here; a new head starts it again. -> True when the row was written."""
+    seen = st.setdefault("red_seen", {})
+    key = f"{pr['number']}:{pr['headRefOid']}"
+    if len(seen) > 500:
+        seen.clear()
+    first = seen.setdefault(key, ctx["now"])
+    if ctx["now"] - first < RED_HOUR_S:
+        return False
+    return write_gap_row(f"G19.488-red-hour-pr{pr['number']}", "OPEN (a red pull request stood an hour with no repair job, NOT started)",
+                         f"PR {pr['number']} ({pr['headRefName']}) has been red for over an hour and no repair job started for it.\n\n"
+                         "Find why the rule red_fix did not start its job and repair the cause. Done when a repair job runs on it.")
+
+
 def rule_red_fix(p, cfg, st, ctx):
     from ..method import strikes
     held, out = _waits_for_main(p, st, ctx)
@@ -2509,6 +2544,7 @@ def rule_red_fix(p, cfg, st, ctx):
                 continue
         if _no_job_needed(p, pr, ctx):
             continue                                     # its own job is at work and sees the red; looked at again next pass
+        _say_red_hour(st, ctx, pr)
         plan = _plan_for(p, cfg, ctx, pr)                # a red PR is plan work: no job row is no reason to wait
         log = p.failed_log(head)
         bp = _brief_dir() / f"fix-pr{n}-{head[:8]}.md"
@@ -3743,6 +3779,23 @@ def kept_for_repair(p, st, ctx):
     return held
 
 
+def _allowance_spent(name, ctx):
+    """True (and said once in the actions) when a slot look that started a job has used its CPU allowance: one job
+    always starts, more only within the allowance (G19.462 step 4); a pass has no `cost_stop_s`."""
+    if not ctx.get("cost_stop_s") or not started_a_job(ctx["actions"]):
+        return False
+    from ..hog import registry as _hog
+    if _hog.spent_s() < ctx["cost_stop_s"]:
+        return False
+    ctx["actions"].append(_act(name, "refill", "no more jobs in this look: it used its CPU allowance; the next look goes on", True))
+    return True
+
+
+def _starter_on(name, rc, waiting):
+    """A starter that is switched on, is a rule, and (waiting_start) has a saved job to start."""
+    return bool(rc.get("enabled")) and name in RULES and (name != "waiting_start" or bool(waiting.items()))
+
+
 def refill(p, cfg, st, ctx):
     """A pass can last many minutes (git and GitHub answer slowly) and a job can end in the middle of it: that place is
     taken now, not at the next pass (2026-12-22: places stood empty up to 35 minutes). First the jobs `task start`
@@ -3757,8 +3810,10 @@ def refill(p, cfg, st, ctx):
     names = [n for n in turn_order(REFILL_WITH, ctx.get("own"), queue_waits(p, cfg, st)) if n == "waiting_start" or not for_repair]
     for name in names:
         rc = cfg["rules"].get(name) or {}
-        if not rc.get("enabled") or name not in RULES or (name == "waiting_start" and not waiting.items()):
+        if not _starter_on(name, rc, waiting):
             continue
+        if _allowance_spent(name, ctx):
+            return
         had = len(ctx["actions"])
         try:
             ctx["led"] = p.ledger()
