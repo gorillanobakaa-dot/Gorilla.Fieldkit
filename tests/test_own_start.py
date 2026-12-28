@@ -27,7 +27,7 @@ def tree(tmp_path, monkeypatch):
 
 
 class _Started:
-    pid = 0
+    pid = 2_000_000_001
 
     def __init__(self, argv, **kw):
         self.seen.append((argv, kw))
