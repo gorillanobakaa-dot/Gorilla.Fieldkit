@@ -347,3 +347,12 @@ def test_g19_490_two_repairs_that_both_add_lines_to_the_end_of_one_file_both_go_
     assert "# second" in text and "# first" in text, said
     assert len(L.entries(tree)) == 2
     assert L.again(tree) == [] and "# first" in (tree / "fieldkit/keeper.py").read_bytes().decode()
+
+
+def test_g19_496_files_a_writer_left_missing_are_written_back_and_said_once(two, capsys):
+    tree, _ = two
+    with L.alone(tree):
+        (tree / "fieldkit/keeper.py").unlink()
+    assert (tree / "fieldkit/keeper.py").exists()
+    assert "1 missing file(s) written back" in capsys.readouterr().err
+    assert "fieldkit/keeper.py" in (L.folder(tree) / "restored.txt").read_text(encoding="utf-8")

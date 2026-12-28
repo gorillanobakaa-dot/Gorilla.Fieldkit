@@ -88,7 +88,7 @@
   why: G19.496 the first writer keeps the lock and no later repair goes live
 - file: fieldkit/core/livehere.py
   swap:
-  - '        _missing_back(tree, git)'
+  - '        _say_restored(tree, _missing_back(tree, git))'
   - '        pass'
   why: G19.496 a file the commit has stays missing after a writer left
 - file: fieldkit/core/livehere.py
@@ -107,3 +107,9 @@
   - '        elif False:'
   why: two repairs that add lines to the end of one file both go on (G19.490 step 4)
   tests: [tests/test_livehere.py::test_g19_490_two_repairs_that_both_add_lines_to_the_end_of_one_file_both_go_on]
+- file: fieldkit/core/livehere.py
+  swap:
+  - '        _say_restored(tree, _missing_back(tree, git))'
+  - '        _missing_back(tree, git)'
+  why: G19.496 step 6, files written back after a writer left are said, not silent
+  tests: [tests/test_livehere.py::test_g19_496_files_a_writer_left_missing_are_written_back_and_said_once]
