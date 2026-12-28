@@ -1551,11 +1551,16 @@ def _idle(p, st, ctx, cfg=None):
     if stuck:
         msg += (f" {len(stuck)} row(s) used every try and nothing in their text changed: write what is missing in the row, "
                 f"or close it: {', '.join(stuck[:12])}.")
+    why = idle_reasons(p, st, ctx) or "queue is empty"
+    again = st.get("slots_idle_n", 0) + 1 if st.get("slots_idle_why") == why else 1   # W54: count the repeats of one reason
+    if again > 1:
+        msg += f" Said {again} times with the same reason."
     wake = getattr(p, "wake_zero", None)
     try:
         if wake:
             wake(msg)
         st["slots_idle"] = ctx["now"]
+        st["slots_idle_why"], st["slots_idle_n"] = why, again
         _idle_ladder(msg, ctx["now"])
         return [keeper._act("slot_fill", "idle", f"woke Zero: {msg[:120]}")]
     except Exception as e:  # noqa: BLE001
