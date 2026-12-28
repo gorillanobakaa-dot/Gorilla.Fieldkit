@@ -302,7 +302,7 @@ def main(argv=None, prog="fieldkit funcs"):
     args = list(sys.argv[1:] if argv is None else argv)
     if "-h" in args or "--help" in args:
         print(HELP)
-        return 0
+        raise SystemExit(0)
     as_json = "--json" in args
     args = [x for x in args if x != "--json"]
     if len(args) != 2:

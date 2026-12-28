@@ -157,5 +157,7 @@ def test_cli_exit_three_on_change(tmp_path, capsys):
 
 
 def test_help_is_help(capsys):
-    assert funcdiff.main(["--help"]) == 0 and "MOVED" in capsys.readouterr().out
+    with pytest.raises(SystemExit) as e:
+        funcdiff.main(["--help"])
+    assert e.value.code == 0 and "MOVED" in capsys.readouterr().out
     assert funcdiff.main(["only-one"]) == 2
