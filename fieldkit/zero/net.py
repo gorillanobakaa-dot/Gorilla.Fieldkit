@@ -1237,22 +1237,23 @@ def _roster_state(s, r, leads, zero, now):
     return "QUIET" if long_silent(r, s, leads, now) else shown_state(s, r, zero, now)
 
 
-def _set_off_when_gone(s, rec, leads, now, events):
-    """G19.275 W42: a missing station whose process is PROVEN gone (alive.proof) is set OFF by program, one log line,
-    and files no inbox line. Silence is no proof: no proof (None or alive) leaves it MISSING as before. Zero and the
-    2IC are never set off here: the seat has its own path. -> True when set off."""
-    if s in leads:
-        return False
+def _off_on_proof(s, rec, leads, now, seen, events):
+    """G19.275 W42: a missing station (2+ missed check-ins, not ended) whose process is PROVEN gone (alive.proof) is
+    set OFF by program, one log line, and files no inbox line. Silence is no proof: no proof (None or alive) leaves it
+    MISSING as before. Zero and the 2IC are never set off here: the seat has its own path. `seen` = (misses, ended,
+    state). -> the state to show."""
+    m, ended, state = seen
+    if s in leads or ended or m < 2 or rec.get("off"):
+        return "OFF" if rec.get("off") else state
     try:
         dead, why = alive.proof(s, rec, machine())
     except Exception:  # noqa: BLE001 - an unreadable proof is no proof
-        return False
+        return state
     if dead is not True:
-        return False
-    rec["off"] = True
-    rec["off_why"] = f"proven gone at the comms check: {why}"
+        return state
+    rec["off"], rec["off_why"] = True, f"proven gone at the comms check: {why}"
     events.append(f"{s} set OFF: {why}")
-    return True
+    return "OFF"
 
 
 def _file_quiet(due, inbox_add, events):
@@ -1886,6 +1887,7 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
                 events.append(f"{s} GONE: {gone_proof(s, rec)[1]}")
         else:
             state = _roster_state(s, rec, leads, zero_of(net), now)
+        state = _off_on_proof(s, rec, leads, now, (m, ended, state), events)     # G19.275 W42
         rows.append({"station": s, "state": state, "misses": m, "last": rec.get("last"), "kind": rec.get("kind"),
                      "ear": ear_label(rec, state),
                      "session": rec.get("session"), "host_session": rec.get("host_session"),
@@ -1899,8 +1901,6 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
             rec["logged_miss"] = m
             events.append(f"{s} {state}")
         if m >= 2 and not ended and rec.get("inbox_lease") != rec.get("lease_until"):
-            if _set_off_when_gone(s, rec, leads, now, events):
-                continue
             if state == "QUIET":
                 quiet_due.append((s, rec))
                 continue

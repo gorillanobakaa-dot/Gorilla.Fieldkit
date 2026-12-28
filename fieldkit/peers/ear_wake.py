@@ -169,10 +169,21 @@ def save_rate(d):
 
 
 def _early(r, ids):
-    """G19.275 W98: inside the window, a wake for a note the session was not woken for, while the early ones are not
+    """G19.275 W98: inside the window, the ids of notes the session was not woken for, while the early wakes are not
     used up. -> the new ids to wake for (empty: hold it)."""
     new = [i for i in ids if i not in (r.get("ids") or [])]
     return new if int(r.get("early") or 0) < EARLY_WAKES else []
+
+
+def _book(r, now, ok, new, notes):
+    """Write one decision into the session's rate record: a wake sent (in the window or early) or a wake held."""
+    if ok or new:
+        r.update(sent=int(r.get("sent") or 0) + 1, early=0 if ok else int(r.get("early") or 0) + 1,
+                 ids=(([] if ok else list(r.get("ids") or [])) + new)[-50:])
+        r["last"] = now if ok else r["last"]
+        return
+    r["suppressed"] = int(r.get("suppressed") or 0) + int(notes)
+    r["held"] = int(r.get("held") or 0) + 1
 
 
 def allow(target, now=None, notes=1, rate=None, window=WAKE_WINDOW_S, ids=()):
@@ -187,15 +198,7 @@ def allow(target, now=None, notes=1, rate=None, window=WAKE_WINDOW_S, ids=()):
     ids = [i for i in ids if i]
     ok = now - float(r.get("last") or 0) >= window
     new = ids if ok else _early(r, ids)
-    if ok or new:
-        early = 0 if ok else int(r.get("early") or 0) + 1
-        kept = [] if ok else list(r.get("ids") or [])
-        r.update(sent=int(r.get("sent") or 0) + 1, early=early, ids=(kept + new)[-50:])
-        if ok:
-            r["last"] = now
-    else:
-        r["suppressed"] = int(r.get("suppressed") or 0) + int(notes)
-        r["held"] = int(r.get("held") or 0) + 1
+    _book(r, now, ok, new, notes)
     if own:
         save_rate(rate)
     return ok or bool(new)
