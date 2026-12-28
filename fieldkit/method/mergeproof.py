@@ -363,6 +363,42 @@ def _resolve_with_driver(repo, path):
     return True
 
 
+def only_adds(base, side):
+    """True when `side` kept every line of `base` and only added lines (no line removed or changed)."""
+    import difflib
+    ops = difflib.SequenceMatcher(None, base, side, autojunk=False).get_opcodes()
+    return all(tag in ("equal", "insert") for tag, *_ in ops)
+
+
+def _keep_both(repo, path):
+    """G19.480 step 2: a conflict in a test file or a list file where both sides only ADD lines is joined by keeping
+    both (git merge-file --union); the tests on GitHub judge the result. Anything else stays a conflict. -> True when joined."""
+    if not path.endswith((".py", ".yaml", ".yml", ".txt", ".md")):
+        return False
+    got = []
+    for stage in (1, 2, 3):
+        r = _git(repo, "show", f":{stage}:{path}", check=False, text=False)
+        if r.returncode:
+            return False
+        got.append(r.stdout)
+    base, ours, theirs = got
+    lines = [x.decode("utf-8", "replace").splitlines() for x in got]
+    if not (only_adds(lines[0], lines[1]) and only_adds(lines[0], lines[2])):
+        return False
+    with tempfile.TemporaryDirectory() as td:
+        files = []
+        for name, data in zip(("ours", "base", "theirs"), (ours, base, theirs)):
+            f = Path(td) / name
+            f.write_bytes(data)
+            files.append(str(f))
+        r = fkproc.run(["git", "merge-file", "-p", "--union", *files], capture_output=True, cwd=td)
+        if r.returncode < 0 or r.returncode > 127:
+            return False
+        (Path(repo) / path).write_bytes(r.stdout)
+    _git(repo, "add", "--", path)
+    return True
+
+
 def add_path(repo, path):
     """git add PATH unless the repository ignores it and does not track it (platform_index.json is generated and
     ignored: `git add` refuses it, which made the train report generator-failed, G12.2). -> True when staged."""
@@ -409,7 +445,7 @@ def update(repo=".", base="main", gens=None, ci=None, commit=True, fetch=True):
     for path in conflicted:
         if path in gens:
             _git(repo, "checkout", "--theirs", "--", path, check=False)   # replaced by the generator below
-        elif not _resolve_with_driver(repo, path):
+        elif not (_resolve_with_driver(repo, path) or _keep_both(repo, path)):
             unresolved.append(path)
     if m.returncode and not conflicted:
         _git(repo, "merge", "--abort", check=False)
