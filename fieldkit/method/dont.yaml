@@ -2836,3 +2836,8 @@ rules:
     cost: "2026-12-28 10:15: the owner's MASTER-PLAN.md copy beside ROADMAP.md still said 130 left while the plan stood at 88 left; the keeper refreshed only the page."
     do: "A job whose roadmap has a plan_copy key writes the master plan copy in the same tick as its page (roadmap.cli._refresh_plan_copy)."
     proof: "tests/roadmap_job_page_mutations.yaml"
+  - id: ci.a-port-a-test-needs-unserved-is-held-not-just-checked
+    dont: "Prove that a device does not answer by picking a port that was free a moment ago and closing it again."
+    cost: "2026-12-27 run 52050328670: a worker's test served on the port the other test had only checked, and the unanswering device replied 'bad signature'; the batch ran again and merged 25 minutes late."
+    do: "Bind the port (and the one after it) in the test and keep it, never listening, until the test ends: a connect is refused and nobody can serve there."
+    proof: "tests/test_orchestrate.py"
