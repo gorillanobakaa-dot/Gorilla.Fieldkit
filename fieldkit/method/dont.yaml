@@ -2751,3 +2751,8 @@ rules:
     cost: "Batch 3791: 15 of 16 parts done in 1 to 13 min; part 2 on Windows took 52 min and held 13 changes (2026-12-28)."
     do: "A part that runs over 3x the middle value of its finished sisters gets a second copy on a fresh machine; the first to end with a result counts. The wait line names the part in plain words."
     proof: "tests/test_g19_278_progress_wait.py"
+  - id: loop.a-reply-shows-the-alarm
+    dont: "Speak or notify an alarm and leave the chat window of the AI without its words."
+    cost: "2026-12-27 22:17: the alarm 'CI machines in use: 8 of 34' was heard, nothing was written in the chat."
+    do: "The woken turn carries the three lines (alarmscreen.three_lines) and must show the first one; the stop hook asks once (zero.listen.unshown), then writes the miss to the alarm log."
+    proof: "tests/test_zero_listen.py"
