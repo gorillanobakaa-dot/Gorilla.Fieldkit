@@ -1615,6 +1615,28 @@ def main_cover_all(runs, sha):
     return max(seen, key=lambda x: x[1].get("databaseId") or 0)       # the newest one decided; any other was only quick
 
 
+def covering_run(order, runs):
+    """Pure (G19.304 W132). `order`: main's first-parent commit shas, oldest first; `runs`: finished tests runs as
+    main_cover_all reads them. -> {sha: run id of the first finished, non-cancelled run at or after it, or None}.
+    A merge replaced in the queue has no run of its own; the newer run holds it. None = nothing covers it yet."""
+    done = [r for r in runs if r.get("status") == "completed" and r.get("conclusion") not in (None, "cancelled")]
+    out = {}
+    for i, sha in enumerate(order):
+        later = {x for x in order[i:]}
+        hit = [r for r in done if any(_same_commit(r.get("headSha"), x) for x in later)]
+        out[sha] = max((r.get("databaseId") or 0 for r in hit), default=None) if hit else None
+    return out
+
+
+def covered_merges(gh, run_head, sha):
+    """-> the merge shas between `sha` and the run that holds it (oldest first), [] when GitHub cannot say."""
+    try:
+        d = gh._json("api", f"repos/{gh.slug}/compare/{sha}...{run_head}") or {}
+    except (AttributeError, OSError, RuntimeError, ValueError):
+        return []
+    return [sha] + [c.get("sha", "") for c in d.get("commits") or [] if c.get("sha")]
+
+
 def wait_main(gh, sha=None, max_wait_s=3600, base="main", sleep=time.sleep, clock=time.monotonic):
     """`ship ci-wait --main [SHA]`: one wake when the main run that tested SHA (default: main's head now) has ended.
     Long horizon: only the waiter gives up (max_wait_s, state pending); no run is cancelled or re-run."""
@@ -1636,8 +1658,12 @@ def wait_main(gh, sha=None, max_wait_s=3600, base="main", sleep=time.sleep, cloc
     via = "" if run.get("headSha") is None or _same_commit(run["headSha"], sha) else f" (its own run was replaced in the queue; {str(run['headSha'])[:10]} contains it)"
     out = {"ok": state == "green", "state": state, "pr": base, "branch": base, "head": sha, "run": run.get("databaseId"),
            "run_head": run.get("headSha"), "url": run.get("url", ""), "log": []}
+    if via and run.get("headSha"):
+        order = covered_merges(gh, run["headSha"], sha)
+        out["covered"] = [c for c, r in covering_run(order, runs).items() if r]
+        out["uncovered"] = [c for c, r in covering_run(order, runs).items() if not r]
     if state == "green":
-        return dict(out, why=f"run {run.get('databaseId')} green{via}", next=f"fieldkit sync --apply takes {base} up to it")
+        return dict(out, why=f"run {run.get('databaseId')} green{via}" + (f"; covers {len(out['covered'])} merges" if out.get("covered") else ""), next=f"fieldkit sync --apply takes {base} up to it")
     if state == "red":
         return dict(out, why=f"run {run.get('databaseId')} ended {run.get('conclusion')}{via}",
                     log=gh.failed_log(run["headSha"]), next="fieldkit ci mainred names the merges; fix main on fix/main-*")
