@@ -68,6 +68,14 @@ def refusal():
             "then stop again.")
 
 
+def alarm_lines(said):
+    """-> the lines the listener prints: the order to show the alarm in the chat first, then the alarm itself.
+    G19.477: the person looks in the chat window; a spoken or notice-only warning left it empty."""
+    return ["ORDER: show these lines to the person in your first reply, as they are, before anything else.",
+            "KEEPER ALARM FOR ZERO: " + " | ".join(said[-3:]),
+            "SAY TO THE PERSON: what happened, the numbers, and what you do next, in their language."]
+
+
 def listen(every=EVERY_S, out=print, sleep=time.sleep, rounds=None):
     """Wait until the keeper's diary gets a line that wakes Zero; print it; -> 0. `rounds`: for a test, give up after
     that many looks (-> 3). No time limit of its own: only the session that started it ends it."""
@@ -81,7 +89,8 @@ def listen(every=EVERY_S, out=print, sleep=time.sleep, rounds=None):
             lines, at = added(diary, at)
             said = woke(lines)
             if said:
-                out("KEEPER ALARM FOR ZERO: " + " | ".join(said[-3:]))
+                for line in alarm_lines(said):
+                    out(line)
                 out("NEXT: act on it (fieldkit keeper status), then start `fieldkit zero listen` again in the background")
                 return 0
             n += 1
