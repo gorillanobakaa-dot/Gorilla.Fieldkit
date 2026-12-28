@@ -96,3 +96,13 @@ def test_g19_477_listener_prints_the_three_plain_lines():
     for line in three:
         assert line in " ".join(got).replace("   ", "")
     assert got[0].startswith("ORDER: show these three lines")
+
+
+def test_g19_477_step3_a_hook_agent_gets_the_three_lines_once(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
+    assert listen.hook_order() == ""                     # nothing waiting
+    listen.alarm_lines(["KEEPER ALARM: CI machines in use: 8 of 34"])
+    assert (tmp_path / listen.SHOWN).is_file()           # the case is there
+    first = listen.hook_order()
+    assert first.startswith("ORDER: show these three lines") and "8 of 34" in first
+    assert listen.hook_order() == ""                     # told once
