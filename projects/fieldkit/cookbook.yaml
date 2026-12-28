@@ -1007,3 +1007,9 @@ procedures:
     steps:
       - {id: O1, does: "Read the Steps of each such row, because a job that checked only the merged commit says nothing is left while the row's file still marks steps OPEN; the keeper gives such a row one more job with the steps in its order, and a row whose steps are really done gets them marked DONE in its file.",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_slotfill.py]}
+
+  - id: a-spoken-answer-is-asked-for-and-nothing-is-heard
+    title: "A person asks for a spoken answer and nothing is heard"
+    steps:
+      - {id: V1, does: "Say one short sentence with the say command and read its one-word answer, because 'spoken' means a voice said it and 'no-voice' means this computer has no voice for it (on Windows a language needs its own voice, added by the person in Settings, Time and language, Speech).",
+         run: "fieldkit voice say hello", check: "fieldkit voice say hello", systems: [linux, windows], next: null, enforced_by: [ci:test_voice.py]}

@@ -2846,3 +2846,8 @@ rules:
     cost: "2026-12-28 10:15: the owner's MASTER-PLAN.md copy beside ROADMAP.md still said 130 left while the plan stood at 88 left; the keeper refreshed only the page."
     do: "A job whose roadmap has a plan_copy key writes the master plan copy in the same tick as its page (roadmap.cli._refresh_plan_copy)."
     proof: "tests/roadmap_job_page_mutations.yaml"
+  - id: tool.a-command-that-speaks-is-heard-on-every-system
+    dont: "Let a command a person or an AI uses to say a sentence aloud answer 'not-this-platform' on a system that has a voice."
+    cost: "2026-12-28 13:49: the owner asked Zero to answer by voice; 'fieldkit voice say' refused on Windows, where the spoken alerts work every day, and the owner got text. The refusal came from a rule meant for the voice SETUP (owner, 2026-10-13), stretched over the say command."
+    do: "voice.speak on Windows hands the sentence to the voice Windows already has (doctor.on_windows, herald.say); setup, doctor and clean keep refusing there. The command also WRITES the sentence every time (doctor.written): a person who cannot hear reads it. A rule that protects a system from changes does not forbid using what the system already has."
+    proof: "tests/voice_say_windows_mutations.yaml"
