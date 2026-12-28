@@ -218,8 +218,23 @@ def folder_typed(rest):
     return any(not a.startswith("-") for a in rest)
 
 
+def checkout_of(folder):
+    """G19.506 step 3: the Fieldkit checkout (rules_root) when `folder` is no project and the checkout has plan rows, so the
+    status commands answer the same from the home folder as from the checkout. Else None."""
+    from fieldkit.core.rulesroot import rules_root
+    folder = Path(folder).resolve()
+    if (folder / FILE).exists() or guess_stages(folder)[1] != "empty":
+        return None
+    root = rules_root(Path(__file__).resolve().parents[2])
+    if root.resolve() == folder or not (root / "docs" / "plan").is_dir():
+        return None
+    return root
+
+
 def view(folder, as_json=False, typed=True):
-    page = None if typed else newest_job_page(folder)   # only when no folder was typed: a typed folder is shown as it is
+    root = None if typed else checkout_of(folder)
+    folder = root or folder
+    page = None if typed or root else newest_job_page(folder)   # only when no folder was typed: a typed folder is shown as it is
     if page:
         return show_job_page(page, as_json)
     cfg = project_cfg(folder)
