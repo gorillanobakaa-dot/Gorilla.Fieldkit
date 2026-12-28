@@ -316,3 +316,17 @@ def test_g19_496_sync_holds_the_writer_lock(two, monkeypatch):
     wrapped = installed._one_writer(lambda tree, *a: seen.append(("body", str(tree))))
     wrapped(two[0])
     assert [k for k, _ in seen] == ["in", "body", "out"]
+
+
+def test_g19_490_two_repairs_that_both_add_lines_to_the_end_of_one_file_both_go_on(two):
+    tree, work = two
+    git(work, "checkout", "-q", "-b", "fix/second")
+    change(work, "fieldkit/keeper.py", text=OLD + "# second\n")
+    L.go_live(work, tree, now=1)
+    git(work, "checkout", "-q", "fix/tries")
+    change(work, "fieldkit/keeper.py", text=OLD + "# first\n")
+    said = L.go_live(work, tree, now=2)
+    text = (tree / "fieldkit/keeper.py").read_bytes().decode()
+    assert "# second" in text and "# first" in text, said
+    assert len(L.entries(tree)) == 2
+    assert L.again(tree) == [] and "# first" in (tree / "fieldkit/keeper.py").read_bytes().decode()
