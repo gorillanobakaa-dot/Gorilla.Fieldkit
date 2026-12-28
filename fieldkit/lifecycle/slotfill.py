@@ -133,8 +133,9 @@ def row_of_text(row_id, txt):
     head, body = (m.group(1), m.group(2)) if m else ("", txt)
     st = re.search(r"^state:\s*(.*)$", head, re.M)
     what = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
+    wt = re.search(r"^waits:[ \t]*(\d{4}-\d\d-\d\d)[ \t]*$", head, re.M)   # G19.501: a row that only waits for a date
     return {"row": row_id, "repo": "Fieldkit", "state": _word(planrows._unquoted(st.group(1).strip())) if st else "", "line": "", "what": what,
-            "judged": judged(body), "open": open_steps(body)}
+            "judged": judged(body), "open": open_steps(body), **({"waits": wt.group(1)} if wt else {})}
 
 
 STEP_OPEN = re.compile(r"\s*\d+\.\s*(OPEN|PARTLY|MISSING)\b")
@@ -1211,6 +1212,17 @@ def _reason_group(k):
     return k.partition(f"{WAITS_RUNNING}: ")[0] + WAITS_RUNNING if k.startswith(WAITS_RUNNING) else k
 
 
+def waits_date(r, now):
+    """-> why a row whose file says `waits: YYYY-MM-DD` is not started before that day (G19.501), else ''. No model asked."""
+    import time
+    day = r.get("waits") or ""
+    try:
+        until = time.mktime(time.strptime(day, "%Y-%m-%d"))
+    except ValueError:
+        return ""
+    return f"the row waits for {day}: no job before then" if now < until else ""
+
+
 def waits_mark(p, led, mine, row=""):
     """WAITS_MARK between the merge of a row's pull request and the keeper pass that judges it, else "".
 
@@ -1232,7 +1244,8 @@ def _still_free(p, ctx, group, rows, waits):
     free = []
     for r in group:
         mine = rows.get(r["row"]) or {}
-        why_not = taken_now(p, ctx["led"], r["row"], mine.get("reset_at", 0)) or waits_mark(p, ctx["led"], mine, r["row"])
+        why_not = (waits_date(r, ctx["now"]) or taken_now(p, ctx["led"], r["row"], mine.get("reset_at", 0))
+                   or waits_mark(p, ctx["led"], mine, r["row"]))
         if why_not:
             waits[r["row"]] = why_not
         else:
@@ -1975,13 +1988,23 @@ def _close_judged(p, pend):
     return out
 
 
+def _merged_kept(p, rec, n):
+    """G19.132: MERGED never changes: the answer is kept on the row, one `gh pr view` per pull request, not per round."""
+    kept = rec.get("merged_pr") or {}
+    if kept.get("n") == n and kept.get("sha"):
+        return {"merged": True, "state": "MERGED", "sha": kept["sha"], "text": kept.get("text") or ""}
+    return _merged(p, n)
+
+
 def _judged_once(p, row, rec, n):
     """rowproof.judged of the row's pull request. G19.132: one closed unmerged is asked once, then marked on the row
     (older than the newest-1000 list, it was asked with `gh pr view` every round); its row's next job names another."""
     from . import rowproof
     if rec.get("pr_closed") == n:
         return {}
-    m = rowproof.judged(p, row, _merged(p, n))     # G19.232: main's own newer word (PARTLY) counts before the PR
+    m = rowproof.judged(p, row, _merged_kept(p, rec, n))     # G19.232: main's own newer word (PARTLY) counts before the PR
+    if m.get("merged") and m.get("sha") and (rec.get("merged_pr") or {}).get("n") != n:
+        rec["merged_pr"] = {"n": n, "sha": m["sha"], "text": m.get("text") or ""}      # kept only once main's judgement lets it count
     if not m.get("merged") and m.get("state") == "CLOSED":
         rec["pr_closed"] = n
     return m
