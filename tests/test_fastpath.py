@@ -531,3 +531,12 @@ def test_g19_174_the_failed_jobs_are_read_when_no_green_run_is_known_and_when_gi
     gh.jobs = None
     assert mainred.read(gh)["failed_jobs"] is None
     assert "names none" in "\n".join(mainred.describe(dict(r, failed_jobs=[])))
+
+
+def test_a_change_of_a_git_hook_runs_the_e2e_that_reads_that_hook(monkeypatch):
+    monkeypatch.chdir(ROOT)
+    assert ".github/e2e/one_master_plan.py" in e2e.hook_readers(["hooks/pre-commit"])
+    assert e2e.hook_readers(["hooks/pre-commit"], have=[".github/e2e/one_master_plan.py"]).count(".github/e2e/one_master_plan.py") == 0
+    assert e2e.hook_readers(["fieldkit/cli.py"]) == [] and e2e.hook_readers(["hooks/no-such-hook"]) == []
+    got = e2e.select(["hooks/pre-commit"])["e2e"]
+    assert "e2e-one-master-plan-linux" in got and "e2e-one-master-plan-windows" in got

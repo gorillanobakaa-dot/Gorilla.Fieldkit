@@ -1,0 +1,16 @@
+#   fieldkit mutate --plan tests/hookd_own_mb_mutations.yaml -- python -m pytest -q -x tests/test_hookd.py
+- file: fieldkit/hog/budget.py
+  swap:
+  - '    return round(own * lim["factor"], 1) if own else lim["kinds"][it["kind"]]["resident_mb"]'
+  - '    return lim["kinds"][it["kind"]]["resident_mb"]'
+  why: G19.518 3b a program with its own memory number is judged by it
+- file: fieldkit/hog/budget.py
+  swap:
+  - '    return round(own * lim["factor"], 1) if own'
+  - '    return round(own, 1) if own'
+  why: G19.518 3b the own number is scaled down on a small computer
+- file: fieldkit/hookd/server.py
+  swap:
+  - 'CEILING_MB = 80 '
+  - 'CEILING_MB = 50 '
+  why: G19.518 3b the hook helper ends itself at its written 80 MB

@@ -1951,6 +1951,11 @@ rules:
     cost: "2026-12-28 21:20: main had just been repaired; the fetch check was refused (HTTP Error 403: rate limit exceeded, after 0 s) and main stayed red 20 more minutes with 25 finished changes waiting. Seen before on 2026-12-26."
     do: "After such a refusal the test reads the list once with the job's own pass and hands it to the program as a file feed (.github/e2e/auditbin_fetch.py); the program itself never sends a pass. A change of a workflow file needs the owner's yes (inbox 751)."
     proof: ".github/e2e/auditbin_fetch.py"
+  - id: ci.a-hook-change-runs-the-checks-that-read-the-hook
+    dont: "Let a pull request that changes a git hook (hooks/NAME) merge without running the whole-system scripts that read that hook's text. They ran only on main, after the merge."
+    cost: "2026-12-28 19:53 to 20:35: the commit hook's plan check moved into fieldkit/method/hookrun.py; the pull request was green; .github/e2e/one_master_plan.py still looked for the words in hooks/pre-commit; main red, a batch of 11 finished changes red, the plan count stood still. Second time for this class in three days."
+    do: "`.github/ci_e2e.py` hook_readers: a change under hooks/ selects every .github/e2e script that names that hook, so the pull request itself goes red. A check that asserts words in a file asserts them where the program that runs them lives."
+    proof: "tests/test_fastpath.py"
   - id: loop.a-program-start-stays-where-the-churn-scan-reads-it
     dont: "Move a program start into a helper that is handed over as a value (a function passed to a cache, a lambda). The churn scan follows only calls it can read, so the start leaves its sight."
     cost: "2026-12-26 09:26: the login repair passed `_gh_login` to a once-per-round helper. tests/test_hog_churn.py went red on Windows and Linux with 0 new and 1 stale entry: the start was still there and the scan no longer saw it. One CI round lost."
@@ -2386,6 +2391,21 @@ rules:
     cost: "2026-12-28: the owner read 11 % and 30 % in Task Manager and had to point out himself that this is far above what a 2011 laptop with 4 GB can carry; Fieldkit's own programs held 764 MB at rest, 19 % of that laptop, and no command said so."
     do: "`fieldkit who memory` counts Fieldkit's own programs, the AI programs and the commands they started in megabytes and programs, and sets Fieldkit's own group beside the 4 GB laptop it is written for (fieldkit/who/footprint.py)."
     proof: "tests/test_who_footprint.py"
+  - id: message.a-blocked-count-names-who-it-waits-for
+    dont: "Put rows that wait for three different doors under one word (25 blocked, said twice) in an alarm."
+    cost: "2026-12-28 18:37: the SLOTS IDLE alarm said 25 blocked; eight waited for an owner answer, seven for the public release, four for one green proofs run. The owner had to paste the alarm back before Zero read each row's reason; five approved inbox items had stood undone for four hours."
+    do: "slotfill.blocked_on reads the last job's own words and the idle line counts the rows apart: waits for the owner, waits for the public release, waits for a green proofs run on main; a reason that names no door keeps the old words."
+    proof: "tests/test_slotfill.py"
+  - id: loop.a-memory-limit-below-what-the-program-needs-restarts-it
+    dont: "Give a long-lived helper the memory number of its kind when it measurably needs more: it ends itself and is started again, over and over."
+    cost: "2026-12-28: the hook helper needs 51 to 59 MB and ended itself at the 50 MB of every listener; 82 starts in ten minutes helped fill the processor to 100 %."
+    do: "A program that needs its own number carries it on its own line of fieldkit/hog/budget.yaml (hookd resident_mb 80, owner yes inbox 735); budget.item_mb judges it by that number, the kind's number and the 300 MB total stay."
+    proof: "tests/test_hookd.py"
+  - id: loop.an-approved-change-needs-no-second-carrier
+    dont: "Leave a change out of the automatic path and print the command that would merge it, when the owner's yes is already on record."
+    cost: "2026-12-28: pull requests 4107 and 4125 changed guarded files with the owner's approved inbox items cited; green, they were left out of six batches in 35 minutes because the merge train never took a guarded file and nobody ran the printed command. On 26 Dec (G19.176) the same gap left an approved change unmerged."
+    do: "batch.owner_yes applies the push gate's own rule inside the train: a commit cites an approved inbox item that names every guarded file, so the change rides; without that it is left out as before."
+    proof: "tests/test_train_first.py"
   - id: message.a-refusal-names-the-way-out
     dont: "Refuse a model without the one fact it needs next: the folder of its own job, why every push reads as mandated, where a limit is written."
     cost: "2026-12-27 audit (W137, W138, W146): a model stopped at a wrong-checkout refusal, an unreadable covered list and a subagent limit with no path to change it."
@@ -2891,3 +2911,8 @@ rules:
     cost: "2026-12-27 run 52050328670: a worker's test served on the port the other test had only checked, and the unanswering device replied 'bad signature'; the batch ran again and merged 25 minutes late."
     do: "Bind the port (and the one after it) in the test and keep it, never listening, until the test ends: a connect is refused and nobody can serve there."
     proof: "tests/test_orchestrate.py"
+  - id: owner.read-the-installers-check-before-changing-what-it-wrote
+    dont: "Change a shortcut, a setting or a file an installer wrote because it looks wrong, without reading why the installer made it so."
+    cost: "2026-12-28 18:15: both Gorilla OpenCode shortcuts were changed to the program itself on 'repair shortcuts'; the taskbar then showed Windows Terminal's icon. The shortcut targets conhost on purpose (.github/verify-candidate-install.ps1 in the Gorilla OpenCode repository); it was put back at 18:18."
+    do: "Read the installer's own check (verify-*.ps1, the recipe) first and `fieldkit who started NAME`, which says which shortcut lends a name to which program. Change it only when the check agrees, and change the check in the same step."
+    proof: "tests/test_who_started_lenders.py"

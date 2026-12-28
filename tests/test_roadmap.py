@@ -412,3 +412,9 @@ def test_g19_512_every_count_line_has_a_line_that_explains_its_zero():
         assert explains <= set(words[lang]), (lang, sorted(explains - set(words[lang])))
         for k in explains:
             assert words[lang][k].strip(), (lang, k)
+
+
+def test_g19_512_an_empty_inbox_or_review_says_it_is_one_moment():
+    from fieldkit import inbox_index
+    for v in (inbox_index.InboxView, inbox_index.ReviewView):
+        assert "one moment" in v.empty and "nothing needs doing" in v.empty
