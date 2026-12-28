@@ -27,8 +27,8 @@
   tests: *id001
 - file: fieldkit/who/footprint.py
   swap:
-  - '        elif _under_agent(r, by, agents):'
-  - '        elif False:'
+  - '    return ASKED if _under_agent(r, by, agents) else ""'
+  - '    return ""'
   why: the commands an AI program started are their own group
   tests: *id001
 - file: fieldkit/who/answers.py

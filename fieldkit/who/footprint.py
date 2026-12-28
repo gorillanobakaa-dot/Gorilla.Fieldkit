@@ -49,19 +49,23 @@ def _under_agent(r, by, agents) -> bool:
     return False
 
 
+def group_of(r, by, agents) -> str:
+    """-> the group of one program, "" for a program of nobody. An AI program first: it may stand in Fieldkit's folder."""
+    if r["pid"] in agents:
+        return AI
+    if is_own(r):
+        return OWN
+    return ASKED if _under_agent(r, by, agents) else ""
+
+
 def groups(table, old_mb=OLD_MB) -> dict:
     """-> {"rows": [{group, count, mb}], "own_mb", "own_count", "old_mb", "old_share", "line"}."""
     by = {r["pid"]: r for r in table}
     agents = {r["pid"] for r in table if _name(r) in AGENTS}
     got = {g: {"group": g, "count": 0, "mb": 0.0} for g in ORDER}
     for r in table:
-        if r["pid"] in agents:
-            g = AI
-        elif is_own(r):
-            g = OWN
-        elif _under_agent(r, by, agents):
-            g = ASKED
-        else:
+        g = group_of(r, by, agents)
+        if not g:
             continue
         got[g]["count"] += 1
         got[g]["mb"] += (r.get("bytes") or 0) / MB
