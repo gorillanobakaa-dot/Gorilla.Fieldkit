@@ -1783,6 +1783,12 @@ def rule_push_retry(p, cfg, st, ctx):
     return acts
 
 
+def rule_base_waits(p, cfg, st, ctx):
+    """G19.272: a pull request held because its base required no check is run again once the base requires both."""
+    from ..method import ship
+    return [_act("base_waits", f"base_waits:{ln}", ln) for ln in ship.rearm_base_waits(p.repo)]
+
+
 def rule_settings_doctor(p, cfg, st, ctx):
     """G11.45: the nightly look at every repository's settings (detached; its own once-a-day stamp)."""
     start = getattr(p, "settings_doctor", None)
@@ -3479,6 +3485,7 @@ RULES = {
     "zero_heartbeat": rule_zero_heartbeat,
     "settings_doctor": rule_settings_doctor,
     "push_retry": rule_push_retry,
+    "base_waits": rule_base_waits,
     "gaps": rule_gaps,
     "half_written": rule_half_written,
     "held_builds": rule_held_builds,
