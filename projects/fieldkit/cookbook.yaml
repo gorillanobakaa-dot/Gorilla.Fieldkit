@@ -1019,3 +1019,9 @@ procedures:
     steps:
       - {id: V1, does: "Say one short sentence with the say command and read its one-word answer, because 'spoken' means a voice said it and 'no-voice' means this computer has no voice for it (on Windows a language needs its own voice, added by the person in Settings, Time and language, Speech).",
          run: "fieldkit voice say hello", check: "fieldkit voice say hello", systems: [linux, windows], next: null, enforced_by: [ci:test_voice.py]}
+
+  - id: a-red-main-waits-for-the-keeper-to-rest
+    title: "Main stays red on a flaky check while the keeper rests"
+    steps:
+      - {id: R1, does: "Read the keeper status for the rest line and the journal for the minutes from main red to re-run started (wanted: under 6); a resting keeper runs keeper.main_look (mainred.rerun_look) once per red run under its own loop name, and the revert, the fix job and the words to Zero stay with the whole round.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_keeper_train_look.py]}
