@@ -324,6 +324,14 @@ def restart_policy_finding(registry=None, platform=None):
             "fieldkit wintweak update-no-restart --apply (administrator)")
 
 
+def _launcher_fails():
+    try:
+        from . import launcher_guard
+        return launcher_guard.held_problems()
+    except Exception:  # noqa: BLE001 - the doctor must still run
+        return []
+
+
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(prog="python -m fieldkit.core.doctor")
@@ -357,6 +365,11 @@ def main(argv=None):
                 print(bad)
         except Exception:  # noqa: BLE001 - informational
             pass
+        held = _launcher_fails()
+        for line in held:
+            print(line)
+        if held:
+            return 3
         try:                                          # the copy every hook runs from: a plain line when behind main
             from . import installed
             row = installed.inspect_cached(installed.locate_cached())
