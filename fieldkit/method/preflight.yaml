@@ -143,7 +143,7 @@ gates:
   when: ["fieldkit/*.py", "fieldkit/*/*.py", "fieldkit/*/*/*.py"]
   reads: ["fieldkit/**/*.py"]
   fix: "type the printed line yourself; use the real verb (`fieldkit cmd check TEXT` names the closest one), then push again"
-  source: "G19.464, 2026-12-27: the code printed `fieldkit net ack`, a command that does not exist; Zero typed it and was refused. The count ran in CI only (tests/test_command_strings.py)"
+  source: "G19.464, 2026-12-27: the code printed an ack command under `net`, a command that does not exist; Zero typed it and was refused. The count ran in CI only (tests/test_command_strings.py)"
   timeout: 20
 
 - id: short-waits
