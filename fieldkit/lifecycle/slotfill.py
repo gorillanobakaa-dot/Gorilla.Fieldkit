@@ -1140,18 +1140,35 @@ def _waits_release(r):
     return "waits for the release" if WAITS_RELEASE.search(text) else "other"
 
 
+BLOCKED_ON = ((re.compile(r"(?i)owner|inbox"), "blocked, said twice: waits for the owner (an inbox answer or the owner's words)"),
+              (re.compile(r"(?i)release"), "blocked, said twice: waits for the public release"),
+              (re.compile(r"(?i)proofs? (audit )?run|waits for run"), "blocked, said twice: waits for a green proofs run on main"))
+
+
+def blocked_on(why):
+    """G19.527: WHO a blocked row waits for, from the words of its last job; no model asked.
+    2026-12-28 18:37: the alarm said "25 blocked, said twice". Eight waited for an owner answer, seven for the public
+    release, four for one green proofs run: three different doors, and the line named none of them."""
+    return next((word for rx, word in BLOCKED_ON if rx.search(why or "")), WAITS_BLOCKED)
+
+
+def _said_word(k, mine):
+    """The reason the rule wrote down, with the door a blocked row waits for (G19.527)."""
+    return blocked_on(mine.get("blocked_why")) if k == WAITS_BLOCKED else k
+
+
 def idle_reasons(p, st, ctx):
     """G15.20: why the open rows could not start, in counts, for the SLOTS IDLE line.
     G17.87 (2026-12-23): the line said "51 other" of 80 open rows. Most were rows whose job was DONE and whose pull
     request waited in the merge train behind a red main; the rest waited for a change in their own text. "Other" sent
     Zero to look for a fault in the slot keeper when the queue to look at was the merge train. The rule that passes a
     row over writes down why (st["slot_waits"]); this line repeats it: no second reading of GitHub, no second opinion."""
-    c = {}
+    c, marked = {}, []
     said = st.get("slot_waits") or {}
     for r in startable(p.plan_rows()):
         m = (st.get("rows") or {}).get(r["row"]) or {}
         if said.get(r["row"]):
-            k = said[r["row"]]
+            k = _said_word(said[r["row"]], m)
         elif m.get("closed"):
             k = {"nopr": "closed: done with no PR", "done": "closed: already done"}.get(m.get("kind"), "closed: plan_flip")
         elif m.get("tries", 0) >= MAX_TRIES:
@@ -1164,7 +1181,14 @@ def idle_reasons(p, st, ctx):
             k = _waits_release(r)
         k = _reason_group(k)
         c[k] = c.get(k, 0) + 1
-    return ", ".join(f"{n} {k}" for k, n in sorted(c.items(), key=lambda x: -x[1]))
+        marked.append((r, k))
+    return ", ".join(f"{n} {k}" for k, n in sorted(c.items(), key=lambda x: -x[1])) + _open_note(marked)
+
+
+def _open_note(marked):
+    """G19.515 step 4: the idle line says how many waiting rows mark steps open in their file, so a reader sees the cause."""
+    n = sum(1 for r, k in marked if r.get("open") and k != "has a job")
+    return f"; {n} of the waiting rows mark steps open in their file" if n else ""
 
 
 def outside_stops(led, row, cfg=None):

@@ -52,7 +52,7 @@ def test_idle_note_counts_its_repeats_of_one_reason():
 
 
 # kinds marked program or job whose ending code is not yet named in wakes.yaml (G19.253 step 4): the list only shrinks
-NO_CODE_YET = {"batchred", "ghost", "unmerged", "rotating", "unpriced", "unhandled", "stalled"}
+NO_CODE_YET = {"batchred", "ghost", "unmerged", "rotating", "unpriced", "stalled"}
 
 
 def test_a_program_or_job_kind_names_the_code_that_ends_it():
@@ -65,3 +65,29 @@ def test_a_program_or_job_kind_names_the_code_that_ends_it():
         assert callable(getattr(importlib.import_module(mod), fn, None)), f"{k}: {named[k]['code']} is not a function"
     open_ = {k for k, v in named.items() if v["ends_by"] != "person" and not v.get("code")}
     assert open_ == NO_CODE_YET, f"kinds with no code: {sorted(open_ ^ NO_CODE_YET)} (name the code, then shrink NO_CODE_YET)"
+
+
+def test_an_unhandled_job_sends_no_line_to_zero_while_a_job_can_end_it(tmp_path, monkeypatch):
+    """G19.524: 897 lines of kind unhandled reached Zero in ten days; the headless wake job ends it, so the note is not sent."""
+    from fieldkit.lifecycle import keeper
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
+    sent = []
+    class P:
+        wake_zero = staticmethod(sent.append)
+        watch_act = staticmethod(lambda *a, **k: None)
+    f = {"state": "UNHANDLED", "id": "T-1", "line": "UNHANDLED T-1 failed", "next": "x"}
+    g = {"key": "hung:1", "state": "HUNG", "line": "HUNG 1", "next": "x"}
+    def run(cfg, extra):
+        st = {"wake": {}, "woken": {}, "done": {}}
+        ctx = {"wake": list(extra), "actions": [], "watch": [f], "led": {}, "now": 1e6, "dry": False, "hours": 24, "stamp": "s"}
+        try:
+            keeper.rule_wake(P, cfg, st, ctx)
+        except Exception:  # noqa: BLE001 - only the note to Zero is read here
+            pass
+    run({"states": ["UNHANDLED"]}, [])
+    assert sent == [], "a job can end it: no note"
+    run({"states": ["UNHANDLED"]}, [g])
+    assert len(sent) == 1 and "HUNG" in sent[0] and "UNHANDLED" not in sent[0]
+    sent.clear()
+    run({"states": ["RED"]}, [])
+    assert len(sent) == 1, "no job can start for it: Zero is told"

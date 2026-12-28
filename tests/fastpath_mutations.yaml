@@ -114,3 +114,13 @@
 - file: .github/ci_e2e.py
   swap: ["for a, b, c in found} | _helper_verbs(_tree(script))", "for a, b, c in found}"]
   why: a helper that passes its words on names the verb (one_master_plan.py, G19.174)
+- file: .github/ci_e2e.py
+  swap:
+  - '    scripts += hook_readers(paths, scripts)'
+  - '    pass'
+  why: a changed git hook no longer runs the e2e script that reads it before the merge
+- file: .github/ci_e2e.py
+  swap:
+  - if p.startswith("hooks/")]
+  - if p.startswith("no-hooks/")]
+  why: a changed git hook selects no e2e script

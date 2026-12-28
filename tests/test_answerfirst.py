@@ -74,3 +74,27 @@ def test_the_override_command_passes_while_the_gate_is_closed(tmp_path, monkeypa
     own = dict(call, tool_input={"command": "fieldkit override answer-first --why x"})
     assert answerfirst.refusal(own) == ""
     assert answerfirst.refusal(call) == ""                                # and the gate is lifted
+
+
+def test_g19_485_waits_measures_minutes_from_a_midwork_question_to_words(tmp_path):
+    from fieldkit.autopilot import answerfirst
+    rows = [
+        {"type": "assistant", "timestamp": "2026-12-28T00:50:00Z", "message": {"content": [{"type": "tool_use"}]}},
+        {"type": "user", "timestamp": "2026-12-28T00:53:00Z", "message": {"content": "which models?"}},
+        {"type": "assistant", "timestamp": "2026-12-28T01:05:00Z", "message": {"content": [{"type": "text", "text": "Sonnet"}]}},
+    ]
+    p = tmp_path / "t.jsonl"
+    p.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+    assert answerfirst.waits(p) == [12.0]
+
+
+def test_g19_485_waits_ignores_a_message_that_follows_words(tmp_path):
+    from fieldkit.autopilot import answerfirst
+    rows = [
+        {"type": "assistant", "timestamp": "2026-12-28T00:50:00Z", "message": {"content": [{"type": "text", "text": "done"}]}},
+        {"type": "user", "timestamp": "2026-12-28T00:53:00Z", "message": {"content": "next?"}},
+        {"type": "assistant", "timestamp": "2026-12-28T01:05:00Z", "message": {"content": [{"type": "text", "text": "ok"}]}},
+    ]
+    p = tmp_path / "t.jsonl"
+    p.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+    assert answerfirst.waits(p) == []

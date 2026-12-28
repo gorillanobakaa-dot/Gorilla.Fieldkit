@@ -55,7 +55,7 @@ def drop():
     return names
 
 
-CEILING_MB = 50      # = fieldkit/hog/budget.yaml, listener hookd (tests/test_hookd.py keeps the two equal)
+CEILING_MB = 80      # = fieldkit/hog/budget.yaml, item hookd (owner yes inbox 735: it needs 51-59 MB) (tests/test_hookd.py keeps the two equal)
 
 
 def resident_mb():
