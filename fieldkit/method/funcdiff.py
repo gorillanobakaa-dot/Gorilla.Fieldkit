@@ -302,7 +302,6 @@ def gate(root, base="main"):
     """Preflight gate: None, or the finding. A change to a file of a proven tool (codegate_proven.yaml) may only change
     what it means to: a function CHANGED or LOST there needs a commit line `Funcs-changed: WHY`."""
     from . import codegate
-    from ..roadmap.core import _git_blobs as texts
 
     def git(*a):
         return proc.run(["git", "-C", str(root), *a], capture_output=True, text=True, encoding="utf-8", errors="replace")
@@ -311,6 +310,12 @@ def gate(root, base="main"):
     names = _gate_names(git, folders, base) if folders else []
     if isinstance(names, str) or not names or "Funcs-changed:" in git("log", f"origin/{base}..HEAD", "--format=%B").stdout:
         return names or None
+    return _gate_finding(root, git, names, base)
+
+
+def _gate_finding(root, git, names, base):
+    """The finding for the changed files of proven folders: CHANGED or LOST functions, merge base against HEAD."""
+    from ..roadmap.core import _git_blobs as texts
     mb = git("merge-base", f"origin/{base}", "HEAD").stdout.strip() or f"origin/{base}"
     after, before = texts(root, "HEAD", names), texts(root, mb, names)
     rows = compare({n: before[n] for n in names if before.get(n)}, {n: after[n] for n in names if after.get(n)})
