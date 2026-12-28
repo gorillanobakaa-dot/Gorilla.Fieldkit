@@ -348,8 +348,26 @@ def values(facts, cfg, state, now):
     if _err(fd) or fd is None:
         unknown("findings", _err(fd) or "not read")
     else:
-        out["findings"] = (len(fd), ", ".join(fd[:5]) + " open over 24 h" if fd else "none overdue", bool(fd))
+        out["findings"] = (len(fd), _findings_words(fd), bool(fd))
     return out
+
+
+def _findings_words(ids, now=None):
+    """G19.514: each overdue finding says how many days old it is, and that it is an old fault, not today's speed."""
+    import calendar
+    import time
+    if not ids:
+        return "none overdue"
+    from . import findings
+    dates = {r["id"]: str(r["date"]) for r in findings.load()}
+    now = now or time.time()
+    parts = []
+    for i in ids[:5]:
+        try:
+            parts.append(f"{i} ({int((now - calendar.timegm(time.strptime(dates[i], '%Y-%m-%d'))) // 86400)} days old)")
+        except (KeyError, ValueError):
+            parts.append(i)
+    return ", ".join(parts) + " written down and not yet repaired: old faults, not today's speed"
 
 
 def idle_cause(live, batches):

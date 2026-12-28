@@ -307,3 +307,24 @@ def test_every_module_that_advertises_the_archive_override_reads_it():
         t = f.read_text(encoding="utf-8")
         if "archive_override" in t and f.name not in served:
             assert "override.allows" in t or "_override_passes" in t, f"{f.name} advertises an override it never reads"
+
+
+def test_every_archive_check_of_the_router_is_a_workflow_gate_in_the_archive_group():
+    """F28: each archive check the router runs is covered by the logged `archive-gate` override it advertises."""
+    names = [g for g, _ in toolrouter.GATES if g.startswith("archive-") or g == "zero-retire"]
+    assert {"archive-nested", "archive-permanence", "archive-sitrep", "archive-unread", "zero-retire"} <= set(names)
+    group = override.covers("archive-gate")
+    for g in names:
+        assert g in group, f"{g} refuses an archive but the archive-gate override does not cover it"
+        assert override.gate_class(g) == "workflow"
+
+
+def test_the_findings_alarm_says_how_old_each_finding_is():
+    """G19.514: the alarm names the age in days and says it is an old fault, not today's speed."""
+    import calendar
+    import time
+    from fieldkit.github import kpi
+    now = calendar.timegm(time.strptime("2026-12-28", "%Y-%m-%d"))
+    said = kpi._findings_words(["F27"], now)
+    assert "F27 (12 days old)" in said and "not today's speed" in said
+    assert kpi._findings_words([], now) == "none overdue"
