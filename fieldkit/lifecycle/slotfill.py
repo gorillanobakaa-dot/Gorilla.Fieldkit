@@ -415,7 +415,8 @@ def brief_text(row, plan_row_text=""):
                        state=row["state"])
     if GAP_ROW_ID.match(str(row["row"])):
         out += GAP_ROW_TRACK.format(row=row["row"], rows=ROWS_REL)
-    return out
+    from fieldkit.lifecycle import needs
+    return out + needs.proofs_line(text)       # G19.509 step 1
 
 
 def flip_row(plan_text, row_id, pr, sha, cell=""):
@@ -1479,8 +1480,6 @@ def rule_slot_fill(p, cfg, st, ctx):
         if not group:
             continue
         parts = [brief_text(r, (with_(r) or "") if with_ else "") for r in group]
-        from fieldkit.lifecycle import needs
-        parts = [t + needs.proofs_line(t) for t in parts]       # G19.509 step 1
         ids = [r["row"] for r in group]
         head = group[0]
         name = f"row-{'-'.join(ids)}.md"
