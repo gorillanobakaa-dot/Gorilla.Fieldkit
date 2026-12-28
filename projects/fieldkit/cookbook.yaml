@@ -395,6 +395,12 @@ procedures:
       - {id: P2, does: "When places stand empty, read `repair_waits` in state/keeper/keeper.json beside the rest line: a repair that waits keeps only the LAST free place (KEPT_FOR_REPAIR in the status line); with two or more free, the queue and the plan must start jobs.", say: {es: "Si hay plazas vacías, lee `repair_waits` en state/keeper/keeper.json junto a la línea de descanso: una reparación en espera guarda solo la última plaza libre.", it: "Se ci sono posti vuoti, leggi `repair_waits` in state/keeper/keeper.json accanto alla riga di riposo: una riparazione in attesa tiene solo l'ultimo posto libero.", pt: "Se há lugares vazios, leia `repair_waits` em state/keeper/keeper.json ao lado da linha de descanso: um reparo em espera guarda só o último lugar livre.", ro: "Dacă locurile stau goale, citește `repair_waits` în state/keeper/keeper.json lângă linia de odihnă: o reparație în așteptare păstrează doar ultimul loc liber."},
          uses: github/preflight, check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_keeper_refill_rows.py]}
 
+  - id: repair-not-live-here
+    title: "A repair passed its checks but this computer still runs the old code"
+    steps:
+      - {id: L1, does: "Run `fieldkit installed live --list` to see what is live here and why; a repair on a fix/ branch goes live by itself after the push (LIVE HERE or NOT LIVE HERE says why), and `fieldkit installed live --off NAME` takes one off.", say: {es: "Ejecuta `fieldkit installed live --list` para ver qué está activo aquí y por qué; una reparación en una rama fix/ se activa sola tras el envío.", it: "Esegui `fieldkit installed live --list` per vedere cosa è attivo qui e perché; una riparazione su un ramo fix/ si attiva da sola dopo l'invio.", pt: "Execute `fieldkit installed live --list` para ver o que está ativo aqui e porquê; um reparo num ramo fix/ ativa-se sozinho depois do envio.", ro: "Rulează `fieldkit installed live --list` ca să vezi ce e activ aici și de ce; o reparație pe o ramură fix/ devine activă singură după trimitere."},
+         uses: github/preflight, check: "fieldkit installed live --list", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_livehere.py]}
+
   - id: quiet-round
     title: "A loop part whose input did not change starts no program"
     steps:
