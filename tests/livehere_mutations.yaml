@@ -101,6 +101,11 @@
   - '        with livehere.alone(tree):'
   - '        with contextlib.nullcontext():'
   why: G19.496 a sync moves the installed copy while a live change is being applied
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    if n != 2:'
+  - '    if n != 99:'
+  why: two passes with every row unread say where to look
 - file: fieldkit/core/livehere.py
   swap:
   - '        elif fit != "already" and _appended(tree, r["patch"]):'
