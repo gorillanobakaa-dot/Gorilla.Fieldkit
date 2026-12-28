@@ -1395,6 +1395,9 @@ def rule_slot_fill(p, cfg, st, ctx):
     if groups:                                       # the rows were chosen on the ledger the pass began with, and the
         with contextlib.suppress(Exception):         # rules before this one may have taken minutes: read it again
             ctx["led"] = p.ledger()
+    if ctx.get("dry") and groups:                    # G19.456 step 5: a dry look says what it would start and starts nothing
+        return out + [keeper._act("slot_fill", "dry", "would start jobs for rows " + ", ".join(
+            r["row"] for g in groups for r in g) + " (dry run: nothing started)", False)]
     for chosen in groups:
         if out and not p.admit(ctx["led"], None)[0]:
             break                                    # every free slot is filled: the six-slot cap and the heat gate stay in admit

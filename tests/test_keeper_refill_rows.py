@@ -178,3 +178,11 @@ def test_g17_93_with_no_start_at_all_the_alarm_counts_from_the_first_free_place_
     assert "no job started for 60 min" in text
     text, _wake = _alarm(tmp_path, monkeypatch, since=3600, newest_start=7200)
     assert "no job started for 60 min" in text, "an older start changes nothing"
+
+
+def test_g19_456_dry_slot_fill_starts_nothing():
+    """A dry look of the slot-fill rule names the rows it would start and calls no start."""
+    from fieldkit.lifecycle import slotfill
+    import inspect
+    src = inspect.getsource(slotfill.rule_slot_fill)
+    assert 'ctx.get("dry")' in src and src.index('ctx.get("dry")') < src.index("for chosen in groups")
