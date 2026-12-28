@@ -1,0 +1,13 @@
+# G19.304 (W136): the time limit of every job in .github/workflows/e2e.yml, with its source.
+# A limit here is never raised by guess: a new number comes only from recorded run times (fk gh runs / ci-durations).
+# tests/test_g19_304_job_limits.py holds e2e.yml to this file: each job's timeout-minutes is the default or is
+# named below under its value.
+default_minutes: 10
+default_source: "set when the e2e file was made (P37): one script on one runner takes about 1-5 min, 10 is twice the slowest honest run then. Not re-measured since."
+longer:
+  15:
+    source: "scripts that install or run a whole tool chain; set with the job, not re-measured since"
+    jobs: [e2e-experience-linux, e2e-experience-windows, e2e-stranger-linux, e2e-stranger-windows, e2e-who-linux, e2e-who-windows, e2e-one-master-plan-linux, e2e-one-master-plan-windows, e2e-next-order-linux, e2e-next-order-windows, e2e-fast-path-linux, e2e-fast-path-windows]
+  20:
+    source: "jobs that build or scan much (hookd builds the Rust client); set with the job, not re-measured since"
+    jobs: [e2e-leakgate-linux, e2e-pycache, e2e-many-linux, e2e-many-windows, e2e-hookd-linux, e2e-hookd-windows, e2e-analytics-linux, e2e-analytics-windows, e2e-agy-tools-linux, e2e-agy-tools-windows, e2e-portable-linux, e2e-portable-windows]
