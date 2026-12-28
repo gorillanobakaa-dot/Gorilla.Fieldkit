@@ -1052,3 +1052,8 @@ procedures:
     steps:
       - {id: H1, does: "Run the storm tool and read how often the commit check appears, because each cheap gate of the check used to be its own program and hookrun now runs each group of gates as one program with the same words and exit codes.",
          run: "fieldkit who storm", check: "python -m fieldkit.method.hookrun head", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_hookrun.py]}
+  - id: a-green-change-turns-main-red-on-a-check-it-never-ran
+    title: "Every batch is red on one whole-system check that no pull request ran"
+    steps:
+      - {id: E1, does: "Read the failed job of the red batch, and when a whole-system script looks for words that a merged change moved to another file, point the script at the file that holds them now and let a change of that file's kind select the script (ci_e2e.hook_readers does it for git hooks).",
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_fastpath.py]}

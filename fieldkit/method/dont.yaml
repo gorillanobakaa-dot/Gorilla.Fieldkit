@@ -1946,6 +1946,11 @@ rules:
     cost: "2026-12-26 04:15 to 07:30: the plan close-out moved a finished row to docs/plan/done; .github/e2e/fast_path.py still added docs/plan/rows/QZ1.1.md, so git add failed (128) and main stood red for over three hours. Zero repaired the other red test at 04:40 and did not read the second failed job."
     do: "Before the push: `git grep OLD-PATH -- .github/e2e tests`, and repair each hit in the same change. After a main repair merges, read EVERY failed job of the next main run (`fk mainred`), not only the first."
     proof: ".github/e2e/fast_path.py"
+  - id: ci.a-hook-change-runs-the-checks-that-read-the-hook
+    dont: "Let a pull request that changes a git hook (hooks/NAME) merge without running the whole-system scripts that read that hook's text. They ran only on main, after the merge."
+    cost: "2026-12-28 19:53 to 20:35: the commit hook's plan check moved into fieldkit/method/hookrun.py; the pull request was green; .github/e2e/one_master_plan.py still looked for the words in hooks/pre-commit; main red, a batch of 11 finished changes red, the plan count stood still. Second time for this class in three days."
+    do: "`.github/ci_e2e.py` hook_readers: a change under hooks/ selects every .github/e2e script that names that hook, so the pull request itself goes red. A check that asserts words in a file asserts them where the program that runs them lives."
+    proof: "tests/test_fastpath.py"
   - id: loop.a-program-start-stays-where-the-churn-scan-reads-it
     dont: "Move a program start into a helper that is handed over as a value (a function passed to a cache, a lambda). The churn scan follows only calls it can read, so the start leaves its sight."
     cost: "2026-12-26 09:26: the login repair passed `_gh_login` to a once-per-round helper. tests/test_hog_churn.py went red on Windows and Linux with 0 new and 1 stale entry: the start was still there and the scan no longer saw it. One CI round lost."

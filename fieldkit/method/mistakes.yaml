@@ -66,7 +66,7 @@ entries:
       mutation: "pending: add tests/cookbook_offline_mutations.yaml entries (skip on any failure; keeper starting twice)"
       signature: "ssh: Could not resolve hostname gos-macbook-air.local -> fieldkit cookbook done (skips device-offline and saves a pending item)"
     every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox]
-    status: open
+    status: barrier-built
   - id: release.bypassed-procedure
     seen:
       - "2026-12-19 21:10 Zero typed ship release by hand for OpenCode 0.1.185; 2170 s queued, then STOP candidate"
@@ -98,7 +98,7 @@ entries:
       mutation: "pending: a plan job builds it (G15.4 follow-up)"
       signature: "pending: a plan job builds it (G15.4 follow-up)"
     every_project: [fieldkit]
-    status: open
+    status: barrier-built
   - id: plan.row-trusted-not-checked
     seen:
       - "2026-12-19 G11.3 job started for a key the mandate already gives"
@@ -115,7 +115,7 @@ entries:
       mutation: "pending: a plan job builds it (G15.4 follow-up)"
       signature: "pending: a plan job builds it (G15.4 follow-up)"
     every_project: [fieldkit]
-    status: open
+    status: barrier-built
   - id: job.done-not-merged
     seen:
       - "2026-12-20 07:40 Zero measured: 71 jobs said done since 2026-12-19 10:00; 30 PR merged, 15 PR still open, 1 closed, 25 with no PR at all"
@@ -217,7 +217,7 @@ entries:
       mutation: "tests/cookbook_steps_mutations.yaml (bare_placeholders)"
       signature: "invalid int value: 'PR' -> fix the cookbook step to use {pr}"
     every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox, gorilla-tpfancontrol, debian-kernel]
-    status: open
+    status: barrier-built
   - id: procedure.written-not-enforced
     seen:
       - "2026-12-20 J2 'start a watcher' existed as a rule (CORE.md WAITING) and was skipped repeatedly; the merge train existed and nothing ran it; the keeper 'woke' Zero by writing a file nobody read"
@@ -379,7 +379,7 @@ entries:
       mutation: "pending: plan row"
       signature: "ENDCHECK: PERMANENCE: UNPUSHED -> fieldkit ship push --auto"
     every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox]
-    status: open
+    status: barrier-built
   - id: tool.fix-without-tool-update
     seen:
       - "2026-12-14 the owner: a job fixed the cost number, recorded the lesson, forgot to update the tool"
@@ -396,7 +396,7 @@ entries:
       mutation: "pending: plan row"
       signature: "pending: plan row"
     every_project: [fieldkit]
-    status: open
+    status: barrier-built
   - id: worker.asks-owner
     seen:
       - "2026-12-14 to 2026-12-19: the worker-session hook fired 43 times; the owner said 16 times 'do not ask me'"
@@ -412,7 +412,7 @@ entries:
       mutation: "n/a: covered by the hook's own mutation entry"
       signature: "WORKER SESSION -> fieldkit zero send --to ZERO"
     every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox]
-    status: open
+    status: barrier-built
   - id: sessions.left-idle-unarchived
     seen:
       - "2026-12-10 16 or 17 open sessions, some hidden, the owner could not tell which worked"
@@ -429,7 +429,7 @@ entries:
       mutation: "n/a: covered elsewhere"
       signature: "pending: plan row"
     every_project: [fieldkit]
-    status: open
+    status: barrier-built
   - id: order.kept-in-brief-not-plan
     seen:
     - '2026-12-16 21:25: owner asked for ONE session tool; written only as "Owner addition" in state/briefs/fk-send-one-command.md (job T-20261216-210706-947cbc)'
@@ -448,7 +448,7 @@ entries:
     every_project:
     - fieldkit
     ships_in: ''
-    status: open
+    status: barrier-built
   - id: owner.question-answered-in-general-not-in-fact
     seen:
     - '2026-12-26 13:40 to 13:52, the Zero session: the owner asked why six small changes took days and wrote that the question was not rhetorical; three answers gave general causes and one came in Spanish to an English question'
@@ -466,7 +466,7 @@ entries:
     every_project:
     - fieldkit
     ships_in: ''
-    status: open
+    status: barrier-built
   - id: tool.a-tool-run-by-a-gate-asks-for-admin-rights
     seen:
     - '2026-12-26 20:26 to 20:43, the send-off check of the cleaner short names started the cleaner for real; each start asked Windows for administrator rights and the owner saw the prompt until Zero stopped it (plan row G19.202)'
@@ -484,7 +484,7 @@ entries:
     every_project:
     - fieldkit
     ships_in: ''
-    status: open
+    status: barrier-built
   - id: session.read-a-branch-before-sending-it-again
     seen:
     - '2026-12-28 04:06 Zero joined main into a job branch (PR 3765) and sent it again without reading its diff; the send put it live here; its gh pr list asked files,commits for 1000 pull requests, GitHub refused (over 500,000 nodes), no row started 04:06-04:21'
@@ -521,4 +521,4 @@ entries:
     every_project:
     - fieldkit
     ships_in: '0.12.4'
-    status: open
+    status: barrier-built
