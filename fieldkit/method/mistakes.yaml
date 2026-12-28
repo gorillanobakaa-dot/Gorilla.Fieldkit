@@ -521,4 +521,4 @@ entries:
     every_project:
     - fieldkit
     ships_in: '0.12.4'
-    status: open
+    status: barrier-built
