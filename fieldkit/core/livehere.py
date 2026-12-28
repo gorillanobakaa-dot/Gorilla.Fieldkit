@@ -202,6 +202,8 @@ def _go_live(work, tree, base, git, smoke, now, reads):
     if not files:
         return f"{NOT}: this change holds no product file (owner files, rules, tests and merged lists wait for main)"
     fit = _fits(tree, patch, git)
+    if fit not in ("yes", "already") and _appended(tree, patch):   # G19.490 step 4: lines added at the end go on
+        return _noted(tree, name, files, patch, now, "yes")
     if fit not in ("yes", "already"):
         return f"{NOT}: the change does not fit the installed copy ({fit}); it arrives with the merge"
     bad = fit == "yes" and _applied(tree, patch, files, smoke, git, _read_before(tree, files, reads))
@@ -225,6 +227,45 @@ def _set_back(tree, files, git):
             src.replace(dst)
 
 
+def _tail_lines(patch):
+    """-> {file: lines} when the patch only ADDS lines at the end of each file it names (one hunk, no deleted line, no
+    context after the added lines), else None. G19.490 step 4: such lines are appended, not patched by place."""
+    out, cur, hunks = {}, None, 0
+    for ln in Path(patch).read_text(encoding="utf-8", errors="replace").splitlines():
+        if ln.startswith(("new file", "deleted file", "GIT binary", "rename ")):
+            return None
+        if ln.startswith("diff --git "):
+            cur, hunks = ln.split(" b/", 1)[-1], 0
+        elif ln.startswith("@@"):
+            hunks += 1
+            out[cur] = []
+        elif cur in out and not _tail_line(ln, out[cur]):
+            return None
+    return out if out and hunks <= 1 and all(out.values()) else None
+
+
+def _tail_line(ln, added):
+    """Take one hunk line: True when it is an added line or a header; False for a deleted line or context after the added."""
+    if ln[:1] == "+" and not ln.startswith("+++"):
+        added.append(ln[1:])
+    return not (ln[:1] == "-" and not ln.startswith("---")) and not (ln[:1] == " " and added)
+
+
+def _appended(tree, patch):
+    """Put the lines a tail-only patch adds at the end of the files as they are now. -> True when it did."""
+    add = _tail_lines(patch)
+    if not add:
+        return False
+    for f, lines in add.items():
+        if not (Path(tree) / f).is_file():
+            return False
+    for f, lines in add.items():
+        path = Path(tree) / f
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text + ("" if text.endswith("\n") or not text else "\n") + "\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    return True
+
+
 def _rebuilt(tree, rows, git):
     """The installed copy = the commit it stands on + `rows`, put back in their order. No change is taken out by undoing
     its own lines: that fails once main or a later change moved them (2026-12-27 23:12: 'patch does not apply', the note
@@ -235,6 +276,8 @@ def _rebuilt(tree, rows, git):
         fit = _fits(tree, r["patch"], git)
         if fit == "yes":
             git(tree, "apply", str(r["patch"]))
+            kept.append(r)
+        elif fit != "already" and _appended(tree, r["patch"]):
             kept.append(r)
         elif fit != "already":
             said.append(f"{r['name']} no longer fits without it and waits for main")

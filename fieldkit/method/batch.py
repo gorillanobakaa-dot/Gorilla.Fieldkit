@@ -310,7 +310,7 @@ def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None, sent
     full = f"over --max {limit}" if len(take) >= limit else f"CI read budget ({budget}) spent"
     for pr in rest:
         leave(pr, f"{full}: the next batch (its CI not read)")
-    return {"take": take, "left": left}
+    return {"take": take, "left": left, "reads": reads, "unread": len(rest)}   # G19.288 W22: reads left, said
 
 
 # -- 2. build ----------------------------------------------------------------------------------------------------------
@@ -1324,6 +1324,20 @@ def _prepare_take(repo, green, inside):
     return [m for m in green if m["pr"] not in inside and (m["pr"], m["head"]) not in _dropped_heads(rows, gates_sig(repo))]
 
 
+def turned_green_since(have, take):
+    """-> the (pr, head) pairs of `take` the prepared batch `have` never tried. 2026-12-28: the next batch was built once,
+    minutes after the tested one opened; a change green a minute later waited two rounds. From 06:14 to 07:25 the batches
+    held 4, 9 and 4 changes while 11 to 18 green ones stood outside, and one plan change kept 15 rows waiting 48 minutes.
+    A member left out for a conflict was tried too: it never makes the batch be built again by itself."""
+    tried = have.get("tried") or [[m["pr"], m["head"]] for m in have.get("members") or []]
+    return sorted({(m["pr"], m["head"]) for m in take} - {(p, h) for p, h in tried})
+
+
+def _prepared_holds(have, a, take):
+    """The prepared batch is kept: it stands on the tested batch `a` and no green pull request is new to it."""
+    return bool(have) and have.get("a_head") == a["headRefOid"] and not turned_green_since(have, take)
+
+
 def prepare_next(repo, gh, pol=None, base="main", max_n=None, only=None, builder=None, push=None, work=None):
     """While batch A is tested: join the green pull requests that are not in A on top of A's branch, push that branch,
     open nothing, write one `prepared` row. -> {"state", ...}. Nothing is merged that A's test did not cover: `prepared_for`
@@ -1333,26 +1347,33 @@ def prepare_next(repo, gh, pol=None, base="main", max_n=None, only=None, builder
     if not a or gh.required_ok(a["headRefOid"], pol.get("need_checks") or train.NEED_OS)[0] == "red":
         return {"state": "no-open-batch"}
     have = prepared_row(repo)
-    if have and have.get("a_head") == a["headRefOid"]:
-        return {"state": "already-prepared", "branch": have["branch"]}
-    drop_prepared(repo, "the tested batch changed")
     inside = _members_of(repo, a["number"])
     take = _prepare_take(repo, collect_unmerged(repo, gh, pol, max_n, only, base)["take"], inside)
+    if _prepared_holds(have, a, take):
+        return {"state": "already-prepared", "branch": have["branch"]}
+    drop_prepared(repo, "the tested batch changed, or more pull requests are green now")
     work = work or train.clone_for(repo, PREPARE_CLONE)            # never the holder's `batch-clone`: two programs, one clone
     return _build_prepared(repo, a, take, pol, builder, push, work) if take else {"state": "nothing-to-prepare"}
+
+
+def next_name(repo, a):
+    """The end of a prepared branch's name: `-next`, then `-next2`, `-next3` for the same tested batch. A batch built
+    again within the minute would carry the first one's name, and a push never moves a branch back."""
+    n = sum(1 for x in read_journal(repo, last=TAIL_ROWS) if x["kind"] == "prepared" and x.get("a_head") == a["headRefOid"])
+    return "-next" + (str(n + 1) if n else "")
 
 
 def _build_prepared(repo, a, take, pol, builder, push, work):
     """Join `take` on top of tested batch `a`'s branch, push it, write the `prepared` row. -> prepare_next's answer."""
     b = (builder or build)(repo, take, base=a["headRefName"], pol=pol, push=push, work=work,
-                           name=pol.get("branch", "night/batch-{stamp}").format(stamp=stamp()) + "-next")
+                           name=pol.get("branch", "night/batch-{stamp}").format(stamp=stamp()) + next_name(repo, a))
     w, ref = b.get("work") or repo, f"refs/remotes/origin/{a['headRefName']}"
     if not (b["ok"] and b["members"]):
         return {"state": "prepare-failed", "why": b.get("error") or b.get("state")}
     if mp.rev(w, ref) != a["headRefOid"]:
         return {"state": "tested-batch-moved"}
     journal(repo, "prepared", branch=b["branch"], head=b["head"], members=b["members"], work=str(w), a_pr=a["number"],
-            a_head=a["headRefOid"], a_tree=mp.rev(w, ref + "^{tree}"))
+            a_head=a["headRefOid"], a_tree=mp.rev(w, ref + "^{tree}"), tried=[[m["pr"], m["head"]] for m in take])
     return {"state": "prepared", "branch": b["branch"], "members": [m["pr"] for m in b["members"]]}
 
 

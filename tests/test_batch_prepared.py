@@ -160,3 +160,26 @@ def test_a_red_batch_found_inside_run_drops_the_prepared_one(world):
     finally:
         batch.drop_prepared = real
     assert "the tested batch was red by the runner" in rows, rows     # not `"red" in r`: "prepared" has it too
+
+
+def test_g19_498_the_prepared_batch_is_built_again_when_more_turned_green(world):
+    """Built once, the next batch left out every change that turned green after it: those waited two rounds."""
+    w, gh, repo = world, world["gh"], world["repo"]
+    n, b = _tested_batch(w)
+    assert sorted(batch.prepare_next(repo, gh, POL, push=w["push"])["members"]) == [3, 4]
+    w["pr"](5, "feat/e", card="e.txt")                      # green while batch A is still tested
+    r = batch.prepare_next(repo, gh, POL, push=w["push"])
+    assert r["state"] == "prepared" and sorted(r["members"]) == [3, 4, 5], r
+    assert r["branch"].endswith("-next2"), r                # a name of its own: built within the same minute
+    assert batch.prepare_next(repo, gh, POL, push=w["push"])["state"] == "already-prepared"
+    gh.merge(n, b["head"])
+    out = batch.run(repo, gh, pol=RUN, push=w["push"], builder=_no_build, waiter=lambda m: {"ok": True})
+    assert out["ok"] and sorted(out["merged"]) == [3, 4, 5], out
+
+
+def test_g19_498_a_member_that_was_tried_never_builds_the_batch_again():
+    have = {"members": [{"pr": 3, "head": "a"}], "tried": [[3, "a"], [9, "c"]]}      # 9 was left out: a conflict
+    green = [{"pr": 3, "head": "a"}, {"pr": 9, "head": "c"}]
+    assert batch.turned_green_since(have, green) == []
+    assert batch.turned_green_since(have, green + [{"pr": 9, "head": "d"}]) == [(9, "d")]      # a new head is a new try
+    assert batch.turned_green_since({"members": [{"pr": 3, "head": "a"}]}, green) == [(9, "c")]  # a row of before the repair
