@@ -2561,3 +2561,8 @@ rules:
     cost: "2026-12-27 audit W34: with no Zero the stuck queue was a file only."
     do: "batch.told_zero_once writes one gap row per refused state (G19.270-queue-refused-STATE) with keeper.write_gap_row; the keeper starts it like any open row."
     proof: "tests/test_g19_270_refusal_status.py"
+  - id: tool.a-change-that-runs-here-ahead-of-main-comes-off-when-its-tests-fail
+    dont: "Let a repair run on this computer ahead of main with nothing that takes it off again when GitHub's tests refuse it."
+    cost: "2026-12-27 22:40: eight worker repairs ran in the installed copy by themselves within 20 minutes; one had red tests on GitHub and stayed. The list command of the tool was refused by its own command reader."
+    do: "livehere.settle reads the open pull request of each live change; failed required tests take it off, an unread GitHub takes nothing off. It runs at each real ship push --auto and at fieldkit installed live --list."
+    proof: "tests/test_livehere.py"
