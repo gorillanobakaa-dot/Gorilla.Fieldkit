@@ -202,6 +202,14 @@ def again(tree=None, git=installed._git):
     return _rebuilt(tree, rows, git) if rows else []
 
 
+def again_line(tree):
+    """`again` for the sync's result line; a fault is said once and never stops the sync."""
+    try:
+        return "".join("; " + x for x in again(tree))
+    except Exception as e:  # noqa: BLE001
+        return f"; live repairs not put on again ({str(e)[:80]})"
+
+
 def _pr_look(tree, name, run=None):
     """-> "red" when GitHub's required tests failed on the open pull request of this branch, "closed" when it was
     closed and not merged; "" for everything else (green, running, merged, unreadable): nothing comes off without proof."""

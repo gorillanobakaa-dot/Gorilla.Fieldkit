@@ -594,11 +594,8 @@ def sync(tree=None, fetch=True, run=fkproc.run):
     if code:
         return _fail(row, f"refused: checkout of {new[:10]} failed: {err[:160]}")
     row["action"] = "moved"
-    try:                                       # G19.490: a repair that runs here and is not merged goes on again
-        from . import livehere
-        sib_again = "".join("; " + x for x in livehere.again(tree))
-    except Exception as e:  # noqa: BLE001 - said once, never stops the sync
-        sib_again = f"; live repairs not put on again ({str(e)[:80]})"
+    from . import livehere                     # G19.490: a repair that runs here and is not merged goes on again
+    sib_again = livehere.again_line(tree)
     from . import sync as _sync
     row["why"] = row.get("why", "") + _sync._journal_take(str(tree), old, new)
     _, changed, _ = _git(tree, "diff", "--name-only", old, new, "--", "pyproject.toml")
