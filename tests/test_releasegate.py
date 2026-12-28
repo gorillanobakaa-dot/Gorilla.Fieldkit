@@ -337,7 +337,8 @@ def test_g19_339_a_release_wait_past_an_hour_says_so_and_a_failed_room_note_is_l
     monkeypatch.setitem(sys.modules, "fieldkit.zero.net", boom)
     monkeypatch.setattr("fieldkit.zero.net", boom, raising=False)
     releasegate._record("o/r", "v1", "why", 1.0)
-    assert "room down" in capsys.readouterr().err
+    said = capsys.readouterr().err
+    assert "room down" in said and "the room note of the hotfix v1 failed" in said, said     # what failed, of which release
     failed = (tmp_path / "releasegate" / "hotfix-note-failures.jsonl").read_text(encoding="utf-8")
     assert json.loads(failed.splitlines()[0])["failed"] == "room note"
     assert len((tmp_path / "releasegate" / "hotfixes.jsonl").read_text(encoding="utf-8").splitlines()) == 1

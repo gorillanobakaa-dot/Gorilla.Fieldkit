@@ -1253,3 +1253,11 @@ signatures:
   source: "proofs run 52201647587 on main, 2026-12-28 03:01, job verdict: two rows survived, two refused"
   cause: "Two rows of tests/batch_mutations.yaml were added with the prepared batch (pull request 3772); the tests that catch them are in tests/test_batch_prepared.py, which the list's command did not run. Two rows of tests/ci_wait_mutations.yaml were refused as hangs: their tests gave ci_wait a sleep that does nothing and the real clock, so a broken re-run loop spun for minutes of real time."
   fix: "Each of the two batch rows names its test (`tests:`), and the list's command runs the file. The two ci_wait tests use one made-up clock that a sleep moves on. `fieldkit mutate` on the four rows: 5 caught, 0 survived, 0 refused."
+
+- id: ci-proofs-two-rows-the-test-never-reached
+  pattern: "SURVIVED (toolrouter\\.py: the PreToolUse hook enforces the breaker|releasegate\\.py: A failed room note for a hotfix is said on stderr)"
+  whole_log: true
+  gate: tests/test_releasegate.py
+  source: "proofs run 52244817887 on main, 2026-12-28 08:17, job verdict: PROOFS 197 run: 195 clean, 2 not"
+  cause: "The breaker row took the answer-first gate out of the tool router instead of the breaker, so the breaker tests passed either way. The release gate row changes the words of the room note; its test read only 'room down'."
+  fix: "tests/breaker_mutations.yaml: the swap removes the breaker gate. tests/test_releasegate.py reads the whole sentence. `fieldkit mutate`: breaker list 4 caught, release gate list 6 caught, 0 survived, 0 refused."
