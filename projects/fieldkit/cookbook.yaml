@@ -740,3 +740,8 @@ procedures:
          run: "fieldkit plan master", check: "fieldkit plan master", systems: [linux, windows, macos], next: J3, enforced_by: [ci:test_row_rechecked_before_start.py]}
       - {id: J3, does: "Read what the look for free places cost: a look that started jobs is written down as work and does not rest for it.", say: {es: "Read what the look for free places cost: a look that started jobs is written down as work and does not rest for it.", it: "Read what the look for free places cost: a look that started jobs is written down as work and does not rest for it.", pt: "Read what the look for free places cost: a look that started jobs is written down as work and does not rest for it.", ro: "Read what the look for free places cost: a look that started jobs is written down as work and does not rest for it."},
          run: "fieldkit hog check", check: "fieldkit hog check", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_keeper_train_look.py]}
+
+  - id: train-machines-idle
+    title: "GitHub's machines stand idle while green pull requests wait: the next batch is built while the last is tested"
+    steps:
+      - {id: N1, uses: github/next-batch-prepared, systems: [linux, windows, macos], next: null}

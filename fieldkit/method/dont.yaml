@@ -2566,3 +2566,8 @@ rules:
     cost: "2026-12-27 22:40: eight worker repairs ran in the installed copy by themselves within 20 minutes; one had red tests on GitHub and stayed. The list command of the tool was refused by its own command reader."
     do: "livehere.settle reads the open pull request of each live change; failed required tests take it off, an unread GitHub takes nothing off. It runs at each real ship push --auto and at fieldkit installed live --list."
     proof: "tests/test_livehere.py"
+  - id: loop.the-next-batch-is-built-while-the-last-is-tested
+    dont: "Build the next merge batch only after the last one merged, so GitHub's machines stand idle between two batches."
+    cost: "2026-12-27: 7 to 12 minutes of every 25 to 30 the train had nothing at GitHub; at 22:17 nine green pull requests waited and the machines in use fell to 8 of 34."
+    do: "A second `batch run` while the queue is held prepares the next batch on the tested batch's branch (journal row prepared, no pull request). It is sent only when main's tree is the tested batch's tree and every member head is unchanged; a red or changed first batch deletes the row (batch.prepared_for, batch.drop_prepared)."
+    proof: "tests/test_batch_prepared.py"
