@@ -2776,3 +2776,8 @@ rules:
     cost: "2026-12-27 22:17: the alarm 'CI machines in use: 8 of 34' was heard, nothing was written in the chat."
     do: "The woken turn carries the three lines (alarmscreen.three_lines) and must show the first one; the stop hook asks once (zero.listen.unshown), then writes the miss to the alarm log."
     proof: "tests/test_zero_listen.py"
+  - id: ci.a-made-up-program-number-is-one-no-computer-gives
+    dont: "Give a stand-in program in a test a small number such as 4242 when the code under test may stop that program."
+    cost: "2026-12-28 12:52: the merge train's batch of 24 changes went red on Windows: program 4242 was a real program on GitHub's machine, the stop guard refused to stop it, and the batch needed a second run of 15 minutes with 34 rows waiting. 08:25 the same day the same with program 7 on Linux."
+    do: "A made-up program number is 2_000_000_001: odd, so never a Windows number, and above the largest number Linux and macOS give. tests/test_package_wide_scans.py fails on a new test file with a small one; the files that still have one are a list that only shrinks."
+    proof: "tests/test_package_wide_scans.py"
