@@ -2400,7 +2400,7 @@ def rule_red_fix(p, cfg, st, ctx):
         if head not in p.own_red_heads(branch):
             out += _count_unwatched(p, st, ctx, pr)      # ci-wait counts reds; nobody was waiting: the same judge now
             if p.parked(branch):
-                out.append(_act("red_fix", key, f"PR {n} ({branch}) parked: its own red failed on every model allowed now (strikes), left for the owner or a stronger model"))
+                out.append(_act("red_fix", key, f"PR {n} ({branch}) parked: its own red failed on every model allowed now (strikes); judged again when its head or main changes (park_ends), or by a stronger model"))
                 continue
             if head not in p.own_red_heads(branch):
                 _say_unproven(ctx, pr)

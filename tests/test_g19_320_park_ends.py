@@ -30,3 +30,11 @@ def test_g19_320_the_keeper_rule_reads_the_open_requests(monkeypatch):
            "ci": lambda sha: ("green", "")}
     acts = keeper.rule_park_ends(pp, {}, {}, ctx)
     assert seen == [("fix/x", "abcdef1234", True)] and len(acts) == 1
+
+
+def test_g19_320_unproven_text_names_the_automatic_judging():
+    from fieldkit.method import strikes
+    seen = []
+    strikes._inbox_unproven("fix/x", "a" * 40, 1, "ev", None, inbox=lambda t, w, c: seen.append(w))
+    assert "judged again when the head or main changes" in seen[0]
+    assert "the owner decides" not in seen[0]
