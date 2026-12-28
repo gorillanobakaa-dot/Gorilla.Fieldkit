@@ -1264,19 +1264,26 @@ def _tell(p, text):
 
 RELEASE_PR = re.compile(r"(?:pull request|\bPR)\s*#?(\d{2,6})\b|#(\d{2,6})\b", re.I)
 RELEASE_ROW = re.compile(r"(?<![\w.])([A-Z]{1,3}\d+(?:\.\d+[a-z]?)+)(?![\w.])")
+RELEASE_INBOX = re.compile(r"\binbox(?:\s+item)?\s*#?(\d{1,6})\b", re.I)
 RELEASE_RUN = re.compile(r"\brun\s*#?(\d{9,13})\b", re.I)
 RELEASE_COMMIT = re.compile(r"\b(?:commit|fixed in)\s+([0-9a-f]{7,40})\b", re.I)
 BLOCK_KEYS = ("blocked_job", "blocked_mark", "blocked_why", "blocked_n", "blocked_at", "blocked_open")
 
 
 def _run_or_commit_over(p, why):
-    """-> "run N is green" or "commit H is on main" for the first one the reason names that is so; '' otherwise."""
+    """-> "run N is green", "commit H is on main" or an answered inbox item for the first one the reason names that is so; '' otherwise."""
     ask = getattr(p, "run_state", None)
     green = [n for n in (RELEASE_RUN.findall(why) if ask else ()) if ask(n) == "success"]
     if green:
         return f"run {green[0]} is green"
     on = [h for h in RELEASE_COMMIT.findall(why) if p.on_main(commit=h) == "yes"]
-    return f"commit {on[0]} is on main" if on else ""
+    return f"commit {on[0]} is on main" if on else _inbox_over(p, why)
+
+
+def _inbox_over(p, why):
+    """G19.231 (8): "inbox 649" in a reason ends when the owner approved or closed that item."""
+    ask = getattr(p, "inbox_answered", None)
+    return next((f"inbox item {n} is answered" for n in (RELEASE_INBOX.findall(why) if ask else ()) if ask(n)), "")
 
 
 def released(p, row, why):
