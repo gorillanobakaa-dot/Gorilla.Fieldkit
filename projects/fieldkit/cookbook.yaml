@@ -770,3 +770,10 @@ procedures:
     steps:
       - {id: A1, does: "Read the admission queue; a drop line names the next step, a slots setting above the limit says so, and a holder gives its slot back at any of its first 30 looks.", say: {es: "Read the admission queue.", it: "Read the admission queue.", pt: "Read the admission queue.", ro: "Read the admission queue."},
          run: "fieldkit admit status", check: "fieldkit admit status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cookbook_steps.py]}
+
+  - id: a-push-kept-failing-on-the-network
+    title: "Push or tag kept failing on the network: read the retry journal; a network-only failure is queued and sent again, never counted out"
+    steps:
+      - {id: P1, does: "Read the queued pushes and tags; a network-only failure stays queued in the retry journal and the keeper sends it again; a real refusal is shown and never retried.", say: {es: "Read the queued pushes and tags; a network-only failure stays queued and is sent again; a real refusal is shown and never retried.", it: "Read the queued pushes and tags; a network-only failure stays queued and is sent again; a real refusal is shown and never retried.", pt: "Read the queued pushes and tags; a network-only failure stays queued and is sent again; a real refusal is shown and never retried.", ro: "Read the queued pushes and tags; a network-only failure stays queued and is sent again; a real refusal is shown and never retried."},
+         run: "fieldkit ship status", check: "fieldkit ship status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_321_network_retry.py]}
+

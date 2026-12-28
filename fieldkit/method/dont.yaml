@@ -2621,3 +2621,8 @@ rules:
     cost: "2026-12-28 02:05: 30 rows waited 16 to 24 hours as every try used; in 22 the counted tries had merged parts; 2 of 8 job places were busy with 108 rows open."
     do: "slotfill.real_tries gives back each try whose job named a merged pull request for the row (merged_a_part); only a job that moved nothing uses a try."
     proof: "tests/row_rechecked_before_start_mutations.yaml"
+  - id: loop.a-network-error-is-queued-not-counted-out
+    dont: "Count a network-only push or tag failure as a refusal, or give it a fixed number of tries and let it drop."
+    cost: "2026-12-27 audit G19.321: a branch push and a tag push gave up after five tries; 'Connection refused' matched the word refused and was never retried."
+    do: "ship.refused_not_network returns False for a network word; the failure is queued in the retry journal (note_retry) and the keeper sends it again."
+    proof: "tests/g19_321_mutations.yaml"
