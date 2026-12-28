@@ -1585,9 +1585,30 @@ def _last_refusal(last):
     return f" (last refusal: {' '.join(str(last.get('why') or last.get('state') or '').split())})"
 
 
+MAIN_FIX = "fix/main-"                   # the branch name of a repair of a red main (gate main-fix-lesson)
+
+
+def main_red_stop(gh, rep, take, base="main"):
+    """-> the run's answer when `base` fails a check every batch must pass and no member repairs it, else None.
+    2026-12-28 19:53 to 21:04: main was red on one check; the train built three batches of 11 to 30 finished changes
+    on it, each ran 20 to 30 minutes and failed on main's own fault ("main's failure, not counted"). An hour of
+    machines, nothing merged. A batch that holds a repair of main (branch fix/main-*) is built: it can be green."""
+    if not all(hasattr(gh, x) for x in ("required_checks", "failed_checks", "base_head")):
+        return None
+    red = sorted(set(gh.required_checks(base)) & set(gh.failed_checks(gh.base_head(base))))
+    if not red or any(str(m.get("branch", "")).startswith(MAIN_FIX) for m in take):
+        return None
+    why = f"waits for a green {base}: {base} is red on {', '.join(red)}"
+    return dict(rep, ok=False, state="main-red", left=rep["left"] + [{"pr": m["pr"], "why": why} for m in take],
+                next=f"{base} is red on {', '.join(red)}: no batch is built on it (it would fail on {base}'s own fault); "
+                     f"a repair of {base} (branch {MAIN_FIX}*) is taken at once: fieldkit ci mainred")
+
+
 def _early_stop(repo, gh, rep, take, rows, pol, base, sig):
     """The answers that end a run before anything is built: the same refusal again, a lone PR (company wait, solo),
     fewer than two PRs. -> the run's answer, or None when the group is built."""
+    if red := main_red_stop(gh, rep, take, base):       # G19.530: before anything is built or waited for
+        return red
     last = next((x for x in reversed(rows) if x["kind"] in ("stopped", "built")), {})
     if take and last.get("heads") == sig:              # G18.94: the same heads on the same main get the same refusal
         return dict(rep, ok=False, state="refused-unchanged", next="the push gates refused these same PR heads on this same "
