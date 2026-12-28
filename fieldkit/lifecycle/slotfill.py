@@ -1241,6 +1241,12 @@ def _run_or_commit_over(p, why):
     return f"commit {on[0]} is on main" if on else ""
 
 
+def _inbox_over(p, why):
+    """G19.231 (8): "inbox 649" in a reason ends when the owner approved or closed that item."""
+    ask = getattr(p, "inbox_answered", None)
+    return next((f"inbox item {n} is answered" for n in (RELEASE_INBOX.findall(why) if ask else ()) if ask(n)), "")
+
+
 def released(p, row, why):
     """-> what the blocked reason names that is over now: a merged pull request, or a row the plan no longer calls open.
     '' while it is still there, and when the reason names nothing a program can read. A look, never a job."""
