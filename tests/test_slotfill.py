@@ -883,7 +883,7 @@ def test_g17_87_the_idle_line_names_a_row_two_jobs_called_blocked(env, tmp_path)
     _blocked_twice(env)
     keeper.tick(env, CFG, NOW + 600)
     msg = _idle_line(env, NOW + 600)
-    assert "1 " + slotfill.WAITS_BLOCKED in msg, msg
+    assert "1 " + slotfill.blocked_on("owner-command") in msg and "waits for the owner" in msg, msg   # G19.527: the door is named
 
 
 def test_a_merged_part_pr_notes_the_row_and_leaves_it_open(env, tmp_path):
@@ -1685,3 +1685,18 @@ def test_g19_231_an_answered_inbox_item_in_the_reason_frees_the_row():
         def on_main(self, commit="", paths=()): return "no"
     assert "inbox item 649" in slotfill.released(P(), "G1.1", "waits for inbox 649")
     assert slotfill.released(P(), "G1.1", "waits for inbox 650") == ""
+
+
+def test_g19_527_the_idle_line_says_who_a_blocked_row_waits_for():
+    class P:
+        def plan_rows(self):
+            return [{"row": n, "state": "PARTLY", "what": "x"} for n in ("A1", "A2", "A3", "A4", "A5")]
+    why = {"A1": "owner-inbox-722", "A2": "waits for a public release carrying PR 3814", "A5": "owner-decision",
+           "A3": "waits for run 52155039126 (green proofs run on main)", "A4": "needs-windows-run"}
+    st = {"slot_waits": {n: slotfill.WAITS_BLOCKED for n in why}, "rows": {n: {"blocked_why": w} for n, w in why.items()}}
+    msg = slotfill.idle_reasons(P(), st, {"led": {}, "now": 0})
+    assert msg.startswith("2 blocked, said twice: waits for the owner"), msg
+    assert "1 blocked, said twice: waits for the public release" in msg
+    assert "1 blocked, said twice: waits for a green proofs run on main" in msg
+    assert f"1 {slotfill.WAITS_BLOCKED}" in msg, "a reason that names no door keeps the old words"
+    assert slotfill.blocked_on("") == slotfill.blocked_on(None) == slotfill.WAITS_BLOCKED
