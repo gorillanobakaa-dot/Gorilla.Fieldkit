@@ -34,3 +34,8 @@
   - '        if OVERRIDE in str((call.get("tool_input") or {}).get("command", "")):'
   - '        if False:'
   why: the override command is never refused by the gate it lifts
+- file: fieldkit/autopilot/answerfirst.py
+  swap:
+  - '                if last == "tool" and pending is None:'
+  - '                if pending is None:'
+  why: only a message that arrives mid-work is measured

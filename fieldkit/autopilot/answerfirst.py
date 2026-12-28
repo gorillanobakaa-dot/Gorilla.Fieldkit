@@ -93,3 +93,28 @@ def refusal(call) -> str:
         return "ANSWER FIRST: the person asked a question while you worked and has had no words yet. " + WORDS
     except Exception:  # noqa: BLE001 - fail open: a broken mark must not stop the work
         return ""
+
+
+def waits(path):
+    """Minutes from each person's message that arrived mid-work to the AI's next words (G19.485 step 1).
+    Reads the transcript line by line; a question never answered is not counted."""
+    from datetime import datetime
+    out, pending, last = [], None, ""
+    with open(path, "r", encoding="utf-8", errors="replace") as f:
+        for line in f:
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            k = _kind(e)
+            at = e.get("timestamp")
+            if e.get("type") == "user" and not k and at:
+                if last == "tool" and pending is None:
+                    pending = at
+            elif k == "text" and pending and at:
+                t0 = datetime.fromisoformat(pending.replace("Z", "+00:00"))
+                out.append((datetime.fromisoformat(at.replace("Z", "+00:00")) - t0).total_seconds() / 60)
+                pending = None
+            if k:
+                last = k
+    return out
