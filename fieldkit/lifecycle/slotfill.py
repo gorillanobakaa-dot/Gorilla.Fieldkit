@@ -1378,6 +1378,7 @@ def rule_slot_fill(p, cfg, st, ctx):
         # nothing had changed in between. A row whose text changed (a job wrote what is missing) is new work again.
         ready += _fresh_looks(p, ctx, exhausted, rows, waits, max(1, n_free) * per_job)
     ready = _gaps_still_there(p, ready, waits)
+    st["start_held"] = {r["row"]: "held list read: no open pull request holds it" for r in ready}   # G19.481 step 1: what the list said at each start
     st["slots_next"] = next_words(True, "", ready, len(open_rows_now))   # G12.3: the hook shows it every turn
     if ready and n_free > 1:                         # owner 2026-12-14: few rows are split over every free slot,
         per_job = max(1, min(per_job, len(ready) // n_free))   # one row per slot while rows last: a refused brief must not leave a slot idle
