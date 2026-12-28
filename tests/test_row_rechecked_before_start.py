@@ -403,3 +403,19 @@ def test_g19_472_the_row_is_started_again_not_left_for_a_day(env, tmp_path):
     st = run(env, {"F5": {"tries": slotfill.MAX_TRIES, "at": NOW}}, env.led)
     assert [b.name for b, _ in env.started] == ["row-F5.md"], (st["slot_waits"], st["rows"])
     assert st["slot_waits"]["F4"] == slotfill.WAITS_MERGE, "the row the jobs did keeps waiting for its merge"
+
+
+# --- G19.487: a try that merged a part of the row is progress, not a used try ----------------------------------------
+
+def test_g19_487_a_job_that_merged_a_part_used_no_try(tmp_path):
+    """2026-12-28 02:05: 30 rows waited 16 to 24 hours as "every try used"; in 22 the tries had merged parts
+    (G19.233: partly:3563, partly:3563, partly:3685, partly:3704, all merged, and the row locked for 19 hours)."""
+    led = {f"J{i}": job(tmp_path, f"1{i}:01:00", rows="F5", note=f"ROWS: F5=partly:{n}")
+           for i, n in enumerate((3563, 3685, 3704, 9999))}
+    full = {"tries": slotfill.MAX_TRIES}
+    merged = lambda n: n != 9999                                                                   # noqa: E731
+    assert slotfill.real_tries(led, "F5", full, 4, merged) == 1, "three jobs merged a part: one try is used"
+    assert slotfill.real_tries(led, "F5", full, 4, lambda n: False) == slotfill.MAX_TRIES, "an open part is no progress yet"
+    assert slotfill.real_tries(led, "F5", full, 4) == slotfill.MAX_TRIES, "nobody to ask about pull requests: nothing is given back"
+    assert slotfill.merged_a_part({"note": "ROWS: F5=blocked:3563"}, "F5", merged) is False, "a blocked job merged nothing"
+    assert slotfill.merged_a_part({"note": "ROWS: F4=partly:3563"}, "F5", merged) is False, "another row's part is not this row's"
