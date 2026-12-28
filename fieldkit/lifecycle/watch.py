@@ -374,11 +374,10 @@ def hook_lines(max_age_s=1800, now=None):
             for f in d["findings"][:5]]
 
 
-def act(found, ping=None, inbox_add=None, led=None, now=None, room=None, said=None):
+def act(found, ping=None, inbox_add=None, led=None, now=None, room=None, unsaid=()):
     """Write the state file, the room line, the owner-inbox lines (UNHANDLED, DIED) and ping silent peers.
-    said: the findings the room line names (G19.524: default all; the keeper leaves out a kind a job ends).
+    unsaid: ids the room line leaves out (G19.524: a kind a job ends is not named to Zero).
     -> the list of what was done, one line each."""
-    said = found if said is None else said
     now = time.time() if now is None else now
     done = []
     if ping is None:
@@ -409,8 +408,9 @@ def act(found, ping=None, inbox_add=None, led=None, now=None, room=None, said=No
             inbox_add(f"{f['state']} task {f['id']}", f["line"], command=f["next"], kind="task-watch")
             done.append(f"inbox: {f['state']} {f['id']}")
     tasks_key = sorted(f["id"] + f["state"] for f in found)
-    if tasks_key != prev.get("key") and said:
-        room("task-watch", "; ".join(f["line"] for f in said)[:400])
+    named = [f for f in found if f["id"] not in unsaid]
+    if tasks_key != prev.get("key") and named:
+        room("task-watch", "; ".join(f["line"] for f in named)[:400])
     sf.write_text(json.dumps({"at": now, "key": tasks_key, "pinged": pinged, "findings": found}, indent=1,
                              ensure_ascii=False), encoding="utf-8")
     return done

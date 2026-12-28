@@ -100,15 +100,16 @@ def test_an_unhandled_job_is_not_named_in_the_room_line(tmp_path, monkeypatch):
     f = {"state": "UNHANDLED", "id": "T-1", "line": "UNHANDLED T-1 failed", "next": "x"}
     room = []
     monkeypatch.setattr(watch, "_state_file", lambda: tmp_path / "watch.json")
-    watch.act([f], said=[], room=lambda *a: room.append(a), inbox_add=lambda *a, **k: None, now=1e6)
+    watch.act([f], unsaid=["T-1"], room=lambda *a: room.append(a), inbox_add=lambda *a, **k: None, now=1e6)
     assert room == [], "no finding a job ends is named in the room"
+    (tmp_path / "watch.json").unlink()
     watch.act([f], room=lambda *a: room.append(a), inbox_add=lambda *a, **k: None, now=1e6 + 1)
     assert len(room) == 1, "default: every finding is named (other callers unchanged)"
     seen = {}
     class P:
         wake_zero = staticmethod(lambda note: None)
-        def watch_act(self, found, led, said=None):
-            seen["said"] = None if said is None else [x["id"] for x in said]
+        def watch_act(self, found, led, unsaid=()):
+            seen["unsaid"] = list(unsaid)
             return []
     st = {"wake": {}, "woken": {}, "done": {}}
     ctx = {"wake": [], "actions": [], "watch": [f], "led": {}, "now": 1e6, "dry": False, "hours": 24, "stamp": "s"}
@@ -116,4 +117,4 @@ def test_an_unhandled_job_is_not_named_in_the_room_line(tmp_path, monkeypatch):
         keeper.rule_wake(P(), {"states": ["UNHANDLED"]}, st, ctx)
     except Exception:  # noqa: BLE001 - only the room names are read here
         pass
-    assert seen.get("said") == [], "the keeper passes only what Zero is told"
+    assert seen.get("unsaid") == ["UNHANDLED"], "the keeper leaves the ended kind out of the room line"

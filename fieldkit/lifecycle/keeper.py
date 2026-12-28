@@ -1272,8 +1272,8 @@ class Ports(HookPorts):
     def watch_findings(self, led):
         return watch.findings(led, notes=(), stalled_min=60)   # a worker thinking for 20 minutes is not stalled
 
-    def watch_act(self, found, led, said=None):
-        return watch.act(found, led=led, said=said)
+    def watch_act(self, found, led, unsaid=()):
+        return watch.act(found, led=led, unsaid=unsaid)
 
     def timer_off(self):
         return remove()
@@ -3159,9 +3159,14 @@ def _wake_note(new):
         + (f" | +{more} more stay queued in state/keeper" if more else "")
 
 
+def _ended_by_job(f, cfg):
+    """G19.524: an unhandled job that the headless wake job ends (its state is in cfg states): Zero is not told of it."""
+    return f["state"] == "UNHANDLED" and "UNHANDLED" in (cfg.get("states") or ())
+
+
 def _zero_poke(p, new, cfg):
-    """G19.524: the call that tells Zero, or None. Findings a headless wake job ends (the state is in cfg states) are not said."""
-    told = [f for f in new if not (f["state"] == "UNHANDLED" and "UNHANDLED" in (cfg.get("states") or ()))]
+    """G19.524: the call that tells Zero, or None. Findings a headless wake job ends are not said."""
+    told = [f for f in new if not _ended_by_job(f, cfg)]
     send = getattr(p, "wake_zero", None)
     return (lambda: send(_wake_note(told))) if send and told else None
 
@@ -3183,7 +3188,7 @@ def rule_wake(p, cfg, st, ctx):
         with contextlib.suppress(Exception):
             p.watch_act([{"state": f["state"] if f["state"] in ("UNHANDLED", "DIED", "STALLED") else "STALLED", "id": f["key"],
                           "line": f["line"], "next": f["next"]} for f in found], ctx["led"],
-                        said=_told_zero(found, cfg))  # G19.524: the room line names what Zero is told, no more
+                        unsaid=[f["key"] for f in found if _ended_by_job(f, cfg)])  # G19.524: the room line names what Zero is told
         out += [_act("wake", f["key"], "needs a model, said in the room and Zero's hook file: " + f["line"][:160]) for f in new]
         # G19.524: an unhandled job is ended by the headless wake job below (wakes.yaml ends_by: job): no line to Zero for it
         poke = _zero_poke(p, new, cfg)  # item 3: a hook file is read only when Zero takes a turn; the net note starts one
