@@ -177,8 +177,8 @@ gates:
 - id: dont-list
   what: the don't list is sound (every rule in an area that exists, with its cost, what works and a proof file; every project links it)
   fn: fieldkit.method.mistakes:dont_gate
-  when: ["fieldkit/method/dont.yaml", "fieldkit/method/mistakes.py", "projects/*/project.yaml"]
-  reads: ["fieldkit/method/dont.yaml", "fieldkit/method/mistakes.py", "projects/*/project.yaml"]
+  when: ["fieldkit/method/dont.yaml", "fieldkit/method/mistakes.py", "projects/*/project.yaml", "tests/*", "docs/*"]
+  reads: ["fieldkit/method/dont.yaml", "fieldkit/method/mistakes.py", "projects/*/project.yaml", "tests/*", "docs/*"]
   fix: "repair the rule the finding names in fieldkit/method/dont.yaml (the areas are AREAS in fieldkit/method/mistakes.py)"
   source: "PR 2689 and PR 2723 (2026-12-23): an edit of the don't list went red in CI, each time a whole run for one line"
   timeout: 20

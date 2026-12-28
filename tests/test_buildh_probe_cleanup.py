@@ -10,7 +10,7 @@ def test_launch_keeps_the_launcher_until_the_browser_ends_and_stops_the_copy(mon
     seen = {}
 
     class P:
-        pid = 4242
+        pid = 2_000_000_001   # no computer gives this number (odd: never Windows; above the largest of Linux and macOS)
         stdout = iter(["GPROBE hello\n", "GPROBE-DONE\n"])
 
     def popen(cmd, **kw):
