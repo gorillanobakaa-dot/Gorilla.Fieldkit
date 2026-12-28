@@ -19,3 +19,13 @@
   - '    answerfirst.mark(call, event)'
   - '    pass'
   why: the prompt hook marks a mid-work question
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '    return answerfirst.refusal(call) or None'
+  - '    return None'
+  why: the tool router never refuses the second call (the gate is not live)
+- file: fieldkit/autopilot/gates.yaml
+  swap:
+  - '{id: answer-first, class: workflow'
+  - '{id: answer-first-x, class: workflow'
+  why: the gate has no row in gates.yaml
