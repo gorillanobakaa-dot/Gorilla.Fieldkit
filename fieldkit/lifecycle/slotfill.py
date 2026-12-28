@@ -423,7 +423,8 @@ def brief_text(row, plan_row_text=""):
                        state=row["state"]) + open_text(row)
     if GAP_ROW_ID.match(str(row["row"])):
         out += GAP_ROW_TRACK.format(row=row["row"], rows=ROWS_REL)
-    return out
+    from fieldkit.lifecycle import needs
+    return out + needs.proofs_line(text)       # G19.509 step 1
 
 
 OPEN_TEXT = """
