@@ -2581,3 +2581,8 @@ rules:
     cost: "2026-12-28 01:08: 12 rows waited behind pull requests merged up to three hours before; 2 of 8 job places were busy with 106 rows open."
     do: "keeper.flip_look runs the rule plan_flip in every scheduled run of a resting keeper, before the free-place look, under its own loop name."
     proof: "tests/keeper_slot_look_mutations.yaml"
+  - id: loop.a-conflicting-change-is-joined-by-a-program-first
+    dont: "Start a paid repair job for every finished change that conflicts with main, or leave it for a person to run two commands."
+    cost: "2026-12-27 23:39: nine finished changes conflicted with main for hours; two needed only `ship update` and `ship push --auto`, each had been given a job, and GitHub tests no conflicting head, so the merge train never took them."
+    do: "keeper._joined_by_tool asks conflictjoin.join once per head before any job: a scratch folder, main joined the train's way, sent through ship push --auto; only a branch that does not join gets a repair job."
+    proof: "tests/conflict_join_mutations.yaml"

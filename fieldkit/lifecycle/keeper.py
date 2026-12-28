@@ -931,6 +931,11 @@ class Ports(HookPorts):
         from . import permscan
         return permscan.findings(self.repo, lambda argv: detached(argv, updated_folder(self.repo)))
 
+    def join_conflict(self, pr):
+        """Main joined into the branch of `pr` and sent, by a program (G19.480). -> (ok, plain words)."""
+        from . import conflictjoin
+        return conflictjoin.join(self.repo, pr)
+
     def ship_flips_now(self, files, rows):
         """The rows no open Plan PR names yet go to flip_pr: one pull request from a scratch worktree. -> (ok, plain line)."""
 
@@ -2249,17 +2254,38 @@ HELD = ("If git says the branch is already used by another folder, make no secon
         "second pull request): `fieldkit task report` blocked, with that folder's path.")
 
 
+def _let_go(pr, ctx):
+    """The folders of ended jobs that still stand on the branch of `pr` let it go: only HEAD is written there."""
+    from . import worktrees
+    for t in ctx["led"].values():
+        d = t.get("worktree")
+        if d and _branch_in(d) == pr["headRefName"] and not tasks.is_live(t, ctx["now"], None):
+            worktrees._git(d, "update-ref", "--no-deref", "HEAD", "HEAD")
+
+
+def _joined_by_tool(p, pr, key, st, ctx):
+    """G19.480: before any repair job, a program brings main into the branch and sends it (conflictjoin.join), once per
+    head. 2026-12-27 23:39: of nine conflicting finished changes two needed only `ship update` and `ship push --auto`;
+    each had been given a paid job. -> (sent, the action to write down or None)."""
+    join = getattr(p, "join_conflict", None)
+    if not join or "join:" + key in st["done"]:
+        return False, None
+    _let_go(pr, ctx)
+    if _held_in(p, pr["headRefName"]):
+        return False, None                               # a session's folder has the branch: asked again next round
+    st["done"]["join:" + key] = ctx["stamp"]
+    ok, said = join(pr)
+    what = f"PR {pr['number']} ({pr['headRefName']}) conflicts with main: " + (said if ok else f"no program could join it ({said}); a repair job is next")
+    return ok, _act("conflict_join", key, what, True)
+
+
 def _start_repair(p, pr, key, bp, what, ctx, **kw):
     """Start a job on the branch of `pr`. The folders of ended jobs that still stand on it let it go first: git gives a
     branch to one folder at a time. 2026-12-24: the job could not take the branch, made up `repair/...`, about 15 pushes
     were refused in five hours and some fixes came back as a second pull request. Only HEAD is written: the files, the
     index and the commits of that folder stay as they are. A branch still held (a session's folder) starts no job: 28 of
     185 repair jobs in a week were paid to say only that. It is looked at again each round."""
-    from . import worktrees
-    for t in ctx["led"].values():
-        d = t.get("worktree")
-        if d and _branch_in(d) == pr["headRefName"] and not tasks.is_live(t, ctx["now"], None):
-            worktrees._git(d, "update-ref", "--no-deref", "HEAD", "HEAD")
+    _let_go(pr, ctx)
     if folder := _held_in(p, pr["headRefName"]):
         ctx["retry"].append(key)
         return _act("red_fix", key, f"{what}: not started, {folder} has this branch open; there: `fk ship update`, then "
@@ -2349,6 +2375,10 @@ def _conflict_repairs(p, cfg, st, ctx):
             continue
         if gone(pr):
             continue
+        sent, said = _joined_by_tool(p, pr, key, st, ctx)
+        out += [said] if said else []
+        if sent:
+            continue                                     # the new head is read by the next round like any other
         bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
         bp.write_text(conflict_brief(pr, _plan_for(p, cfg, ctx, pr)), encoding="utf-8")
         st["done"][key] = ctx["stamp"]
