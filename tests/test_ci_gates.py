@@ -106,7 +106,7 @@ def test_push_is_refused_before_git_when_a_gate_fails(monkeypatch, tmp_path):
     monkeypatch.setattr(ship, "sync", lambda repo, base: {"ok": True, "state": "ahead", "branch": "b", "local": "1"})
     from fieldkit.method import strikes
     from fieldkit.integration import gate
-    monkeypatch.setattr(strikes, "parked_for", lambda b: None)
+    monkeypatch.setattr(strikes, "parked_for", lambda b, **k: None)
     monkeypatch.setattr(gate, "guard", lambda repo, base: {"ok": True})
     pushed = []
     monkeypatch.setattr(ship, "git", lambda *a, **k: pushed.append(a) or SimpleNamespace(returncode=0, stdout="", stderr=""))
@@ -235,4 +235,4 @@ def test_missing_capacity_probe_serializes_preflight(monkeypatch):
         raise OSError("probe unavailable")
 
     monkeypatch.setattr(admission, "temperature", unavailable)
-    assert sp.worker_limit(cores=10, ram_gb=64) == 1
+    assert sp.worker_limit(cores=10, ram_gb=64) == min(sp.WORKERS, 2)   # G19.300: a failed read narrows the pool, never waives a check

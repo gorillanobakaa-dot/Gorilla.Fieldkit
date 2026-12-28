@@ -1428,7 +1428,8 @@ def xz_checked(ctx, files):
           if str(f["file"]).lower().endswith(xzcheck.CHECKED)]
     problems = [p for r in xz for p in r["problems"]]
     if problems:
-        return xz, {"ok": False, "xz": xz, "detail": "fieldkit xzcheck: " + "; ".join(problems)[:600]}
+        return xz, {"ok": False, "xz": xz, "detail": "fieldkit xzcheck: " + "; ".join(problems)[:600] +
+                       f" (unpack cap {cap} MiB; to raise it: --var xz_cap_mib=N)"}
     return xz, None
 
 

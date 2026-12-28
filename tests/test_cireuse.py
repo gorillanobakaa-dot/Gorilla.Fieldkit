@@ -66,7 +66,7 @@ def test_salvage_builds_a_receipt_from_what_passed_before_the_cancel(tmp_path, m
     assert "1 reused files, 1 passed tests" in proof.salvage(out, nodes, carried)
     data = json.loads(out.read_text())
     assert data["nodes"] == ["tests/test_a.py::t1"] and data["reused"] == {"tests/test_old.py": "5"}
-    assert proof.salvage(out, nodes, carried) == ""                          # a real receipt is never overwritten
+    assert proof.salvage(out, nodes, carried) == "receipt exists"                       # a real receipt is never overwritten
 
 
 def test_the_workflow_keeps_results_when_cancelled():
@@ -190,7 +190,7 @@ def test_a_file_a_red_run_stopped_in_is_not_recorded_as_passed(tmp_path):
     assert json.loads(out.read_text(encoding="utf-8"))["passed"] == ["tests/test_a.py"]
 
 
-def test_the_push_before_is_found_after_the_branch_took_main_in(tmp_path):
+def test_the_push_before_is_found_after_the_branch_took_main_in(tmp_path, monkeypatch):
     """2026-12-24: `git log -5` of a branch that joined main named five commits of main, so the earlier run was not read."""
     from fieldkit import proc
 
@@ -198,7 +198,12 @@ def test_the_push_before_is_found_after_the_branch_took_main_in(tmp_path):
         return proc.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *a],
                         capture_output=True, text=True, check=True).stdout.strip()
 
+    clock = iter(range(1, 99))
+
     def commit(text):
+        # each commit one minute after the one before: `git log` orders by this time, and commits made in the same second
+        # came out in an order of chance (2026-12-27: the proof row of --first-parent survived on main, run 52143692037)
+        monkeypatch.setenv("GIT_COMMITTER_DATE", f"2026-12-24T08:{next(clock):02d}:00+00:00")
         git("commit", "-q", "--allow-empty", "-m", text)
         return git("rev-parse", "HEAD")
     git("init", "-q", "-b", "main")
@@ -209,7 +214,10 @@ def test_the_push_before_is_found_after_the_branch_took_main_in(tmp_path):
     for n in range(6):
         commit(f"main {n}")
     git("switch", "-q", "work")
+    monkeypatch.setenv("GIT_COMMITTER_DATE", "2026-12-24T09:00:00+00:00")
     git("merge", "-q", "--no-ff", "-m", "take main in", "main")
     git("switch", "-q", "main")
     git("merge", "-q", "--no-ff", "-m", "what GitHub tests", "work")
     assert before in _proof().pushed_heads(tmp_path)
+    plain = git("log", "-5", "--format=%H", "HEAD^2").split()
+    assert before not in plain, "the case is the real one: without --first-parent five newer commits of main come first"

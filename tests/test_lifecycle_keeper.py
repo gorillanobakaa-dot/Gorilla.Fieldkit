@@ -646,7 +646,10 @@ def test_push_auto_decision_is_eager_but_still_refuses_a_running_batch(benv):
     prs = [pr(840, "a1"), pr(845, "b1")]                 # both CLEAN: just pushed, not BEHIND yet
     assert batchwatch.decide(prs, now=NOW, alive=lambda p: False)["action"] == "none"
     assert batchwatch.decide(prs, now=NOW, alive=lambda p: False, eager=True)["action"] == "run"
-    assert batchwatch.decide(prs + [pr(9, "z", "night/batch-2")], now=NOW, eager=True)["action"] == "none"
+    d = batchwatch.decide(prs + [pr(9, "z", "night/batch-2")], now=NOW, eager=True)
+    assert d["action"] == "run" and d["a_head"], "G19.476: a tested batch is out: only the PREPARING run starts (a_head), never a second opened batch"
+    assert batchwatch.decide(prs, now=NOW, eager=True, alive=lambda p: True)["action"] == "run"   # no marker file here: nothing in flight
+    assert "a_head" not in batchwatch.decide(prs, now=NOW, alive=lambda p: False, eager=True)
 
 
 # ---- the loop that cannot die: hook-driven due tick and the watchdog ------------------------------------------------------

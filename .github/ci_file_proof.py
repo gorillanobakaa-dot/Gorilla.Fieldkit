@@ -192,15 +192,20 @@ def write_carry(output, identity, reused, nodes=None):
     return True
 
 
+def _said(result):
+    """G19.305: three answers, three words: no receipt (could not build one), nothing passed, or what was kept."""
+    return "no receipt (no run identity)" if result is None else result or "nothing to keep (nothing passed)"
+
+
 def salvage(output, nodes_file, carried_file):
     """G12.4 item 1: a run a newer push cancels never reaches write_receipt. The workflow runs this in an `always()` step:
     when no receipt exists it is built from the node record pytest keeps on disk every 15 s and from the files reused.
-    Returns what it wrote ('' if a receipt already existed or there was nothing to keep)."""
+    Returns what it wrote: '' = nothing to keep, 'receipt exists' = left alone, None = no identity, so no receipt."""
     if Path(output).is_file():
-        return ""
+        return "receipt exists"
     identity = context()
     if not identity:
-        return ""
+        return None
     try:
         record = json.loads(Path(nodes_file).read_text(encoding="utf-8"))
         nodes = [n for n in record.get("passed", []) if isinstance(n, str)]
@@ -454,4 +459,4 @@ def reuse(files, token=""):
 
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "salvage":
-    print("ci-tests: salvage -", salvage(*sys.argv[2:5]) or "nothing to keep (a receipt exists or nothing passed)")
+    print("ci-tests: salvage -", _said(salvage(*sys.argv[2:5])))

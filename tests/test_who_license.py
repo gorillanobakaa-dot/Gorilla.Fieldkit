@@ -239,3 +239,17 @@ def test_a_program_with_a_license_the_mandate_line_does_not_name_is_refused_at_t
     assert "pslist" in said and "sysmon" not in said and "does not name" in said
     (tmp_path / "fieldkit/mandate/owner-wide.prereqs.yaml").write_text(yaml.safe_dump({}), encoding="utf-8")
     assert "no line sysinternals-license" in license.gate(tmp_path)
+
+
+def test_g19_302_a_license_the_mandate_names_passes_and_an_unnamed_one_is_refused(tmp_path):
+    def root(what):
+        (tmp_path / "fieldkit" / "who").mkdir(parents=True, exist_ok=True)
+        (tmp_path / "fieldkit" / "mandate").mkdir(parents=True, exist_ok=True)
+        (tmp_path / "fieldkit" / "who" / "who.yaml").write_text(
+            "tools:\n  pslist:\n    eula: 'Software\\Sysinternals\\PsList'\n", encoding="utf-8")
+        (tmp_path / "fieldkit" / "mandate" / "owner-wide.prereqs.yaml").write_text(
+            f"machine_prerequisites:\n  - id: {license.ENTRY}\n    what: '{what}'\n", encoding="utf-8")
+        return tmp_path
+    assert license.gate(root("YOU ACCEPT terms for PsList")) is None, "named by the mandate line: no inbox item"
+    found = license.gate(root("YOU ACCEPT terms for Handle"))
+    assert found and "pslist" in found, "not named: refused as before"

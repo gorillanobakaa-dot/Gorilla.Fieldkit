@@ -174,5 +174,26 @@ def test_the_budget_line_counts_batches_built_since_the_last_merge(monkeypatch):
     from fieldkit.github import kpi
     from fieldkit.method import batch
     rows = [{"kind": "built"}, {"kind": "merged"}, {"kind": "built"}, {"kind": "gate-refused"}, {"kind": "built"}]
-    monkeypatch.setattr(batch, "read_journal", lambda repo: rows)
+    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0: rows)
     assert kpi.read_batches(".") == 2
+
+
+def test_a_list_answer_of_100_checks_is_read_whole_and_never_trusted_cut():
+    cut = [{"name": f"skipped{i}", "status": "completed", "conclusion": "skipped"} for i in range(100)]
+    whole = cut + [{"name": "test (ubuntu-latest)", "status": "completed", "conclusion": "failure"}]
+    asked = []
+
+    class G:
+        slug = SLUG
+
+        def _json(self, *a):
+            asked.append(a[2])
+            if a[2] == "7":
+                return {"statusCheckRollup": whole}
+            raise OSError("down")
+    rows = [{"number": 7, "statusCheckRollup": list(cut)}, {"number": 8, "statusCheckRollup": list(cut)},
+            {"number": 9, "statusCheckRollup": cut[:5]}]
+    assert len(rows[0]["statusCheckRollup"]) == keeper.Ports.CUT        # the case is there
+    keeper.Ports._whole_rollups(None, G(), rows)
+    assert len(rows[0]["statusCheckRollup"]) == 101 and asked == ["7", "8"]
+    assert rows[1]["statusCheckRollup"] == [] and len(rows[2]["statusCheckRollup"]) == 5   # unread: no verdict; short: untouched

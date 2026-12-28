@@ -25,7 +25,7 @@ def test_a_bare_ack_leaves_the_alarm_open_and_the_owner_is_told_at_20_minutes(tm
     assert _tick(tmp_path, 19, said, filed) == []
     assert said == []
     assert _tick(tmp_path, 20, said, filed) == [CAUSE]
-    assert said == ["9 of 34 machines for 20 minutes, the AI was told 1 times"]
+    assert said == ["9 of 34 machines for 20 minutes, the AI was told 1 time"]
     assert len(filed) == 1 and "20 minutes" in filed[0][2]
 
 
@@ -47,7 +47,7 @@ def test_a_row_number_named_buys_20_minutes_then_a_cause_that_still_stands_reach
     assert _tick(tmp_path, 20, said, filed) == []     # 19 minutes after the action: still inside what the action bought
     assert said == []
     assert _tick(tmp_path, 21, said, filed) == [CAUSE]
-    assert said == ["9 of 34 machines for 21 minutes, the AI was told 1 times and named an action, the cause still stands"]
+    assert said == ["9 of 34 machines for 21 minutes, the AI was told 1 time and named an action, the cause still stands"]
     assert len(filed) == 1 and "named an action, and the slow-down still stands after 21 minutes" in filed[0][2]
 
 
@@ -109,3 +109,91 @@ def test_the_first_line_of_the_sitrep_gather_carries_the_three_counts(tmp_path, 
     a.render = True
     gather.main(a)
     assert capsys.readouterr().out.splitlines()[0] == "ALARMS: 2 raised, 1 acted on, 1 ignored"
+
+
+def _said_filed(tmp_path, minutes, cause=CAUSE, text=TEXT, say=None, add=None, **kw):
+    return L.tick({cause: text}, minutes * MIN, say or (lambda w: None), add or (lambda *a: None), tmp_path, **kw)
+
+
+def test_the_end_of_the_diary_is_guarded_too(tmp_path):
+    _open(tmp_path)
+    L.cleared(CAUSE, 5 * MIN, tmp_path)
+    p = L.log_path(tmp_path)
+    lines = p.read_bytes().splitlines(keepends=True)
+    assert len(lines) == 4
+    p.write_bytes(b"".join(lines[:3]))                       # last line removed
+    assert not L.chain(tmp_path)["ok"]
+    changed = json.loads(lines[3])
+    changed["at"] = 1
+    p.write_bytes(b"".join(lines[:3]) + json.dumps(changed, sort_keys=True, separators=(",", ":")).encode() + b"\n")
+    assert not L.chain(tmp_path)["ok"]
+    p.unlink()                                               # the diary deleted
+    assert not L.chain(tmp_path)["ok"]
+
+
+def test_each_episode_has_its_own_inbox_title_and_count(tmp_path):
+    titles = []
+    _open(tmp_path)
+    _said_filed(tmp_path, 20, add=lambda t, *a: titles.append(t))
+    L.cleared(CAUSE, 30 * MIN, tmp_path)
+    L.told(CAUSE, TEXT, "M2", 100 * MIN, tmp_path)
+    said = []
+    _said_filed(tmp_path, 120, say=said.append, add=lambda t, *a: titles.append(t))
+    assert len(titles) == 2 and titles[0] != titles[1] and CAUSE in titles[1]
+    assert said == ["9 of 34 machines for 20 minutes, the AI was told 1 time"]
+    other = []
+    L.tick({"main_red": "main red"}, 200 * MIN, lambda w: None, lambda t, *a: other.append(t), tmp_path)
+    L.tick({"main_red": "main red", CAUSE: TEXT}, 221 * MIN, lambda w: None, lambda t, *a: other.append(t), tmp_path)
+    assert len(set(other)) == len(other)
+
+
+def test_an_unreadable_measurement_does_not_end_the_alarm(tmp_path):
+    _open(tmp_path)
+    L.tick({}, 15 * MIN, lambda w: None, lambda *a: None, tmp_path, green=set())     # unknown, not green
+    said = []
+    assert _said_filed(tmp_path, 30, say=said.append) == [CAUSE] and said
+
+
+def test_no_note_ever_sent_still_reaches_the_owner_and_says_so(tmp_path):
+    said = []
+    assert _said_filed(tmp_path, 0, say=said.append) == []             # a standing alarm with no episode gets one
+    assert _said_filed(tmp_path, 20, say=said.append) == [CAUSE]
+    assert said == ["9 of 34 machines for 20 minutes, the AI could not be told"]
+
+
+def test_a_refused_inbox_is_tried_again_and_a_silent_voice_is_written_down(tmp_path):
+    _open(tmp_path)
+
+    def refuse(*a):
+        raise RuntimeError("inbox refused")
+    _said_filed(tmp_path, 20, say=lambda w: "not-spoken", add=refuse)
+    last = json.loads(L.log_path(tmp_path).read_bytes().splitlines()[-1])
+    assert last["event"] == "owner-not-told" and last["spoken"] is False and last["filed"] is False
+    filed = []
+    _said_filed(tmp_path, 80, add=lambda *a: filed.append(a))
+    assert len(filed) == 1
+
+
+def test_an_action_named_while_the_owner_is_told_survives(tmp_path):
+    _open(tmp_path)
+
+    def say(w):
+        L.answered("M1", "G19.229", 21 * MIN, tmp_path)
+    _said_filed(tmp_path, 20, say=say)
+    assert L._state(tmp_path)[CAUSE]["acted"] == 21 * MIN
+    assert L.chain(tmp_path)["ok"]
+
+
+def test_g19_471_an_answer_to_an_alarm_that_already_ended_is_not_called_bare(tmp_path):
+    """2026-12-27 21:08: Zero answered a note with a plan row; the alarm had ended two minutes before, and the program
+    said "ALARM STAYS OPEN: a bare ack is no action". Both halves were wrong."""
+    from fieldkit.zero import net
+    L.told(CAUSE, TEXT, "M1", 0, tmp_path)
+    assert L.tick({}, 5 * MIN, [].append, lambda *a: None, tmp_path) == []          # the cause went away
+    assert L.answered("M1", "G19.461", 7 * MIN, tmp_path) == "ended"
+    assert L.answered("M1", "ok", 8 * MIN, tmp_path) == "ended", "nothing stands open, so nothing is asked again"
+    last = json.loads(L.log_path(tmp_path).read_bytes().splitlines()[-2])
+    assert (last["event"], last["did"]) == ("answer", "G19.461"), "what was done is kept all the same"
+    said = " ".join(net.ack_lines("M1", "me", {"seq": 1, "alarm": "ended"}))
+    assert "ENDED" in said and "STAYS OPEN" not in said
+    assert "STAYS OPEN" in " ".join(net.ack_lines("M1", "me", {"seq": 1, "alarm": "bare"}))

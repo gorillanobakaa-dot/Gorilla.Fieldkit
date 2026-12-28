@@ -282,8 +282,8 @@ def test_net_discipline_rate_limit_and_flash():
     opened()
     for i in range(net.DEFAULTS["per_minute"]):
         net.send(ZERO, f"m{i}", channels=[FakeChannel()], now=T0 + i)
-    with pytest.raises(net.Refused, match="net discipline"):
-        net.send(ZERO, "one more", channels=[FakeChannel()], now=T0 + 10)
+    over = net.send(ZERO, "one more", channels=[FakeChannel()], now=T0 + 10)   # G19.274: queued, never refused
+    assert over["queued"] == 1
     assert net.send(ZERO, "urgent", flash=True, channels=[FakeChannel()], now=T0 + 11)["entry"]["data"]["flash"]
 
 
@@ -523,7 +523,7 @@ def test_one_dead_channel_never_silences_the_others():
 def test_human_lines_tell_the_station_what_to_run():
     n = {"zero": {"station": ZERO}, "epoch": 3}
     assert "Zero has been established" in ch.human({"kind": "open", "id": "E"}, n)
-    assert "fieldkit net ack M-1" in ch.human({"kind": "msg", "id": "M-1", "want_ack": True, "from": ZERO, "text": "x"}, n)
+    assert "fieldkit zero ack M-1 --did WHAT" in ch.human({"kind": "msg", "id": "M-1", "want_ack": True, "from": ZERO, "text": "x"}, n)
     assert "Zero is now" in ch.human({"kind": "handover", "id": "E"}, n)
 
 
@@ -1245,3 +1245,60 @@ def test_a_program_that_can_wait_waits_as_long_as_it_says(monkeypatch, tmp_path)
                 net._Lock().__enter__()
             assert wait <= len(tries) <= wait + 2
         monkeypatch.undo()
+
+
+def test_g19_275_a_gone_station_is_set_off_on_proof_and_a_new_note_wakes_at_once():
+    """First stage (W88): the comms check renews the ear of a live session whose ear ended; no proof of life, no start."""
+    started = []
+    ended = lambda s: {"state": "stopped"}  # noqa: E731
+    go = lambda s: started.append(s) or {"pid": 7}  # noqa: E731
+    assert net.renew_ear("claude:a@" + net.machine(), (0, False, "OK"), ended, go) == ["claude:a@" + net.machine() + " ear renewed (pid 7)"]
+    assert net.renew_ear("claude:a@" + net.machine(), (2, False, "OK"), ended, go) == []            # silent is not live
+    assert net.renew_ear("claude:a@" + net.machine(), (0, False, "OK"), lambda s: {"state": "running"}, go) == []
+    assert net.renew_ear("claude:a@" + net.machine(), (0, False, "OK"), lambda s: {"state": "never"}, go) == []
+    assert len(started) == 1
+
+
+def test_g19_274_a_send_over_the_cap_is_queued_and_delivered_in_order(monkeypatch):
+    opened()
+    monkeypatch.setattr(ch, "default", lambda: [FakeChannel()])
+    cap = net.DEFAULTS["per_minute"]
+    for i in range(cap):
+        net.send(ZERO, f"m{i}", channels=[FakeChannel()], now=T0 + i)
+    places = [net.send(ZERO, f"q{i}", channels=[FakeChannel()], now=T0 + 10 + i).get("queued") for i in range(4)]
+    assert places == [1, 2, 3, 4]                        # the case is there: four notes wait, none refused
+    assert len(net._outbox_rows()) == 4
+    assert net.drain_outbox(ZERO, now=T0 + 200) == 4     # a free minute: all four go, oldest first
+    texts = [e["text"] for _, e in net.entries(0) if e.get("kind") == "msg"]
+    assert texts[cap:] == ["q0", "q1", "q2", "q3"]
+    assert net._outbox_rows() == []
+
+
+def test_g19_275_a_missing_station_with_a_gone_process_is_set_off_not_filed(monkeypatch):
+    opened()
+    net.checkin(GEM, now=T0, env={"GEMINI_SESSION_ID": "known-session"})
+    box = []
+    add = lambda *a: box.append(a)                                   # noqa: E731
+    monkeypatch.setattr(net.alive, "proof", lambda *a: (None, "no proof"))
+    net.check(heal=False, now=T0 + 3601, inbox_add=add, board=False)
+    assert len([b for b in box if GEM in b[0]]) == 1                 # the case is there: silent, no proof, one line
+    net.checkin(GEM, now=T0 + 4000, env={"GEMINI_SESSION_ID": "known-session"})
+    box.clear()
+    monkeypatch.setattr(net.alive, "proof", lambda *a: (True, "its process 9 is gone"))
+    r = net.check(heal=False, now=T0 + 4000 + 3601, inbox_add=add, board=False)
+    assert not [b for b in box if GEM in b[0]]
+    assert any(f"{GEM} set OFF" in e for e in r["events"])
+    assert net.load_stations()["stations"][GEM]["off"] is True
+
+
+def test_g19_275_a_note_new_to_the_session_wakes_at_once_a_repeat_stays_held():
+    from fieldkit.peers import ear_wake as ew
+    rate = {}
+    assert ew.allow("s", 1000.0, rate=rate, ids=["A"])
+    assert not ew.allow("s", 1010.0, rate=rate, ids=["A"])           # the same note: held and counted
+    assert ew.allow("s", 1020.0, rate=rate, ids=["B"])               # a new note: at once
+    assert rate["s"]["suppressed"] == 1 and rate["s"]["sent"] == 2
+    for i in range(ew.EARLY_WAKES):
+        ew.allow("s", 1030.0, rate=rate, ids=[f"N{i}"])
+    assert not ew.allow("s", 1031.0, rate=rate, ids=["Z"])           # a burst of new notes is still capped
+    assert ew.allow("s", 1000.0 + ew.WAKE_WINDOW_S, rate=rate, ids=["Z"])

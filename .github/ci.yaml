@@ -14,7 +14,7 @@ pull_request:                # G12.4 (owner 2026-12-13): a PR check is narrow, s
     linux: 8
 slots:                       # C3: GitHub counts jobs at once across the whole account, so projects share a fixed budget
   # account_limit: not here. It is the working limit (85 % of the measured one) of fieldkit/github/limits.yaml (P59).
-  reserve: 0                   # the 15 % under the measured limit is the headroom for small jobs
+  reserve: 0                   # 0 on purpose: the 15 % headroom is already taken off in the working limit (85 % of the measured one), so no slot is held back here
   projects:                    # slots per OS; the sum with the reserve must stay within account_limit
     fieldkit: {windows: 16, linux: 16}
     rest: {windows: 1, linux: 1}   # Gorilla.Opencode, Firefox, Kernel: on demand (16+16+1+1 = 34 = the working limit; re-split after fk gh limits --measure)

@@ -751,3 +751,18 @@ def test_the_search_for_the_session_stops_at_the_session():
     agent = P(sorted(registry.SESSION_NAMES)[0].upper(), lambda: pytest.fail("asked for a parent above the session"))
     assert registry.session_process(P("python.exe", P("bash.exe", agent))) is agent
     assert registry.session_process(P("python.exe", P("explorer.exe", None))) is None
+
+
+def test_g19_277_w94_unloaded_model_has_a_journaled_reload(monkeypatch):
+    """G19.277 (W94): an idle model is unloaded only with an undo that loads it again on demand."""
+    from fieldkit.method import undo
+
+    journal = []
+    monkeypatch.setattr(undo, "record_command", lambda kind, words, inverse: journal.append((words, inverse)))
+
+    class Done:
+        returncode, stdout, stderr = 0, "unloaded", ""
+
+    ok, _ = hog.unload_lms({"id": "m1"}, {"lms": {"exe": "lms.exe"}}, run=lambda *a, **k: Done())
+    assert ok is True
+    assert journal == [("you unloaded the model m1 (undo loads it again)", ["lms.exe", "load", "m1"])]

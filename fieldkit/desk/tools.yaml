@@ -6210,6 +6210,26 @@ tools:
     twice: "the second run prints the same answer; it only reads git"
   notes: "Born 2026-12-26: the owner could not see whether experience reaches the harness. One git log per file class, never per commit; a test that was only moved is not counted. Mutation plan tests/learned_mutations.yaml. NOT verified: the count on Linux outside CI."
 
+- id: funcs
+  title: "The functions of a file or a folder before and after an edit: SAME, MOVED, CHANGED (with the constants, names, calls, attributes, operators and statements that differ), LOST, ADDED (fk funcs BEFORE AFTER)"
+  harness: fieldkit
+  doors: {tui: null, tui_why: "it prints one short list"}
+  entry: [python, -m, fieldkit, funcs]
+  path: ${FIELDKIT}/fieldkit/method/funcdiff.py
+  inputs: [{name: before, type: string, required: true, help: "a file or a folder, or REF:PATH read from git"}, {name: after, type: string, required: true, help: "a file or a folder, or REF:PATH read from git"}, {name: json, flag: --json, type: flag, required: false, help: "JSON"}]
+  effects: []
+  safety: read-only
+  output: own
+  platforms: [linux, windows]
+  exits: {2: "usage", 3: "a function CHANGED or was LOST, or a file could not be read (NOT CHECKED)"}
+  e2e: {linux: e2e-lessons-linux, windows: e2e-lessons-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_funcdiff.py"]
+  skill: skills/fieldkit-tools/SKILL.md
+  person:
+    holds: ["the file or folder before", "the file or folder after"]
+    twice: "the second run prints the same answer; it only reads"
+  notes: "G19.204 (owner 2026-12-26): a proven tool is edited only where a fault or a need touches it; a pure move shows no changed part. Mutation plan tests/funcdiff_mutations.yaml."
+
 - id: lessons-add
   title: "Write a lesson down from any folder: one line (what failed, what fixed it) into state/coordination/lessons/<session>.md of the main checkout, also from a linked worktree whose agent app refuses editor writes outside it"
   harness: fieldkit

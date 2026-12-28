@@ -43,7 +43,7 @@
   swap: ["                if k and not any(hmac.compare_digest(", "                if False and not any(hmac.compare_digest("]
   why: "a forged signature is found"
 - file: fieldkit/zero/net.py
-  swap: ["    if len(recent) >= int(cfg(net, \"per_minute\")) and not flash:", "    if False:"]
+  swap: ["    if len(recent) >= int(cfg(net, \"per_minute\")) or queued:", "    if False:"]
   why: "net discipline: the rate limit holds"
 - file: fieldkit/zero/net.py
   swap: ["    if entry[\"kind\"] not in COMMAND and not flash and _quiet(net, now):", "    if not flash and _quiet(net, now):"]

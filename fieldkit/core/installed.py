@@ -226,8 +226,8 @@ def running_behind(root=None):
             return ""
         return (f"WARNING: this fieldkit runs OLD code: {root} is {behind} commit(s) behind {BRANCH}. "
                 "Fix: fieldkit installed sync")
-    except Exception:  # noqa: BLE001
-        return ""
+    except Exception as e:  # noqa: BLE001 - a broken git call is "cannot tell", never "level"
+        return f"cannot tell whether this fieldkit runs old code: {type(e).__name__}: {str(e)[:100]}"
 
 
 def inspect_cached(tree, env=None, now=None):
@@ -595,7 +595,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         return _fail(row, f"refused: checkout of {new[:10]} failed: {err[:160]}")
     row["action"] = "moved"
     from . import sync as _sync
-    _sync._journal_take(str(tree), old, new)
+    row["why"] = row.get("why", "") + _sync._journal_take(str(tree), old, new)
     _, changed, _ = _git(tree, "diff", "--name-only", old, new, "--", "pyproject.toml")
     pip = ""
     if changed:
@@ -714,7 +714,7 @@ def hook_line(call, event):
             return ""
         row = inspect_cached(locate_cached())
         if row["verdict"] == "NOT-FOUND":
-            return ""
+            return ""   # normal on a machine that runs from a checkout (module docstring): never a line per session
         if row["verdict"] == "OK":
             from ..github import standing
             return standing.hook_line()
@@ -740,6 +740,23 @@ def after_merge(repo, base=BRANCH):
         return f"installed copy sync: FAIL: {str(e)[:120]}"
 
 
+def _parsed(p, a):
+    """`live --list`: argparse refuses an option that comes first in a rest list, so live's own words go past it."""
+    args = p.parse_args(a[:1] if a[:1] == ["live"] else a)
+    if a[:1] == ["live"]:
+        args.rest = a[1:]
+    return args
+
+
+def _where_or_live(args):
+    if args.cmd == "live":
+        from . import livehere
+        return livehere.main(args.rest)
+    t = locate()
+    print(t or "NOT-FOUND")
+    return 0 if t else 3
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="fieldkit installed", description="The installed Fieldkit follows origin/main.",
                                 epilog=__doc__.split("Door statement")[0])
@@ -748,11 +765,11 @@ def main(argv=None):
         sub.add_parser(name,
             help={"check": "say whether the installed copy is behind main", "sync": "bring the installed copy up to main"}[name]).add_argument("--json", action="store_true")
     sub.add_parser("where", help="show which installed folder this command uses")
-    args = p.parse_args(sys.argv[1:] if argv is None else argv)
-    if args.cmd == "where":
-        t = locate()
-        print(t or "NOT-FOUND")
-        return 0 if t else 3
+    sub.add_parser("live", help="run a repair on this computer now, ahead of main: live WORK-FOLDER, live --list, live --off NAME",
+                   add_help=False).add_argument("rest", nargs=argparse.REMAINDER)
+    args = _parsed(p, sys.argv[1:] if argv is None else list(argv))
+    if args.cmd in ("where", "live"):
+        return _where_or_live(args)
     if args.cmd == "sync":
         row = sync()
         print(json.dumps(row, indent=1) if args.json else sync_line(row))

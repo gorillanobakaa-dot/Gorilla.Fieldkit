@@ -173,10 +173,13 @@ def test_a_failed_train_batch_never_blocks_the_next_one(monkeypatch, tmp_path):
     monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
     old = _row(9, label=False, headRefName="night/batch-1", title="batch 1: 2 PRs")
     kw = {"green": lambda sha: True, "alive": lambda p: False}
-    assert batchwatch.decide([_row(1), old], red=lambda sha: False, **kw)["action"] == "none"
-    assert batchwatch.decide([_row(1), old], red=lambda sha: sha == "h9", **kw)["action"] == "run"
-    job = dict(old, title="my own job PR")                       # another session's PR is never taken over
-    assert batchwatch.decide([_row(1), job], red=lambda sha: True, **kw)["action"] == "none"
+    out = batchwatch.decide([_row(1), old], red=lambda sha: False, **kw)   # G19.476: a tested batch is out: the next one is joined now
+    assert (out["action"], out["a_head"]) == ("run", "h9")
+    out = batchwatch.decide([_row(1), old], red=lambda sha: sha == "h9", **kw)   # a failed batch blocks nothing
+    assert out["action"] == "run" and "a_head" not in out
+    job = dict(old, title="my own job PR")                       # a batch branch of any title reads as a tested batch, red or not
+    out = batchwatch.decide([_row(1), job], red=lambda sha: True, **kw)
+    assert (out["action"], out["a_head"]) == ("run", "h9")
 
 
 def test_a_push_creates_the_label_only_when_adding_it_failed(monkeypatch):

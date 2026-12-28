@@ -157,3 +157,20 @@ def test_the_rebuild_takes_the_swap_and_says_when_it_could_not(tmp_path, monkeyp
         assert editable.wheel(tmp_path, run=editable.fkproc.run, stamp=tmp_path / "s.json") == 0
         assert any("pip" in a for a in ran) == bool(why)
         assert (why or "never") in capsys.readouterr().out or not why
+
+
+def test_a_missing_launcher_with_a_held_copy_beside_it_is_put_back(tmp_path):
+    """G19.238: fk gone while fk.exe.held is there is copied back under its own name; a present one is not touched."""
+    scripts = tmp_path / "Scripts"
+    scripts.mkdir()
+    (scripts / "fk.exe.held").write_bytes(b"fk")
+    (scripts / "fieldkit.exe").write_bytes(b"live")
+    assert wheelswap.restore_launchers(scripts, names=("fk.exe", "fieldkit.exe")) == ["fk.exe"]
+    assert (scripts / "fk.exe").read_bytes() == b"fk"
+    assert (scripts / "fieldkit.exe").read_bytes() == b"live"
+    assert (scripts / "fk.exe.held").exists()
+
+
+def test_a_launcher_with_no_held_copy_is_not_invented(tmp_path):
+    assert wheelswap.restore_launchers(tmp_path, names=("pfind.exe",)) == []
+    assert not (tmp_path / "pfind.exe").exists()

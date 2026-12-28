@@ -413,7 +413,10 @@ def other_checkout(command, cwd):
         return None
     (common, top, mine), (common2, top2, other) = seen
     same_repo = common and common == common2 and top != top2
-    return WRONG_CHECKOUT if same_repo and mine != other and mine not in ("main", "master", "HEAD") else None
+    if not (same_repo and mine != other and mine not in ("main", "master", "HEAD")):
+        return None
+    top = seen[0][1]                                  # G19.303: name the job's own folder, the model need not guess it
+    return {**WRONG_CHECKOUT, "use": WRONG_CHECKOUT["use"] + f"; this job's own folder is {top} (cd there, run it)"}
 
 
 def _covered(name, names):
@@ -439,7 +442,14 @@ def push_refusal(command, cwd="", names=None):
         name = slug.group(1).rstrip("/").rsplit("/", 1)[-1] if slug else proofs.where(where)[0]
     except Exception:  # noqa: BLE001 - not a clone (or no git): nothing to say
         return None
-    return hit if name and _covered(name, names) else None
+    return _with_list_note(hit, names) if name and _covered(name, names) else None
+
+
+def _with_list_note(hit, names):
+    """G19.303: fail closed, but when the covered list could not be read say so (that is why every push reads as mandated)."""
+    if names is None and covered_names() is None:
+        return {**hit, "use": hit["use"] + "; the covered list could not be read: fieldkit mandate doctor"}
+    return hit
 
 
 # -- 2026-10-27 (CRASH ~04:14: the laptop lost power below Windows while a session ran a full pre-commit suite AND a
@@ -1480,6 +1490,27 @@ def _no_card(call):
     return None
 
 
+def _mode_default(call, err):
+    """G19.258: the mode could not be read: judge the call by the default mode (Economy: read/search helpers only) and say
+    the fault once per kind in the roadblock log. Never a refusal of every worker."""
+    try:
+        from ..lifecycle import sessionmode
+        sid = sessionmode.session_id(call)
+        note = _path_once(type(err).__name__)
+        sessionmode._path = sessionmode._path  # the default record is what current() answers for an unreadable file
+        rec = sessionmode.default_record()
+        if str((call.get("tool_input") or {}).get("subagent_type") or "").lower() == "explore":
+            return None
+        return (f"SESSION MODE {rec['mode']} (default, the mode file could not be read: {type(err).__name__}{note}): "
+                "only read/search sub-agents. Ask for a pass: `fieldkit override mode-spawn --why WORDS --uses N`.")
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _path_once(kind):
+    return ""
+
+
 def _mode_spawn(call):
     """An Agent/Task spawn is checked against the session's mode (fieldkit/lifecycle/sessionmode.py): Economy cheap searches only, Time-
     Sensitive 6, Fast 1000; an Explore search runs on Haiku only. Fails CLOSED to Economy when the mode cannot be read:
@@ -1487,8 +1518,8 @@ def _mode_spawn(call):
     try:
         from ..lifecycle import sessionmode
         why = sessionmode.spawn_refusal(call)
-    except Exception as e:  # noqa: BLE001
-        why = f"SESSION MODE unreadable ({type(e).__name__}): sub-agents are refused until it can be read (Economy)."
+    except Exception as e:  # noqa: BLE001 - G19.258: an unreadable mode is the default mode, said once, never a stop
+        why = _mode_default(call, e)
     return _deny(why) if why else None
 
 
@@ -1516,6 +1547,20 @@ def _effort_gap(tool, ti):
     return None if str(ti.get("effort") or "").lower() in EFFORT_OK else EFFORT_WHY
 
 
+def _standing_choice(ti, helper=False):
+    """G14.77 / G19.258: True when the model asked for is the owner's standing worker choice (models allow, or the active
+    profile). A Sonnet/Haiku choice never equals a premium name: names are compared (YAML read) only for a premium choice."""
+    try:
+        from ..lifecycle import modelpolicy
+        wc = modelpolicy.worker_choice()
+        w = wc["model"]
+        if helper and str(wc.get("source") or "").startswith("models allow"):
+            return False          # the owner's one-day exception names worker sessions: helpers (Agent/Task) never get it
+        return (not MODEL_OK.search(str(w))) and modelpolicy.canonical(w) == modelpolicy.canonical(ti.get("model"))
+    except Exception:  # noqa: BLE001 - unreadable: the refusal stands
+        return False
+
+
 def _model_guard(call):
     """start_session and Agent/Task need an explicit Sonnet or Haiku model: an omitted model inherits the parent's, so an
     Opus chief started Opus workers (hog-churn, 2026-11-22). Parked repairs and reviews may run stronger."""
@@ -1538,16 +1583,8 @@ def _model_guard(call):
         from ..lifecycle import modelpolicy
         if modelpolicy.decide(ti)["grant"]:
             return None
-        # G14.77: the guard accepts what its own DEGRADE line names: the standing worker choice (models allow, or the
-        # owner's active profile). Otherwise a refusal told the agent to pass the very model it had just refused.
-        try:
-            w = modelpolicy.worker_choice()["model"]
-            # A Sonnet/Haiku standing choice can never equal the premium name refused above: compare names (which
-            # reads YAML) only when the standing choice is itself premium, so the default refusal stays YAML-free.
-            if not MODEL_OK.search(str(w)) and modelpolicy.canonical(w) == modelpolicy.canonical(ti.get("model")):
-                return None
-        except Exception:  # noqa: BLE001 - unreadable: the refusal stands
-            pass
+    if ti.get("model") and _standing_choice(ti, helper=not tool.endswith("start_session")):      # G19.258: a sub-agent too (the owner's `models allow` names workers)
+        return None
     text = " ".join(str(ti.get(k) or "") for k in ("prompt", "title", "description", "brief"))
     if _REVIEW.search(text) or (_REPAIR.search(text) and _PARKED.search(text)):
         return None

@@ -1,0 +1,14 @@
+# G19.283: every rule broken once; all CAUGHT.
+#   python -m fieldkit mutate --plan tests/g19_283_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19_283_retry_wait.py
+- file: fieldkit/autopilot/job.py
+  swap: ["    return min(REFUSED_RETRY_S * (2 ** max(0, int(tries))), REFUSED_RETRY_MAX_S)", "    return REFUSED_RETRY_S"]
+  why: "the memory wait backs off"
+- file: fieldkit/autopilot/job.py
+  swap: ["    text = f\"waits for memory (retry in {wait // 60} min): {why}\"", "    text = f\"preflight: {why}\""]
+  why: "the status says it waits for memory"
+- file: fieldkit/autopilot/goal.py
+  swap: ["    return min(60 * 2 ** max(0, n), 600)", "    return 60"]
+  why: "the governor wait grows"
+- file: fieldkit/autopilot/goal.py
+  swap: ["        return \"unknown\", \"the goal state has no criteria, jobs or rounds to judge a stall from\"", "        return \"no-stall\", \"\""]
+  why: "a bare state is unknown, not fine"
