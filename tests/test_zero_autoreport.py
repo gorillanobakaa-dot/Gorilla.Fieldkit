@@ -181,3 +181,9 @@ def test_g19_263_a_job_over_the_cap_is_queued_and_a_capped_finding_opens_the_nex
     out = keeper.rule_wake(F(), {"headless_after_min": 45}, {k: {} for k in ("done", "restarts", "roots", "wake", "woken", "queue", "parked")},
                            dict(c, wake=[]))
     assert any("max_per_day is missing" in a["what"] for a in out)
+
+
+def test_g19_263_status_says_how_many_wait_over_the_cap():
+    st = {"woken": {"a": "capped", "b": "capped", "c": "s"}, "capped_at": {"a": NOW, "b": NOW + 60}}
+    assert keeper.capped_line(st).startswith("2 job(s) queued over the daily cap, oldest since ")
+    assert keeper.capped_line({"woken": {}, "capped_at": {}}) == ""
