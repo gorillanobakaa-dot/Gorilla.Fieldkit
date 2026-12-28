@@ -133,7 +133,7 @@ def row_of_text(row_id, txt):
     head, body = (m.group(1), m.group(2)) if m else ("", txt)
     st = re.search(r"^state:\s*(.*)$", head, re.M)
     what = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
-    wt = re.search(r"^waits:[ \t]*(\d{4}-\d\d-\d\d)[ \t]*$", head, re.M)   # G19.501: a row that only waits for a date
+    wt = re.search(r"^waits:[ \t]*(\d{4}-\d\d-\d\d|release)[ \t]*$", head, re.M)   # G19.501: a row that only waits for a date
     return {"row": row_id, "repo": "Fieldkit", "state": _word(planrows._unquoted(st.group(1).strip())) if st else "", "line": "", "what": what,
             "judged": judged(body), "open": open_steps(body), **({"waits": wt.group(1)} if wt else {})}
 
@@ -1240,6 +1240,8 @@ def waits_date(r, now):
     """-> why a row whose file says `waits: YYYY-MM-DD` is not started before that day (G19.501), else ''. No model asked."""
     import time
     day = r.get("waits") or ""
+    if day == "release":   # ends when the release flow marks the row done: the row then leaves the open list
+        return "the row waits for the public release: no job until it is done"
     try:
         until = time.mktime(time.strptime(day, "%Y-%m-%d"))
     except ValueError:
