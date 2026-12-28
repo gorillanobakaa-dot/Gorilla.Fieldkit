@@ -315,7 +315,7 @@ def test_g19_338_a_failed_publish_gives_its_hotfix_slot_back_and_both_paths_name
     assert [r["tag"] for r in rows] == ["v3-linux"]
     assert rg.give_back_hotfix("o/r", "v9-linux") is False
     recent = [("v1-linux", NOW)]
-    for i in range(4, 12):
+    for i in range(4, 13):
         rg.guard("o/r", f"v{i}-linux", "fix", last=recent, now=NOW)
     local = rg.guard("o/r", "v99-linux", "x", last=recent, now=NOW)
     assert local["state"] == "hotfix-used" and "local ledger" in local["error"]
