@@ -22,7 +22,7 @@
   why: every runner busy with a queue must say BUSY
 - file: fieldkit/github/ghcore.py
   swap:
-  - '    if r0["core_remaining"] is not None and r0["core_remaining"] < RATE_FLOOR:'
+  - '    if r0["core_remaining"] is not None and r0["core_remaining"] < floor_for(r0):'
   - '    if False:'
   why: a low rate limit must stop with one plain line
 - file: fieldkit/github/ghcore.py
