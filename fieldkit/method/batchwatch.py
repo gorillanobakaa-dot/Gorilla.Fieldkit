@@ -69,6 +69,11 @@ def another_program(m, born=None):
     return b is not None and b > float(m.get("at") or 0) + BORN_SLACK_S
 
 
+def _run_lives(m, alive, born):
+    """The marker's run still works: its number is in use, by the program the marker was written for."""
+    return bool(alive(m.get("pid"))) and not another_program(m, born)
+
+
 def inflight(prs, now=None, alive=None, red=None, born=None):
     """-> why a batch is already running ('' when none): an open batch PR, or our own marker with a live process."""
     now = time.time() if now is None else now
@@ -87,7 +92,7 @@ def inflight(prs, now=None, alive=None, red=None, born=None):
     if alive is None:
         from . import ci_wake
         alive = ci_wake.pid_alive
-    if now - float(m.get("at") or 0) < INFLIGHT_H * 3600 and alive(m.get("pid")) and not another_program(m, born):
+    if now - float(m.get("at") or 0) < INFLIGHT_H * 3600 and _run_lives(m, alive, born):
         return f"batch run pid {m.get('pid')} started {time.strftime('%H:%M', time.localtime(float(m.get('at') or 0)))}"
     return ""
 

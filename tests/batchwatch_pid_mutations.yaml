@@ -2,8 +2,8 @@
 #   fieldkit mutate --plan tests/batchwatch_pid_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_batchwatch_pid.py
 - file: fieldkit/method/batchwatch.py
   swap:
-  - '    if now - float(m.get("at") or 0) < INFLIGHT_H * 3600 and alive(m.get("pid")) and not another_program(m, born):'
-  - '    if now - float(m.get("at") or 0) < INFLIGHT_H * 3600 and alive(m.get("pid")):'
+  - '    return bool(alive(m.get("pid"))) and not another_program(m, born)'
+  - '    return bool(alive(m.get("pid")))'
   why: G19.499 a process number given to a later program is no running batch
 - file: fieldkit/method/batchwatch.py
   swap:
