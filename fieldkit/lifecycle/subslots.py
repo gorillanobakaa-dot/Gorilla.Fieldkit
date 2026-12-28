@@ -16,8 +16,9 @@ import json
 import time
 from pathlib import Path
 
+# owner order 2026-12-06 (sessionmode.py): these slots per speed keep their value; not measured (G19.330 W207)
 RUNNING = {"economy": 1, "time-sensitive": 2, "fast": 4}
-JOB_USD = 1.0
+JOB_USD = 1.0   # not measured: no search-cost reading from the spend ledger set it (G19.330 W202)
 #: held back for the search being started and for each one still running
 RESERVE_USD = 0.10
 #: a reservation whose child never appeared (the call was refused later or failed) is dropped after this
@@ -146,9 +147,9 @@ def admit(call, rec, state, now=None):
             if speed == "economy":
                 usd = float(rec.get("search_spent") or 0) + spent(call["transcript_path"])
                 if usd + RESERVE_USD * (running + 1) > JOB_USD:
-                    return f"the searches of this job cost ${usd:.2f} of ${JOB_USD:.2f}; no further one starts"
+                    return f"the searches of this job cost ${usd:.2f} of ${JOB_USD:.2f}; no further search starts in this job; search with the harness's own file search instead"
             held[call["tool_use_id"]] = now
             state.write_text(json.dumps(held), encoding="utf-8")
             return None
     except Exception as e:  # noqa: BLE001 - slots or bill unreadable: fail closed
-        return f"the running sub-agents or their cost could not be read ({type(e).__name__}: {str(e)[:80]})"
+        return f"the running sub-agents or their cost could not be read ({type(e).__name__}: {str(e)[:80]}); it is tried again on the next start, and nothing is deleted"

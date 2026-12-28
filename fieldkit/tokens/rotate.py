@@ -1536,7 +1536,7 @@ def stop_hook(stdin=None, state_fn=None, alive=None):
                 print(json.dumps({"decision": "block", "reason": "WATCHGUARD: " + " | ".join(why)}))
                 return 0
         if not tp or rotate_stop.permanent_zero(Path(tp).stem):
-            return 0                                      # the permanent Zero is exempt (owner 2026-11-09)
+            return _zero_steps_left(call)                 # the permanent Zero is exempt from the worker's end check
         if call.get("stop_hook_active"):                  # a turn the hook continued: only the next order (own brakes)
             return _next_order(call)
         from ..method import ci_wake
@@ -1550,7 +1550,7 @@ def stop_hook(stdin=None, state_fn=None, alive=None):
                 return "MERGED"                           # not proven open: no block, only a note
             return st
         a, p = sc.resolve(str(tp), [sc.ClaudeCode()])
-        lost = early.result() if early else permanence_reasons(str(tp))   # not yet permanent: blocks once
+        lost = (early.result() if early else permanence_reasons(str(tp))) + _steps_owed(tp)   # not yet permanent: blocks once
         if a is None and not lost:
             return 0
         fails = list(lost)
@@ -1564,6 +1564,26 @@ def stop_hook(stdin=None, state_fn=None, alive=None):
         return _next_order(call)
     except Exception as e:  # noqa: BLE001 - a Stop hook must never break the session
         print(f"endcheck: stop hook failed ({type(e).__name__}: {str(e)[:200]}); not blocking", file=sys.stderr)
+    return 0
+
+
+def _steps_owed(tp):
+    """G19.460 step 4: a worker's own task list counts at the stop like Zero's (fieldkit/zero/owed.py). -> [] or one reason."""
+    from ..zero import owed
+    say = owed.refusal(tp)
+    return [say] if say else []
+
+
+def _zero_steps_left(call):
+    """G19.460: Zero has no worker's end check (owner 2026-11-09), but its own task list counts: a step on it that is not
+    done refuses the stop once, with the steps named (fieldkit/zero/owed.py). A turn the hook already sent back passes.
+    2026-12-27: Zero ended a turn with two steps not begun and stood idle for 32 minutes. -> 0."""
+    tp, sent_back = call.get("transcript_path"), call.get("stop_hook_active")
+    if tp and not sent_back:
+        from ..zero import listen, owed
+        why = " ".join(x for x in (owed.refusal(tp), listen.refusal()) if x)   # G19.469: and no stop without a listener
+        if why:
+            print(json.dumps({"decision": "block", "reason": why}))
     return 0
 
 

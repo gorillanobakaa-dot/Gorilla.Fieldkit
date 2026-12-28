@@ -60,7 +60,7 @@ def test_guard_ignores_a_gap_the_branch_did_not_add(tmp_path):
 def _fake_sync(monkeypatch):
     monkeypatch.setattr(ship, "sync", lambda repo, base: {"ok": True, "state": "ahead", "branch": "feat/x",
                                                           "local": "a" * 40})
-    monkeypatch.setattr("fieldkit.method.strikes.parked_for", lambda b: False)
+    monkeypatch.setattr("fieldkit.method.strikes.parked_for", lambda b, **k: False)
 
 
 def _fake_git(monkeypatch):

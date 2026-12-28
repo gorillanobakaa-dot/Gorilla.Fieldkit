@@ -45,7 +45,7 @@ SILENT_S = 30 * POLL_S                        # a waiter that has not looked for
 NESTED = "FIELDKIT_ADMITTED"                  # set while a slot is held; children inherit it
 UNIT = "FIELDKIT_ADMITTED_UNIT"               # set while one test or proof run goes in a slot: nothing inside it takes turns
 TURN_KINDS = ("test", "mutate")               # runs that do not need each other; the stages of one build belong together
-GIVE_LOOKS = 5                                # looks for the holder to give the slot back; then the run goes on in it
+GIVE_LOOKS = 30                               # looks (about 60 s) for the holder to give the slot back; then the run goes on in it
 
 
 def home():
@@ -60,6 +60,12 @@ def _local():
         return {}
 
 
+def _say_too_many(n):
+    if n > MAX_SLOTS:
+        print(f"ADMISSION  slots {n} is above the limit {MAX_SLOTS} (a slot is a lock file; more starve a small "
+              f"computer): the default is used. Set a number from 1 to {MAX_SLOTS} in local settings.", file=sys.stderr)
+
+
 def base_slots(local=None, cores=None, ram_gb=None):
     """-> N for this computer, before the temperature rule."""
     local = _local() if local is None else local
@@ -67,6 +73,7 @@ def base_slots(local=None, cores=None, ram_gb=None):
         n = int((local.get("admission") or {}).get("slots"))
         if 1 <= n <= MAX_SLOTS:
             return n
+        _say_too_many(n)
     except (TypeError, ValueError):
         pass
     if cores is None or ram_gb is None:
@@ -506,7 +513,9 @@ def run(cmd, kind="other", label="", wait=None, root=None, call=fkproc.call, cwd
         with admitted(kind, label or " ".join(cmd)[:80], wait, root):
             return call(cmd, cwd=cwd, **std_handles()) if cwd else call(cmd, **std_handles())
     except TimeoutError as e:
-        print(f"ADMISSION  NOT RUN: {e}; nothing was started")
+        print(f"ADMISSION  NOT RUN: {e}; nothing was started\n"
+              "NEXT: run the same command again without --wait (it then queues until a slot is free); "
+              "`fieldkit admit status` shows who holds the slots and who waits")
         return 75
 
 

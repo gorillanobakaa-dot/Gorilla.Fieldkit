@@ -1411,6 +1411,7 @@ command:install app|Installs your own program so the desktop can find it.|Instal
 command:install purge|Removes a program and its leftovers, moving the files to the trash.|Scoate un program și resturile lui, mutând fișierele la gunoi.
 command:install self-test|Checks that the install checker works.|Verifică dacă verificatorul de instalări merge.
 command:install verify|Checks that a program is installed the way its release says.|Verifică dacă un program e instalat cum spune versiunea publicată.
+command:installed live|Runs a repair on this computer now, before GitHub has merged it.|Rulează o reparație pe acest calculator acum, înainte ca GitHub să o fi unit.
 command:installed check|Says whether the installed Fieldkit is up to date.|Spune dacă Fieldkit instalat e la zi.
 command:installed sync|Brings the installed Fieldkit up to date.|Aduce la zi Fieldkit instalat.
 command:installed where|Shows where Fieldkit is installed.|Arată unde e instalat Fieldkit.
@@ -1838,3 +1839,4 @@ command:plan master closed|Lists the closed master plans with their counts.|Arat
 command:plan master verify|Proves every closed master plan is unchanged.|Arată că fiecare plan principal închis a rămas neschimbat.
 tool:psua|Lists, pauses, removes and restores the plugins and skills of your AI programs.|Listează, pune pe pauză, elimină și restaurează pluginurile și abilitățile programelor AI.
 tool:aiclean|clean up the leftovers of AI tools, one tool or all of them, and see first what would go|curata ramasitele uneltelor AI, una singura sau toate, si vezi mai intai ce ar disparea
+tool:funcs|Shows which functions of a file or folder moved, changed, were lost or added after an edit.|Arată ce funcții dintr-un fișier sau dosar s-au mutat, schimbat, pierdut sau adăugat după o modificare.

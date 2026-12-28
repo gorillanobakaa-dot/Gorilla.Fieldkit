@@ -120,6 +120,16 @@ def test_pull_requests_are_listed_once_not_once_per_branch(tmp_path):
     assert len(gh.calls) == 1 and "--head" not in gh.calls[0]
 
 
+def test_g19_301_a_thousand_pull_requests_are_still_one_list(tmp_path):
+    # G19.301 (W112): a repository with 1000 pull requests ever must not fall back to one call per branch
+    w = _repo(tmp_path)
+    _branch(w, "fix/a")
+    _g(w, "fetch", "-q", "origin")
+    gh = _gh({"fix/a": [_pr(n, "MERGED", "0" * 40) for n in range(1000)]})
+    shiprefs.classify(w, "main", gh=gh, slug=SLUG, content_on_base=lambda *a: False)
+    assert len(gh.calls) == 1 and "--head" not in gh.calls[0]
+
+
 def test_a_cut_list_falls_back_to_one_call_per_branch(tmp_path, monkeypatch):
     w = _repo(tmp_path)
     _branch(w, "fix/a")

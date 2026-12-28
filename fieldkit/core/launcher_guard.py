@@ -11,7 +11,7 @@ import tempfile
 import time
 from pathlib import Path
 
-LAUNCHERS = ("fk.exe", "fieldkit.exe") if sys.platform == "win32" else ("fk", "fieldkit")
+LAUNCHERS = ("fk.exe", "fieldkit.exe", "pfind.exe") if sys.platform == "win32" else ("fk", "fieldkit", "pfind")
 
 
 def lock_path():
@@ -99,8 +99,10 @@ def keep_launchers(scripts=None):
             try:
                 if not exe.exists():
                     os.replace(aside, exe)         # pip stopped halfway: the old launcher still works
-            except OSError:
-                pass
+            except OSError as e:
+                # G19.238 (W76): a launcher that cannot come back is named, with the copy that holds it
+                print(f"!! {exe.name} is missing and could not be put back ({e}); "
+                      f"copy \"{aside}\" to \"{exe}\" to restore it", file=sys.stderr)
 
 
 def path_problem(scripts=None, read_path=None, platform=None):
@@ -130,3 +132,15 @@ def _login_path_linux():
     sh = os.environ.get("SHELL") or "/bin/sh"
     r = fkproc.run([sh, "-lc", 'printf %s "$PATH"'], capture_output=True, text=True, timeout=20)
     return r.stdout
+
+
+def held_problems(scripts=None):
+    """-> FAIL lines, one per launcher that is missing while NAME.held lies beside it, each with the one fix command."""
+    scripts = Path(scripts) if scripts else scripts_dir()
+    out = []
+    for name in LAUNCHERS:
+        exe, aside = scripts / name, scripts / (name + ".held")
+        if not exe.exists() and aside.exists():
+            cmd = f'copy "{aside}" "{exe}"' if sys.platform == "win32" else f'cp "{aside}" "{exe}"'
+            out.append(f"FAIL {name} is missing and {name}.held lies beside it. Fix: {cmd}")
+    return out

@@ -22,6 +22,8 @@ import os
 import re
 from pathlib import Path
 
+from ..github import replaced
+
 WORKFLOW = "tests.yml"
 RED = ("failure", "timed_out", "startup_failure")
 MERGE = re.compile(r"Merge pull request #(\d+)")
@@ -225,6 +227,7 @@ def read(gh):
     """-> judge() of main's runs, with `merges` when red. `gh`: fieldkit.method.train.GH."""
     runs = gh._json("run", "list", "-R", gh.slug, "--workflow", WORKFLOW, "--branch", "main", "--limit", "200", "--json",
                     "status,conclusion,headSha,url,event,attempt,databaseId") or []
+    runs = replaced.mark(runs, replaced.view_jobs(gh))      # G19.235: the newer run decides for a replaced one
     out = judge([r for r in runs if r.get("event") != "pull_request"], failed_shas())
     out["merges"] = []
     out.update(_failed_jobs_when_red(gh, runs, out))        # also when no green run is among the last 200
@@ -318,7 +321,7 @@ def brief(r, plan):
     return ("# main is red: fix it\n\nREAL QUESTION: main must be green again, with the cause fixed and tested.\n\n" + "\n".join(describe(r)) + "\n\n"
             "The pull requests ran only their own tests; the whole suite and e2e run on main. Read the failed jobs "
             "(`gh run view` on the address above, --log-failed), find which of the merges listed broke it, fix that in a "
-            "branch named `fix/main-" + r["first_red"][:8] + "` (only fix/main-* may push while main is red) with a test, and push (`fieldkit ship push --auto`). If the fix is not clear, revert that one "
+            "branch named `fix/main-" + r["first_red"][:8] + "` (the fix of main goes on a branch of that name; the pre-push gate main-red only warns on a red main and never refuses a push) with a test, and push (`fieldkit ship push --auto`). If the fix is not clear, revert that one "
             "merge in a pull request instead. Check with `fk mainred`.\n"
             f"PLAN ITEM: {plan}\n")
 
@@ -535,6 +538,44 @@ def rule_main_revert(p, r, ctx, seen):
     seen[key] = ctx["now"]
     return [keeper._act("main_red", key, f"main red: revert PR of #{t['pr']} ({t['sha']}): {why}", bool(ok))]
 
+def _say_cap_reached(r, seen, ctx, max_jobs):
+    """G19.291 (W122): the fix jobs of a red streak are spent and main is still red: name the next actor ONCE per streak
+    (the count stays a cost limit; no revert was possible, so Zero reads the log). No clock passes it."""
+    if r["state"] != "red":
+        return
+    rec = seen.get(f"mainred:{r['last_green'][:12] or r['first_red'][:12]}")
+    if not isinstance(rec, dict) or rec.get("n", 1) < max_jobs or job_running(rec, ctx.get("led")):
+        return
+    key = f"told:cap:{r['first_red']}"
+    if key in seen:
+        return
+    seen[key] = ctx["now"]
+    ctx["wake"].append({"key": f"mainred-cap:{r['first_red'][:8]}", "state": "RED", "whole": True,
+                        "line": f"main is red since {r['first_red'][:8]} and its {max_jobs} fix jobs are spent; no single merge "
+                                f"could be reverted. Zero is the next actor: read {r.get('url', '')}",
+                        "next": "fieldkit ship status; then a revert pull request of the culprit or `fk queue retry`"})
+
+
+def _rerun(p, r, rid, seen, ctx):
+    from ..lifecycle import keeper
+    seen[f"rerun:{rid}"] = ctx["now"]
+    ok, _ids, why = p.rerun_failed(r["newest_red"])
+    return [keeper._act("main_red", f"rerun:{rid}", f"main red at {r['newest_red'][:8]}: failed jobs re-run once "
+                        f"(a pass on the same commit is a flake, not a fix job): {why}", bool(ok))]
+
+
+def rerun_look(p, cfg, st, ctx):
+    """What a resting keeper still does for a red main: the one re-run of its failed part, nothing else of the rule
+    (the revert, the fix job and the words to Zero stay with the whole pass). 2026-12-28: main failed at 00:02 on a
+    check that passed unchanged on the second attempt; the keeper rested, the re-run came at 00:26, and for those
+    minutes only repair branches could be sent. -> the actions taken."""
+    if not cfg.get("rerun_once", True) or not (hasattr(p, "main_state") and hasattr(p, "rerun_failed")):
+        return []
+    r = p.main_state()
+    rid = rerun_due(r, st.setdefault("mainred", {}))
+    return _rerun(p, r, rid, st["mainred"], ctx) if rid else []
+
+
 def rule_main_red(p, cfg, st, ctx):
     """Keeper rule: one fix job per red streak of main."""
     from ..lifecycle import keeper
@@ -552,16 +593,15 @@ def rule_main_red(p, cfg, st, ctx):
             pass
     rid = rerun_due(r, seen) if cfg.get("rerun_once", True) else ""
     if rid and hasattr(p, "rerun_failed"):                     # the one re-run comes BEFORE a revert: a pass on the same
-        seen[f"rerun:{rid}"] = ctx["now"]                      # commit proves no merge broke main (2026-12-26)
-        ok, _ids, why = p.rerun_failed(r["newest_red"])
-        return [keeper._act("main_red", f"rerun:{rid}", f"main red at {r['newest_red'][:8]}: failed jobs re-run once "
-                            f"(a pass on the same commit is a flake, not a fix job): {why}", bool(ok))]
+        return _rerun(p, r, rid, seen, ctx)                    # commit proves no merge broke main (2026-12-26)
     if cfg.get("revert_one", True) and r["state"] == "red" and not r["pending"]:
         got = rule_main_revert(p, r, ctx, seen)
         if got:
             return got
-    key = due(r, seen, ctx["now"], float(cfg.get("again_h", 24)), ctx.get("led"), int(cfg.get("max_jobs_per_streak", 3)))
+    mj = int(cfg.get("max_jobs_per_streak", 3))
+    key = due(r, seen, ctx["now"], float(cfg.get("again_h", 24)), ctx.get("led"), mj)
     if not key:
+        _say_cap_reached(r, seen, ctx, mj)
         return []
     old = seen.get(key)
     n = (old.get("n", 1) + 1) if isinstance(old, dict) else (2 if old else 1)

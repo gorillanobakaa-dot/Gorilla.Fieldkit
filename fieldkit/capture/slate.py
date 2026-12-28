@@ -22,12 +22,25 @@ from pathlib import Path
 
 from .. import proc as fkproc
 from . import cleanslate
+from ..aiclean import catalog
 from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).resolve().parent
 SCRIPT_EXT = {".py", ".ps1", ".psm1", ".sh", ".js", ".mjs", ".cjs", ".ts", ".cmd", ".bat", ".vbs"}
 RECENT_SECONDS = 3600
 TOP_ITEMS = 25
+
+
+def row_path(row):
+    """The folder pattern of a row: from the AI catalog (`catalog: PROVIDER/NAME`) or its own, with the reason in `own:`."""
+    if bool(row.get("catalog")) == bool(row.get("own")):
+        raise ValueError(f"slate_roots.yaml: {row.get('agent')!r} needs either `catalog: PROVIDER/NAME` or `own: WHY`")
+    if "own" in row:
+        return row["path"]
+    template = catalog.place(row["catalog"], "w" if os.name == "nt" else "l")
+    if not template.startswith("{HOME}/"):
+        raise ValueError(f"AI catalog: {row['catalog']!r} is {template!r}; the slate reads places below {{HOME}} only")
+    return "~/" + template[len("{HOME}/"):]
 
 
 def roots():
@@ -38,7 +51,7 @@ def roots():
     for row in data["roots"]:
         if row.get("only") and row["only"] != ("windows" if os.name == "nt" else "linux"):
             continue
-        for hit in sorted(glob.glob(str(cleanslate._expand(row["path"])))):
+        for hit in sorted(glob.glob(str(cleanslate._expand(row_path(row))))):
             if os.path.isdir(hit) and hit.lower() not in seen:
                 seen.add(hit.lower())
                 out.append({"agent": row["agent"], "path": hit, "wipe": bool(row.get("wipe")), "why": row.get("why", "")})

@@ -79,8 +79,8 @@
   why: git must send the mutation files to the driver
 - file: fieldkit/method/mergedriver.py
   swap:
-  - '         "dont": ("rules", "id")}'
-  - '         "dont": ("rules", "dont")}'
+  - '         "dont": ("rules", "id"), "cookbook": ("procedures", "id")}'
+  - '         "dont": ("rules", "dont"), "cookbook": ("procedures", "id")}'
   why: the merged don't list must still hold every rule id once (2026-12-23, PR 2707 left out of the train)
 - file: .gitattributes
   swap:
@@ -114,3 +114,28 @@
   why: a plan row one side opened again is never closed by the merge
 - file: fieldkit/method/mergedriver.py
   swap: ['ours.startswith(stem) and theirs.startswith(stem)', 'ours.startswith(base) and theirs.startswith(base)']
+- file: .gitattributes
+  swap:
+  - 'projects/*/cookbook.yaml merge=fieldkit-generated'
+  - 'projects/*/cookbook.yaml text'
+  why: the cookbook goes back to git's line merge, and two repairs that each add a procedure conflict again
+- file: fieldkit/method/mergedriver.py
+  swap:
+  - '            return merge_blocks(b, o, t, start)'
+  - '            raise'
+  why: a section of the push-check list both sides added to is merged by its entries (2026-12-27, 3563 3577 3626 left out)
+- file: .gitattributes
+  swap:
+  - 'fieldkit/method/preflight.yaml merge=fieldkit-generated'
+  - 'fieldkit/method/preflight.yaml text'
+  why: git must send the push-check list to the driver, or two jobs that each add a reason conflict again
+- file: fieldkit/method/mergedriver.py
+  swap:
+  - '            start = PARTS.get(name.group(1)) if name and b and t else None'
+  - '            start = PARTS.get(name.group(1), ENTRY) if name and b and t else None'
+  why: a section with no entry rule of its own is never merged by guessing its entries
+- file: fieldkit/method/mergedriver.py
+  swap:
+  - "    return len(ids) == len(set(ids)) and all(len(data.get(k) or ()) == len(_cut(b, PARTS[k])[1])"
+  - "    return len(ids) == len(set(ids)) and all(len(data.get(k) or ()) <= len(_cut(b, PARTS[k])[1])"
+  why: a merged list where YAML would drop a doubled key is refused, never written

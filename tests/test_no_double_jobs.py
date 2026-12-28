@@ -370,3 +370,31 @@ def test_the_direct_wake_is_rate_limited_too(tmp_path, monkeypatch):
     assert ear_wake.allow("local_x", NOW)
     assert not ear_wake.allow("local_x", NOW + 5)
     assert ear_wake.load_rate()["local_x"]["suppressed"] == 1
+
+
+def test_g19_262_a_job_marked_for_the_owner_starts_when_its_inbox_item_is_done():
+    class P:
+        closed = {423}
+        def inbox_settled(self, n): return n in self.closed
+    note = {"status": "blocked", "note": "D8 PARKED, waits on owner inbox 423"}
+    assert keeper.INBOX_NO.search(note["note"]).group(1) == "423"                  # the case is there: the note names an item
+    st = {"done": {"restart:T-1": "s", "restart:T-2": "s"}, "owner_wait": {"restart:T-1": 423, "restart:T-2": 424}}
+    keeper._reopen_owner_waits(P(), st)
+    assert "restart:T-1" not in st["done"] and "restart:T-1" not in st["owner_wait"]   # item 423 settled: the mark clears
+    assert "restart:T-2" in st["done"] and st["owner_wait"] == {"restart:T-2": 424}    # item 424 still open: it stays
+
+
+
+def test_g19_262_a_parked_job_is_read_again_and_restarts_when_its_cause_is_over(monkeypatch):
+    from fieldkit.lifecycle import slotfill
+    monkeypatch.setattr(slotfill, "pr_state", lambda p, n: "MERGED" if n == 77 else "OPEN")
+
+    class P:
+        def work_left(self, t): return "left"
+    def w(why): return {"why": why, "key": "restart:T-1", "job": "T-1", "worktree": "x", "looked": 1000}
+    st = {"done": {"restart:T-1": "s"}, "restarts": {"R1": 1, "R2": 1}, "parked": {"R1": "s", "R2": "s"},
+          "parked_why": {"R1": w("waits for pull request 77"), "R2": w("waits for pull request 78")}}
+    assert st["restarts"]["R1"] == 1                                                # the case is there
+    keeper._reopen_parked(P(), st, 2000)
+    assert "R1" not in st["parked"] and "R1" not in st["restarts"] and "restart:T-1" not in st["done"]
+    assert "R2" in st["parked"] and "R2" in st["parked_why"]                        # PR 78 still open: stays parked

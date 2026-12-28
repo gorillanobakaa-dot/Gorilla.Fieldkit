@@ -1,0 +1,21 @@
+# fieldkit mutate --plan tests/answerfirst_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_answerfirst.py
+- file: fieldkit/autopilot/answerfirst.py
+  swap:
+  - '        if m["calls"] < LOOKUPS:'
+  - '        if True:'
+  why: the second call after the question is refused
+- file: fieldkit/autopilot/answerfirst.py
+  swap:
+  - '        if any(_kind(e) == "text" for e in _entries_from(call["transcript_path"], m["at"])):'
+  - '        if False:'
+  why: words written to the person free the next call
+- file: fieldkit/autopilot/answerfirst.py
+  swap:
+  - '        if owner_turn(call) and _mid_work(path):'
+  - '        if owner_turn(call):'
+  why: a message after the AI's words marks nothing
+- file: fieldkit/autopilot/room.py
+  swap:
+  - '    answerfirst.mark(call, event)'
+  - '    pass'
+  why: the prompt hook marks a mid-work question

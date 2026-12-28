@@ -1189,3 +1189,67 @@ signatures:
   source: "proofs runs of 2026-12-24, 12-25 and 12-26 (the newest: 51935215910): one prove job of 24 each night, two hours, then GitHub's line that the hosted runner lost communication"
   cause: "A proof broke the rule that stops a program; the program the test started kept spinning, held the test's output open and a processor busy. The runner started the test with a limit that stops only the test process."
   fix: "mutate.run_test stops every program below the test at the limit and after its end. A row that still says the test never ends needs a swap that lets the test end, or a bound in the test itself."
+
+- id: ci-main-red-by-a-job-that-never-began
+  pattern: "E2E: abandoned, L15 E2E: [a-z]+"
+  whole_log: true
+  gate: tests/test_main_replaced_run.py
+  source: "main run 52087875470 on 2026-12-27 09:38, test (ubuntu-latest) and test (windows-latest): E2E: abandoned, L15 E2E: success"
+  cause: "One end-to-end job was cancelled at 'Set up job' (GitHub could not get an action). No test ran in it and none failed; the two summary jobs failed only because of it, and every reader called main red while the next commit already had its own run."
+  fix: "Nothing to repair in the code. fieldkit/github/replaced.py lets the newer run on the newer commit decide; with no newer run, start the run again (gh run rerun RUN --failed). A failed test or a job cut off in the middle of its work stays red."
+
+- id: ci-proofs-red-by-a-row-nothing-can-catch
+  pattern: "survived: SURVIVED (schedule\\.py: the comms check is never stopped|ci_file_proof\\.py: after the branch took main in)"
+  whole_log: true
+  gate: tests/test_cireuse.py
+  source: "proofs run 52143692037 on main, 2026-12-27 18:44, job verdict: PROOFS 195 run: 193 clean, 2 not"
+  cause: "Two proof rows no test could catch for sure. One took `limit: 0` out of the comms check after no limit had become the default (G19.277), so the break changed nothing. The other broke --first-parent; its test made eight commits in one second and git named them in an order of chance."
+  fix: "The first row is replaced by two that break the default itself (tests/slotfill_mutations.yaml). The test of the second gives every commit its own time and asserts that the broken command gives the wrong answer (tests/test_cireuse.py). Rule: ci.a-proof-row-must-fail-for-one-reason-every-time."
+
+- id: ci-main-red-fix-jobs-spent
+  pattern: "fix jobs are spent; no single merge could be reverted"
+  whole_log: true
+  gate: tests/test_mainred_cancel_rest.py
+  source: "2026-12-27 audit W122: after the third fix job of one red streak of main nothing started and nothing was said"
+  cause: "mainred._again returned False at max_jobs and the keeper wrote no line, so a red main had no named actor."
+  fix: "mainred._say_cap_reached names the next actor once per streak; a revert of the one culprit is tried first by rule_main_revert."
+
+- id: ci-proof-rows-refused-by-a-hang
+  pattern: "refused: REFUSED +runner\\.py: retries are bounded; past max_fix the run stops"
+  whole_log: true
+  gate: tests/test_emerge.py
+  source: "proofs run 52164713056 on main, 2026-12-27 21:36, job verdict: PROOFS 169 run: 168 clean, 1 not"
+  cause: "Two proof rows take a retry limit of the build runner away (G19.292). The tests' fake model never stopped by itself, so the broken code looped to the time limit: the list ran 855 s and the rows read REFUSED, not CAUGHT."
+  fix: "tests/test_emerge.py: the fake model (Fixer) and the fake log (Said) raise NeverEnds past 40 rounds, an error the runner cannot swallow. `fieldkit mutate` on the two rows: 2 caught, 0 survived, 0 refused."
+
+- id: ci-main-red-waited-for-the-keepers-rest
+  pattern: "main red at [0-9a-f]{8}: failed jobs re-run once"
+  whole_log: true
+  gate: fieldkit/lifecycle/keeper.py
+  source: "keeper journal 2026-12-28: main red from 00:02 (tests run 52191463564, attempt 1), this line only at 00:26; rest lines between"
+  cause: "The one re-run of a red main lived only in the keeper's whole round. After a costly round the keeper rests up to an hour, so a flaky red stood 20 minutes longer than its re-run takes."
+  fix: "keeper.main_look (mainred.rerun_look) does the one re-run in every scheduled run of a resting keeper, under its own loop name (row G19.483)."
+
+- id: ci-proofs-red-by-rows-never-run
+  pattern: "survived: SURVIVED slotfill\\.py: (a blocked row whose text changed is closed|'the keeper reads GitHub with its own sign-in')"
+  whole_log: true
+  gate: tests/test_slotfill.py
+  source: "proofs run 52182376296 on main, 2026-12-28 00:10, job verdict: two rows survived"
+  cause: "One proof row was added with pull request 3741 and never run: no test read the words it swaps. The other was caught until slotfill.own_request (G19.461) made its old test pass either way. Proof lists run only on main, after the merge."
+  fix: "tests/test_slotfill.py: one assertion for the words, one test for a changed row whose blocked word was a number. `fieldkit mutate` on tests/blocked_rows_mutations.yaml: 12 caught, 0 survived. Row G19.482: the send-off check runs new and touched rows."
+
+- id: ci-hookd-e2e-first-call-cold
+  pattern: "AssertionError: \\('deny', 'hookd: cold"
+  whole_log: true
+  gate: .github/e2e/hookd.py
+  source: "tests run 52191463564 on main (23c3654e), 2026-12-28 00:02, attempt 1: e2e-hookd-windows; attempt 2 green"
+  cause: "The check asked the hook server once, 1.3 s after its port answered. The server was still loading, so the thin client answered itself (cold): the refusal came, the word 'warm' did not. One slow runner made main red for 30 minutes."
+  fix: ".github/e2e/hookd.py asks until the answer is warm (every answer must be the refusal), then goes on; warm never reached is still a failure."
+
+- id: ci-proofs-four-rows-hang-or-not-run
+  pattern: "SURVIVED batch.py: a prepared batch is sent only when main is the tree"
+  whole_log: true
+  gate: tests/test_batch_prepared.py
+  source: "proofs run 52201647587 on main, 2026-12-28 03:01, job verdict: two rows survived, two refused"
+  cause: "Two rows of tests/batch_mutations.yaml were added with the prepared batch (pull request 3772); the tests that catch them are in tests/test_batch_prepared.py, which the list's command did not run. Two rows of tests/ci_wait_mutations.yaml were refused as hangs: their tests gave ci_wait a sleep that does nothing and the real clock, so a broken re-run loop spun for minutes of real time."
+  fix: "Each of the two batch rows names its test (`tests:`), and the list's command runs the file. The two ci_wait tests use one made-up clock that a sleep moves on. `fieldkit mutate` on the four rows: 5 caught, 0 survived, 0 refused."

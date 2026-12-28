@@ -98,9 +98,12 @@ def _match(d, ident):
     return None
 
 
-def parked_for(branch, p=None):
-    """-> the parked record of this branch, or None."""
-    return load(p)["parked"].get(branch)
+def parked_for(branch, p=None, head=None):
+    """-> the parked record of this branch, or None. With `head` (G19.320): a head none of the parked rounds judged is
+    a new commit, judged anew, so a repaired branch can push; a branch parked by hand (no rounds) stays parked."""
+    rec = load(p)["parked"].get(branch)
+    heads = {r.get("head") for r in (rec or {}).get("rounds") or ()}
+    return None if rec and head and heads and head not in heads else rec
 
 
 def attempt_model():
@@ -520,8 +523,10 @@ def _attempt(branch, job, own, p=None):
     try:
         from ..lifecycle import models
         models.record_attempt(branch, job, attempt_model(), "fail", own=own)
-    except (OSError, ValueError, KeyError):
-        pass
+    except (OSError, ValueError, KeyError) as err:
+        import sys
+        print(f"strikes: attempt ledger write failed for {branch} ({err}); the success table counts one round fewer",
+              file=sys.stderr)
 
 
 def _tried(rounds):
@@ -573,7 +578,7 @@ def _inbox(branch, rec, inbox=None):
     fails = "; ".join(f"{r['head'][:10]}: {r['why'] or 'red'}" for r in rec["rounds"])
     inbox(f"PARKED {branch} ({pr})", f"STRIKES: {branch} ({pr}) was parked: {rec.get('why') or 'own failed CI rounds'}. "
           f"Own failures, one per head: {fails}. {_tried(rec['rounds'])}. "
-          "Not tried again; left open for the owner or a stronger model than any tried.",
+          "Not tried again on these heads; a new commit is judged anew at the next push.",
           f"fieldkit strikes unpark {rec.get('pr') or branch}")
 
 
@@ -644,20 +649,27 @@ def parked_line(p=None):
         f"{b}" + (f" #{r['pr']}" if r.get("pr") else "") for b, r in sorted(d["parked"].items()))
 
 
-def runs_from_gh(branch):
-    r = fkproc.run(["gh", "run", "list", "--branch", branch, "--limit", "30", "--json",
-                        "headSha,conclusion,status,name,databaseId"], capture_output=True, text=True, timeout=120)
+def runs_from_gh(branch, env=None):
+    """env: the environment `gh` gets (None: this process's own). The keeper hands its own, with the harness's login."""
+    try:
+        r = fkproc.run(["gh", "run", "list", "--branch", branch, "--limit", "30", "--json", "headSha,conclusion,status,name,databaseId"],
+                       capture_output=True, text=True, timeout=120, env=env)    # waiter: said as unread; the caller asks again
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("gh run list: no answer in 120 s (asked again next time)") from None
     if r.returncode:
         raise RuntimeError(f"gh run list: {(r.stderr or r.stdout).strip()[-200:]}")
     return json.loads(r.stdout or "[]")
 
 
-def run_log(run, lines=60):
+def run_log(run, lines=60, env=None):
     """-> the last lines of `gh run view --log-failed` for one run dict ([] when unreadable: the red is unproven)."""
     if not run.get("databaseId"):
         return []
-    r = fkproc.run(["gh", "run", "view", str(run["databaseId"]), "--log-failed"], capture_output=True, text=True,
-                       encoding="utf-8", errors="replace", timeout=300)
+    try:
+        r = fkproc.run(["gh", "run", "view", str(run["databaseId"]), "--log-failed"], capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", timeout=300, env=env)    # waiter: an unread log leaves the red unproven
+    except subprocess.TimeoutExpired:
+        return []                       # no answer: unread, the red is unproven
     return telling_lines(r.stdout.splitlines(), lines) if r.returncode == 0 else []
 
 

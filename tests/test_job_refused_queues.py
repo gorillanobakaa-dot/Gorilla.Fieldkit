@@ -9,4 +9,4 @@ def test_refused_queues_not_fails(tmp_path):
     assert r["status"] == "paused-resumable" and r["rc"] == bud.EXIT_PAUSED
     cp = ck.load(tmp_path)
     assert cp["paused_until"] == 1600.0 and cp["status"] == "paused-resumable"
-    assert "preflight" in r["why"]
+    assert "waits for memory" in r["why"] and "under floor" in r["why"]

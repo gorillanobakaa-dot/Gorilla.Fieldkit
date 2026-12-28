@@ -130,12 +130,24 @@ def tool_running(tool, run=fkproc.run):
         return False
 
 
+def restart_tool(tool, run, sleep):
+    """Stop the unlock tool and start it again; never stops it when the start would be refused (no person, not elevated)."""
+    from fieldkit.core.adminask import may_ask_admin
+    if not may_ask_admin(record=False):
+        return False
+    stop_tool(tool, run)
+    return start_tool(tool, run, wait=10, sleep=sleep)
+
+
 def start_tool(tool, run=fkproc.run, wait=15, sleep=time.sleep):
     """Start the unlock tool as administrator (a logon task already is; a manual run asks Windows) and wait for it."""
     if not tool or not Path(tool).is_file():
         return False
     if tool_running(tool, run):
         return True
+    from fieldkit.core.adminask import may_ask_admin
+    if not may_ask_admin():
+        return False
     folder = str(Path(tool).parent)
     q = lambda s: "'" + str(s).replace("'", "''") + "'"
     run(["powershell", "-NoProfile", "-Command",
@@ -210,10 +222,8 @@ def check(fix=False, platform=None, run=fkproc.run, sleep=time.sleep, tool=None,
         v = verdict(mhz, base, running, ratio)
         if v == "throttled" and fix:
             before = mhz
-            if tool:
-                stop_tool(tool, run)
-                if start_tool(tool, run, wait=10, sleep=sleep):
-                    st["actions"].append("restarted the unlock tool")
+            if tool and restart_tool(tool, run, sleep):
+                st["actions"].append("restarted the unlock tool")
             from ..thermal import governor
             governor.set_cap(100)
             st["actions"].append("maximum processor state back to 100%")
@@ -282,6 +292,10 @@ def install(remove=False, run=fkproc.run, platform=None):
     script = Path(tempfile.mkdtemp()) / "cpu-guard-task.ps1"
     script.write_text(task_script(sys.executable, settings.ROOT, remove), encoding="utf-8")
     out = script.with_suffix(".log")
+    from fieldkit.core.adminask import may_ask_admin
+    if not may_ask_admin():
+        return {"ok": False, "status": "refused", "exit": 0, "task": None,
+                "next": "no person at a terminal, so no administrator prompt: in your own terminal run: fieldkit laptop cpu install"}
     r = run(elevated_wrapper(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)], str(out)),
             capture_output=True, text=True)
     state = status(run, platform)["logon_task"]

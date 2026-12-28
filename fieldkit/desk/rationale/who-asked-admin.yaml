@@ -1,0 +1,7 @@
+problem: A program kept asking Windows for administrator rights and nobody could say which one. The person saw the prompt again and again.
+without_it: On 2026-12-26 a check started the cleaner for real; every start raised the prompt for 9 minutes and nothing was cleaned.
+analogy: A doorbell that rings all night. This is the camera that shows who stood at the door, who sent them, and what they said.
+it_term: UAC elevation audit from process-start records (Sysmon event 1, Security 4688, auditd), filtered by command lines that ask for elevation
+protects_against: An unattended check or a test raising an administrator prompt again and again, and not knowing who did it.
+how_it_works: It reads the program-start records of the last minutes and keeps the starts whose command line asks for administrator rights. It prints the program, its parent and the command line.
+limits: It reads and prints; it stops nothing. It sees only starts the computer kept records for (Sysmon, the Security audit, auditd); with none it says so. The doors themselves are in fieldkit/core/adminask.py.

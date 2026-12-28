@@ -113,7 +113,7 @@ Zero never sits idle: `fieldkit keeper status` shows the timer and its last acti
 ## The chain of command (long unattended runs)
 
 worker -> coordinator -> site Zero -> global Zero -> owner (inbox only, read once a day). A question goes up one
-level; do not wait for the answer. The levels are data in `rules/chain_of_command.yaml`.
+level; do not wait for the answer. When no answer comes, the program picks the level: with Zero silent and no 2IC named, the live station that has lived longest acts (`fieldkit zero check` names it). The levels are data in `rules/chain_of_command.yaml`.
 
 ```
 fk zero chain                                    # who is above this session

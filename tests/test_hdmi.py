@@ -40,7 +40,8 @@ def test_doctor_is_passed_as_the_harness_runs_it(harness):
     assert argv[2:] == ["doctor"] and elevate is False     # hdmi.py runs doctor before any elevation logic
 
 
-def test_fix_is_elevated_waited_for_and_its_output_returned(harness):
+def test_fix_is_elevated_waited_for_and_its_output_returned(harness, monkeypatch):
+    monkeypatch.setattr("fieldkit.core.adminask.may_ask_admin", lambda record=True: True)  # a person is at the terminal
     """Without admin rights the harness refuses the GPU-driver restart; the launcher must not drop it."""
     fake = Fake(0, child="  activation failed -> GPU driver looks stuck\n  GPU driver restart (VEN_10DE): OK")
     code, text = run.run("fix", path=harness, runner=fake, admin=False)

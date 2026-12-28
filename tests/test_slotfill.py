@@ -442,10 +442,11 @@ def test_the_batch_brief_asks_for_the_rows_line(env):
     assert "ROWS: R1=done R2=partly:PR_NUMBER" in env.started[0][0].read_text(encoding="utf-8")
 
 
-def test_the_brief_sends_github_reads_to_zero_not_the_owner_inbox():
+def test_the_brief_sends_github_reads_to_the_keeper_not_zero_or_the_owner_inbox():
     """G17.80 (3): inbox 649 asked the owner for a GitHub download Zero's session could make."""
     text = slotfill.brief_text({"row": "R1", "repo": "Fieldkit", "what": "a row", "state": "TODO"})
-    assert "ask Zero through the net, `fieldkit zero send" in text and "never the owner's inbox" in text
+    assert "need: run N" in text and "needs-answers.txt" in text and "ask Zero" not in text
+    assert "the keeper reads GitHub with its own sign-in" in text, "the job is told who reads it: the keeper, not Zero"
 
 
 def test_a_retry_brief_differs_from_the_first_so_it_is_not_refused_as_already_done(env):
@@ -591,8 +592,11 @@ def test_the_keeper_timer_never_stops_a_pass_on_time():
     # limit of its own still gets the old default
     assert "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>" in schedule.task_xml(r"C:\py\python.exe", r"C:\fk", user="u")
     assert "TimeoutStartSec=infinity" in schedule.systemd_units("/usr/bin/python3", "/opt/fk")[0]
-    assert "<ExecutionTimeLimit>PT5M</ExecutionTimeLimit>" in schedule.task_xml(
+    # G19.277: no default limit at all; only a job that names one gets it
+    assert "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>" in schedule.task_xml(
         r"C:\py\python.exe", r"C:\fk", user="u", job={k: v for k, v in schedule.NET.items() if k != "limit"})
+    assert "<ExecutionTimeLimit>PT5M</ExecutionTimeLimit>" in schedule.task_xml(
+        r"C:\py\python.exe", r"C:\fk", user="u", job={**schedule.NET, "limit": 5})
 
 
 def test_an_older_installed_timer_is_rewritten_by_an_update(tmp_path):
@@ -1165,6 +1169,8 @@ def test_g17_79_a_row_its_job_calls_blocked_gets_one_second_job_then_one_look_a_
                           encoding="utf-8")
     keeper.tick(env, CFG, NOW + 1200 + slotfill.AGAIN_AFTER_TRIES_S)
     assert _starts(env) == 4, "the row's text changed: it is given out again"
+    last = (tmp_path / "row-F4.md").read_text(encoding="utf-8")
+    assert "Verify first" not in last, "a new try on the changed row, never a job that checks it is on main already"
 
 
 def test_g19_231_a_blocked_row_starts_again_when_the_pull_request_it_names_is_merged(env, tmp_path):
@@ -1181,6 +1187,19 @@ def test_g19_231_a_blocked_row_starts_again_when_the_pull_request_it_names_is_me
     for later in (1500, 1800, 9000):
         keeper.tick(env, CFG, NOW + later)
     assert _starts(env) == 3, "a job that calls it blocked on a merged pull request is not answered with a job a pass"
+
+
+def test_g17_79_a_changed_row_is_new_work_also_when_the_blocked_word_was_only_a_number(env):
+    """Proofs run 52182376296 (2026-12-28): no test saw the line that makes a changed row a new try. `F4=blocked:77`
+    reads as a pull request number: with the old job still written on the row, the row waits for request 77."""
+    env.merged = {77: {"merged": False, "state": "OPEN", "sha": ""}}
+    _blocked_twice(env, "77")
+    keeper.tick(env, CFG, NOW + 600)
+    assert _starts(env) == 2, "two jobs agree and the request is open: the row waits"
+    env.status.write_text(STATUS.replace("One home for each project", "One home for each project; the owner typed it"),
+                          encoding="utf-8")
+    keeper.tick(env, CFG, NOW + 900)
+    assert _starts(env) == 3, "the row's text changed: a new try, it does not wait on the number the old job named"
 
 
 def test_g19_231_what_a_blocked_reason_names_is_read_without_a_job(env):
@@ -1531,7 +1550,17 @@ def test_a_row_whose_job_found_nothing_left_to_do_gets_no_second_paid_job(env):
     st = _run(env, rows, 60)
     st = _run(env, st["rows"], 360)
     assert not _f4(env)
-    assert len([w for w in env.woken if "row F4 gets no new job" in w]) == 1, "Zero is told once, with the job's words"
+    assert not [w for w in env.woken if "row F4 gets no new job" in w], "G19.232: no note to Zero is the release"
+
+
+def test_g19_232_nothing_left_closes_with_proof_and_gets_one_job_a_day_without(env):
+    assert "merge commit HASH on main" in slotfill.VERIFY_TEXT and "ROWS: ID=open:" in slotfill.VERIFY_TEXT
+    rows = _answered_once(env, "already fixed on main; no change needed")
+    st = _run(env, rows, 60)
+    assert not _f4(env), "inside the day the answer holds"
+    st["rows"]["F4"]["answered_at"] -= slotfill.AGAIN_AFTER_TRIES_S + 1
+    _run(env, st["rows"], 120)
+    assert _f4(env), "a day later the row gets one job with the verify sentence"
 
 
 def test_an_answered_row_whose_text_changed_is_new_work(env):
@@ -1546,6 +1575,19 @@ def test_a_job_that_says_the_row_is_still_open_answered_nothing(env):
     assert _f4(env)
 
 
+@pytest.mark.parametrize("state, starts", [("CLOSED", True), ("MERGED", False)])
+def test_nothing_left_said_about_a_request_that_was_closed_unmerged_is_no_answer(env, state, starts):
+    """2026-12-24: "nothing left to do" was said about the row's pull request, not about main. Closed without a merge,
+    the row is work again; merged, the answer holds. 2026-12-27: the proof row of this rule had no test of its own and
+    survived on main once the note to Zero that caught it by chance was gone (proofs run 52155039126)."""
+    rows = _answered_once(env, "already fixed in the pull request; no change needed")
+    env.led["J0"] = {"status": "done", "at": "2026-12-24 13:10:00", "brief": "state/briefs/row-F4.md",
+                     "pr": "https://github.com/o/r/pull/77", "note": "ROWS: F4=done:77"}
+    env.merged = {77: {"merged": state == "MERGED", "state": state, "sha": ""}}
+    _run(env, rows, 60)
+    assert bool(_f4(env)) is starts
+
+
 def test_a_master_plan_file_that_is_gone_is_said_even_when_rows_were_read(tmp_path):
     rows = [{"row": "F1", "what": "a row read from the files", "state": "OPEN"}]
     gone = tmp_path / "moved" / "plan.md"
@@ -1555,3 +1597,46 @@ def test_a_master_plan_file_that_is_gone_is_said_even_when_rows_were_read(tmp_pa
     here.write_text("x", encoding="utf-8")
     assert slotfill.plan_problem(str(here), rows) == ""
     assert slotfill.plan_problem(str(here), []).startswith("no plan row could be read")
+
+
+def test_g19_310_the_reason_no_job_can_start_is_shown_whole():
+    why = " ".join(["word"] * 70) + " lastword"
+    assert len(why) > 300
+    assert slotfill.next_words(False, why, [], 3).endswith("lastword")
+
+
+def test_g19_241_a_green_run_or_a_commit_on_main_frees_the_row(env):
+    env.run_state = lambda n: {"52075470004": "success", "52075470005": "failure"}.get(n, "")
+    env.main_says = "yes"
+    assert slotfill.released(env, "F4", "waits for run 52075470004") == "run 52075470004 is green"
+    assert slotfill.released(env, "F4", "waits for run 52075470005") == "", "a red run keeps the row"
+    assert slotfill.released(env, "F4", "fixed in abcdef1") == "commit abcdef1 is on main"
+    env.main_says = "no"
+    assert slotfill.released(env, "F4", "fixed in abcdef1") == "", "not on main: the row waits"
+
+
+def test_g19_246_a_repeated_idle_note_runs_the_alarm_ladder_and_a_working_pool_closes_it(env, monkeypatch):
+    from fieldkit.github import alarmladder
+    seen, closed = [], []
+    monkeypatch.setattr(alarmladder, "tick", lambda alarms, now, say, add, d=None, cfg=None, **more: seen.append(dict(alarms)))
+    monkeypatch.setattr(alarmladder, "cleared", lambda cause, now, d=None: closed.append(cause))
+    env.wake_zero = lambda text: None
+    st, ctx = {}, {"now": NOW, "led": env.led}
+    slotfill._idle(env, st, ctx)
+    assert seen and list(seen[0]) == ["slots-idle"], "the note repeats, so its next step (the ladder) runs with it"
+    slotfill._idle_over(st, ctx)
+    assert closed == ["slots-idle"] and "slots_idle" not in st, "a pool that works closes the alarm"
+
+
+def test_g19_265_the_keeper_answers_a_read_the_job_asked_for(tmp_path):
+    from fieldkit.lifecycle import needs
+    (tmp_path / "needs.txt").write_text("noise\nneed: run 7\nneed: pull request 9\nneed: run 7\n", encoding="utf-8")
+    asked = []
+
+    def ask(kind, n):
+        asked.append((kind, n))
+        return {"state": "MERGED"} if kind == "pull request" else None
+    assert needs.answer_folder(tmp_path, ask) == 2 and needs.answer_folder(tmp_path, ask) == 0
+    assert asked == [("run", "7"), ("pull request", "9")]
+    out = (tmp_path / "needs-answers.txt").read_text(encoding="utf-8")
+    assert 'pull request 9 = {"state": "MERGED"}' in out and "run 7 = unreadable" in out

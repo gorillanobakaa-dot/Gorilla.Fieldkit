@@ -1,0 +1,7 @@
+problem: A tool that works gets split or rewritten to pass a length limit, and nobody can see what really changed.
+without_it: Working code is changed by accident and the faults are found only by a reviewer.
+analogy: Comparing two copies of a contract clause by clause, to see which clauses were only moved and which were reworded.
+it_term: per-function AST comparison
+protects_against: A rewrite passed off as a pure move.
+how_it_works: It reads both files or folders, matches functions by file and name, then by identical body in any file, and lists the constants, names, calls, attributes, operators and statements that differ. The code outside functions is compared as one more entry per file.
+limits: It reads Python only, a renamed function whose body also changed shows as lost plus added, a split shows the changed imports of each file as changed module code, and comments and the place of a function between other statements are not compared.

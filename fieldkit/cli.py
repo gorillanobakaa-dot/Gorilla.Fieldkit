@@ -2079,6 +2079,7 @@ METHODS = {
     "wait": ("wait", "wait on a condition, never on a clock (--until CMD --matches RE --timeout S)"),
     "mutate": ("mutate", "prove a test can fail: break a rule, run the test, restore the file (FILE --swap A B -- TEST)"),
     "regress": ("regress", "test failures by name before and after a change (record LABEL -- CMD; compare A B)"),
+    "funcs": ("funcdiff", "the functions of a file or folder before and after an edit: MOVED, CHANGED with the parts, LOST, ADDED (BEFORE AFTER)"),
     "drift": ("drift", "does a committed generated file still match its generator? reports, never rewrites"),
     "merge-driver": ("mergedriver", "cards and generated indexes merged entry by entry, so two branches adding cards "
                                     "never conflict (check | install)"),
@@ -4458,9 +4459,9 @@ def _main(argv=None):
     if args[:1] in (["connect"], ["join"], ["reconnect"]):   # top-level human shortcut: `fieldkit connect [to] [SSID]`
         from .network import cli as network_cli
         return network_cli.shortcut_main("connect", args[1:], prog=f"fieldkit {args[0]}")
-    if args[:2] == ["zero", "anchor"]:                # what Zero keeps across compaction (fieldkit/zero/anchor.py)
-        from .zero import anchor
-        return anchor.main(args[2:])
+    if args[:2] in (["zero", "anchor"], ["zero", "listen"]):   # what Zero keeps across compaction (fieldkit/zero/anchor.py);
+        import importlib                              # G19.469: a keeper alarm starts a stopped Zero (fieldkit/zero/listen.py)
+        return importlib.import_module(f"fieldkit.zero.{args[1]}").main(args[2:])
     if args[:1] == ["zero"] and args[1:2] in (["on"], ["off"]) and set(args[2:]) <= {"-h", "--help"}:   # the Zero switch (G13.11 part 10)
         from .zero import switch
         return switch.main(args[1])

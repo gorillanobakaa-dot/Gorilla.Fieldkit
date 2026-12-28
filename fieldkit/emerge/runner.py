@@ -39,7 +39,6 @@ from .recipe import MODES, files_of, sha256_file
 
 OK, WARN, STOP = "ok", "warn", "stop"
 SKIPS = ("skip", "tier-skip", "docs-skip")
-MAX_FIXES_PER_RUN = 6         # every stage together: a run never loops on model calls, whatever a recipe says
 
 
 def check_name(recipe, sid):
@@ -147,6 +146,16 @@ def _git(path, *a):
     except (OSError, subprocess.TimeoutExpired):
         return None
     return r.stdout.strip() if r.returncode == 0 else None
+
+
+def repair_merged(trees, branch):
+    """True when the repair branch tip of every tree is contained in origin/main (read after a fetch)."""
+    for t in trees:
+        _git(t, "fetch", "origin", "main")
+        tip = _git(t, "rev-parse", branch)
+        if not tip or _git(t, "merge-base", "--is-ancestor", tip, "origin/main") is None:
+            return False
+    return bool(trees)
 
 
 def fix_repos(recipe):
@@ -534,10 +543,18 @@ def own_checks(recipe, mode, offloads, disk=None, ram=None, longpath_rows=None, 
     return rows
 
 
+def fixes_by_stage(fixes):
+    out = {}
+    for f in fixes:
+        out[f["stage"]] = out.get(f["stage"], 0) + 1
+    return out
+
+
 class Emerge:
     def __init__(self, recipe, mode="iterate", say=print, fixer=None, offloader=None, inbox_add=None,
                  clock=time.monotonic, hold=False, guard=True, allow_fix=True, local_only=False, who=None,
-                 checks=None, household=None, local_tests=False, ci_decide=None):
+                 checks=None, household=None, local_tests=False, ci_decide=None, merged=repair_merged, sleep=time.sleep,
+                 merge_wait_s=7200):
         if mode not in MODES:
             raise ValueError(f"mode must be one of {sorted(MODES)}")
         self.recipe, self.mode, self.say = recipe, mode, say
@@ -549,6 +566,7 @@ class Emerge:
         self.allow_fix, self.local_only = allow_fix, local_only
         self.local_tests = local_tests        # owner order: run `tests: ci` stages here too
         self.ci_decide = ci_decide or trustci.gate
+        self.merged, self.sleep, self.merge_wait_s = merged, sleep, merge_wait_s
         self.who = who or hostname()
         self.checks = checks          # tests: the own checks given, not read from this machine
         self.store = Store(recipe.state_dir / "cache")
@@ -560,6 +578,7 @@ class Emerge:
                 self.artifact_stages.add(sid)
         self.llm_calls = 0
         self.retried = set()          # test stages already re-run once (G7.5b)
+        self.spent_retried = set()    # stages re-run once after their fix budget ran out (G19.292)
 
     # -- what would run ----------------------------------------------------------------------------------------------
     def _eta(self, sid):
@@ -960,7 +979,9 @@ class Emerge:
             sid, key, tail, fixable = failed
             n_fix = fixes.get(sid, 0)
             max_fix = int(self.recipe.by_id[sid].get("max_fix", 2))
-            if not (fixable and self.allow_fix and n_fix < max_fix) or sum(fixes.values()) >= MAX_FIXES_PER_RUN:
+            if self._spent_rerun(sid, fixable, n_fix, max_fix):
+                continue
+            if not (fixable and self.allow_fix and n_fix < max_fix):
                 self._always(report, sid)
                 report["ok"] = False
                 report["stopped_at"] = sid
@@ -1008,13 +1029,42 @@ class Emerge:
                 report["inbox"] = self._inbox(f"emerge {self.recipe.name}: the fix for {sid} was refused",
                                               f"{why}\nLog tail:\n{tail[-1500:]}")
                 return
-            if live:                                     # the build reads the live copy: the repair gets there through main
-                self._always(report, sid)
+            if self._after_repair(report, sid, branch, live, before, repos):
+                return
+
+    def _after_repair(self, report, sid, branch, live, before, repos):
+        """-> True when the build stops here. The build reads the live copy: its repair gets there through main, so
+        the runner follows the branch to its merge and runs the stage again (G19.293, W140)."""
+        if live:
+            self._always(report, sid)
+            if not self._wait_merged(list(live.values()), branch):
                 report.update(ok=False, stopped_at=sid, repair=branch)
                 self.say(f"STOPPED at {sid}: the repair is on {branch}; run this again when it is merged and installed")
-                return
+                return True
+            self.say(f"    the repair on {branch} is merged: the stage runs again in this call")
+        else:
             refresh_bytecode(before, repos)              # the re-run imports the fixed source, not a stale .pyc
-            self.recipe = self.recipe.reload()
+        self.recipe = self.recipe.reload()
+        return False
+
+    def _wait_merged(self, trees, branch):
+        """G19.293 (W140): follow the repair to its merge. -> True when the branch is on origin/main. The wait is this
+        run's own: its limit lets only this waiter give up; nothing is cancelled."""
+        t0 = self.clock()
+        while not self.merged(trees, branch):
+            if self.clock() - t0 >= self.merge_wait_s:
+                return False
+            self.sleep(60)
+        return True
+
+    def _spent_rerun(self, sid, fixable, n_fix, max_fix):
+        """G19.292: the fix budget is spent: the stage runs once more on a fresh read of the recipe before the owner is
+        asked. Only a second failure reaches the inbox. The cap is per stage (max_fix), never one number for all."""
+        if not (fixable and self.allow_fix and n_fix >= max_fix > 0) or sid in self.spent_retried:
+            return False
+        self.spent_retried.add(sid)
+        self.say(f"    {sid}: fix budget of {max_fix} spent; one clean re-run before anyone is asked")
+        return True
 
     def _found_elsewhere(self, repos, tail, tips, detached=None):
         """The model committed, but not where the build reads: name the commit(s); bring them in when they apply.
@@ -1109,7 +1159,7 @@ class Emerge:
               "counts": {"stages": len(report["stages"]),
                          "built": sum(e.get("status") == "pass" for e in report["stages"]),
                          "cached": sum(e.get("status") == "skip" for e in report["stages"]),
-                         "fixes": len(report["fixes"]), "llm_calls": self.llm_calls, "owner_prompts": 0},
+                         "fixes": len(report["fixes"]), "fixes_by_stage": fixes_by_stage(report["fixes"]), "llm_calls": self.llm_calls, "owner_prompts": 0},
               "sessions": [], "baseline_s": int(base * 60) if base else None,
               "notes": [f"mode {self.mode}", f"host {self.who}", "ratio = wall / (bare + tests)"]
               + ([f"vs the pre-AI baseline {base} min: {wall / 60:.1f} min wall"] if base else [])}

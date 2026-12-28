@@ -293,6 +293,32 @@ def replace_quiet(tmp, target):
     return _park(tmp, target, [])
 
 
+PARKED_TAIL = 256 * 1024     # the journal is read from its end: only the newest parked paths matter
+
+
+def settle_parked():
+    """The next run (keeper, once a day): every NAME.new the journal says was parked goes in place when its holder has
+    gone, and the journal says so ("settled"). A held file is never overwritten (_try_replace). -> number put in place."""
+    try:
+        with open(_log_path(), "rb") as f:
+            f.seek(0, os.SEEK_END)
+            start = max(0, f.tell() - PARKED_TAIL)
+            f.seek(start)
+            lines = f.read().decode("utf-8", "replace").splitlines()[bool(start):]     # a cut first line is dropped
+    except OSError:
+        return 0
+    seen, n = set(), 0
+    for line in reversed(lines):
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if e.get("event") == "parked" and e.get("path") not in seen:
+            seen.add(e["path"])
+            n += bool(settle(Path(e["path"])))
+    return n
+
+
 HALF_WRITTEN = re.compile(r"\.(\d+)(?:\.\d+)?\.tmp$")     # NAME.PID.tmp and NAME.PID.THREAD.tmp: how every tool names them
 HALF_OLD_S = 3600
 HALF_DEPTH = 3            # folders below a root that are looked into: the 90,000 files deeper take 72 s to walk

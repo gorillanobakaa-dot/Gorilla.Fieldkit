@@ -318,20 +318,39 @@ def is_seat(session):
         return False
 
 
-def start_pending(now=None, pol=None, start=None):
-    """G14.47: a note whose fresh job could not start (daily limit, refused start) is never lost: the brief with the
-    handover waits, and each sweep starts it when a place is free. -> the hashes started."""
-    pol = pol or policy()
-    now = time.time() if now is None else now
-    done, today, pend = set(), 0, []
+def _ledger_state(now):
+    """One pass over the ledger: hashes started, fresh jobs started today, pending briefs, the last waiting count, last failed start per brief."""
+    done, today, pend, last_wait, fails = set(), 0, [], None, {}
     for r in rows():
-        if r["kind"] == "fresh":
+        if r["kind"] == "waiting":
+            last_wait = r.get("count")
+        elif r["kind"] == "start_failed":
+            fails[r.get("hash")] = r["ts"]
+        elif r["kind"] == "fresh":
             done.add(r.get("hash"))
             if now - r["ts"] < 86400 and r.get("started"):
                 today += 1
         elif r["kind"] == "pending":
             pend.append({k: r.get(k) for k in ("hash", "brief", "cwd", "session")})
+    return done, today, pend, last_wait, fails
+
+
+def _note_failed(now, h, err, fails):
+    """The first failed start of a brief is written, then one line a day: never silence, never a line at every sweep."""
+    if now - fails.get(h, 0) >= 86400:
+        log("start_failed", now, hash=h, error=f"{type(err).__name__}: {err}"[:300])
+
+
+def start_pending(now=None, pol=None, start=None):
+    """G14.47: a note whose fresh job could not start (daily limit, refused start) is never lost: the brief with the
+    handover waits, and each sweep starts it when a place is free. -> the hashes started."""
+    pol = pol or policy()
+    now = time.time() if now is None else now
+    done, today, pend, last_wait, fails = _ledger_state(now)
     out = []
+    live = [r for r in pend if r.get("hash") not in done and Path(r.get("brief") or "").is_file()]
+    if live and today >= int(pol["fresh"]["max_per_day"]) and last_wait != len(live):
+        log("waiting", now, count=len(live), oldest=live[0].get("hash"), why="daily limit of fresh jobs reached")  # G19.264 W96
     for r in pend:
         h = r.get("hash")
         if h in done or not Path(r.get("brief") or "").is_file():
@@ -340,7 +359,8 @@ def start_pending(now=None, pol=None, start=None):
             break
         try:
             (start or _start_job)(Path(r["brief"]), pol, r.get("cwd") or "")
-        except Exception:  # noqa: BLE001 - it stays pending for the next sweep
+        except Exception as e:  # noqa: BLE001 - it stays pending for the next sweep, and the reason is written (W78)
+            _note_failed(now, h, e, fails)
             continue
         log("fresh", now, session=r.get("session", ""), hash=h, started=True)
         done.add(h)
@@ -566,7 +586,7 @@ def over(spend, now=None, pol=None):
         if len(past) >= int(c["velocity_min_days"]) and d >= float(c["velocity_min_usd"]):
             avg = sum(past) / len(past)
             if d > float(c["velocity_factor"]) * avg:
-                out.append(f"{prov}: ${d:.2f} today, over {c['velocity_factor']}x the ${avg:.2f} average day (velocity)")
+                out.append(f"{prov}: ${d:.2f} today, over {c['velocity_factor']}x the ${avg:.2f} average day (velocity); new jobs start again tomorrow, and only the owner changes the factor")
     return out
 
 

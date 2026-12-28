@@ -4635,6 +4635,29 @@ tools:
     twice: "the second look says the same; the remembered list moves only with --seen"
   notes: "Born 2026-12-25: a weekly Fieldkit job kept a logon trigger, started at every logon for days and grew to 1 GB; nobody read the list of what starts with the computer, and Autoruns sat unused. Windows: the Run keys, the Startup folders, one `schtasks /query /xml ONE` and the services set to start by themselves (125 entries in 0.8 s on the owner's laptop); Autoruns (`autorunsc -a l -c -nobanner`) adds the places those miss (14 more there) and is started only when the person accepted its license: Fieldkit never passes -accepteula. The first look remembers the list by itself; later looks never move it. Fieldkit's own rule (zero/schedule.py LONG_MIN: a job for once a day or less never starts at a logon) is checked on Fieldkit's own entries only; other programs are listed, not judged. `schedule.follow_update` runs the same check right after an update wrote the timers again, and `fieldkit who storm` names this command when the stretch is within 30 minutes of the computer's start. It switches nothing off."
 
+- id: who-asked-admin
+  title: "Which program asked Windows for administrator rights - the program, its parent and the command line, read from the record of program starts"
+  harness: thermal
+  doors: {tui: null, tui_why: "it reads the record of program starts and prints one answer line and a short list; nothing is picked on a screen"}
+  entry: [python, -m, fieldkit, who, asked-admin]
+  path: ${FIELDKIT}/fieldkit/who/askedadmin.py
+  inputs:
+    - {name: minutes, flag: --minutes, type: int, required: false, help: "how far back to look (default 60)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+  effects: [reads-files, processes]
+  safety: safe
+  output: own
+  cost: quick
+  exits: {3: "NOT CHECKED: no program-start record was read and our own door wrote none (0 = records were read, with or without a match)"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_adminprompts.py"]
+  e2e: {linux: e2e-who-asked-admin-linux, windows: e2e-who-asked-admin-windows}
+  skill: skills/fieldkit-hog/SKILL.md
+  person:
+    holds: ["a prompt keeps appearing", "how many minutes back to look"]
+    twice: "the second run reads the same stretch again and changes nothing"
+  notes: "Born 2026-12-27 (G19.202): the cleaner's send-off check raised the administrator prompt for 9 minutes and nothing named who asked. Reads the same records as who storm (Sysmon event 1, Security 4688, auditd) and keeps starts whose command line has -Verb RunAs, runas, --elevated or an elevation context. The doors that stop the asking are fieldkit.core.adminask.may_ask_admin and the list fieldkit/method/admin_prompts.yaml, checked by the push gate admin-prompts. Cookbook procedure administrator-prompt-keeps-coming. Answers: CERTAIN = a prompt our own door allowed (state/admin-asks.jsonl) or a start whose command line asks; LIKELY = the start just before a consent.exe start (a guess). Cannot name: a prompt raised by another program through ShellExecute with no record and no Sysmon/4688 history, or a declined prompt of a program we do not own. NOT verified: a live Windows record."
+
 - id: who-license
   title: "The Sysinternals license - shows whether it is accepted and by whom; accept and undo work only under the mandate line"
   harness: thermal
@@ -4873,7 +4896,7 @@ tools:
   effects: [network]
   safety: safe
   output: own
-  exits: {0: "nothing is held", 1: "NOT CHECKED: GitHub could not be read", 2: "bad usage", 3: "a job is HELD"}
+  exits: {0: "nothing is held", 1: "NOT CHECKED: GitHub, or only the annotations of a running job, could not be read", 2: "bad usage", 3: "a job is HELD"}
   platforms: [windows, linux]
   e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
   person:
@@ -4890,7 +4913,7 @@ tools:
   entry: [python, -m, fieldkit, kpi]
   path: ${FIELDKIT}/fieldkit/github/kpi.py
   inputs:
-    - {name: what, type: positional, required: false, help: "where = the narrowest place now; compare = before and after --at TIME; batch = one merge batch step by step (all from local files)"}
+    - {name: what, type: positional, required: false, help: "alarms = alarms raised, acted on, ignored; chain = check the alarm diary; where = the narrowest place now; compare = before and after --at TIME; batch = one merge batch step by step (all from local files)"}
     - {name: at, flag: --at, required: false, help: "compare: the moment of the change, YYYY-MM-DD HH:MM"}
     - {name: hours, flag: --hours, required: false, help: "length of a window (2)"}
     - {name: compute, flag: --compute, type: flag, required: false, help: "read now and send new alarms to Zero"}
@@ -6186,6 +6209,26 @@ tools:
     holds: ["whether the harness learns anything", "how many days back to look"]
     twice: "the second run prints the same answer; it only reads git"
   notes: "Born 2026-12-26: the owner could not see whether experience reaches the harness. One git log per file class, never per commit; a test that was only moved is not counted. Mutation plan tests/learned_mutations.yaml. NOT verified: the count on Linux outside CI."
+
+- id: funcs
+  title: "The functions of a file or a folder before and after an edit: SAME, MOVED, CHANGED (with the constants, names, calls, attributes, operators and statements that differ), LOST, ADDED (fk funcs BEFORE AFTER)"
+  harness: fieldkit
+  doors: {tui: null, tui_why: "it prints one short list"}
+  entry: [python, -m, fieldkit, funcs]
+  path: ${FIELDKIT}/fieldkit/method/funcdiff.py
+  inputs: [{name: before, type: string, required: true, help: "a file or a folder, or REF:PATH read from git"}, {name: after, type: string, required: true, help: "a file or a folder, or REF:PATH read from git"}, {name: json, flag: --json, type: flag, required: false, help: "JSON"}]
+  effects: []
+  safety: read-only
+  output: own
+  platforms: [linux, windows]
+  exits: {2: "usage", 3: "a function CHANGED or was LOST, or a file could not be read (NOT CHECKED)"}
+  e2e: {linux: e2e-lessons-linux, windows: e2e-lessons-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_funcdiff.py"]
+  skill: skills/fieldkit-tools/SKILL.md
+  person:
+    holds: ["the file or folder before", "the file or folder after"]
+    twice: "the second run prints the same answer; it only reads"
+  notes: "G19.204 (owner 2026-12-26): a proven tool is edited only where a fault or a need touches it; a pure move shows no changed part. Mutation plan tests/funcdiff_mutations.yaml."
 
 - id: lessons-add
   title: "Write a lesson down from any folder: one line (what failed, what fixed it) into state/coordination/lessons/<session>.md of the main checkout, also from a linked worktree whose agent app refuses editor writes outside it"

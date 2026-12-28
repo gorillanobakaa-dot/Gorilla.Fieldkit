@@ -56,14 +56,14 @@ def boundary(name, every):
 
 
 def _limit_xml(job):
-    """A job's `limit` in minutes (default 5); 0 = no limit. LONG HORIZON (2026-12-14): the keeper pass was stopped
+    """A job's `limit` in minutes (default 0 = no limit, G19.277: a job that waits or queues is never stopped on time alone). LONG HORIZON (2026-12-14): the keeper pass was stopped
     by Windows at 5 minutes while it started jobs, before it saved them, so the next pass started the same rows again."""
-    m = int(job.get("limit", 5))
+    m = int(job.get("limit", 0))
     return f"PT{m}M" if m > 0 else "PT0S"
 
 
 def _limit_systemd(job):
-    m = int(job.get("limit", 5))
+    m = int(job.get("limit", 0))
     return str(m * 60) if m > 0 else "infinity"
 
 
@@ -349,8 +349,15 @@ def own_startup(read=None):
 def run_now(job, platform=None, run=fkproc.run):
     """Ask the scheduler to start `job` now, the way its timer starts it: the same program, folder, user and priority.
     One start, not waited for; while a round still runs it changes nothing (IgnoreNew, a unit already active, and the
-    round's own lock). -> True when the scheduler took the order."""
+    round's own lock). A job naming its `loop` is not started while that loop rests (hog rest_left).
+    -> True when the scheduler took the order."""
     platform = platform or sys.platform
+    if job.get("loop"):                     # G19.465: a loop that still rests is not started: its round would be skipped in silence
+        from ..hog import registry
+        line = registry.rest_line(job["loop"])
+        if line:
+            print(line, file=sys.stderr)
+            return False
     cmd = (["schtasks", "/Run", "/TN", job["task"]] if platform == "win32" else
            ["systemctl", "--user", "start", "--no-block", f"{job['unit']}.service"] if platform.startswith("linux") else
            ["launchctl", "kickstart", f"gui/{getattr(os, 'getuid', int)()}/{job['label']}"] if platform == "darwin" else None)

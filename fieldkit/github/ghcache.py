@@ -30,6 +30,17 @@ def family(key):
     return re.sub(r"\d{3,}", "N", re.sub(r"[0-9a-f]{12,}", "H", key or ""))
 
 
+class Cut(list):
+    """A listing that stopped at its page cap: `summary` carries it as `partial` and `render` prints it."""
+
+
+def _say_cut(repo, out, page):
+    if page > 20:                                     # G19.323 W181: the totals are of a part, and it is said
+        print(f"cache list of {repo} cut after {len(out)} entries (20 pages): totals are partial", file=sys.stderr)
+        return Cut(out)
+    return out
+
+
 def read(gh, repo):
     out, page = [], 1
     while page <= 20:
@@ -42,7 +53,7 @@ def read(gh, repo):
         if len(rows) < 100:
             break
         page += 1
-    return out
+    return _say_cut(repo, out, page)
 
 
 def summary(entries):
@@ -54,6 +65,7 @@ def summary(entries):
     total = sum(e["bytes"] for e in entries)
     pr = sum(e["bytes"] for e in entries if e["ref"].startswith("refs/pull/"))
     return {"entries": len(entries), "bytes": total, "limit_bytes": LIMIT_BYTES, "over": total > LIMIT_BYTES,
+            "partial": f"first {len(entries)} read" if isinstance(entries, Cut) else "",
             "pr_scope_bytes": pr, "families": sorted(fams.values(), key=lambda f: -f["bytes"])}
 
 
@@ -112,6 +124,8 @@ def render(repo, s):
     L = [f"ACTIONS CACHE of {repo}: {gb(s['bytes'])} of {gb(s['limit_bytes'])} in {s['entries']} entries"
          + ("  OVER THE LIMIT: GitHub evicts the oldest, runs download again" if s["over"] else ""),
          f"  in pull request scopes: {gb(s['pr_scope_bytes'])} (a pull request cannot read another's; main's are shared)"]
+    if s.get("partial"):
+        L.append(f"  PARTIAL: {s['partial']}; the size and the limit line are of this part, not the whole")
     for f in s["families"][:8]:
         L.append(f"  {gb(f['bytes']):>8}  {f['entries']:4d}  {f['family'][:90]}")
     return "\n".join(L)

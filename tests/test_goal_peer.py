@@ -25,6 +25,8 @@ def iso(tmp_path, monkeypatch):
     from fieldkit.core import eta
     monkeypatch.setattr(eta, "HISTORY", tmp_path / "history.jsonl")
     monkeypatch.setattr(goal, "_WORKERS", {})
+    from fieldkit import admission                              # G19.288: two lanes whatever the CI runner measures
+    monkeypatch.setattr(admission, "base_slots", lambda **kw: 2)
 
 
 def pjob(jid, tmp_path, **kw):
@@ -286,3 +288,8 @@ def test_peer_load_is_asked_once_per_ttl(monkeypatch):
     t[0] += goal_peer.PEER_TTL + 1
     goal_peer.place(spec, now=lambda: t[0])
     assert len(calls) == 2
+
+
+def test_g19_252_rounds_are_no_cap_by_default():
+    from fieldkit.autopilot import goal
+    assert goal.MAX_ROUNDS == 0

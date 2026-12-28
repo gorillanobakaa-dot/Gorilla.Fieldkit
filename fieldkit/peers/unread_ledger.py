@@ -510,6 +510,47 @@ def _stamp(sent):
         save(d)
 
 
+REWAKE_S = 3600
+
+
+def _rewake_stage(now):
+    return f"wake-{int(now // REWAKE_S)}"
+
+
+def _rewake_rows(now):
+    zero, stage = current_zero(), _rewake_stage(now)
+    return [r for r in open_rows() if "owner" in r["escalated"] and stage not in r["escalated"] and to_the_seat(r, zero)]
+
+
+def _stamp_rewake(rows, stage):
+    with _Lock(store_path()):
+        d = load()
+        for r in rows:
+            n = d["notes"].get(_key(r["channel"], r["id"], r["owner"]))
+            if n:
+                n["escalated"] = [e for e in n["escalated"] if not e.startswith("wake-")] + [stage]
+        save(d)
+
+
+def rewake_seat(now=None, notify_zero=None):
+    """G19.266 W13: a note to Zero already raised to the owner keeps waking Zero, once per hour, until it is acked or
+    answered. The one owner item is never written again. -> the rows woken."""
+    now = time.time() if now is None else now
+    rows = _rewake_rows(now)
+    if not rows:
+        return []
+    text = (f"STILL UNREAD {len(rows)} note(s) to Zero, raised to the owner already (oldest {age_min(rows[0], now)} min, "
+            f"first: {rows[0]['id']}). Read and ack them: fieldkit peers unread list")
+    try:
+        sent = (notify_zero or _send_zero)(text)
+    except Exception:  # noqa: BLE001 - tried again next round
+        return []
+    if not sent:
+        return []
+    _stamp_rewake(rows, _rewake_stage(now))
+    return rows
+
+
 def escalate_seat(now=None, inbox_add=None):
     """The notes to Zero unread past ZERO_AFTER_MIN -> ONE line for the owner that covers them all, each note once.
     -> the rows told. Nothing is moved: silence alone never takes the seat."""
@@ -524,11 +565,28 @@ def escalate_seat(now=None, inbox_add=None):
            "Zero knows. Read them: fieldkit peers unread list. Who holds the seat: fieldkit zero.")
     try:
         if (inbox_add or _owner_line)(SEAT_TITLE, why, "") is False:
+            _seat_failed(rows, now, "inbox refused the line")
             return []
-    except Exception:  # noqa: BLE001 - not marked, so tried again next round
+    except Exception as e:  # noqa: BLE001 - not marked, so tried again next round
+        _seat_failed(rows, now, f"{type(e).__name__}: {e}")
         return []
     _stamp({"owner": rows})
     return rows
+
+
+def _seat_failed(rows, now, error):
+    """G19.266 W79: a failed owner write is one event line with the age of the oldest unwritten note and a count,
+    so a lost wake is seen, and the next round tries again."""
+    import json
+    path = store_path().parent / "seat-events.jsonl"
+    line = {"ts": int(now), "event": "seat-owner-write-failed", "notes": len(rows),
+            "oldest_min": age_min(rows[0], now), "error": error}
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(line) + "\n")
+    except OSError:
+        pass
 
 
 def escalate(now=None, notify_zero=None, inbox_add=None):
@@ -538,6 +596,7 @@ def escalate(now=None, notify_zero=None, inbox_add=None):
     now = time.time() if now is None else now
     seat, zero = escalate_seat(now, inbox_add), current_zero()
     notify_zero = notify_zero or _send_zero
+    rewake_seat(now, notify_zero)
     inbox_add = inbox_add or _owner_inbox
     za, oa = zero_after_s(), owner_after_s()
     with _Lock(store_path()):
@@ -679,29 +738,52 @@ def _sync_said(n_open, always, as_json):
     return line
 
 
+def _ladder(ids, did, out):
+    """G19.245: a read mark is no action. A note of a keeper alarm stays an open alarm unless `did` names a row or commit."""
+    try:
+        from ..github import alarmladder
+        for i in ids:
+            if alarmladder.answered(i, did, time.time()) == "bare":
+                out(f"ALARM STAYS OPEN: a bare ack is no action. NEXT: fieldkit peers unread ack {i} --did G12.3")
+    except Exception:  # noqa: BLE001 - an ack is never lost to the ladder
+        pass
+
+
+def _marked_said(a, n, unknown, out):
+    out(json.dumps({"changed": n, "unknown": unknown}) if a.json else
+        _w("marked_acked" if a.action == "ack" else "marked_answered", n=n)
+        + (_w("no_note", ids=", ".join(unknown)) if unknown else ""))
+    if not a.json:
+        out("NEXT: fieldkit peers unread check")
+        if a.action == "ack":
+            _ladder(a.ids, a.did, out)
+
+
+def _mark_cmd(ap, a, out):
+    """ack, answer: mark the notes read; -> the exit code."""
+    if not a.ids:
+        ap.error(f"{a.action} needs at least one note id")
+    n = sum(mark(i, "acked" if a.action == "ack" else "answered", by=a.as_name) for i in a.ids)
+    d = load()
+    unknown = [i for i in a.ids if not known(i, d)]          # never silent: every id that named nothing is said
+    _marked_said(a, n, unknown, out)
+    return 3 if unknown else (0 if n else 1)
+
+
 def main(argv=None, out=print):
     ap = argparse.ArgumentParser(prog="fieldkit peers unread", description=__doc__.split("\n")[0])
     ap.add_argument("action", nargs="?", default="list", choices=["list", "check", "ack", "answer", "sync", "clean", "escalate"])
     ap.add_argument("ids", nargs="*", help="ack, answer: note ids (M-xxxx, #1234)")
     ap.add_argument("--station", help="list, check: only the notes this station owns")
     ap.add_argument("--as", dest="as_name", help="ack, answer: the owner whose copy is read (default: every owner)")
+    ap.add_argument("--did", default="", help="ack: the plan row or commit you acted with; a bare ack leaves a keeper alarm open")
     ap.add_argument("--all", action="store_true", help="list: closed rows too")
     ap.add_argument("--mine", action="store_true", help="list, check: only THIS session's notes, newest first, "
                     "machine chatter left out; the ack command comes with the ids")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if a.action in ("ack", "answer"):
-        if not a.ids:
-            ap.error(f"{a.action} needs at least one note id")
-        n = sum(mark(i, "acked" if a.action == "ack" else "answered", by=a.as_name) for i in a.ids)
-        d = load()
-        unknown = [i for i in a.ids if not known(i, d)]          # never silent: every id that named nothing is said
-        out(json.dumps({"changed": n, "unknown": unknown}) if a.json else
-            _w("marked_acked" if a.action == "ack" else "marked_answered", n=n)
-            + (_w("no_note", ids=", ".join(unknown)) if unknown else ""))
-        if not a.json:
-            out("NEXT: fieldkit peers unread check")
-        return 3 if unknown else (0 if n else 1)
+        return _mark_cmd(ap, a, out)
     if a.action == "escalate":
         sync()
         s = escalate()

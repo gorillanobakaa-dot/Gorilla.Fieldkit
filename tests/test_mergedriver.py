@@ -596,3 +596,140 @@ def test_two_lessons_that_each_add_a_memory_trace_line_merge(tmp_path):
 
 def test_the_real_memory_trace_is_cut_into_every_entry_it_has():
     assert md._parses((ROOT / "rules/memory_trace.yaml").read_text("utf-8"), "trace")
+
+
+COOK = "projects/fieldkit/cookbook.yaml"
+
+
+def cook_repo(repo):
+    """The real Fieldkit cookbook, committed on main of the test clone."""
+    (repo / COOK).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / COOK, repo / COOK)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "the cookbook")
+    return repo / COOK
+
+
+def cook_procedure(pid):
+    """One more procedure at the end of the cookbook: where every repair writes."""
+    def edit(w):
+        p = w / COOK
+        t = p.read_text("utf-8")
+        new = (f'\n  - id: {pid}\n    title: "A test procedure {pid}"\n    steps:\n'
+               f'      - {{id: Z1, does: "Do {pid}.", run: "fieldkit doctor", systems: [linux, windows], next: null}}\n')
+        p.write_bytes((t.rstrip("\n") + "\n" + new).encode("utf-8"))
+    return edit
+
+
+def test_two_repairs_that_each_add_a_procedure_at_the_end_of_the_cookbook_merge(repo):
+    """2026-12-27: three merge batches in a row left pull requests out, "a real conflict in projects/fieldkit/
+    cookbook.yaml"; each had only added its own procedure after the last one."""
+    f = cook_repo(repo)
+    ids = [p["id"] for p in yaml.safe_load(f.read_text("utf-8"))["procedures"]]
+    branch(repo, "a", cook_procedure("zz-first-repair"))
+    branch(repo, "b", cook_procedure("zz-second-repair"))
+    git(repo, "merge", "-q", "--no-edit", "a")
+    r = git(repo, "merge", "--no-edit", "b", check=False)
+    assert r.returncode == 0, r.stdout + r.stderr                      # without the driver: CONFLICT at the end
+    text = f.read_text("utf-8")
+    after = [p["id"] for p in yaml.safe_load(text)["procedures"]]
+    assert "<<<<<<<" not in text and after[:len(ids)] == ids           # no procedure of main moved
+    assert sorted(after[len(ids):]) == ["zz-first-repair", "zz-second-repair"]
+    assert git(repo, "status", "--porcelain").stdout == ""
+
+
+def test_one_procedure_changed_two_ways_still_conflicts(repo):
+    f = cook_repo(repo)
+    first = yaml.safe_load(f.read_text("utf-8"))["procedures"][0]["id"]
+
+    def change(words):
+        def edit(w):
+            p = w / COOK
+            t = p.read_text("utf-8")
+            at = t.index("\n", t.index(f"  - id: {first}\n")) + 1
+            p.write_bytes((t[:at] + f"    note: {words}\n" + t[at:]).encode("utf-8"))
+        return edit
+    branch(repo, "a", change("one reading"))
+    branch(repo, "b", change("another reading"))
+    git(repo, "merge", "-q", "--no-edit", "a")
+    assert git(repo, "merge", "--no-edit", "b", check=False).returncode != 0
+    assert "<<<<<<<" in f.read_text("utf-8")
+
+
+PRE = "fieldkit/method/preflight.yaml"
+
+
+def pre_repo(repo):
+    """The real push-check list, committed on main of the test clone."""
+    (repo / PRE).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / PRE, repo / PRE)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "the push-check list")
+    return repo / PRE
+
+
+def pre_add(after, line):
+    """One more line right after a line of the push-check list: where every job writes its own."""
+    def edit(w):
+        p = w / PRE
+        t = p.read_text("utf-8")
+        assert t.count(after) == 1
+        p.write_bytes(t.replace(after, after + line).encode("utf-8"))
+    return edit
+
+
+def pre_merge(repo, one, two):
+    branch(repo, "a", one)
+    branch(repo, "b", two)
+    git(repo, "merge", "-q", "--no-edit", "a")
+    return git(repo, "merge", "--no-edit", "b", check=False)
+
+
+def test_g19_457_two_jobs_that_each_add_a_reason_to_the_push_check_list_merge(repo):
+    """2026-12-27 17:28: the merge train left out 3563, 3577 and 3626, "a real conflict in fieldkit/method/
+    preflight.yaml"; each had only added its own line to the map of reasons, at the same place."""
+    f = pre_repo(repo)
+    before = yaml.safe_load(f.read_text("utf-8"))
+    r = pre_merge(repo, pre_add("file_only_reasons:\n", '  test_zz_first.py: "the first reason"\n'),
+                  pre_add("file_only_reasons:\n", '  test_zz_second.py: "the second reason"\n'))
+    assert r.returncode == 0, r.stdout + r.stderr                      # without the driver: CONFLICT on the first line
+    text = f.read_text("utf-8")
+    after = yaml.safe_load(text)
+    new = {k: v for k, v in after["file_only_reasons"].items() if k not in before["file_only_reasons"]}
+    assert new == {"test_zz_first.py": "the first reason", "test_zz_second.py": "the second reason"}
+    after["file_only_reasons"] = before["file_only_reasons"]
+    assert "<<<<<<<" not in text and after == before                   # nothing else of main moved
+    assert git(repo, "status", "--porcelain").stdout == ""
+
+
+def test_g19_457_two_jobs_that_each_add_a_gate_to_the_push_check_list_merge(repo):
+    f = pre_repo(repo)
+    ids = [g["id"] for g in yaml.safe_load(f.read_text("utf-8"))["gates"]]
+
+    def gate(name):
+        return f"- id: {name}\n  fn: fieldkit.method.ciwatch:main_red_gate\n  files: [zz/{name}]\n"
+    r = pre_merge(repo, pre_add("gates:\n", gate("zz-first-gate")), pre_add("gates:\n", gate("zz-second-gate")))
+    assert r.returncode == 0, r.stdout + r.stderr
+    after = [g["id"] for g in yaml.safe_load(f.read_text("utf-8"))["gates"]]
+    assert sorted(after[:2]) == ["zz-first-gate", "zz-second-gate"] and after[2:] == ids
+
+
+def test_g19_457_one_reason_written_two_ways_still_conflicts(repo):
+    f = pre_repo(repo)
+    r = pre_merge(repo, pre_add("file_only_reasons:\n", '  test_zz_same.py: "one reading"\n'),
+                  pre_add("file_only_reasons:\n", '  test_zz_same.py: "another reading"\n'))
+    assert r.returncode != 0 and "<<<<<<<" in f.read_text("utf-8")
+
+
+def test_g19_457_a_section_with_no_entry_rule_changed_two_ways_still_conflicts(repo):
+    f = pre_repo(repo)
+    r = pre_merge(repo, pre_add("  advisory_jobs: [durations]\n", "  zz_one: 1\n"),
+                  pre_add("  advisory_jobs: [durations]\n", "  zz_two: 2\n"))
+    assert r.returncode != 0 and "<<<<<<<" in f.read_text("utf-8")
+
+
+def test_g19_457_the_real_push_check_list_is_cut_into_every_entry_it_has():
+    real = (ROOT / PRE).read_text("utf-8")
+    assert md._parses(real, "preflight")
+    twice = real.replace("file_only_reasons:\n", 'file_only_reasons:\n  test_zero_fold.py: "said twice"\n')
+    assert not md._parses(twice, "preflight")                          # YAML would keep one and drop the other

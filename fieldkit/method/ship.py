@@ -109,6 +109,43 @@ def _tree(repo, ref):
     return _rev(repo, f"{ref}^{{tree}}")
 
 
+def note_base_wait(repo, base, pr, now=None):
+    """G19.272: a pull request held because its base requires no CI check is written down with the time it was first
+    held; `ship status` says it and the settings doctor's pass reads the base again. -> the line."""
+    from . import mergeproof
+    now = time.time() if now is None else now
+    path = mergeproof.state_dir(repo) / "base-waits.json"
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        rows = {}
+    row = rows.setdefault(str(pr), {"base": base, "since": now})
+    path.write_text(json.dumps(rows), encoding="utf-8", newline="\n")
+    return f"PR #{pr} waits for a required check on {base} since {time.strftime('%Y-%m-%d', time.localtime(row['since']))}"
+
+
+def base_waits(repo):
+    """-> [line] for every pull request held for a missing required check (cleared by clear_base_wait)."""
+    from . import mergeproof
+    try:
+        rows = json.loads((mergeproof.state_dir(repo) / "base-waits.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [f"PR #{n} waits for a required check on {r['base']} since "
+            f"{time.strftime('%Y-%m-%d', time.localtime(r['since']))}" for n, r in sorted(rows.items())]
+
+
+def clear_base_wait(repo, pr):
+    from . import mergeproof
+    path = mergeproof.state_dir(repo) / "base-waits.json"
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if rows.pop(str(pr), None) is not None:
+        path.write_text(json.dumps(rows), encoding="utf-8", newline="\n")
+
+
 def status(repo=".", base="main", fetch=True):
     branch = git(repo, "branch", "--show-current").stdout.strip()
     if not branch:
@@ -121,7 +158,9 @@ def status(repo=".", base="main", fetch=True):
         git(repo, "fetch", "--quiet", "origin", branch)
     local, remote, base_ref = _rev(repo, "HEAD"), _rev(repo, f"origin/{branch}"), _rev(repo, f"origin/{base}")
     dirty = bool(git(repo, "status", "--porcelain").stdout.strip())
-    rep = {"branch": branch, "base": base, "local": local, "remote": remote, "dirty": dirty}
+    from . import releasegate
+    rep = {"branch": branch, "base": base, "local": local, "remote": remote, "dirty": dirty,
+           "hotfix_limit": releasegate.limit_in_force()}   # the number in force (G19.288 / W55)
     if remote is None:
         rep.update(ok=True, state="new-branch", next="push: fieldkit ship push")
     elif remote == local:
@@ -139,7 +178,7 @@ def status(repo=".", base="main", fetch=True):
             rep.update(ok=False, state="diverged",
                        next=f"the remote branch has work that is not on {base}: merge origin/{branch} into yours and "
                             "resolve; never force-push")
-    return rep
+    return dict(rep, waits=base_waits(repo))
 
 
 def sync(repo=".", base="main"):
@@ -232,12 +271,54 @@ def note_push(repo, branch, began):
         f.write(json.dumps(row) + "\n")
 
 
+RETRY_AFTER_S = 300                                    # the next try of a send the network refused (the keeper's pass reads it)
+
+
+def note_retry(repo, kind, ref, head="", now=None, after=RETRY_AFTER_S):
+    """G19.273: a push or tag push the network refused 4 times is written down (kind, ref, head, time of the next
+    try) in the ship state, and the line says when. The record goes when the send succeeds (clear_retry)."""
+    from . import mergeproof
+    now = time.time() if now is None else now
+    path = mergeproof.state_dir(repo) / "retry.json"
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        rows = []
+    rows = [r for r in rows if (r.get("kind"), r.get("ref")) != (kind, ref)]
+    first = now
+    rows.append({"kind": kind, "ref": ref, "head": head or "", "next_at": now + after, "first_at": first})
+    path.write_text(json.dumps(rows), encoding="utf-8", newline="\n")
+    return f"tried again at {time.strftime('%H:%M', time.localtime(now + after))} by the keeper"
+
+
+def clear_retry(repo, kind, ref):
+    from . import mergeproof
+    path = mergeproof.state_dir(repo) / "retry.json"
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    path.write_text(json.dumps([r for r in rows if (r.get("kind"), r.get("ref")) != (kind, ref)]),
+                    encoding="utf-8", newline="\n")
+
+
+def due_retries(repo, now=None):
+    """The records whose time has come: what the keeper's pass runs again through the same gates."""
+    from . import mergeproof
+    now = time.time() if now is None else now
+    try:
+        rows = json.loads((mergeproof.state_dir(repo) / "retry.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [r for r in rows if float(r.get("next_at") or 0) <= now]
+
+
 def queue_push(repo=".", base="main", **kw):
     """The merge queue's push (batch, train, revert): the gates marked `at: push` are a session's own (G19.172)."""
     return push(repo, base, preflight=lambda r, b: _preflight(r, b, at="batch"), **kw)
 
 
-def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, preflight=_preflight):
+def push(repo=".", base="main", mandate=_mandate, preflight=_preflight):
     began = time.monotonic()
     lock = stale_lock(repo)
     if lock:
@@ -252,7 +333,7 @@ def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, pre
         return dict(st, pushed=False, next="",
                     said=f"nothing to push: origin/{st['branch']} is already at {(st.get('local') or '')[:12]}")
     from . import strikes
-    if strikes.parked_for(st["branch"]):               # parked: no more rounds
+    if strikes.parked_for(st["branch"], head=st.get("local")):    # parked on this very head: no more rounds
         return dict(st, ok=False, pushed=False, state="parked", error=strikes.refusal([st["branch"]]),
                     next="parked, go on with the plan; nothing was pushed")
     from ..integration import gate                       # docs/INTEGRATION.md: a branch that adds a capability not built in
@@ -271,21 +352,21 @@ def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, pre
                     next="re-point rules/proofs.yaml at the enforcer's current line (`fieldkit rules lint`), commit, push")
     # an unattended push reaches here only through the hard line, which asked the mandate first; here it is logged
     verdict, why, mpath = mandate("push", repo_path=repo)
-    delay, last = 2, ""
-    for _ in range(tries):
-        r = git(repo, "push", "-u", "origin", st["branch"], env=ship_env())
-        if r.returncode == 0:
-            note_push(repo, st["branch"], began)
-            if verdict == "allow":
-                _mandate_log(mpath, "push", why, branch=st["branch"], commit=st.get("local"))
-            return overlap_note(repo, base, pushed_report(repo, base, st, why if verdict == "allow" else ""))
-        last = (r.stderr or r.stdout).strip()
-        if refused_not_network(last):
-            return dict(st, ok=False, pushed=False, error=last[-1500:],
-                        next="the push was refused, not lost: fieldkit ship status says why")
-        sleep(delay)                                   # network: 2, 4, 8, 16 s
-        delay *= 2
-    return dict(st, ok=False, pushed=False, error=last[-300:], next="the network kept failing: try again later")
+    # G19.321 W189/W195: one try per call; a network failure is queued in the retry journal and the keeper's pass sends it
+    r = git(repo, "push", "-u", "origin", st["branch"], env=ship_env())
+    if r.returncode == 0:
+        note_push(repo, st["branch"], began)
+        clear_retry(repo, "branch", st["branch"])
+        if verdict == "allow":
+            _mandate_log(mpath, "push", why, branch=st["branch"], commit=st.get("local"))
+        return overlap_note(repo, base, pushed_report(repo, base, st, why if verdict == "allow" else ""))
+    last = (r.stderr or r.stdout).strip()
+    if refused_not_network(last):
+        return dict(st, ok=False, pushed=False, error=last[-1500:],
+                    next="the push was refused, not lost: fieldkit ship status says why")
+    when = note_retry(repo, "branch", st["branch"], st.get("local"))
+    return dict(st, ok=False, pushed=False, error=last[-300:], retry=when,
+                next=f"the network failed; queued: {when}")
 
 
 STRIKES_AT = 3                                         # STRIKES (rules/CORE.md; = strikes.LIMIT): own red commits per model
@@ -541,6 +622,7 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
         why = (f"PR #{pr['number']} ({pr['url']}): {base} does not require {', '.join(missing)}, so GitHub could merge "
                f"it before both OS checks pass. Auto-merge NOT enabled; the PR stays open."
                + (f" Bootstrap waits: {boot_why}." if boot_why else ""))
+        note_base_wait(repo, base, pr["number"])
         try:                                            # F2.4: a Board line, not an inbox item; the PR stays open
             from ..lifecycle import board
             board.note(f"No required CI check on {base}: PR #{pr['number']} left open", why)
@@ -548,6 +630,7 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
             pass
         return dict(rep, ok=False, state="no-required-checks", error=why,
                     next="the PR stays open; it merges once the base branch requires CI (owner: repository settings)")
+    clear_base_wait(repo, pr["number"])                 # the base requires the checks now: the PR goes its normal way
     from . import batch
     # the merge train (batch.yaml train): the PR is labelled, not auto-merged, so green PRs merge together
     by_train = (not branch.startswith("night/batch-") and batch.train_on(slug)
@@ -590,6 +673,8 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
         except Exception as e:  # noqa: BLE001 - the push and the PR stand
             nxt += f". Keeper timer NOT on ({type(e).__name__}): run `fieldkit keeper install`"
     how = "waits for the merge train" if by_train else "auto-merge on"
+    from ..core import livehere                      # G19.475: a repair that passed its checks runs here at once
+    nxt += livehere.after_push(repo, branch, run is fkproc.run)
     return dict(rep, ok=True, auto=True, train=by_train, said=f"{st.get('said', 'pushed')}; {pr['url']} {how}", next=nxt)
 
 
@@ -635,6 +720,8 @@ def refused_not_network(out):
     """A push git or a hook REFUSED (never retried: 2026-10-25, a pre-push hook's refusal was retried five times as
     "the network kept failing", its reasons cut to the last 300 characters)."""
     low = out.lower()
+    if "connection refused" in low:                    # the network's word, not a refusal (G19.321 W190)
+        return False
     return any(s in low for s in ("rejected", "non-fast-forward", "denied", "refused", "pre-push hook",
                                   "hook declined", "failed to push some refs",
                                   # no credential (an autopilot run has none, 2026-10-27): not the network either
@@ -695,7 +782,7 @@ def ship_env():
     return env
 
 
-def push_tag(repo=".", tag="", tries=5, sleep=time.sleep, mandate=_mandate, guard=None, hotfix="", gate=None):
+def push_tag(repo=".", tag="", mandate=_mandate, guard=None, hotfix="", gate=None):
     """Push ONE new tag, never moved: allowed when a mandate's `tags:` pattern matches and its commit is on origin,
     and the tagged commit can publish (tagguard: version, release notes, page, CI, tag not on origin)."""
     if not tag or not _rev(repo, f"refs/tags/{tag}"):
@@ -723,22 +810,22 @@ def push_tag(repo=".", tag="", tries=5, sleep=time.sleep, mandate=_mandate, guar
         return {"ok": False, "state": "not-release-ready", "tag": tag, "rows": g["rows"],
                 "error": "; ".join(f"{x['check']}: {x['say']}" for x in bad),
                 "next": bad[0]["run"] or f"fieldkit ship release-ready {tag}"}
-    delay, last = 2, ""
-    for _ in range(tries):
-        from . import shipjournal as sj
-        how, r = sj.guarded(sj.journal_path(repo), "tag-send", tag,
-                            lambda: bool(git(repo, "ls-remote", "--tags", "origin", f"refs/tags/{tag}",
-                                             env=ship_env()).stdout.strip()),
-                            lambda: git(repo, "push", "origin", f"refs/tags/{tag}", env=ship_env()))
-        if how == "adopted" or r.returncode == 0:
-            _mandate_log(mpath, "tag", why, tag=tag)
-            return {"ok": True, "state": "tag-pushed", "tag": tag, "pushed": True, "mandate": why}
-        last = (r.stderr or r.stdout).strip()
-        if refused_not_network(last):
-            return {"ok": False, "state": "refused", "tag": tag, "error": last[-1500:], "next": "nothing was forced"}
-        sleep(delay)
-        delay *= 2
-    return {"ok": False, "state": "network", "tag": tag, "error": last[-300:], "next": "try again later"}
+    # G19.321 W191/W195: one try per call; a network failure is queued in the retry journal (never lost)
+    from . import shipjournal as sj
+    how, r = sj.guarded(sj.journal_path(repo), "tag-send", tag,
+                        lambda: bool(git(repo, "ls-remote", "--tags", "origin", f"refs/tags/{tag}",
+                                         env=ship_env()).stdout.strip()),
+                        lambda: git(repo, "push", "origin", f"refs/tags/{tag}", env=ship_env()))
+    if how == "adopted" or r.returncode == 0:
+        clear_retry(repo, "tag", tag)
+        _mandate_log(mpath, "tag", why, tag=tag)
+        return {"ok": True, "state": "tag-pushed", "tag": tag, "pushed": True, "mandate": why}
+    last = (r.stderr or r.stdout).strip()
+    if refused_not_network(last):
+        return {"ok": False, "state": "refused", "tag": tag, "error": last[-1500:],
+                "next": f"nothing was forced; read the reason with: fieldkit ship status {tag}"}
+    when = note_retry(repo, "tag", tag)
+    return {"ok": False, "state": "network", "tag": tag, "error": last[-300:], "retry": when, "next": when}
 
 
 def release_is_empty(repo, extra, tag=""):
