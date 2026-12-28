@@ -146,7 +146,9 @@ def test_g19_475_only_a_failed_required_test_reads_red_and_an_unread_github_read
     asked = []
     assert L._pr_look(tmp_path, "fix/tries", run=lambda cmd, **k: asked.append(cmd) or Out) == want
     assert asked[0][:4] == ["gh", "pr", "view", "fix/tries"], "the whole list of checks, not the first 100 of `gh pr list`"
-    assert L._pr_look(tmp_path, "fix/tries", run=lambda *a, **k: Closed) == ""
+    assert L._pr_look(tmp_path, "fix/tries", run=lambda *a, **k: Closed) == "closed", "closed and not merged: proof, it comes off"
+    Closed.stdout = json.dumps({"state": "MERGED", "statusCheckRollup": checks})
+    assert L._pr_look(tmp_path, "fix/tries", run=lambda *a, **k: Closed) == "", "merged is main's business, not a take-off"
     assert L._pr_look(tmp_path, "fix/tries", run=lambda *a, **k: 1 / 0) == ""
 
 
@@ -180,3 +182,16 @@ def test_g19_475_a_change_comes_off_after_main_moved_its_lines_and_what_was_ther
     assert (tree / "fieldkit/keeper.py").read_bytes().decode() == OLD and not (tree / "fieldkit/new_tool.py").exists()
     kept = sorted(p.name for p in L.folder(tree).rglob("*") if p.name.startswith("before-") or p.name == "new_tool.py")
     assert len(kept) == 3, kept                                    # the patch of the old lines, the folder, the new file in it
+
+
+def test_settle_takes_off_only_a_proven_dead_change(two):
+    tree, work = two
+    change(work, "fieldkit/keeper.py")
+    assert L.go_live(work, tree, now=1).startswith(L.LIVE)
+    for unproven in ("open", "merged", None, "unknown"):
+        assert L.settle(tree, look=lambda t, n, u=unproven: u) == []
+        assert (tree / "fieldkit/keeper.py").read_bytes().decode() == NEW
+    said = L.settle(tree, look=lambda t, n: "closed")
+    assert said and said[0].startswith("taken off: fix/tries")
+    assert (tree / "fieldkit/keeper.py").read_bytes().decode() == OLD
+    assert L.entries(tree) == []
