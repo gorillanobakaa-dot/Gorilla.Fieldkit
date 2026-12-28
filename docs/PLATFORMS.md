@@ -65,7 +65,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 
 ## Beyond cards: pipelines, skills, workflows, hooks, modules
 
-61 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 44 native-only.
+62 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 45 native-only.
 
 | Id | Present on | Missing on | Status | Action | Target / reason | Effort | # | Evidence |
 |---|---|---|---|---|---|---|---|---|
@@ -112,6 +112,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `module:fieldkit/thermal/fanmode.py` | windows | linux | NATIVE-ONLY | CREATE | Gorilla TPFanControl and its shared section exist only on the ThinkPad under Windows; Lin… | M |  | fieldkit/thermal/fanmode.py |
 | `module:fieldkit/thermal/pdh.py` | windows | linux | NATIVE-ONLY | CREATE | reads Windows performance counters through pdh.dll in-process (no PowerShell, no console… | M |  | fieldkit/thermal/pdh.py |
 | `module:fieldkit/thermal/sensors.py` | windows | linux | NATIVE-ONLY | CREATE | reads the window of TPFanControl, a ThinkPad fan program for Windows; Linux reads hwmon d… | M |  | fieldkit/thermal/sensors.py |
+| `module:fieldkit/voice/doctor.py` | windows | linux | NATIVE-ONLY | CREATE | G19.516: the Windows branch of the voice reads the voices System.Speech already has (wind… | M |  | fieldkit/voice/doctor.py |
 | `module:fieldkit/who/answers.py` | windows | linux | NATIVE-ONLY | CREATE | only the license check reads the Windows registry (Sysinternals records an accepted EULA… | M |  | fieldkit/who/answers.py |
 | `module:fieldkit/who/setup.py` | windows | linux | NATIVE-ONLY | CREATE | it sizes the Windows Security event log (where process-start event 4688 lives) with wevtu… | M |  | fieldkit/who/setup.py |
 | `module:fieldkit/winkb/fixes.py` | windows | linux | NATIVE-ONLY | CREATE | the fix recipes change Windows registry values and Windows service start types, which Lin… | M |  | fieldkit/winkb/fixes.py |
