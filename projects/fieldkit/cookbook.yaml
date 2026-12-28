@@ -757,3 +757,9 @@ procedures:
     steps:
       - {id: R1, does: "Read the state of main and the fix jobs of the red streak: when the three fix jobs are spent the keeper names the next actor once (a revert pull request first), and an unreadable board says main state unknown.", say: {es: "Read the state of main and the fix jobs of the red streak: when the three fix jobs are spent the keeper names the next actor once (a revert pull request first), and an unreadable board says main state unknown.", it: "Read the state of main and the fix jobs of the red streak: when the three fix jobs are spent the keeper names the next actor once (a revert pull request first), and an unreadable board says main state unknown.", pt: "Read the state of main and the fix jobs of the red streak: when the three fix jobs are spent the keeper names the next actor once (a revert pull request first), and an unreadable board says main state unknown.", ro: "Read the state of main and the fix jobs of the red streak: when the three fix jobs are spent the keeper names the next actor once (a revert pull request first), and an unreadable board says main state unknown."},
          run: "fieldkit ship status", check: "fieldkit ship status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_mainred_cancel_rest.py]}
+
+  - id: a-heavy-run-did-not-start
+    title: "A heavy run did not start: read the queue, its place and the drop line"
+    steps:
+      - {id: A1, does: "Read the admission queue; a drop line names the next step, a slots setting above the limit says so, and a holder gives its slot back at any of its first 30 looks.", say: {es: "Read the admission queue.", it: "Read the admission queue.", pt: "Read the admission queue.", ro: "Read the admission queue."},
+         run: "fieldkit admit status", check: "fieldkit admit status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cookbook_steps.py]}
