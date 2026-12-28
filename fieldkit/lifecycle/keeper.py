@@ -3611,6 +3611,7 @@ def _tick(p=None, cfg=None, now=None, dry=False):
             return {"actions": [], "open": True, "timer": "", "held": False, "note": "another tick is running",
                     "holder": lock_holder()}
         st = load_state()
+        from . import slotfill as _sf
         _retries(st, now)
         led = p.ledger()
         try:
