@@ -2696,3 +2696,8 @@ rules:
     cost: "2026-12-27 audit W177-W180: a sample of 20 commits and an empty set on a failed read made a required check look absent."
     do: "A failed read judges nothing and says so (engine._judgeable); a name unseen in the first 20 commits is searched in up to 100 before it is called unreported."
     proof: "tests/test_g19_323_324_read_errors.py"
+  - id: message.an-order-fits-the-mode-of-the-session-it-is-written-for
+    dont: "Write an order for another session that asks for more readers at once than that session's mode lets run."
+    cost: "2026-12-27 audit W196: an order asked for four readers at once; the guard allowed one, so 7 of 8 starts were refused and 13 readers ran one by one."
+    do: "sessionmode.order_refusal reads the target mode (readers_at_once) and refuses the order with the number that fits; zero task calls it. The guard stays as the owner set it."
+    proof: "tests/test_g19_332_order_mode.py"
