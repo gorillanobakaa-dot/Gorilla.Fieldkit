@@ -25,7 +25,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import installed
+from . import heldfile, installed
 
 NEVER = re.compile(r"fieldkit/autopilot/(hardlines|claude_hook|budget|breaker)\.py$|fieldkit/method/(mutate\.py|codegate_proven\.yaml|"
                    r"dont\.yaml)$|fieldkit/desk/(tools\.yaml|platform_index\.json)$|(^|/)rules/")
@@ -198,7 +198,7 @@ def to_run_copy(tree, files, there):
             dst.parent.mkdir(parents=True, exist_ok=True)
             tmp = dst.with_name(dst.name + ".live-tmp")
             tmp.write_bytes(src.read_bytes())
-            os.replace(tmp, dst)                         # whole file or old file, never half of one
+            heldfile.replace(tmp, dst, reopen=False)     # whole file or old file, never half of one
             n += 1
         elif not src.is_file() and dst.is_file():
             dst.unlink()                                 # a file a live change added and that was taken off again
