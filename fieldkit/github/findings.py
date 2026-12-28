@@ -102,9 +102,18 @@ def _open_numbers():
         return None
 
 
+def _inbox_of(add_item, open_numbers):
+    """-> (where to file, the open item numbers there). Another inbox than the real one, with no numbers given, says
+    None: the real list says nothing about its items."""
+    if add_item is not None:
+        return add_item, open_numbers
+    from fieldkit.autopilot import inbox
+    return inbox.add, _open_numbers() if open_numbers is None else open_numbers
+
+
 def _close_gone(rows, live):
     """G19.306: a question whose inbox item is no longer open (answered, replaced) leaves the count."""
-    for r in rows:
+    for r in rows if live is not None else ():
         if isinstance(r.get("asked"), int) and r["asked"] not in live and r["status"] == "open":
             r.update(asked=None, answered="closed")
 
@@ -112,12 +121,8 @@ def _close_gone(rows, live):
 def ask_owner(rows, add_item=None, open_numbers=None):
     """File inbox items (kind roadblock) for the costliest unasked owner decisions, up to MAX_ASKED open at once.
     -> the ids asked now. Mutates `rows`. The same id is never asked twice while its question is open."""
-    if add_item is None:
-        from fieldkit.autopilot import inbox
-        add_item = inbox.add
-        open_numbers = _open_numbers() if open_numbers is None else open_numbers
-    if open_numbers is not None:    # another inbox than the real one: its item numbers say nothing about the real list
-        _close_gone(rows, open_numbers)
+    add_item, open_numbers = _inbox_of(add_item, open_numbers)
+    _close_gone(rows, open_numbers)
     open_now = sum(1 for r in rows if r.get("asked") and r["status"] == "open")
     out = []
     for r in sorted((r for r in rows if _wants_ask(r)), key=lambda r: -float(r.get("cost_per_day") or 0)):
