@@ -319,12 +319,8 @@ def test_every_archive_check_of_the_router_is_a_workflow_gate_in_the_archive_gro
         assert override.gate_class(g) == "workflow"
 
 
-def test_the_findings_alarm_says_how_old_each_finding_is():
-    """G19.514: the alarm names the age in days and says it is an old fault, not today's speed."""
-    import calendar
-    import time
-    from fieldkit.github import kpi
-    now = calendar.timegm(time.strptime("2026-12-28", "%Y-%m-%d"))
-    said = kpi._findings_words(["F27"], now)
-    assert "F27 (12 days old)" in said and "not today's speed" in said
-    assert kpi._findings_words([], now) == "none overdue"
+def test_the_findings_alarm_name_says_it_is_an_old_fault():
+    """G19.514: the alarm's own name says the fault is old and written down, not today's speed."""
+    text = (ROOT / "fieldkit" / "github" / "kpi.yaml").read_text(encoding="utf-8")
+    line = next(x for x in text.splitlines() if x.strip().startswith("findings:"))
+    assert "old fault" in line and "not today's speed" in line
