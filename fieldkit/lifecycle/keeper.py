@@ -357,14 +357,15 @@ class HookPorts:
 
     def timer_state(self):
         from ..zero import schedule
-        return schedule.scheduled(job=JOB)[0]
+        self._listing = schedule.task_listing()   # ONE `schtasks /Query` per tick; timers_follow reuses it (G19.511)
+        return schedule.scheduled(job=JOB, listing=self._listing)[0]
 
     def timer_on(self):
         return install()
 
     def timers_follow(self):
         from ..zero import schedule
-        return schedule.follow_update()
+        return schedule.follow_update(listing=getattr(self, "_listing", None))
 
     def timer_stale(self):
         return timer_stale()
