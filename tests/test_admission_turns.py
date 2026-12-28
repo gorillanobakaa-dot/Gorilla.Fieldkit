@@ -232,3 +232,7 @@ def test_g19_282_a_holder_stops_looking_when_no_waiter_is_left(tmp_path, monkeyp
         assert len(looks) == 2 < A.GIVE_LOOKS
     finally:
         slot.release()
+
+
+def test_g19_282_the_give_back_bound_is_the_waiters_silence_limit():
+    assert A.GIVE_LOOKS * A.POLL_S == A.SILENT_S

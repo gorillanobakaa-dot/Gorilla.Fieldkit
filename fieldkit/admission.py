@@ -45,7 +45,7 @@ SILENT_S = 30 * POLL_S                        # a waiter that has not looked for
 NESTED = "FIELDKIT_ADMITTED"                  # set while a slot is held; children inherit it
 UNIT = "FIELDKIT_ADMITTED_UNIT"               # set while one test or proof run goes in a slot: nothing inside it takes turns
 TURN_KINDS = ("test", "mutate")               # runs that do not need each other; the stages of one build belong together
-GIVE_LOOKS = 30                               # looks (about 60 s) for the holder to give the slot back; then the run goes on in it
+GIVE_LOOKS = int(SILENT_S / POLL_S)           # an answering holder frees the slot at its first look; this only bounds a holder that never answers, by the waiter's own silence limit
 
 
 def home():
