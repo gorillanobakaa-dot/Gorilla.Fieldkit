@@ -31,6 +31,7 @@ from fieldkit.github import ghact, ghcore, limits
 from fieldkit.github.ghcore import Stop
 
 FACTOR = 3                      # RUNNING until a job is older than this many times its slowest finished sibling
+FLOOR_S = 1800                  # the sibling bound is never under this: early in a run the slowest finished sibling is quick (runs 52104773114, 52104661944)
 NODES = 100                     # GitHub answers for at most this many nodes in one GraphQL query
 BIG = 1_000_000                 # a number above this is a run id; below it a pull request number
 WORKFLOW_NAME = re.compile(r"^name:\s*(.+?)\s*(?:#.*)?$", re.M)
@@ -162,8 +163,9 @@ def held_words(notes):
 def _reasons(age, sib, step_age, b):
     """-> the bounds this job has passed, as words."""
     out = []
-    if sib and age > FACTOR * max(sib):
-        out.append(f"{FACTOR} x its slowest finished sibling ({_min(FACTOR * max(sib))})")
+    bound = max(FACTOR * max(sib), FLOOR_S) if sib else 0
+    if sib and age > bound:
+        out.append(f"{FACTOR} x its slowest finished sibling ({_min(bound)})")
     if b.get("step_s") and step_age is not None and step_age > b["step_s"]:
         out.append(f"the step budget ({_min(b['step_s'])})")
     if b.get("job_s") and age > b["job_s"]:
