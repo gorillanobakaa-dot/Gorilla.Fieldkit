@@ -119,7 +119,7 @@ def test_the_capture_scan_and_the_thermal_keeper_follow_an_update_but_a_disabled
     from fieldkit.thermal import keeper
     monkeypatch.setattr("fieldkit.core.settings.state_root", lambda: tmp_path)
     monkeypatch.setattr(hog_install, "plan", lambda **kw: [])
-    monkeypatch.setattr(schedule, "scheduled", lambda job=None: (False, ""))
+    monkeypatch.setattr(schedule, "scheduled", lambda job=None, **kw: (False, ""))
     monkeypatch.setattr(hog_install, "scheduled", lambda: (False, ""))
     monkeypatch.setattr(schedule, "own_startup", lambda: [])
     monkeypatch.setattr(schedule, "plan", lambda **kw: [("write", tmp_path / f"{kw['job']['task']}.txt", "new")] if kw.get("job") else [])
