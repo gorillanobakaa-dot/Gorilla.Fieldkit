@@ -20,3 +20,23 @@
   - '    return bool(NAMES_RULES.search(text)) and bool(CODE_ROOT.search(text))'
   - '    return False'
   why: a gate that sees no reader lets the next one merge
+- file: fieldkit/masterplan.py
+  swap:
+  - 'ROOT = rules_root(Path(__file__).resolve().parents[1])'
+  - 'ROOT = Path(__file__).resolve().parents[1]'
+  why: fk master counts the rows of site-packages from a wheel
+- file: fieldkit/planrows.py
+  swap:
+  - 'ROOT = rules_root(Path(__file__).resolve().parents[1])'
+  - 'ROOT = Path(__file__).resolve().parents[1]'
+  why: the plan rows are read beside the code and none is found from a wheel
+- file: fieldkit/plan.py
+  swap:
+  - 'ROOT = rules_root(Path(__file__).resolve().parents[1])'
+  - 'ROOT = Path(__file__).resolve().parents[1]'
+  why: fk plan reads the plan beside the code from a wheel
+- file: fieldkit/plan_progress.py
+  swap:
+  - 'ROOT = rules_root(Path(__file__).resolve().parents[1])'
+  - 'ROOT = Path(__file__).resolve().parents[1]'
+  why: the plan progress page reads beside the code from a wheel

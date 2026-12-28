@@ -131,8 +131,15 @@ def repaired(t):
 def _of_branch(known, repo, branch):
     """-> the requests of `branch` in `repo`, from the list or, when it has none, from GitHub; None: not readable."""
     home = f"https://github.com/{repo}/pull/"
-    return [r for u, r in known.items() if r.get("headRefName") == branch and u.startswith(home)] or _gh(
-        ["pr", "list", "--repo", repo, "--head", branch, "--state", "all", "--json", LOOK])
+    return [r for u, r in known.items() if r.get("headRefName") == branch and u.startswith(home)] or _ask_branch(
+        known, repo, branch)
+
+
+def _ask_branch(known, repo, branch):
+    """A list that holds the repository whole answers "none" by itself (lifecycle/prmirror.py); else GitHub is asked."""
+    if (known.get("whole:") or {}).get("repo") == repo:
+        return []
+    return _gh(["pr", "list", "--repo", repo, "--head", branch, "--state", "all", "--json", LOOK])
 
 
 def lookup(t, known=None):
