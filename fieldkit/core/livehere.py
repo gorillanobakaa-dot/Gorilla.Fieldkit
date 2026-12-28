@@ -186,6 +186,8 @@ def _go_live(work, tree, base, git, smoke, now, reads):
     if not files:
         return f"{NOT}: this change holds no product file (owner files, rules, tests and merged lists wait for main)"
     fit = _fits(tree, patch, git)
+    if fit not in ("yes", "already") and _appended(tree, patch):   # G19.490 step 4: lines added at the end go on
+        return _noted(tree, name, files, patch, now, "yes")
     if fit not in ("yes", "already"):
         return f"{NOT}: the change does not fit the installed copy ({fit}); it arrives with the merge"
     bad = fit == "yes" and _applied(tree, patch, files, smoke, git, _read_before(tree, files, reads))

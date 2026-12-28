@@ -2726,3 +2726,8 @@ rules:
     cost: "2026-12-28 05:41: the proofs run on main was red a fourth time in a row on three such rows (one named a line its test never reached, one stood in the wrong list, one lost its test when the next batch began to be built early); release 0.12.4 cannot be called ready while it is red."
     do: "Run the row's own list before sending (fieldkit mutate --plan LIST -- the command in the list's first line); a row that survives moves to the list of the test that reaches it, or gets that test."
     proof: "docs/plan/rows/G19.497.md"
+  - id: loop.lines-added-at-the-end-of-one-file-are-appended-not-patched
+    dont: "Carry two repairs that each add lines to the end of the same data file as place-bound patches: the second one fails with 'patch failed' and is not put on."
+    cost: "2026-12-28 01:00 and 03:05: two repairs adding to the end of ci-gates.yaml and dont.yaml did not fit together; the second one was refused."
+    do: "livehere._appended: a patch that only adds lines at the end of a file is appended to the file as it is now (go_live and the sync's _rebuilt both use it)."
+    proof: "tests/livehere_mutations.yaml"
