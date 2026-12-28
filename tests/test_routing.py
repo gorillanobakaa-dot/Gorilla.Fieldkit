@@ -314,7 +314,8 @@ def test_never_no_place_and_solo_or_old_data_ask_no_machine(monkeypatch):
 def test_the_real_reader_answers_what_the_bound_asks(monkeypatch):
     monkeypatch.setattr(routing, "machine_klass", lambda: "modern")       # the saved profile is tests/test_machine.py's
     m = routing.machine_now()
-    assert set(m) == {"cores", "ram_gb", "free_gb", "temp_c", "hot", "cpu", "klass"} and 0 <= m["cpu"] <= 100
+    assert set(m) == {"cores", "ram_gb", "free_gb", "temp_c", "hot", "cpu", "klass", "programs"} and 0 <= m["cpu"] <= 100
+    assert m["programs"] >= 1                                             # G19.521: the program count is read too
     assert m["cores"] >= 1 and m["ram_gb"] > m["free_gb"] > 0 and m["hot"] == 90.0
     assert routing.places(routing.load(), "multi", m)[0] >= 1
 
