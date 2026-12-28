@@ -375,6 +375,13 @@ def _names_widened(repo, default, commits, reader, left, n):
             pass
     return runs, statuses, read, skipped, failed
 
+def _not_outside(st, repo, reader, left, failed):
+    """-> (left without the names an outside CI reports as a commit status on the newest pull request, failed)."""
+    if not st.get("pr_newest_sha"):
+        return left, failed
+    got = _status_names(repo, st["pr_newest_sha"], reader)
+    return [x for x in left if x not in (got or set())], failed or got is None
+
 def _judgeable(left, seen, failed):
     """W178: when a commit status could not be read, a name nothing else reported is not judged (an outside CI may report it)."""
     if not failed:
@@ -402,10 +409,7 @@ def unreported_required(st, names, reader=None, n=MAIN_SAMPLE):
               file=sys.stderr)
         return {}
     runs, statuses, read, skipped, failed = _names_widened(repo, default, commits, reader, left, n)
-    if st.get("pr_newest_sha"):                          # an outside CI reports a commit status, not a check run
-        newest_st = _status_names(repo, st["pr_newest_sha"], reader)
-        failed = failed or newest_st is None
-        left = [x for x in left if x not in (newest_st or set())]
+    left, failed = _not_outside(st, repo, reader, left, failed)
     if not read or not (runs or statuses or sampled):
         return {}
     left = _judgeable(left, runs | statuses, failed)
