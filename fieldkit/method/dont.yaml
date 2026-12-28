@@ -2591,3 +2591,8 @@ rules:
     cost: "2026-12-28: the owner asked at 00:53 which models were in use; Zero knew by 00:55 and answered at 01:05, after a repair, four sends and a log read. The owner asked again by voice."
     do: "Answer in the next message, after at most one look-up; then go on with the work. Row G19.485 makes a hook hold the AI to it."
     proof: "docs/plan/rows/G19.485.md"
+  - id: loop.a-merged-part-is-no-used-try
+    dont: "Count every started job of a plan row as a try against its limit, also the jobs that merged a part of the row."
+    cost: "2026-12-28 02:05: 30 rows waited 16 to 24 hours as every try used; in 22 the counted tries had merged parts; 2 of 8 job places were busy with 108 rows open."
+    do: "slotfill.real_tries gives back each try whose job named a merged pull request for the row (merged_a_part); only a job that moved nothing uses a try."
+    proof: "tests/row_rechecked_before_start_mutations.yaml"

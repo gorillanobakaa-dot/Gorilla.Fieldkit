@@ -517,18 +517,31 @@ def died_before_model(t):
         t.get("model_ran") is False or bool(NEVER_RAN.search(str(t.get("note") or ""))))
 
 
-def real_tries(led, row, mine, ltries):
+def merged_a_part(t, row, merged):
+    """True when the job `t` named a pull request for `row` (`row=partly:123`, `row=done:123`) and it is merged: the
+    row moved a step. `merged`: n -> is pull request n merged."""
+    from . import batchrows
+    word, n = batchrows.outcomes(t.get("note") or "").get(row, ("", ""))
+    return word in ("partly", "done") and (n or "").isdigit() and bool(merged(int(n)))
+
+
+def real_tries(led, row, mine, ltries, merged=None):
     """The tries a row really used. The keeper counts a try at every START; a job that never reached the row, or that
     died before a model ran, used none. 2026-12-27: 27 open rows stood for a day as "all tries used" with one to three
-    real tries each, because jobs of several rows were counted for every row they named."""
+    real tries each, because jobs of several rows were counted for every row they named.
+
+    Nor is a job that merged a part of the row a used try (`merged` given): a row of seven steps is done a step a
+    job. 2026-12-28 02:05: 30 rows waited 16 to 24 hours with every try used; in 22 of them one to four of the
+    counted tries had merged a part, and two of eight job places were busy."""
     kept = mine.get("tries", 0)
-    if kept <= ltries or kept < MAX_TRIES:           # the rare case only: one more pass over the ledger per stuck row
+    if max(kept, ltries) < MAX_TRIES or (kept <= ltries and not merged):   # the rare case only: one more pass per stuck row
         return max(kept, ltries)
     from . import batchrows
     since = mine.get("reset_at", 0)
-    spared = sum(1 for t in led.values() if row in _row_ids_cached(str(t.get("brief") or "")) and _epoch(t.get("at")) > since
-                 and (died_before_model(t) or batchrows.passed_over(t.get("note") or "", row)))
-    return max(ltries, kept - spared)
+    mine_now = [t for t in led.values() if row in _row_ids_cached(str(t.get("brief") or "")) and _epoch(t.get("at")) > since]
+    moved = sum(1 for t in mine_now if merged and merged_a_part(t, row, merged))
+    spared = sum(1 for t in mine_now if died_before_model(t) or batchrows.passed_over(t.get("note") or "", row))
+    return max(ltries - moved, kept - spared - moved, 0)
 
 
 def pr_waits(p, n):
@@ -1279,7 +1292,7 @@ def rule_slot_fill(p, cfg, st, ctx):
     for r in open_rows_now:
         mine = rows.get(r["row"]) or {}
         live, ltries, done_no_pr, ended = ledger_look(ctx["led"], r["row"], mine.get("reset_at", 0), mine.get("job") or "")
-        tries = real_tries(ctx["led"], r["row"], mine, ltries)
+        tries = real_tries(ctx["led"], r["row"], mine, ltries, lambda n: pr_state(p, n) == "MERGED")
         if tries != mine.get("tries", 0):
             mine = rows[r["row"]] = {**mine, "tries": tries, "at": mine.get("at") or ctx["now"]}   # the ledger remembers
                                                      # starts the keeper state lost, and starts that used no try
