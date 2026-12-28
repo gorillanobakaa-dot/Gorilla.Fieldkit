@@ -109,7 +109,7 @@
   swap: ["if m[\"level\"] != \"ROTATE\" or _handover_call(tool, ti) or", "if m[\"level\"] != \"ROTATE\" or"]
   why: "R1: the handover commands still run past ROTATE"
 - file: fieldkit/autopilot/toolrouter.py
-  swap: ["(\"rotate-stop\", _rotate_stop), (\"breaker\", _breaker))", "(\"breaker\", _breaker))"]
+  swap: ["(\"rotate-stop\", _rotate_stop), (\"breaker\", _breaker)", "(\"breaker\", _breaker)"]
   why: "R1: the PreToolUse hook enforces the stop"
 - file: fieldkit/tokens/rotate_stop.py
   swap: ["        if permanent_zero(Path(tp).stem) and brain.ceiling(Path(tp).stem) is None:", "        if False:"]
