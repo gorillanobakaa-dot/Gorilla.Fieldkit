@@ -963,3 +963,9 @@ procedures:
     steps:
       - {id: J1, does: "Read what_parts of the newest keeper line in state/hog/loops.jsonl, because job_truth should show one gh pr list and no gh pr view: lifecycle/prmirror.py keeps the pull requests in state/keeper/pr-mirror.json and asks only what changed since the last look.",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_prmirror.py]}
+
+  - id: job-places-stand-free-and-rows-say-nothing-left-to-do
+    title: "Job places stand free while open rows say their last job found nothing left to do"
+    steps:
+      - {id: O1, does: "Read the Steps of each such row, because a job that checked only the merged commit says nothing is left while the row's file still marks steps OPEN; the keeper gives such a row one more job with the steps in its order, and a row whose steps are really done gets them marked DONE in its file.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_slotfill.py]}

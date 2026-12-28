@@ -2816,3 +2816,8 @@ rules:
     cost: "2026-12-28 12:19: one keeper round's job check made 37 GitHub questions (19 gh pr view, 18 gh pr list --head) for requests closed days ago and branches that never had one; nine rounds that morning started 2,737 programs and rested the full hour with job places free."
     do: "lifecycle/prmirror.py keeps the repository's pull requests on disk and asks ONE question a round, which ones changed since the last look (0.7 s measured); a whole copy answers none for a branch by itself. The whole list is read once, and again when a page of changes is full or the copy lost rows."
     proof: "tests/prmirror_mutations.yaml"
+  - id: loop.nothing-left-is-not-believed-while-the-row-file-marks-steps-open
+    dont: "Let a row wait a day because its job said nothing is left to do while the row's file marks steps OPEN."
+    cost: "2026-12-28 13:39: 4 of 8 job places stood free and the idle alarm fired; 12 rows waited on a job's 'nothing left to do' and seven of them listed open steps (code or tests). Zero gave them a new try by hand."
+    do: "slotfill._once_more: such a row gets one more job and the order lists the open steps (slotfill.open_text); the same answer a second time waits as before. A step that is on main is marked DONE in the row file."
+    proof: "tests/slotfill_open_steps_mutations.yaml"

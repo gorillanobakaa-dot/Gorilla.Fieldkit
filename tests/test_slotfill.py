@@ -1570,6 +1570,23 @@ def test_an_answered_row_whose_text_changed_is_new_work(env):
     assert _f4(env)
 
 
+def test_g19_515_nothing_left_on_a_row_with_open_steps_gets_one_more_job_with_the_steps(env):
+    """2026-12-28 13:39: 4 of 8 places free; seven rows with OPEN steps waited on a job's "nothing left to do"."""
+    body = "---\nstate: PARTLY\n---\nA thing.\n\nSteps\n1. DONE: code.\n2. OPEN: write the test.\n3. OPEN: the next public release carries it.\n"
+    assert slotfill.row_of_text("G19.900", body)["open"] == ["2. OPEN: write the test."], "the release step is no work for a job"
+    assert slotfill.row_of_text("G19.900", body.replace("2. OPEN", "2. DONE"))["open"] == []
+    rows = _answered_once(env, "already fixed on main; no change needed")
+    here = env.plan_rows()
+    env.plan_rows = lambda: [dict(r, open=["2. OPEN: write the test."]) if r["row"] == "F4" else r for r in here]
+    st = _run(env, rows, 60)
+    assert len(_f4(env)) == 1 and "- 2. OPEN: write the test." in _f4(env)[0].read_text(encoding="utf-8")
+    assert st["rows"]["F4"].get("open_mark"), "the mark outlives the start of the job"
+    env.led["J2"] = dict(env.led["J1"], at="2026-12-24 15:10:00")
+    st["rows"]["F4"].update(job="J2", verify=1.0)
+    _run(env, st["rows"], 120)
+    assert len(_f4(env)) == 1, "the same answer again waits: never job after job"
+
+
 def test_a_job_that_says_the_row_is_still_open_answered_nothing(env):
     _run(env, _answered_once(env, "ROWS: F4=open"), 60)
     assert _f4(env)
