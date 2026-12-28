@@ -1534,6 +1534,13 @@ def _idle_ladder(msg, now):
         pass
 
 
+def _idle_repeats(p, st, ctx, msg):
+    """W54: -> (reason, how often this reason was said, msg with the count when it repeats)."""
+    why = idle_reasons(p, st, ctx) or "queue is empty"
+    again = st.get("slots_idle_n", 0) + 1 if st.get("slots_idle_why") == why else 1
+    return why, again, msg + (f" Said {again} times with the same reason." if again > 1 else "")
+
+
 def _idle(p, st, ctx, cfg=None):
     """A free slot and nothing to start: Zero hears it, and again every rewake_min while the pool stays empty
     (P112: a single note Zero missed left the pool empty for 6 h with 79 open rows). A note that failed is retried."""
@@ -1551,10 +1558,7 @@ def _idle(p, st, ctx, cfg=None):
     if stuck:
         msg += (f" {len(stuck)} row(s) used every try and nothing in their text changed: write what is missing in the row, "
                 f"or close it: {', '.join(stuck[:12])}.")
-    why = idle_reasons(p, st, ctx) or "queue is empty"
-    again = st.get("slots_idle_n", 0) + 1 if st.get("slots_idle_why") == why else 1   # W54: count the repeats of one reason
-    if again > 1:
-        msg += f" Said {again} times with the same reason."
+    why, again, msg = _idle_repeats(p, st, ctx, msg)
     wake = getattr(p, "wake_zero", None)
     try:
         if wake:
