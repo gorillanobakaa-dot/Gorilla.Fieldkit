@@ -157,12 +157,13 @@ def test_the_hook_names_each_covering_test_once(tmp_path):
 
 @pytest.mark.skipif(not SH, reason="no sh")
 def test_a_privacy_refusal_scans_once_and_prints_that_result(tmp_path):
-    """Audit 2026-12-17: the hook ran the privacy scan a second time only to print the failure."""
+    """Audit 2026-12-17: the hook ran the privacy scan a second time only to print the failure. G19.518: the scan now runs
+    inside the one tail program, so that program is the only start and a separate `privacy scan` would make two."""
     r, env = _repo(tmp_path, "def test_ok():\n    pass\n")
     import sys
     log = tmp_path / "scans.log"
     w = tmp_path / "bin" / "python3"   # the hook tries python3 first
-    w.write_text(f'#!/bin/sh\ncase "$*" in *"privacy scan"*) echo x >> "{log.as_posix()}";; esac\nexec "{sys.executable}" "$@"\n',
+    w.write_text(f'#!/bin/sh\ncase "$*" in *"privacy scan"*|*"hookrun tail"*) echo x >> "{log.as_posix()}";; esac\nexec "{sys.executable}" "$@"\n',
                  encoding="utf-8")
     w.chmod(0o755)
     (r / "leak.txt").write_text("C:" + "/Users/" + "realperson/Documents/x\n", encoding="utf-8")
