@@ -2571,3 +2571,8 @@ rules:
     cost: "2026-12-27: 7 to 12 minutes of every 25 to 30 the train had nothing at GitHub; at 22:17 nine green pull requests waited and the machines in use fell to 8 of 34."
     do: "A second `batch run` while the queue is held prepares the next batch on the tested batch's branch (journal row prepared, no pull request). It is sent only when main's tree is the tested batch's tree and every member head is unchanged; a red or changed first batch deletes the row (batch.prepared_for, batch.drop_prepared)."
     proof: "tests/test_batch_prepared.py"
+  - id: session.a-question-asked-mid-work-is-answered-first
+    dont: "Finish the step in hand, or several, before answering a question the person asked while the AI was working."
+    cost: "2026-12-28: the owner asked at 00:53 which models were in use; Zero knew by 00:55 and answered at 01:05, after a repair, four sends and a log read. The owner asked again by voice."
+    do: "Answer in the next message, after at most one look-up; then go on with the work. Row G19.485 makes a hook hold the AI to it."
+    proof: "docs/plan/rows/G19.485.md"
