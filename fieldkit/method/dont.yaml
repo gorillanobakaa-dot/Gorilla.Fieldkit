@@ -2671,3 +2671,8 @@ rules:
     cost: "2026-12-28 03:17-03:57: a look that started nothing paid the 51 CPU-seconds of the look before it and rested 7 minutes instead of 1; the red look rested 34; 2 of 8 job places busy with 65 rows ready."
     do: "registry.note_loop(name, part=True) writes only what the process cost since its last part; keeper._resting_part uses it."
     proof: "tests/watcher_budget_mutations.yaml"
+  - id: session.a-job-reads-github-with-the-reader
+    dont: "End a row as blocked because plain gh has no sign-in in a job."
+    cost: "2026-12-28 04:20: rows G19.132, G19.281, G19.452, G19.455 and G19.148 stood blocked up to a day on 'gh not signed in'; `fk gh pr N` and `fk gh log RUN` worked in the job's environment all along."
+    do: "The row brief names the reader (`fk gh pr N`, `fk gh runs`, `fk gh log RUN`) before the request file; a job reads GitHub with it."
+    proof: "tests/row_rechecked_before_start_mutations.yaml"
