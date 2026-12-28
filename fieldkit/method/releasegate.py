@@ -12,6 +12,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 from fieldkit import proc as fkproc
 import time
 from contextlib import contextmanager
@@ -194,13 +195,13 @@ def _record(slug, tag, why, now, systems=None):
     try:                                                              # the room and the ledger; never silent, never raises
         from ..zero import net
         net.append("note", os.environ.get("CLAUDE_SESSION_ID", "releasegate"), text=text)
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as e:  # noqa: BLE001
+        print(f"releasegate: the room note for the hotfix was not written ({type(e).__name__}: {e}); the ledger line stands", file=sys.stderr)
     try:
         from .. import refusals
         refusals.record("releasegate-hotfix", text)
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as e:  # noqa: BLE001
+        print(f"releasegate: the refusals record for the hotfix was not written ({type(e).__name__}: {e}); the ledger line stands", file=sys.stderr)
 
 
 @contextmanager
