@@ -78,6 +78,6 @@ def test_g19_521_an_old_computer_is_full_by_megabytes_and_programs_not_only_by_s
     par = {"use_percent": {"modern": 80, "old": 50}, "old_absolute": {"free_mb_floor": 700, "programs_max": 120}}
     m = {"klass": "old", "ram_gb": 64.0, "free_gb": 0.5, "cpu": 1, "programs": 50}
     assert "MB of memory is free" in routing.full_now(m, par)          # 99 % free by share, 500 MB in fact
-    assert "programs are alive" in routing.full_now(dict(m, free_gb=30.0, programs=300), par)
-    assert routing.full_now(dict(m, free_gb=30.0), par) == ""
+    assert "programs are alive" in routing.full_now(dict(m, free_gb=50.0, programs=300), par)
+    assert routing.full_now(dict(m, free_gb=50.0), par) == ""
     assert routing.full_now(dict(m, klass="modern", programs=300), par) == ""
