@@ -30,7 +30,7 @@ def _windows():
     from .. import proc
     r = proc.run(["powershell", "-NoProfile", "-Command",
                   "(Get-CimInstance Win32_PhysicalMemory|Select-Object -First 1).SMBIOSMemoryType"],
-                 capture_output=True, text=True, timeout=120)
+                 capture_output=True, text=True)
     mem = (r.stdout or "").strip()
     return [seek_penalty(os.environ.get("SystemDrive", "C:"))], RAM_TYPES.get(int(mem) if mem.isdigit() else None, "unknown")
 
