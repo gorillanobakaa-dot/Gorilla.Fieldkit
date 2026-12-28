@@ -278,7 +278,8 @@ def memory(top=10, cfg=None) -> dict:
             + (f"; local models loaded: " + ", ".join(f"{m['model']} {m['bytes'] / gb:.1f} GB" for m in models)
                if models else ""))
     src = process_source("memory", cfg)
-    return {"source": src["source"], "line": line, "percent": vm.percent, "total": vm.total, "available": vm.available, "swap_percent": sw.percent,
+    from . import footprint
+    return {"source": src["source"], "fieldkit": footprint.groups(table), "line": line, "percent": vm.percent, "total": vm.total, "available": vm.available, "swap_percent": sw.percent,
             "top": rows, "models": models}
 
 
