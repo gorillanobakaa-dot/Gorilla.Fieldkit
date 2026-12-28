@@ -703,6 +703,23 @@ def _note_held(st, ready):
     st["start_held"] = {r["row"]: "held list read: no open pull request holds it" for r in ready}
 
 
+UNREAD_WORDS = "GitHub not read"
+
+
+def github_unread_said(st, waits):
+    """G19.493 step 3: when every row answers "GitHub not read" in two passes running, say once, plainly, where to look
+    first: the changes live on this computer. -> the line, or '' (st["github_unread"] counts the passes)."""
+    every = bool(waits) and all(str(w).startswith(UNREAD_WORDS) for w in waits.values())
+    n = st["github_unread"] = (st.get("github_unread", 0) + 1) if every else 0
+    if n != 2:
+        return ""
+    line = ("Every plan row says GitHub was not read, twice in a row. Look first at the changes live on this computer: "
+            "`fieldkit installed live --list`.")
+    st["github_unread_line"] = line
+    print(line, file=__import__("sys").stderr)
+    return line
+
+
 def ledger_says(led, row, since=0):
     """-> (live, tries, done_without_pr) for a row, from the ledger alone. Any job of the row makes it live; only the
     slot filler's own row briefs count as tries (a job Zero started by hand with --plan is not a used try)."""
@@ -1329,6 +1346,7 @@ def rule_slot_fill(p, cfg, st, ctx):
     ready, exhausted = [], []
     waits = st["slot_waits"] = {}                    # row -> why this pass left it: the idle line reads it (idle_reasons)
     open_rows_now = not_in_a_request(p, startable(p.plan_rows()), waits)
+    github_unread_said(st, waits)
     for r in open_rows_now:
         mine = rows.get(r["row"]) or {}
         live, ltries, done_no_pr, ended = ledger_look(ctx["led"], r["row"], mine.get("reset_at", 0), mine.get("job") or "")
