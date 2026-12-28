@@ -333,7 +333,7 @@ def push(repo=".", base="main", mandate=_mandate, preflight=_preflight):
         return dict(st, pushed=False, next="",
                     said=f"nothing to push: origin/{st['branch']} is already at {(st.get('local') or '')[:12]}")
     from . import strikes
-    if strikes.parked_for(st["branch"]):               # parked: no more rounds
+    if strikes.parked_for(st["branch"], head=st.get("local")):    # parked on this very head: no more rounds
         return dict(st, ok=False, pushed=False, state="parked", error=strikes.refusal([st["branch"]]),
                     next="parked, go on with the plan; nothing was pushed")
     from ..integration import gate                       # docs/INTEGRATION.md: a branch that adds a capability not built in

@@ -2386,6 +2386,11 @@ rules:
     cost: "2026-12-27 whole-code audit W1, W3, W48: one passing planner error ended a months-long goal for good."
     do: "A planner failure or an empty plan is a wait with a growing backoff; a goal is held only when a run of rounds changed nothing, and the status says so."
     proof: "tests/test_goal_g19_261.py"
+  - id: loop.a-check-that-could-not-look-never-answers-free
+    dont: "Answer 'nothing is held' when the read of the open pull requests failed (`except Exception: held = {}`), so a second job starts on a row a request already changes."
+    cost: "2026-12-27 evening: rows G19.337, G19.319 and G19.475 were built twice; each second build made a conflict that held both for hours."
+    do: "A failed read holds every row for that round (slotfill.not_in_a_request) and the reason says 'GitHub not read, no row started'; the next round asks again."
+    proof: "tests/test_row_read_failed_holds_rows.py"
   - id: tool.an-empty-answer-is-not-nothing-to-do
     dont: "Return an empty string or None for a fault (a stamp whose folder is gone) that the caller reads as nothing to rebuild."
     cost: "2026-12-27 whole-code audit W24, W65: the installed copy ran old code while every merge sat unused, and the doctor said nothing."

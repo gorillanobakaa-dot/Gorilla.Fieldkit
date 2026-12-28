@@ -1719,6 +1719,22 @@ def rule_place_day(p, cfg, st, ctx):
     return [_act("place_day", f"place_day:{int(now // 86400)}", f"job places used {pct} % over 24 h with {rows} open row(s): repair row written")]
 
 
+def rule_ci_orphans(p, cfg, st, ctx):
+    """G19.271: once a day a CI result nobody reads (a wake line untaken for an hour, a handed pull request still open)
+    becomes one keeper finding each (`fieldkit gh findings`). A pull request whose state cannot be read is skipped."""
+    from ..method import batch, ci_wake
+    now = ctx["now"]
+    if now - st.get("ci_orphans_at", 0) < 24 * 3600:
+        return []
+    st["ci_orphans_at"] = now
+    gh = batch._status_gh(p.repo)
+
+    def state(num):
+        return gh.pr(num).get("state") if gh is not None else "UNKNOWN"
+    n = ci_wake.report(ci_wake.orphans(now=now, state_fn=state))
+    return [_act("ci_orphans", f"ci_orphans:{n}", f"{n} CI result(s) with no reader: findings written")] if n else []
+
+
 def rule_lost_prs(p, cfg, st, ctx):
     """G19.295: once a day the closed pull requests whose commits main lacks (`batch.lost_heads`) each get ONE repair row
     (reopen it, or record why it was closed) and a `lost-handled` journal line, so it is never started twice."""
@@ -3282,6 +3298,7 @@ RULES = {
     "mandate_ask": rule_mandate_ask,
     "place_day": rule_place_day,
     "lost_prs": rule_lost_prs,
+    "ci_orphans": rule_ci_orphans,
     "tidy": rule_tidy,
     "inbox_clean": rule_inbox_clean,
     "device_pending": rule_device_pending,
