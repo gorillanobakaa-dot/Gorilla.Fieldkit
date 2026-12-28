@@ -2816,6 +2816,11 @@ rules:
     cost: "2026-12-28 12:52: the merge train's batch of 24 changes went red on Windows: program 4242 was a real program on GitHub's machine, the stop guard refused to stop it, and the batch needed a second run of 15 minutes with 34 rows waiting. 08:25 the same day the same with program 7 on Linux."
     do: "A made-up program number is 2_000_000_001: odd, so never a Windows number, and above the largest number Linux and macOS give. tests/test_package_wide_scans.py fails on a new test file with a small one; the files that still have one are a list that only shrinks."
     proof: "tests/test_package_wide_scans.py"
+  - id: message.a-zero-on-a-status-page-says-why-and-that-it-is-one-moment
+    dont: "Show a bare zero or an empty list on a status page a person reads, with no reason and no word that it is one moment in time."
+    cost: "2026-12-28 12:34 (owner): the roadmap said Working right now 0, none yet, while GitHub tested 24 changes and 83 rows waited for known reasons. A reader with ADHD, dyslexia or autism takes a bare zero for a fault and has their AI audit the code to find it; on a code base of millions of lines that is thousands of pounds an hour for a search with nothing to find."
+    do: "roadmap.core.idle_lines writes under a zero: it is one moment and the page is written again, what GitHub tests meanwhile, the counted reasons in plain words (from the keeper's own list), that nothing needs doing, and the one sentence to say to the AI if the zero stays."
+    proof: "tests/roadmap_zero_mutations.yaml"
   - id: gate.a-rule-that-names-a-plan-row-follows-the-row-to-done
     dont: "Refuse a rule whose proof is a plan row only because the row was finished and moved to the done folder."
     cost: "2026-12-28 12:11: the merge train built a batch of 16 green changes; one moved row G19.493 to done, a rule on main named docs/plan/rows/G19.493.md as its proof, the push of the whole batch was refused and the train stopped. 07:58 the same day the same with row G19.205. Two more rules on main named rows G19.485 and G19.489."
