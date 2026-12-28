@@ -50,3 +50,18 @@
   - '    return own_request(t, row)[0] or pr_number(t.get("pr"))'
   - '    return pr_number(t.get("pr"))'
   why: G19.486 a row whose own pull request merged waits for the last pull request of its job (five rows, three hours, 2026-12-28)
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '    _resting_part(RED_LOOK, lambda: red_look())       # before the free-place look: a finished change''s repair goes first'
+  - '    pass'
+  why: G19.488 a red pull request waits for a whole round, once in 45 minutes (14 stood red on 2026-12-28)
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        if not p.free_slots(p.ledger()) > 0:         # no place for a repair job: GitHub is not even asked'
+  - '        if False:'
+  why: G19.488 with every place busy each look would read every open pull request for nothing
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '    save_state(st)                               # a judged head is remembered: judged once, never once per look'
+  - '    pass'
+  why: G19.488 a head judged in a look is judged again every five minutes
