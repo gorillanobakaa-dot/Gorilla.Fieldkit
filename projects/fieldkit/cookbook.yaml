@@ -804,3 +804,22 @@ procedures:
     steps:
       - {id: T1, does: "When something was stopped on time alone, read what ended it with the hog status.", say: {es: "Something was stopped on time alone: read what ended it.", it: "Something was stopped on time alone: read what ended it.", pt: "Something was stopped on time alone: read what ended it.", ro: "Something was stopped on time alone: read what ended it."},
          run: "fieldkit hog status", check: "fieldkit hog status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_hog.py]}
+
+
+  - id: a-merged-part-is-no-used-try
+    title: "Rows wait at every try used although jobs merged parts of them"
+    steps:
+      - {id: T1, does: "A job that merged a pull request for the row gives its try back (slotfill.real_tries); read why each row waits and compare the kept tries with the ledger before saying nothing can start.", say: {es: "A job that merged a pull request for the row gives its try back (slotfill.real_tries); read why each row waits and compare the kept tries with the ledger before saying nothing can start.", it: "A job that merged a pull request for the row gives its try back (slotfill.real_tries); read why each row waits and compare the kept tries with the ledger before saying nothing can start.", pt: "A job that merged a pull request for the row gives its try back (slotfill.real_tries); read why each row waits and compare the kept tries with the ledger before saying nothing can start.", ro: "A job that merged a pull request for the row gives its try back (slotfill.real_tries); read why each row waits and compare the kept tries with the ledger before saying nothing can start."},
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_slotfill.py]}
+
+  - id: a-job-says-gh-not-signed-in
+    title: "A job calls a row blocked: gh is not signed in"
+    steps:
+      - {id: R1, does: "Plain gh has no sign-in in a job by design; read GitHub with fk gh pr N, fk gh runs, fk gh log RUN, and write need: run N into needs.txt for what the reader cannot read.", say: {es: "Plain gh has no sign-in in a job by design; read GitHub with fk gh pr N, fk gh runs, fk gh log RUN, and write need: run N into needs.txt for what the reader cannot read.", it: "Plain gh has no sign-in in a job by design; read GitHub with fk gh pr N, fk gh runs, fk gh log RUN, and write need: run N into needs.txt for what the reader cannot read.", pt: "Plain gh has no sign-in in a job by design; read GitHub with fk gh pr N, fk gh runs, fk gh log RUN, and write need: run N into needs.txt for what the reader cannot read.", ro: "Plain gh has no sign-in in a job by design; read GitHub with fk gh pr N, fk gh runs, fk gh log RUN, and write need: run N into needs.txt for what the reader cannot read."},
+         run: "fieldkit gh runs", check: "fieldkit gh runs", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_slotfill.py]}
+
+  - id: a-live-change-stopped-the-keeper-reading-github
+    title: "Every row says GitHub not read after a change went live"
+    steps:
+      - {id: L1, does: "Read the reason per row in fieldkit keeper status; a live change to fieldkit/lifecycle or fieldkit/github that stopped the open-pull-request read is taken off again (livehere.go_live).", say: {es: "Read the reason per row in fieldkit keeper status; a live change to fieldkit/lifecycle or fieldkit/github that stopped the open-pull-request read is taken off again (livehere.go_live).", it: "Read the reason per row in fieldkit keeper status; a live change to fieldkit/lifecycle or fieldkit/github that stopped the open-pull-request read is taken off again (livehere.go_live).", pt: "Read the reason per row in fieldkit keeper status; a live change to fieldkit/lifecycle or fieldkit/github that stopped the open-pull-request read is taken off again (livehere.go_live).", ro: "Read the reason per row in fieldkit keeper status; a live change to fieldkit/lifecycle or fieldkit/github that stopped the open-pull-request read is taken off again (livehere.go_live)."},
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_livehere.py]}
