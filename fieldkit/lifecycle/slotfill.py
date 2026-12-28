@@ -736,7 +736,8 @@ def not_in_a_request(p, open_rows, waits, again=False):
         why = f"GitHub not read, no row started: {type(e).__name__} {e}".strip()
         waits.update({r["row"]: why for r in open_rows})
         return []
-    waits.update({r["row"]: WAITS_MERGE for r in open_rows if r["row"] in held})
+    # G19.498 step 5: the line names the pull request that holds the row
+    waits.update({r["row"]: f"{WAITS_MERGE} (pull request {held[r['row']]})" for r in open_rows if r["row"] in held})
     return [r for r in open_rows if r["row"] not in held]
 
 
