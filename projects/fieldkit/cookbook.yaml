@@ -948,6 +948,12 @@ procedures:
       - {id: S1, does: "Read fieldkit ship status, which says PR N waits for a required check on BASE since DATE (ship.note_base_wait) and clears the line once the base requires the checks; a job never loosens a GitHub protection, the owner item stays.", say: {es: "Read fieldkit ship status, which says PR N waits for a required check on BASE since DATE (ship.note_base_wait) and clears the line once the base requires the checks; a job never loosens a GitHub protection, the owner item stays.", it: "Read fieldkit ship status, which says PR N waits for a required check on BASE since DATE (ship.note_base_wait) and clears the line once the base requires the checks; a job never loosens a GitHub protection, the owner item stays.", pt: "Read fieldkit ship status, which says PR N waits for a required check on BASE since DATE (ship.note_base_wait) and clears the line once the base requires the checks; a job never loosens a GitHub protection, the owner item stays.", ro: "Read fieldkit ship status, which says PR N waits for a required check on BASE since DATE (ship.note_base_wait) and clears the line once the base requires the checks; a job never loosens a GitHub protection, the owner item stays."},
          run: "fieldkit ship status", check: "fieldkit ship status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_272_base_wait.py]}
 
+  - id: a-test-fails-with-stop-refused-older-than-this-test-run
+    title: "A test fails on GitHub with StopRefused: program N is older than this test run"
+    steps:
+      - {id: N1, does: "Read the number in the line, because a test that made up a small program number met a real program of that number on GitHub's machine and the stop guard refused it; give the stand-in the number 2_000_000_001 and take the file off MADE_UP_SMALL in tests/test_package_wide_scans.py.",
+         run: "fieldkit ship ci-wait {pr}", check: "fieldkit ship ci-wait {pr}", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_package_wide_scans.py]}
+
   - id: a-red-batch-is-searched-one-round-after-the-other
     title: "A red batch holds every green change for an hour"
     steps:
