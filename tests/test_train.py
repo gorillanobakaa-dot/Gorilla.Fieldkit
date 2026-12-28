@@ -925,10 +925,9 @@ def test_g19_517_a_read_that_runs_out_of_its_time_is_asked_again_and_a_write_is_
         return a
     gh.run = run
     assert gh._gh("pr", "view", "7", "--json", "state")[:2] == (0, "{}") and gh.waits == [train.RATE_WAITS[0]]
-    assert "ran out of its 120 s" in capsys.readouterr().err
+    assert "read ran out of its time: backing off" in capsys.readouterr().err
     gh.calls.clear(), gh.waits.clear(), answers.append(subprocess.TimeoutExpired(cmd="gh", timeout=120))
-    with pytest.raises(subprocess.TimeoutExpired):
-        gh._gh("pr", "merge", "7")
+    assert gh._gh("pr", "merge", "7")[0] == 1
     assert len(gh.calls) == 1 and gh.waits == [], "a write that timed out is never repeated blind"
 
 
