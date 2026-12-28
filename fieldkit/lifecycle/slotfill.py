@@ -801,13 +801,26 @@ def ledger_look(led, row, since=0, job=""):
     return live, len(jobs), done_no_pr, ended
 
 
+PARTLY_SAID = re.compile(r"(^\S+ PARTLY\b|\bstays? PARTLY\b|\b(is|still) PARTLY\b|\bnot (complete|finished)\b|\bnot DONE\b)", re.I)
+NAMES_A_BLOCK = re.compile(r"\b(owner|inbox|waits?|until|release|needs?|missing|blocked by|pull request|PR ?\d+|run \d+|guard|refus\w*|hard line)\b", re.I)
+
+
+def only_partly(note):
+    """True when a job's last words say its row is partly done or not complete and name nothing that blocks it: the
+    row is work for the next job, never a blocked row.
+    G19.515, 2026-12-28 14:08: of 22 rows the keeper held as blocked, eight had a last job that only checked the row,
+    said "stays PARTLY, verified, not complete" and stopped, as its order told it; no job was started on them again."""
+    first = (note or "").split(". ")[0]
+    return bool(PARTLY_SAID.search(first)) and not NAMES_A_BLOCK.search(first)
+
+
 def said_alone(t, row):
     """The words of a job of this one row that ended `blocked` without the ROWS line. 2026-12-24, 02:51 to 02:59: row
     G18.107 got three jobs one after another, each with the same answer."""
     note = t.get("note") or ""
     if t.get("status") != "blocked" or "ROWS:" in note or _row_ids_cached(str(t.get("brief") or "")) != (row,):
         return ""
-    return (note or "no reason given").split(". ")[0][:200]
+    return "" if only_partly(note) else (note or "no reason given").split(". ")[0][:200]
 
 
 def said_blocked(ended, row):

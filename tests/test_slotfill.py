@@ -1570,6 +1570,23 @@ def test_an_answered_row_whose_text_changed_is_new_work(env):
     assert _f4(env)
 
 
+@pytest.mark.parametrize("note, blocked", [
+    ("G19.252 stays PARTLY: verified, not complete", False),
+    ("Result: G19.483 is not complete, and I changed nothing", False),
+    ("G19.496 stays PARTLY (verify found it not complete; no code written)", False),
+    ("G19.253 is still PARTLY on main, not DONE", False),
+    ("G19.481 PARTLY: merged code and tests on main (cd7f8f7da)", False),
+    ("F4 stays PARTLY: a Linux start is missing. No edit", True),
+    ("G19.231 stays PARTLY: open items 7-9 need the installed keeper check and an owner inbox number", True),
+    ("G19.165 PARTLY: round three merged on main; missing: public release containing it", True),
+    ("push-gate-timeout", True)])
+def test_g19_515_a_job_that_only_says_partly_and_names_no_block_did_not_block_its_row(note, blocked):
+    """2026-12-28 14:08: eight of 22 "blocked" rows had a verify job that said "stays PARTLY" and stopped, as ordered."""
+    t = {"status": "blocked", "brief": "row-F4.md", "note": note}
+    assert bool(slotfill.said_blocked(("J", t), "F4")) is blocked
+    assert slotfill.only_partly(note) is not blocked
+
+
 def test_g19_515_nothing_left_on_a_row_with_open_steps_gets_one_more_job_with_the_steps(env):
     """2026-12-28 13:39: 4 of 8 places free; seven rows with OPEN steps waited on a job's "nothing left to do"."""
     body = "---\nstate: PARTLY\n---\nA thing.\n\nSteps\n1. DONE: code.\n2. OPEN: write the test.\n3. OPEN: the next public release carries it.\n"
