@@ -1299,6 +1299,13 @@ def _searching_heads(rows):
     return {(pr, head) for pr, head in out.items()}
 
 
+def note_search(repo, n, members, found):
+    """G19.520 step 4: a red whose culprit is not known opens a search for its members (no branch in the caller)."""
+    if found["state"] != "culprit":
+        journal(repo, "searching", pr=n, members=[m["pr"] for m in members],
+                heads=[[m["pr"], m["head"]] for m in members], state=found["state"])
+
+
 def _held_heads(rows, repo):
     """Heads no new batch takes: dropped at this gate list, or still in an unfinished search (G19.520 step 4)."""
     return _dropped_heads(rows, gates_sig(repo)) | _searching_heads(rows)
@@ -1779,9 +1786,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
             release_members(repo, gh, members, n, found.get("why", ""))
             return dict(rep, ok=False, state="infra", error=found.get("why"), next=found.get("next"), log=log[-30:])
         drop_prepared(repo, "the tested batch was red: its members change")
-        if found["state"] != "culprit":
-            journal(repo, "searching", pr=n, members=[m["pr"] for m in members],
-                    heads=[[m["pr"], m["head"]] for m in members], state=found["state"])
+        note_search(repo, n, members, found)
             gh.close(n, "Batch CI red: " + (f"split in halves to find the PR ({found.get('why', '')})"
                                             if len(members) > 1 else found.get("why", found["state"])))
             if len(members) > 1:

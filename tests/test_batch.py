@@ -1688,6 +1688,7 @@ def test_g19_520_a_red_that_reads_a_new_proof_list_names_the_member_that_added_i
 
 def test_g19_520_a_head_of_an_unfinished_red_search_is_not_built_into_the_next_batch(tmp_path, monkeypatch):
     """Step 4: the member of a red batch with no known culprit is held at its head until its search ends."""
+    git(tmp_path, "init", "-q")
     repo = str(tmp_path)
     member = {"pr": 4008, "branch": "fix/x", "head": "h1", "auto": True}
     monkeypatch.setattr(batch, "collect", lambda *a, **k: {"take": [member], "left": []})
