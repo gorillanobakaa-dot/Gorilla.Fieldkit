@@ -558,7 +558,7 @@ class Ports(HookPorts):
     def _whole_rollups(self, g, rows):
         """G19.479: a list answer of CUT checks is a cut answer; read that one pull request whole (`gh pr view`)."""
         for r in rows:
-            if len(r.get("statusCheckRollup") or ()) < self.CUT:
+            if len(r.get("statusCheckRollup") or ()) < Ports.CUT:
                 continue
             try:
                 whole = g._json("pr", "view", str(r["number"]), "-R", g.slug, "--json", "statusCheckRollup") or {}
