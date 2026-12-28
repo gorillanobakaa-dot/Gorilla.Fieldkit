@@ -517,31 +517,37 @@ def _rewake_stage(now):
     return f"wake-{int(now // REWAKE_S)}"
 
 
+def _rewake_rows(now):
+    zero, stage = current_zero(), _rewake_stage(now)
+    return [r for r in open_rows() if "owner" in r["escalated"] and stage not in r["escalated"] and to_the_seat(r, zero)]
+
+
+def _stamp_rewake(rows, stage):
+    with _Lock(store_path()):
+        d = load()
+        for r in rows:
+            n = d["notes"].get(_key(r["channel"], r["id"], r["owner"]))
+            if n:
+                n["escalated"] = [e for e in n["escalated"] if not e.startswith("wake-")] + [stage]
+        save(d)
+
+
 def rewake_seat(now=None, notify_zero=None):
     """G19.266 W13: a note to Zero already raised to the owner keeps waking Zero, once per hour, until it is acked or
     answered. The one owner item is never written again. -> the rows woken."""
     now = time.time() if now is None else now
-    zero, stage = current_zero(), _rewake_stage(now)
-    with _Lock(store_path()):
-        rows = [r for r in open_rows() if "owner" in r["escalated"] and stage not in r["escalated"]
-                and to_the_seat(r, zero)]
+    rows = _rewake_rows(now)
     if not rows:
         return []
     text = (f"STILL UNREAD {len(rows)} note(s) to Zero, raised to the owner already (oldest {age_min(rows[0], now)} min, "
             f"first: {rows[0]['id']}). Read and ack them: fieldkit peers unread list")
     try:
-        if not (notify_zero or _send_zero)(text):
-            return []
+        sent = (notify_zero or _send_zero)(text)
     except Exception:  # noqa: BLE001 - tried again next round
         return []
-    with _Lock(store_path()):
-        d = load()
-        for r in rows:
-            k = _key(r["channel"], r["id"], r["owner"])
-            if k in d["notes"]:
-                esc = [e for e in d["notes"][k]["escalated"] if not e.startswith("wake-")]
-                d["notes"][k]["escalated"] = esc + [stage]
-        save(d)
+    if not sent:
+        return []
+    _stamp_rewake(rows, _rewake_stage(now))
     return rows
 
 
