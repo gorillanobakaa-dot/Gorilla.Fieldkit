@@ -232,3 +232,55 @@ def test_g19_493_a_change_outside_the_keeper_asks_github_nothing(two):
     change(work, "fieldkit/keeper.py")
     reads, asked = _answers()
     assert L.go_live(work, tree, reads=reads).startswith(L.LIVE) and asked == []
+
+
+class _Busy:
+    """The writer lock, held by another process for `n` looks."""
+
+    def __init__(self, n):
+        self.n, self.log = n, []
+
+    def take(self):
+        self.n -= 1
+        self.log.append("take")
+        return self.n < 0
+
+    def release(self):
+        self.log.append("release")
+
+
+def test_g19_496_a_second_writer_waits_for_the_first_and_gives_the_lock_back(two):
+    """2026-12-28 05:48: two rebuilds at once left the installed copy without its main file."""
+    tree, _ = two
+    lock, slept, inside = _Busy(2), [], []
+    with L.alone(tree, sleep=slept.append, lock=lock):
+        inside.append(list(slept))
+        with L.alone(tree, sleep=slept.append, lock=_Busy(99)):     # the same process again: no second wait
+            inside.append("again")
+    assert inside == [[1, 1], "again"] and lock.log == ["take", "take", "take", "release"], (inside, lock.log)
+    assert L._MINE == []
+
+
+def test_g19_496_a_file_the_commit_has_is_back_when_a_writer_leaves(two):
+    tree, work = two
+    change(work, "fieldkit/keeper.py")
+    (tree / "fieldkit" / "autopilot" / "hardlines.py").unlink()      # what the race left behind
+    said = L.go_live(work, tree, now=1)
+    assert said.startswith(L.LIVE), said
+    assert (tree / "fieldkit" / "autopilot" / "hardlines.py").read_text() == OLD
+    assert (tree / "fieldkit" / "keeper.py").read_text() == NEW, "the live change itself stays"
+
+
+def test_g19_496_taking_off_and_settling_hold_the_same_lock(two, monkeypatch):
+    tree, work = two
+    change(work, "fieldkit/keeper.py")
+    L.go_live(work, tree, now=1)
+    seen = []
+    real = L.alone
+
+    def spy(*a, **k):
+        seen.append(len(L._MINE))
+        return real(*a, **k)
+    monkeypatch.setattr(L, "alone", spy)
+    assert L.settle(tree, look=lambda t, n: "red")[0].startswith("taken off: fix/tries")
+    assert seen == [0, 1], seen                                      # settle takes it, off finds it held

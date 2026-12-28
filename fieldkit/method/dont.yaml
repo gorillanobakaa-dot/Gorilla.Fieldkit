@@ -2691,3 +2691,8 @@ rules:
     cost: "2026-12-27 audit W177-W180: a sample of 20 commits and an empty set on a failed read made a required check look absent."
     do: "A failed read judges nothing and says so (engine._judgeable); a name unseen in the first 20 commits is searched in up to 100 before it is called unreported."
     proof: "tests/test_g19_323_324_read_errors.py"
+  - id: tool.one-live-change-at-a-time
+    dont: "Let two programs rebuild the installed copy at the same time."
+    cost: "2026-12-28 05:48: two live changes were put on within 83 seconds while eight jobs sent repairs; fieldkit/cli.py and fieldkit/review_view.py were gone and every Fieldkit command on this computer failed until Zero put them back by hand (about two minutes)."
+    do: "livehere.alone: every writer (go live, take off, settle) holds one system lock and waits for the one before it; when it leaves, each file the commit has and the folder lacks is written back."
+    proof: "tests/livehere_mutations.yaml"

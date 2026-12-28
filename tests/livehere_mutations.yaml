@@ -71,3 +71,18 @@
   - '    return reads if any(KEEPER_FILES.match(f) for f in files) and reads(tree)[0] else None'
   - '    return reads if reads(tree)[0] else None'
   why: G19.493 every live change would pay two GitHub reads, also one that cannot touch the keeper
+- file: fieldkit/core/livehere.py
+  swap:
+  - '    while not lock.take():'
+  - '    while False and not lock.take():'
+  why: G19.496 two writers change the installed copy at once and its main file is gone (2026-12-28 05:48)
+- file: fieldkit/core/livehere.py
+  swap:
+  - '        lock.release()                                   # the next writer goes on'
+  - '        pass'
+  why: G19.496 the first writer keeps the lock and no later repair goes live
+- file: fieldkit/core/livehere.py
+  swap:
+  - '        _missing_back(tree, git)'
+  - '        pass'
+  why: G19.496 a file the commit has stays missing after a writer left

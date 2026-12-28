@@ -16,6 +16,7 @@ What read before and no longer reads is taken off again (G19.493).
 
 Door statement: reads two git folders, writes files of the installed tree and state/live/ in it. Network: only that
 read of GitHub's open pull requests, through gh, by the tree's own keeper."""
+import contextlib
 import json
 import os
 import py_compile
@@ -137,12 +138,50 @@ def _noted(tree, name, files, patch, now, fit):
     return f"{LIVE}: {len(files)} file(s) of {name} run on this computer now; undo: fieldkit installed live --off {name}"
 
 
+_MINE = []
+
+
+def _missing_back(tree, git):
+    """Every file under fieldkit/ that the commit has and the folder lacks is written back. -> their names."""
+    gone = [f for f in git(tree, "ls-files", "--deleted", "--", "fieldkit")[1].splitlines() if f.strip()]
+    if gone:
+        git(tree, "checkout", "HEAD", "--", *gone)
+    return gone
+
+
+@contextlib.contextmanager
+def alone(tree, git=installed._git, sleep=time.sleep, lock=None):
+    """One writer of the installed copy at a time, and no file missing when it leaves. 2026-12-28 05:48: eight jobs sent
+    repairs within minutes; two rebuilds ran at once (05:48:22 and 05:49:45), fieldkit/cli.py and fieldkit/review_view.py
+    were gone and every Fieldkit command on this computer ended with "No module named fieldkit.cli" until Zero put them
+    back by hand. The lock is the system's (it lets go when the holder ends, in any way): no time limit."""
+    if _MINE:                                            # settle -> off: this process holds it already
+        yield
+        return
+    from . import oslock
+    lock = lock or oslock.FileLock(folder(tree) / "writer.lock")
+    while not lock.take():
+        sleep(1)
+    _MINE.append(lock)
+    try:
+        yield
+    finally:
+        _missing_back(tree, git)
+        _MINE.pop()
+        lock.release()                                   # the next writer goes on
+
+
 def go_live(work, tree=None, base="origin/main", git=installed._git, smoke=_starts, now=None, reads=_reads):
     """Apply what `work` changed in product files to the installed tree. -> one line, LIVE HERE ... or NOT LIVE HERE ...
     Never raises on a refusal; the installed tree is as before whenever the line says NOT."""
     tree = _apart(work, tree)
     if not tree:
         return f"{NOT}: no installed copy apart from this folder"
+    with alone(tree, git):
+        return _go_live(work, tree, base, git, smoke, now, reads)
+
+
+def _go_live(work, tree, base, git, smoke, now, reads):
     name, files, patch = _taken(work, tree, base, git)
     if not files:
         return f"{NOT}: this change holds no product file (owner files, rules, tests and merged lists wait for main)"
@@ -190,10 +229,11 @@ def _rebuilt(tree, rows, git):
 def off(name, tree=None, git=installed._git):
     """Take one live change off again. -> one line."""
     tree = installed.locate() if tree is None else tree
-    if not any(r["name"] == name for r in entries(tree)):
-        return f"nothing live under the name {name}"
-    said = _rebuilt(tree, [r for r in entries(tree) if r["name"] != name], git)
-    return "; ".join([f"taken off: {name}"] + said)
+    with alone(tree, git):
+        if not any(r["name"] == name for r in entries(tree)):
+            return f"nothing live under the name {name}"
+        said = _rebuilt(tree, [r for r in entries(tree) if r["name"] != name], git)
+        return "; ".join([f"taken off: {name}"] + said)
 
 
 def status(tree=None, git=installed._git):
@@ -235,10 +275,11 @@ def settle(tree=None, look=_pr_look, git=installed._git):
     this computer. Any other answer (open, merged, not read) leaves it: never on time alone. -> one line each."""
     tree = installed.locate() if tree is None else tree
     out = []
-    for r in entries(tree):
-        said = WHY_OFF.get(look(tree, r["name"]))
-        if said:
-            out.append(off(r["name"], tree, git) + said)
+    with alone(tree, git):
+        for r in entries(tree):
+            said = WHY_OFF.get(look(tree, r["name"]))
+            if said:
+                out.append(off(r["name"], tree, git) + said)
     return out
 
 
