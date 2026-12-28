@@ -3,9 +3,6 @@
 - file: fieldkit/core/installed.py
   swap: ["        return f\"cannot tell whether this fieldkit runs old code: {type(e).__name__}: {str(e)[:100]}\"", "        return \"\""]
   why: "a broken git call is cannot tell"
-- file: fieldkit/core/installed.py
-  swap: ["            return (\"FIELDKIT INSTALLED COPY not found: nothing to compare with main. \"", "            return (\"\" and \"\""]
-  why: "a missing installed copy is named"
 - file: fieldkit/core/sync.py
   swap: ["    return \"\", \"\" if known else err[:160] or f\"git exit {r.returncode}\"", "    return \"\", \"\""]
   why: "a failed read is not no-upstream"

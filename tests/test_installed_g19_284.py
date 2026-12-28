@@ -1,18 +1,18 @@
-"""G19.284: a failed read says "cannot tell"; a missing installed copy is named; a lost undo journal is said."""
+"""G19.284: a failed read says "cannot tell"; a lost undo journal is said."""
 import sys
 from types import SimpleNamespace
 
 from fieldkit.core import installed, sync
 
 
-def test_g19_284_a_failed_read_says_cannot_tell_and_a_missing_copy_is_named(monkeypatch, tmp_path):
+def test_g19_284_a_failed_read_says_cannot_tell_and_a_missing_copy_stays_quiet(monkeypatch, tmp_path):
     monkeypatch.setattr(installed, "read_heads", lambda root: ("a", "b", 0))
     monkeypatch.setattr(installed, "_git", lambda *a: (128, "", "fatal: broken"))
     assert installed.running_behind(tmp_path).startswith("cannot tell")
     monkeypatch.setattr(installed, "locate_cached", lambda *a, **k: None)
     monkeypatch.setattr(installed, "inspect_cached", lambda tree: {"verdict": "NOT-FOUND"})
     line = installed.hook_line({}, "SessionStart")
-    assert "not found" in line and "fieldkit installed sync" in line
+    assert line == ""   # no separate installed tree is normal on a checkout machine: quiet (test_installed.py)
 
 
 def _run(code, err):

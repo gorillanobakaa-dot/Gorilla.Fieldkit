@@ -708,14 +708,13 @@ def sync_line(row):
 
 def hook_line(call, event):
     """SessionStart only, report only (no fetch, no rewrite): one line when the installed copy is behind, dirty,
-    diverged; silent when level; one line with the repair when the installed copy is not found. Never raises."""
+    diverged; silent when level or when this machine has no separate installed tree. Never raises."""
     try:
         if event != "SessionStart":
             return ""
         row = inspect_cached(locate_cached())
         if row["verdict"] == "NOT-FOUND":
-            return ("FIELDKIT INSTALLED COPY not found: nothing to compare with main. "
-                    "Fix: fieldkit installed sync")
+            return ""   # normal on a machine that runs from a checkout (module docstring): never a line per session
         if row["verdict"] == "OK":
             from ..github import standing
             return standing.hook_line()
