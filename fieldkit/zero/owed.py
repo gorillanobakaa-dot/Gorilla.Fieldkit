@@ -79,11 +79,9 @@ def _codex_call(line):
 def _calls(lines):
     """The list-tool calls of a session record, oldest first."""
     for line in lines:
-        if b'"update_plan"' in line and b'"function_call"' in line:   # Codex rollout
-            call = _codex_call(line)
-            if call is not None:
-                yield call
-            continue
+        call = _codex_call(line) if b'"function_call"' in line and b'"update_plan"' in line else None   # Codex rollout
+        if call is not None:
+            yield call
         if b'"tool_use"' not in line:
             continue
         for part in _parts(line):

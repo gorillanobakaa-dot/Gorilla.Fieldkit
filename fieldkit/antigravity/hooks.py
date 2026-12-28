@@ -468,11 +468,9 @@ def stop_hook(
                 "Economy-mode successor before stopping!"
             ),
         }
-    if tp and Path(tp).is_file():                     # G19.460: steps of its own task list left refuse the stop once
-        from ..zero import owed
-        say = owed.refusal(tp)
-        if say:
-            return {"decision": "continue", "reason": say}
+    owed_say = _steps_owed(tp)                        # G19.460: steps of its own task list left refuse the stop once
+    if owed_say:
+        return {"decision": "continue", "reason": owed_say}
     if tp and Path(tp).is_file() and asks_owner_to_run(_last_answer(tp)):
         return {"decision": "continue", "reason": (
             "RUN IT YOURSELF: your answer asks the owner to run a command. Run it now and report the result. Only a "
@@ -487,6 +485,11 @@ def stop_hook(
         except Exception:  # noqa: BLE001
             pass
     return next_order(payload)
+
+
+def _steps_owed(tp: str) -> str:
+    from ..zero import owed
+    return owed.refusal(tp) if tp and Path(tp).is_file() else ""
 
 
 def next_order(payload: dict) -> dict:
