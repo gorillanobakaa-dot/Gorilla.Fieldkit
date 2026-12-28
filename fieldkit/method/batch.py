@@ -469,16 +469,40 @@ def refused_alone(work, start, branch, joined, pol, who, base, said):
     files the refusal names are asked; when it names none, every member. -> [(member, the gates' words)].
     G18.94, 2026-12-23 14:26: a batch of 13 was refused for the proof rows of two members. The refusal stopped the
     whole batch and named nobody, and the next run built the same 13 again: 25 minutes a round, nothing merged."""
+    named = named_by(work, start, joined, said)
+    asked = [(m, _alone(work, start, branch, m, pol, who, base)) for m in named or joined]
+    bad = [(m, why) for m, why in asked if why and "TimeoutExpired" not in why]   # a busy machine is not the member's fault
+    return bad or only_together(named, joined, asked, said)
+
+
+def named_by(work, start, joined, said):
+    """The members that change a file the refusal's words name."""
     files = {m["pr"]: mp._git(work, "diff", "--name-only", f"{start}...{_ref(m)}").split() for m in joined}
-    named = [m for m in joined if any(f in said for f in files[m["pr"]])]
-    bad = []
-    for m in named or joined:
-        mp._git(work, *_no_hooks(work), "checkout", "--quiet", "-B", branch, start)
-        if merge_member(work, m, pol, who, verify=False)["ok"]:
-            ok, why = _gate(work, base)
-            if not ok and "TimeoutExpired" not in why:    # a busy machine is not the member's fault
-                bad.append((m, why))
-    return bad
+    return [m for m in joined if any(f in said for f in files[m["pr"]])]
+
+
+def _alone(work, start, branch, m, pol, who, base):
+    """The gates' words for one member alone on the base; '' when they pass it or it could not be joined."""
+    mp._git(work, *_no_hooks(work), "checkout", "--quiet", "-B", branch, start)
+    if not merge_member(work, m, pol, who, verify=False)["ok"]:
+        return ""
+    ok, why = _gate(work, base)
+    return "" if ok else why
+
+
+GATE_ALONE = "alone on today's main the gates a push runs refuse it"
+GATE_TOGETHER = ("alone on today's main the gates pass it; joined with the other changes of the batch they refuse the "
+                 "batch and name a file this change changes, so it waits for the next batch and the rest merges")
+
+
+def only_together(named, joined, asked, said):
+    """Nobody is refused alone, yet the joined batch is: the members whose files the refusal names leave, the rest
+    merges. Never when the refusal names every member or an ask got no clean answer (nobody is put out on a guess).
+    G19.510, 2026-12-28 12:11-12:34: one change moved a plan row a rule on main named as proof; each of 16 changes was
+    green alone, the batch was refused three times in 23 minutes and merged nothing."""
+    if not named or len(named) == len(joined) or any(why for _, why in asked):
+        return []
+    return [(dict(m, what=GATE_TOGETHER), said) for m in named]
 
 
 def _refused_here(work, before, seen, gaps, base):
@@ -1624,7 +1648,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         b = built_ahead(gh, ahead, group, mk, base)
         for x in b.get("refused", []):                 # G18.94: out at this head, told on its own PR with the gate's words
             drop_member(repo, gh, rep, x, None, {"how": GATE_DROP, "runs": 0, "failed": ["none: a gate of the push"],
-                                                 "what": "alone on today's main the gates a push runs refuse it"}, x["why"].split("; "))
+                                                 "what": x.get("what", GATE_ALONE)}, x["why"].split("; "))
         rep["left"] += [x for x in b.get("left", []) if x not in rep["left"]]
         r = {"round": rnd, "branch": b.get("branch"), "state": b.get("state")}
         rep["rounds"].append(r)
