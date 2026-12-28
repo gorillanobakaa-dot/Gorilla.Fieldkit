@@ -1337,10 +1337,35 @@ def _build_prepared(repo, a, take, pol, builder, push, work):
     return {"state": "prepared", "branch": b["branch"], "members": [m["pr"] for m in b["members"]]}
 
 
+PREPARE_LOCK = "batch-prepare.lock"
+
+
+def preparer_ended(repo, sleep=time.sleep, lock=None):
+    """A run that starts while another process still builds the next batch waits for that process, and builds nothing
+    twice. 2026-12-28: the tested batch merged at 04:34, its successor was still being prepared (ready 04:40); the new
+    run saw no prepared batch, built its own for 16 minutes and GitHub tested nothing from 04:34 to 04:51. No time
+    limit: the system lets go of the lock when the preparer ends, in any way. -> how many times it waited."""
+    from ..core import oslock
+    mp.state_dir(repo).mkdir(parents=True, exist_ok=True)
+    lock, waits = lock or oslock.FileLock(mp.state_dir(repo) / PREPARE_LOCK), 0
+    while not lock.take():
+        waits += 1
+        sleep(2)
+    lock.release()                                       # only looked: the preparer's lock is never kept
+    return waits
+
+
+def _waited_prepared(repo, gh, take, base, sleep):
+    """-> the prepared batch `run` sends at once, after the preparer that is still building it has ended."""
+    if waits := preparer_ended(repo, sleep):
+        journal(repo, "waited-for-preparer", waits=waits)
+    return prepared_for(repo, gh, take, base)
+
+
 def prepare_alone(repo, gh):
     """The second `batch run`, while the queue is held: prepare under a lock of its own (one preparer at a time)."""
     from ..core import oslock
-    lock = oslock.FileLock(mp.state_dir(repo) / "batch-prepare.lock")
+    lock = oslock.FileLock(mp.state_dir(repo) / PREPARE_LOCK)
     if not lock.take():
         return {"state": "preparing-elsewhere"}
     try:
@@ -1451,7 +1476,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
                                      for m in c["take"] if (m["pr"], m["head"]) in bad_heads]
     rep["collected"] = [m["pr"] for m in take]
     journal_left(repo, rows, rep["left"])
-    pre = prepared_for(repo, gh, take, base) if take else None   # G19.476: built while the last batch was tested
+    pre = _waited_prepared(repo, gh, take, base, sleep) if take else None   # G19.476: built while the last was tested
     builder = _first_prepared(pre, builder)
     sig = sorted(m["head"] for m in take) + [gh.base_head(base) if hasattr(gh, "base_head") else ""]
     if not pre and (early := _early_stop(repo, gh, rep, take, rows, pol, base, sig)):
