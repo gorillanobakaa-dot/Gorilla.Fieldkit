@@ -300,6 +300,6 @@ def test_g19_496_sync_holds_the_writer_lock(two, monkeypatch):
         def __exit__(self, *a):
             seen.append(("out", str(self.tree)))
     monkeypatch.setattr(L, "alone", Spy)
-    monkeypatch.setattr(installed, "_sync", lambda tree, fetch, run: seen.append(("body", str(tree))) or {"ok": 1})
-    installed.sync(two[0])
+    wrapped = installed._one_writer(lambda tree, *a: seen.append(("body", str(tree))))
+    wrapped(two[0])
     assert [k for k, _ in seen] == ["in", "body", "out"]
