@@ -2766,3 +2766,8 @@ rules:
     cost: "2026-12-28 08:03 to 08:18: row G19.483, which waits only for a week of numbers and the next release, got four model jobs in 16 minutes. Each answered partly with the same pull request 3909; the count read each as a new merged step and started the row again. Rows G19.233, G19.461 and G19.497 went the same way all morning."
     do: "slotfill.parts_moved counts the different merged pull requests the jobs named; a number named again is a used try, so the fifth such job ends the row's tries for the day."
     proof: "tests/row_rechecked_before_start_mutations.yaml"
+  - id: ci.a-failed-snapshot-step-is-red-not-green
+    dont: "Mark a snapshot step continue-on-error: its failure then reads green and the jobs quietly fall back to live GitHub reads."
+    cost: "G19.304 audit W131 (2026-12-27): e2e-l15.yml snap step was green on failure; every job then made its own GitHub reads, with no red on the run."
+    do: "The producer step fails red; only the consumers keep continue-on-error, and their warning step runs on that outcome only (if: failure() && steps.snap.outcome == 'failure')."
+    proof: "tests/test_g19_304_snapshot.py"
