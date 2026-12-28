@@ -2746,3 +2746,8 @@ rules:
     cost: "2026-12-28 07:58 to 08:20: the merge train's run (pid 7860, marked 07:46) stopped on a refused push; at 08:03 a job window got number 7860, the keeper read the train as running and started no batch run. Nothing merged for 35 minutes with 15 green changes waiting, and the marker would have held for four hours."
     do: "batchwatch.another_program: the marker's number counts only when its program was started before the marker was written (core.proc.create_time); a start time that cannot be read changes nothing."
     proof: "tests/batchwatch_pid_mutations.yaml"
+  - id: ci.one-slow-machine-gets-a-second-copy
+    dont: "Let one slow CI part hold a whole merge batch while its sisters finished and wait for it."
+    cost: "Batch 3791: 15 of 16 parts done in 1 to 13 min; part 2 on Windows took 52 min and held 13 changes (2026-12-28)."
+    do: "A part that runs over 3x the middle value of its finished sisters gets a second copy on a fresh machine; the first to end with a result counts. The wait line names the part in plain words."
+    proof: "tests/test_g19_278_progress_wait.py"
