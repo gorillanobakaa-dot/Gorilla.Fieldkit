@@ -1287,6 +1287,12 @@ def _members_of(repo, n):
             for p in x.get("members") or []}
 
 
+def _prepare_take(repo, green, inside):
+    """The green pull requests outside batch A that `run` would take too: a head dropped from a batch is never prepared."""
+    rows = read_journal(repo)
+    return [m for m in green if m["pr"] not in inside and (m["pr"], m["head"]) not in _dropped_heads(rows, gates_sig(repo))]
+
+
 def prepare_next(repo, gh, pol=None, base="main", max_n=None, only=None, builder=None, push=None, work=None):
     """While batch A is tested: join the green pull requests that are not in A on top of A's branch, push that branch,
     open nothing, write one `prepared` row. -> {"state", ...}. Nothing is merged that A's test did not cover: `prepared_for`
@@ -1300,9 +1306,7 @@ def prepare_next(repo, gh, pol=None, base="main", max_n=None, only=None, builder
         return {"state": "already-prepared", "branch": have["branch"]}
     drop_prepared(repo, "the tested batch changed")
     inside = _members_of(repo, a["number"])
-    bad = _dropped_heads(read_journal(repo), gates_sig(repo))      # the same filter `run` uses: a dropped head is never prepared
-    take = [m for m in collect_unmerged(repo, gh, pol, max_n, only, base)["take"]
-            if m["pr"] not in inside and (m["pr"], m["head"]) not in bad]
+    take = _prepare_take(repo, collect_unmerged(repo, gh, pol, max_n, only, base)["take"], inside)
     work = work or train.clone_for(repo, PREPARE_CLONE)            # never the holder's `batch-clone`: two programs, one clone
     return _build_prepared(repo, a, take, pol, builder, push, work) if take else {"state": "nothing-to-prepare"}
 
