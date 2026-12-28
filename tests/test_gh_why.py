@@ -75,6 +75,11 @@ def test_held_older_than_three_times_the_slowest_sibling():
     assert "2 min to 14 min" in r["line"] and "the tests covering the change" in r["line"]
 
 
+def test_quick_siblings_early_in_a_run_do_not_hold_a_job():
+    r = verdict([sibling(1, 2), sibling(2, 3), running(20)])         # 20 min > 3 x 3, but under the 30 min floor
+    assert r["verdict"] == "RUNNING" and r["passed"] == []
+
+
 def test_gone_when_the_run_no_longer_exists(monkeypatch, tmp_path):
     monkeypatch.setattr(why, "_slug", lambda repo: ("o/r", tmp_path))
     assert why.read_jobs(FakeGh([], missing=True), "o/r", 52077295182) is None

@@ -2776,3 +2776,8 @@ rules:
     cost: "2026-12-28 09:53: a keeper round started 1,340 programs, cost 546 CPU-seconds and rested up to an hour with job places free. The log named the rule (333 starts in the look between rules) and no program; finding the call meant reading the code of every rule."
     do: "proc counts every start under its program and first words; hog/registry.starts_what writes the top 12 into the loop's line and the rest line says the top 3. Cookbook: a-keeper-round-starts-too-many-programs."
     proof: "tests/test_starts_what.py"
+  - id: loop.a-reply-shows-the-alarm
+    dont: "Speak or notify an alarm and leave the chat window of the AI without its words."
+    cost: "2026-12-27 22:17: the alarm 'CI machines in use: 8 of 34' was heard, nothing was written in the chat."
+    do: "The woken turn carries the three lines (alarmscreen.three_lines) and must show the first one; the stop hook asks once (zero.listen.unshown), then writes the miss to the alarm log."
+    proof: "tests/test_zero_listen.py"
