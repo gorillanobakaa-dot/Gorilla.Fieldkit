@@ -1603,6 +1603,25 @@ def _last_refusal(last):
     return f" (last refusal: {' '.join(str(last.get('why') or last.get('state') or '').split())})"
 
 
+MAIN_FIX = "fix/main-"                   # the branch name of a repair of a red main (gate main-fix-lesson)
+
+
+def main_red_stop(gh, rep, take, base="main"):
+    """-> the run's answer when `base` fails a check every batch must pass and no member repairs it, else None.
+    2026-12-28 19:53 to 21:04: main was red on one check; the train built three batches of 11 to 30 finished changes
+    on it, each ran 20 to 30 minutes and failed on main's own fault ("main's failure, not counted"). An hour of
+    machines, nothing merged. A batch that holds a repair of main (branch fix/main-*) is built: it can be green."""
+    if not all(hasattr(gh, x) for x in ("required_checks", "failed_checks", "base_head")):
+        return None
+    red = sorted(set(gh.required_checks(base)) & set(gh.failed_checks(gh.base_head(base))))
+    if not red or any(str(m.get("branch", "")).startswith(MAIN_FIX) for m in take):
+        return None
+    why = f"waits for a green {base}: {base} is red on {', '.join(red)}"
+    return dict(rep, ok=False, state="main-red", left=rep["left"] + [{"pr": m["pr"], "why": why} for m in take],
+                next=f"{base} is red on {', '.join(red)}: no batch is built on it (it would fail on {base}'s own fault); "
+                     f"a repair of {base} (branch {MAIN_FIX}*) is taken at once: fieldkit ci mainred")
+
+
 def _early_stop(repo, gh, rep, take, rows, pol, base, sig):
     """The answers that end a run before anything is built: the same refusal again, a lone PR (company wait, solo),
     fewer than two PRs. -> the run's answer, or None when the group is built."""
@@ -1620,6 +1639,11 @@ def _early_stop(repo, gh, rep, take, rows, pol, base, sig):
         return dict(rep, ok=False, state="nothing-to-batch",
                     next="fewer than 2 PRs are ready: push each with --auto and ci-wait one by one is the way")
     return None
+
+
+def _first_stop(repo, gh, rep, take, rows, pol, base, sig):
+    """Main's state is asked before every other early answer (G19.530): -> the run's answer, or None to build."""
+    return main_red_stop(gh, rep, take, base) or _early_stop(repo, gh, rep, take, rows, pol, base, sig)
 
 
 def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=None, builder=None, waiter=None,
@@ -1655,7 +1679,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
     pre = _waited_prepared(repo, gh, take, base, sleep) if take else None   # G19.476: built while the last was tested
     builder = _first_prepared(pre, builder)
     sig = sorted(m["head"] for m in take) + [gh.base_head(base) if hasattr(gh, "base_head") else ""]
-    if not pre and (early := _early_stop(repo, gh, rep, take, rows, pol, base, sig)):
+    if not pre and (early := _first_stop(repo, gh, rep, take, rows, pol, base, sig)):
         return early
     waiter = waiter or (lambda n: progress_wait(gh, n))
     queue, rnd, made, stopped, ahead = [(take, 0)], 0, stamp(), [], {}

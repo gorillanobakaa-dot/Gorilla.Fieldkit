@@ -163,14 +163,16 @@ def test_a_privacy_refusal_scans_once_and_prints_that_result(tmp_path):
     import sys
     log = tmp_path / "scans.log"
     w = tmp_path / "bin" / "python3"   # the hook tries python3 first
-    w.write_text(f'#!/bin/sh\ncase "$*" in *"privacy scan"*|*"hookrun tail"*) echo x >> "{log.as_posix()}";; esac\nexec "{sys.executable}" "$@"\n',
+    w.write_text(f'#!/bin/sh\ncase "$*" in *"hookrun tail"*|*"privacy scan"*) echo x >> "{log.as_posix()}";; esac\nexec "{sys.executable}" "$@"\n',
                  encoding="utf-8")
     w.chmod(0o755)
     (r / "leak.txt").write_text("C:" + "/Users/" + "realperson/Documents/x\n", encoding="utf-8")
     subprocess.run(["git", "add", "-A"], cwd=r, check=True, env=env)
     rc, out = _run(r, env)
     assert rc == 1 and "privacy findings" in out, out
+    # the scan runs inside the one tail program (hookrun): one start, no second scan program just to print it
     assert log.read_text().count("x") == 1, out
+    assert out.count("privacy findings") == 1, out
 
 
 @pytest.mark.skipif(not SH, reason="no sh")
@@ -182,3 +184,21 @@ def test_a_placeholder_author_email_refuses_the_commit(tmp_path):
         f.write('[remote "origin"]\n\turl = https://github.com/x/y.git\n')
     rc, out = _run(r, env)
     assert rc == 2 and "stranger" in out and "your-email@example.com" in out, out
+
+
+@pytest.mark.skipif(not SH, reason="no sh")
+def test_g19_519_the_hook_runs_the_head_gates_in_one_program(tmp_path):
+    """A placeholder author email is refused with exit 2 by the head group, before any test runs."""
+    r, env = _repo(tmp_path, "def test_fine():\n    assert True\n")
+    # identity only judges a clone of GitHub; the git helper it uses drops GIT_* variables, so write both settings
+    # into the temp repo's own config (never the real one)
+    for key, value in (("user.email", "you@example.com"), ("remote.origin.url", "https://github.com/x/y.git")):
+        subprocess.run(["git", "config", key, value], cwd=r, check=True, env=env)
+    rc, out = _run(r, env)
+    assert rc == 2 and "stranger's email" in out, out
+
+
+def test_g19_519_the_hook_calls_both_gate_groups_around_the_tests():
+    text = HOOK.read_text(encoding="utf-8")
+    head, tail = text.index("fieldkit.method.hookrun head"), text.index("fieldkit.method.hookrun tail")
+    assert head < text.rindex("-m pytest") < tail

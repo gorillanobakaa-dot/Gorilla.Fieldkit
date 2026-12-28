@@ -1,3 +1,12 @@
+# R9 hook audit, moved to hookrun.py by G19.519: every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/precommit_identity_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_hookrun.py
+- file: fieldkit/method/hookrun.py
+  swap:
+  - '{"name": "identity", "call": _identity, "code": 2,'
+  - '{"name": "identity", "call": _identity, "never": True, "code": 2,'
+  why: a placeholder author email still refuses the commit
+  tests:
+  - tests/test_hookrun.py
 # R9 hook audit: every mutation must be CAUGHT:
 #   fieldkit mutate --plan tests/precommit_identity_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_hook_reproduce.py -k placeholder
 - file: fieldkit/method/hookrun.py

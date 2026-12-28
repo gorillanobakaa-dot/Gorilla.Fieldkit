@@ -239,6 +239,11 @@ rules:
     cost: "2026-12-24: 22 pull requests 'conflicted'; 5 joined main on this computer in 0.3 s each, one had a new head already and still got a job."
     do: "Right before the start: one fetch, the branch's head, and `git merge-tree` against main with our own merge rules. Clean means no job: the batch takes it."
     proof: tests/test_one_job_per_pr.py
+  - id: loop.a-conflicting-change-is-joined-by-a-tool-before-a-model
+    dont: "Start a repair job (a model) for a finished change that conflicts with main, before a tool has tried to bring main in."
+    cost: "2026-12-27: nine finished changes conflicted for six hours; six of nine needed no thinking, and a tool joins main in seconds."
+    do: "conflictjoin.join runs first (scratch folder, main joined the train's way, ship push --auto); only a head it cannot join gets a repair job, offered again for a changed head only (G19.480)."
+    proof: tests/test_conflict_join.py
   - id: loop.what-is-switched-on-is-switched-off
     dont: "Switch something on (a recording, a hold, a lock, a pause, a changed setting) and trust the same program to switch it off."
     cost: "A build died before its last step (2026-12-23): recording stayed on for 17 hours and would have for a week. 37 programs a minute, about 10 s after every command of every session, processor 95 %. Nobody was told."
@@ -1946,6 +1951,11 @@ rules:
     cost: "2026-12-26 04:15 to 07:30: the plan close-out moved a finished row to docs/plan/done; .github/e2e/fast_path.py still added docs/plan/rows/QZ1.1.md, so git add failed (128) and main stood red for over three hours. Zero repaired the other red test at 04:40 and did not read the second failed job."
     do: "Before the push: `git grep OLD-PATH -- .github/e2e tests`, and repair each hit in the same change. After a main repair merges, read EVERY failed job of the next main run (`fk mainred`), not only the first."
     proof: ".github/e2e/fast_path.py"
+  - id: loop.no-batch-is-built-on-a-main-that-fails-what-the-batch-runs
+    dont: "Build and test a batch of finished changes on a main that already fails a check the batch must pass. Each batch fails on main's own fault, after its whole test time."
+    cost: "2026-12-28 19:53 to 21:04: main red on one check; the train built three batches (11 to 30 finished changes), each tested 20 to 30 minutes and failed on the same check; an hour of machines, nothing merged, the plan count stood still, the owner asked why twice."
+    do: "`fieldkit/method/batch.py` main_red_stop: the run reads main's failed required checks first; red and no repair of main among the members -> state main-red, each waiting change named with the check, nothing built. A batch holding a fix/main-* branch is built. Repair main first: `fieldkit ci mainred`."
+    proof: "tests/test_batch_main_red.py"
   - id: ci.a-test-that-reads-github-without-a-pass-turns-main-red
     dont: "Let a whole-system test on GitHub's shared machines read GitHub's interface without a pass and fail the run when GitHub refuses it."
     cost: "2026-12-28 21:20: main had just been repaired; the fetch check was refused (HTTP Error 403: rate limit exceeded, after 0 s) and main stayed red 20 more minutes with 25 finished changes waiting. Seen before on 2026-12-26."
