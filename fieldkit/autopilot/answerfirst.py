@@ -32,12 +32,10 @@ def _entries_from(path, start=0):
 def _kind(e):
     """'text' (the AI wrote words), 'tool' (a tool call or its result), or ''."""
     content = (e.get("message") or {}).get("content")
-    if not isinstance(content, list):
-        return "text" if e.get("type") == "assistant" and content else ""
-    kinds = {c.get("type") for c in content if isinstance(c, dict)}
-    if e.get("type") == "assistant" and "text" in kinds and any(c.get("text", "").strip() for c in content if isinstance(c, dict)):
+    parts = [c for c in content if isinstance(c, dict)] if isinstance(content, list) else []
+    if e.get("type") == "assistant" and (isinstance(content, str) and content or any(c.get("text", "").strip() for c in parts)):
         return "text"
-    return "tool" if kinds & {"tool_use", "tool_result"} else ""
+    return "tool" if {c.get("type") for c in parts} & {"tool_use", "tool_result"} else ""
 
 
 def _mid_work(path):
