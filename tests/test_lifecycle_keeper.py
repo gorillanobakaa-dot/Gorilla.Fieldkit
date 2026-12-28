@@ -866,6 +866,23 @@ def test_a_ghost_job_past_githubs_limit_is_re_run_once_and_never_cancelled(benv)
     assert asked.count(1711) == 1, "a finished head is never read for ghosts"
 
 
+def test_a_ghost_wake_is_said_once_and_a_good_rerun_says_nothing(benv):
+    """G19.253: ghost is ends_by program (wakes.yaml). A re-run GitHub accepts ends it with no wake line; a refused one
+    is said once to Zero, never again at the next pass."""
+    benv.pr_list = [pr(1711, "g1")]
+    benv.ci = {"g1": ("pending", "")}
+    benv.ghost_runs = lambda p_, limit_min=360: [(77, [("test (windows-latest)", 474)])]
+    benv.rerun_run = lambda rid: (True, "")
+    keeper.tick(benv, BCFG, NOW)
+    assert not any("GHOST" in str(a) for a in benv.acted), "a good re-run ends the wait with no wake"
+    refused = []
+    benv.rerun_run = lambda rid: (refused.append(rid) or (False, "still running"))
+    benv.ghost_runs = lambda p_, limit_min=360: [(78, [("test (windows-latest)", 500)])]
+    keeper.tick(benv, BCFG, NOW + 4000)
+    keeper.tick(benv, BCFG, NOW + 8000)
+    assert refused == [78], "a refused re-run is not tried again each pass"
+
+
 def test_an_information_alarm_starts_no_job_and_a_blocking_one_does(env, tmp_path):
     """Owner 2026-12-15 (inbox 532): only an alarm that blocks work wakes a headless job."""
     cfg = json.loads(json.dumps(CFG))
