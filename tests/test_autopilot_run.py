@@ -41,6 +41,12 @@ def test_a_broken_call_is_denied_not_waved_through():
     assert out["hookSpecificOutput"]["permissionDecision"] == "deny"
 
 
+def test_g19_334_a_broken_hook_denies_and_says_how_to_repair_it():
+    why = json.loads(hook("this is not json"))["hookSpecificOutput"]["permissionDecisionReason"]
+    assert "denied to be safe" in why and why.endswith(claude_hook.ERROR_FIX)
+    assert "by hand" in claude_hook.ERROR_FIX and "try the call again" in claude_hook.ERROR_FIX
+
+
 def test_an_autopilot_run_cannot_reach_a_credential(state):
     env = run.isolated_env({"GH_TOKEN": "ghp_secret", "PATH": "x"})
     assert env["GH_TOKEN"] == "" and env["GIT_CONFIG_PARAMETERS"] == "'credential.helper='"
