@@ -185,6 +185,16 @@ def test_an_action_named_while_the_owner_is_told_survives(tmp_path):
     assert L.chain(tmp_path)["ok"]
 
 
+def test_the_third_alarm_with_one_cause_files_one_plan_row_by_itself(tmp_path, monkeypatch):
+    from fieldkit.lifecycle import keeper
+    rows = []
+    monkeypatch.setattr(keeper, "write_gap_row", lambda name, state, text: rows.append((name, text)))
+    for i in range(4):
+        L.opened(CAUSE, TEXT, i * 1000, tmp_path)
+        assert len(rows) == (1 if i >= 2 else 0)          # the case is there: nothing before the third, one after
+        L.cleared(CAUSE, i * 1000 + 1, tmp_path)
+    assert rows[0][0] == "G19.229-alarm-slots" and TEXT in rows[0][1]
+
 def test_an_alarm_nobody_read_because_zero_is_stopped_reaches_the_owner_at_20_minutes(tmp_path):
     said, filed = [], []
     assert _tick(tmp_path, 0, said, filed) == []           # the alarm stands, no note was ever read or answered
