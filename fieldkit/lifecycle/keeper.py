@@ -3357,6 +3357,23 @@ def cfg_rules(cfg):
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 # The order is the priority. A red main first, then the jobs already ordered: they stood 20th, so a free slot stayed empty
 # for 18 minutes while the pass looked after everything else (2026-12-22).
+def rule_launcher_missing(p, cfg, st, ctx):
+    """G19.238: a launcher (fk, fieldkit, pfind) missing with its .held copy beside it is said ONCE as an inbox item per
+    missing set; the set is remembered in st, so an unchanged state is never written again."""
+    from ..autopilot import inbox
+    from ..core import launcher_guard
+    lines = launcher_guard.held_problems()
+    key = "|".join(lines)
+    if key == st.get("launcher_missing", ""):
+        return []
+    st["launcher_missing"] = key
+    if not lines:
+        return []
+    inbox.add("A launcher is missing from the Python scripts folder", "\n".join(lines),
+              lines[0].split("Fix: ", 1)[-1], kind="hardline")
+    return [_act("launcher_missing", "launcher_missing", lines[0])]
+
+
 RULES = {
     "main_red": rule_main_red,
     "waiting_start": rule_waiting_start,
@@ -3398,6 +3415,7 @@ RULES = {
     "mandate_ask": rule_mandate_ask,
     "place_day": rule_place_day,
     "lost_prs": rule_lost_prs,
+    "launcher_missing": rule_launcher_missing,
     "ci_orphans": rule_ci_orphans,
     "park_ends": rule_park_ends,
     "tidy": rule_tidy,
