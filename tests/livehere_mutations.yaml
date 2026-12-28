@@ -53,8 +53,8 @@
   why: G19.475 a change whose lines main moved stays in the installed copy while its note is removed
 - file: fieldkit/core/livehere.py
   swap:
-  - '        return "" if _in_main(tree, pr.get("headRefOid")) else "closed"   # the train closes merged ones too'
-  - '        return ""'
+  - '    return "" if _in_main(tree, pr.get("headRefOid")) else "closed"'
+  - '    return ""'
   why: G19.475 a live change whose pull request was closed unmerged stays on this computer
 - file: fieldkit/core/livehere.py
   swap:

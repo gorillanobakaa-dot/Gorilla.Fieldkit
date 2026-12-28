@@ -333,6 +333,11 @@ def _in_main(tree, head, git=installed._git):
     return rc != 1
 
 
+def _closed(tree, pr):
+    """"closed" for a pull request closed unmerged; the merge train closes merged ones too, so a head in main reads ""."""
+    return "" if _in_main(tree, pr.get("headRefOid")) else "closed"
+
+
 def _pr_look(tree, name, run=None):
     """-> "red" when GitHub's required tests failed on the open pull request of this branch, "closed" when it was
     closed and not merged; "" for everything else (green, running, merged, unreadable): nothing comes off without proof."""
@@ -347,7 +352,7 @@ def _pr_look(tree, name, run=None):
     except Exception:  # noqa: BLE001 - GitHub not read: the change stays
         return ""
     if pr.get("state") == "CLOSED":                    # MERGED is another word: `installed sync` settles that one
-        return "" if _in_main(tree, pr.get("headRefOid")) else "closed"   # the train closes merged ones too
+        return _closed(tree, pr)
     return "red" if any(str(c.get("name", "")).startswith("test (") and c.get("conclusion") == "FAILURE" for c in checks) else ""
 
 
