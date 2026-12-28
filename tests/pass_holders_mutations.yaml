@@ -1,0 +1,17 @@
+#   fieldkit mutate --plan tests/pass_holders_mutations.yaml -- python -m pytest -q -x tests/test_ci_gh_budget.py
+# G19.531: a workflow job that holds GitHub's job pass is listed with its reason, checked before the push
+- file: fieldkit/method/workflowgates.py
+  swap:
+  - if holds_pass(job) and (f, n) not in allowed and f not in own
+  - if holds_pass(job) and (f, n) not in allowed and f in own
+  why: a job of the pull request run gets the job pass with no listed reason and the push goes out
+- file: fieldkit/method/workflowgates.py
+  swap:
+  - return "github.token" in text or "GITHUB_TOKEN" in text
+  - return "GITHUB_TOKEN" in text
+  why: a job that holds github.token is not seen as a holder of the pass
+- file: fieldkit/method/workflowgates.py
+  swap:
+  - stand(s) in no line of {PASS_LIST}") if found else None
+  - stand(s) in no line of {PASS_LIST}") if not found else None
+  why: the push gate passes a job that holds the pass unlisted and refuses a clean tree

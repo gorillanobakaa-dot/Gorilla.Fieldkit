@@ -2916,3 +2916,8 @@ rules:
     cost: "2026-12-28 18:15: both Gorilla OpenCode shortcuts were changed to the program itself on 'repair shortcuts'; the taskbar then showed Windows Terminal's icon. The shortcut targets conhost on purpose (.github/verify-candidate-install.ps1 in the Gorilla OpenCode repository); it was put back at 18:18."
     do: "Read the installer's own check (verify-*.ps1, the recipe) first and `fieldkit who started NAME`, which says which shortcut lends a name to which program. Change it only when the check agrees, and change the check in the same step."
     proof: "tests/test_who_started_lenders.py"
+  - id: gate.a-check-of-files-runs-before-the-push-not-after
+    dont: "Keep a list a check needs (who may hold the job pass, who may do X) inside a test file, where only CI reads it after the push."
+    cost: "2026-12-28 22:03: pull request 4156 gave the pack job GitHub's job pass by the owner's yes (inbox 751); the list of allowed holders stood only in tests/test_ci_gh_budget.py, the push went out green on its gates and five shards went red a minute later; one more round of tests for a check that reads files in under a second."
+    do: "Put the list in a data file (.github/token_jobs.yaml), the rule in one product function (workflowgates.pass_gate) and name it as a push gate in preflight.yaml (pass-holders); the CI test calls the same function."
+    proof: "tests/pass_holders_mutations.yaml"

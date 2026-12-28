@@ -438,6 +438,15 @@ gates:
   fix: "write the full commit SHA of the action the finding names and keep the tag as a comment: uses: OWNER/NAME@SHA # v4 (copy the line another workflow already uses)"
   source: "main run 50907954789, 2026-12-21: two e2e jobs used moving tags. The gate of tests/test_actions_pinned.py and tests/test_workflow_actions_pinned.py (G19.159)"
 
+- id: pass-holders
+  what: every workflow job that holds GitHub's job pass (github.token) is listed with its reason
+  fn: fieldkit.method.workflowgates:pass_gate
+  when: [".github/workflows/*.yml", ".github/token_jobs.yaml", "fieldkit/method/workflowgates.py"]
+  reads: [".github/workflows/*.yml", ".github/token_jobs.yaml", "fieldkit/method/workflowgates.py"]
+  timeout: 20
+  fix: "add the job to .github/token_jobs.yaml with its reason (file, job, why); a job that only reads the open pull requests uses the snapshot instead"
+  source: "pull request 4156, 2026-12-28: the pack job got the pass by the owner's yes; five shards went red a minute after the push on tests/test_ci_gh_budget.py, a check of files that takes under a second here"
+
 - id: workflow-slots
   what: the runner budget fits the account, and every workflow has the shared concurrency block
   fn: fieldkit.method.workflowgates:slots_gate

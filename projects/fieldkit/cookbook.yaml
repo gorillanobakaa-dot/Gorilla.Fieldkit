@@ -1062,6 +1062,11 @@ procedures:
     steps:
       - {id: L1, does: "Run who started with the name, and read the installer's own check before changing any shortcut it names as the lender.",
          run: "fieldkit who started {name}", check: "fieldkit who started {name}", systems: [windows], next: null, enforced_by: [ci:test_who_started_lenders.py]}
+  - id: a-push-goes-red-on-a-job-that-holds-the-github-pass
+    title: "A push is refused or goes red because a workflow job holds GitHub's job pass"
+    steps:
+      - {id: P1, does: "Add the job the gate names to .github/token_jobs.yaml with its file, its name and the reason it needs the pass, or take the pass off the job when it only reads the open pull requests.",
+         run: "fieldkit ship preflight", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_ci_gh_budget.py]}
   - id: a-green-change-turns-main-red-on-a-check-it-never-ran
     title: "Every batch is red on one whole-system check that no pull request ran"
     steps:
