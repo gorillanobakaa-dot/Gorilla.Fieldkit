@@ -48,6 +48,7 @@ from . import rules_lint as lint_mod
 from .software import probe
 from .core.settings import state_root
 
+from .core import rulesroot
 from .core.rulesroot import rules_root
 ROOT = rules_root(Path(__file__).resolve().parents[1])
 CORE = "rules/CORE.md"
@@ -410,8 +411,20 @@ def _lint_lines(found):
     return out
 
 
+def rules_gone(root=None, env=None):
+    """-> None, or the ONE line said when no folder holds rules/rules.yaml (G19.257: never a traceback)."""
+    root = ROOT if root is None else root
+    if rulesroot.has_rules(root):
+        return None
+    return rulesroot.missing_line(root, env=env)
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
+    gone = rules_gone()
+    if gone:                                                      # a hook names `rules hooks --held`: one line, code 1
+        print(gone, file=sys.stderr)
+        return 1
     if argv[:1] == ["sync"] and "--repos" in argv:                # G11.45: the shared files to every Gorilla project
         from . import rules_repos
         return rules_repos.main(argv)
