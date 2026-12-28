@@ -38,8 +38,8 @@
   why: G19.475 fieldkit installed live --list never reaches the tool
 - file: fieldkit/core/livehere.py
   swap:
-  - '["gh", "pr", "view", name, "--json", "state,statusCheckRollup"]'
-  - '["gh", "pr", "list", "--head", name, "--json", "state,statusCheckRollup"]'
+  - '["gh", "pr", "view", name, "--json", "state,headRefOid,statusCheckRollup"]'
+  - '["gh", "pr", "list", "--head", name, "--json", "state,headRefOid,statusCheckRollup"]'
   why: G19.475 the list cuts the checks at 100 and a red change reads as not red
 - file: fieldkit/core/livehere.py
   swap:
