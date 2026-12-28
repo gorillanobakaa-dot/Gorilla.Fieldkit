@@ -446,6 +446,7 @@ def test_the_brief_sends_github_reads_to_the_keeper_not_zero_or_the_owner_inbox(
     """G17.80 (3): inbox 649 asked the owner for a GitHub download Zero's session could make."""
     text = slotfill.brief_text({"row": "R1", "repo": "Fieldkit", "what": "a row", "state": "TODO"})
     assert "need: run N" in text and "needs-answers.txt" in text and "ask Zero" not in text
+    assert "the keeper reads GitHub with its own sign-in" in text, "the job is told who reads it: the keeper, not Zero"
 
 
 def test_a_retry_brief_differs_from_the_first_so_it_is_not_refused_as_already_done(env):
@@ -1168,6 +1169,8 @@ def test_g17_79_a_row_its_job_calls_blocked_gets_one_second_job_then_one_look_a_
                           encoding="utf-8")
     keeper.tick(env, CFG, NOW + 1200 + slotfill.AGAIN_AFTER_TRIES_S)
     assert _starts(env) == 4, "the row's text changed: it is given out again"
+    last = (tmp_path / "row-F4.md").read_text(encoding="utf-8")
+    assert "Verify first" not in last, "a new try on the changed row, never a job that checks it is on main already"
 
 
 def test_g19_231_a_blocked_row_starts_again_when_the_pull_request_it_names_is_merged(env, tmp_path):
@@ -1184,6 +1187,19 @@ def test_g19_231_a_blocked_row_starts_again_when_the_pull_request_it_names_is_me
     for later in (1500, 1800, 9000):
         keeper.tick(env, CFG, NOW + later)
     assert _starts(env) == 3, "a job that calls it blocked on a merged pull request is not answered with a job a pass"
+
+
+def test_g17_79_a_changed_row_is_new_work_also_when_the_blocked_word_was_only_a_number(env):
+    """Proofs run 52182376296 (2026-12-28): no test saw the line that makes a changed row a new try. `F4=blocked:77`
+    reads as a pull request number: with the old job still written on the row, the row waits for request 77."""
+    env.merged = {77: {"merged": False, "state": "OPEN", "sha": ""}}
+    _blocked_twice(env, "77")
+    keeper.tick(env, CFG, NOW + 600)
+    assert _starts(env) == 2, "two jobs agree and the request is open: the row waits"
+    env.status.write_text(STATUS.replace("One home for each project", "One home for each project; the owner typed it"),
+                          encoding="utf-8")
+    keeper.tick(env, CFG, NOW + 900)
+    assert _starts(env) == 3, "the row's text changed: a new try, it does not wait on the number the old job named"
 
 
 def test_g19_231_what_a_blocked_reason_names_is_read_without_a_job(env):
@@ -1602,7 +1618,7 @@ def test_g19_241_a_green_run_or_a_commit_on_main_frees_the_row(env):
 def test_g19_246_a_repeated_idle_note_runs_the_alarm_ladder_and_a_working_pool_closes_it(env, monkeypatch):
     from fieldkit.github import alarmladder
     seen, closed = [], []
-    monkeypatch.setattr(alarmladder, "tick", lambda alarms, now, say, add, d=None, cfg=None: seen.append(dict(alarms)))
+    monkeypatch.setattr(alarmladder, "tick", lambda alarms, now, say, add, d=None, cfg=None, **more: seen.append(dict(alarms)))
     monkeypatch.setattr(alarmladder, "cleared", lambda cause, now, d=None: closed.append(cause))
     env.wake_zero = lambda text: None
     st, ctx = {}, {"now": NOW, "led": env.led}

@@ -956,7 +956,7 @@ def test_job_with_one_branch_takes_the_normal_path_and_a_parked_one_is_refused(w
     repo = world["repo"]
     job_branches(repo, ("feat/a", "a.txt", None))
     assert batch.job_ship(repo, "j2", normal=lambda: {"ok": True, "state": "normal"})["state"] == "normal"
-    monkeypatch.setattr(strikes, "parked_for", lambda branch: {"why": "two strikes"})
+    monkeypatch.setattr(strikes, "parked_for", lambda branch, **k: {"why": "two strikes"})
     monkeypatch.setattr(strikes, "refusal", lambda branches: f"{branches} parked")
     with pytest.raises(RuntimeError):
         batch.job_ship(repo, "j2", normal=lambda: {"ok": True})
@@ -1323,7 +1323,8 @@ class ClosedGH:
 
     def closed_unmerged(self, day=None):
         self.asked += 1
-        return [{"number": n, "headRefOid": head, "headRefName": (r[2] if len(r) > 2 else f"fix/x{n}")}
+        return [{"number": n, "headRefOid": head, "headRefName": (r[2] if len(r) > 2 else f"fix/x{n}"),
+                 "title": (r[3] if len(r) > 3 else f"x{n}")}
                 for r in self.rows for n, head in [r[:2]]]
 
     def pr(self, n):
@@ -1364,7 +1365,8 @@ def test_status_asks_the_same_number_of_questions_for_a_long_list(world, monkeyp
         gh = ClosedGH(some)
         assert len(batch.lost_heads(gh, world["repo"])["lost"]) == len(some)
         return gh.asked, len(calls)
-    assert cost(rows[:1]) == cost(rows[1:]) == (1, 5)
+    # G19.467: one extra git read for each pull request that still looks lost (is its content already on main?)
+    assert cost(rows[:1]) == (1, 5 + 1) and cost(rows[1:]) == (1, 5 + len(rows) - 1)
 
 
 def test_status_says_when_the_closed_list_was_cut(world):
@@ -1478,6 +1480,23 @@ def test_a_closed_batch_branch_with_every_member_merged_is_not_lost_but_a_real_o
     assert [x.split(":")[0] for x in found] == ["LOST #3"] and "status --lost 3" in found[0]
 
 
+def test_status_says_how_old_the_run_words_are_and_the_minutes_left_now(monkeypatch, tmp_path):
+    """G19.450: the run log's lines carry their age; a waiting PR's minutes are counted now, and looking writes no row."""
+    import time as _t
+    monkeypatch.setattr(batchwatch, "_dir", lambda: tmp_path)
+    (tmp_path / "batch-inflight.json").write_text('{"pid": 5}')
+    (tmp_path / batchwatch.RUN_LOG).write_bytes(b"x" * 3000 + b"\nwhole line\n")
+    run = batchwatch.last_run(alive=lambda p: False)
+    assert run["tail"] == ["whole line"], "the cut first piece of the seek is dropped"
+    assert _t.time() - run["wrote"] < 60
+    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0: [
+        {"kind": "company-wait", "pr": 7, "seen": 1000.0}, {"kind": "company-wait", "pr": 8, "seen": 1000.0},
+        {"kind": "merged", "pr": 8}])
+    assert batch.company_left(".", now=1000.0 + 240) == {7: 6}
+    out = batch.status_lines({"last": [], "run": {**run, "wrote": _t.time() - 300}, "company_left": {7: 6}})
+    assert any("last written 5 min ago" in x for x in out) and "#7 waits 6 min more for company" in " ".join(out)
+
+
 def test_g19_459_a_closed_batch_of_real_merges_is_not_lost_while_its_members_are_open_or_merged(world):
     """2026-12-27 18:36: batch #3648 was closed after one member was dropped; its ten other members were open and merged
     20 minutes later in the next batch. The daily rule called it lost ("lacks 39 commits") and wrote a repair row. The
@@ -1524,6 +1543,23 @@ def test_a_batch_merged_by_github_gets_its_merged_row(world):
     rows = [r for r in batch.read_journal(repo) if r["kind"] == "merged"]
     assert [(r["pr"], r["members"]) for r in rows] == [(7, [1, 2])]
     assert batch.note_merged(repo, GH()) == []          # written once
+
+
+def test_a_closed_revert_and_a_pr_whose_files_are_equal_on_main_are_not_lost(world):
+    """G19.467: #3470 (a revert closed as not needed) and #3370 (its work reached main another way)."""
+    bare = world["bare"]
+    [(n, head)] = _closed_heads(bare, 1)
+    assert _found(world["repo"], ClosedGH([(n, head, f"fix/x{n}", "Revert #5: it turned main red")])) == []
+    base = git(bare, "rev-parse", "main")
+    listing = git(bare, "ls-tree", "main")
+    blob = subprocess.run(["git", "-C", str(bare), "hash-object", "-w", "--stdin"], input="the work\n",
+                          capture_output=True, text=True, check=True).stdout.strip()
+    tree = subprocess.run(["git", "-C", str(bare), "mktree"], input=listing + f"\n100644 blob {blob}\tg19467.txt\n",
+                          capture_output=True, text=True, check=True).stdout.strip()
+    same = git(bare, "commit-tree", tree, "-p", base, "-m", "a file that main gets by another pull request")
+    git(bare, "update-ref", "refs/heads/main", git(bare, "commit-tree", tree, "-p", base, "-m", "the same file, another pull request"))
+    git(bare, "update-ref", "refs/pull/2/head", same)
+    assert _found(world["repo"], ClosedGH([(2, same)])) == [], "no changed file differs from main: nothing is lost"
 
 
 def test_g19_301_a_not_collected_row_is_written_once_per_reason(world, monkeypatch):

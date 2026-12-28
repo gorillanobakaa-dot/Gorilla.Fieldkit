@@ -4,3 +4,8 @@
   - "        timeout = 0  # waiter"
   - "        timeout = 600  # waiter"
   why: an agent step is killed by the clock again
+- file: fieldkit/autopilot/runbook.py
+  swap:
+  - "if timeout else None"
+  - "if timeout else 43200.0"
+  why: a command step with no timeout is stopped by a 12 h wall clock again (G19.252)

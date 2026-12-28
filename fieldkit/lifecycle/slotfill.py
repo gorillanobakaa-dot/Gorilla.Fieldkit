@@ -517,18 +517,40 @@ def died_before_model(t):
         t.get("model_ran") is False or bool(NEVER_RAN.search(str(t.get("note") or ""))))
 
 
-def real_tries(led, row, mine, ltries):
+def merged_a_part(t, row, merged):
+    """True when the job `t` named a pull request for `row` (`row=partly:123`, `row=done:123`) and it is merged: the
+    row moved a step. `merged`: n -> is pull request n merged."""
+    from . import batchrows
+    word, n = batchrows.outcomes(t.get("note") or "").get(row, ("", ""))
+    return word in ("partly", "done") and (n or "").isdigit() and bool(merged(int(n)))
+
+
+def _jobs_of(led, row, since):
+    """The jobs of the ledger that named `row` in their brief and started after `since`."""
+    return [t for t in led.values() if row in _row_ids_cached(str(t.get("brief") or "")) and _epoch(t.get("at")) > since]
+
+
+def _unused(jobs, row):
+    """How many of `jobs` never used their try on `row`: died before a model ran, or passed the row over."""
+    from . import batchrows
+    return sum(1 for t in jobs if died_before_model(t) or batchrows.passed_over(t.get("note") or "", row))
+
+
+def real_tries(led, row, mine, ltries, merged=None):
     """The tries a row really used. The keeper counts a try at every START; a job that never reached the row, or that
     died before a model ran, used none. 2026-12-27: 27 open rows stood for a day as "all tries used" with one to three
-    real tries each, because jobs of several rows were counted for every row they named."""
+    real tries each, because jobs of several rows were counted for every row they named.
+
+    Nor is a job that merged a part of the row a used try (`merged` given): a row of seven steps is done a step a
+    job. 2026-12-28 02:05: 30 rows waited 16 to 24 hours with every try used; in 22 of them one to four of the
+    counted tries had merged a part, and two of eight job places were busy."""
     kept = mine.get("tries", 0)
-    if kept <= ltries or kept < MAX_TRIES:           # the rare case only: one more pass over the ledger per stuck row
+    if max(kept, ltries) < MAX_TRIES or (kept <= ltries and not merged):   # the rare case only: one more pass per stuck row
         return max(kept, ltries)
-    from . import batchrows
-    since = mine.get("reset_at", 0)
-    spared = sum(1 for t in led.values() if row in _row_ids_cached(str(t.get("brief") or "")) and _epoch(t.get("at")) > since
-                 and (died_before_model(t) or batchrows.passed_over(t.get("note") or "", row)))
-    return max(ltries, kept - spared)
+    mine_now = _jobs_of(led, row, mine.get("reset_at", 0))
+    moved = sum(1 for t in mine_now if merged and merged_a_part(t, row, merged))
+    spared = _unused(mine_now, row)
+    return max(ltries - moved, kept - spared - moved, 0)
 
 
 def pr_waits(p, n):
@@ -615,6 +637,17 @@ def jobs_of_row(led, row):
     return sorted(mine, key=lambda t: t.get("at") or "", reverse=True)
 
 
+def flip_request(t, row):
+    """-> the pull request whose merge decides `row` for the rule plan_flip: the one the job named for this row
+    (`ROWS: row=done:123`, `row=partly:123`), else the job's one pr field.
+
+    2026-12-28 01:25: job T-20261227-210743-2227d8 had six rows and one pull request each. The pull requests of
+    G19.317, G19.323 and G19.324 merged at 22:09 and 22:34; the job's pr field named the sixth (3637), still open.
+    plan_flip read that field for every row and did nothing; the starter read each row's own number, saw it merged
+    and waited for plan_flip. Five rows stood three hours as "waits for the merge" behind a pull request not theirs."""
+    return own_request(t, row)[0] or pr_number(t.get("pr"))
+
+
 def taken_now(p, led, row, since=0):
     """Why `row` gets no new job at this moment, or "". Asked on the ledger as it is NOW, right before a start and
     before a row gets its tries back, never on what the pass saw when it began.
@@ -656,8 +689,10 @@ def not_in_a_request(p, open_rows, waits, again=False):
     first = getattr(p, "row_requests_listed", None) or ask        # G19.132: read from the list the pass already has
     try:
         held = ((ask() if again else _once(("row_requests",), first)) or {}) if ask else {}
-    except Exception:  # noqa: BLE001 - GitHub down: the ledger decides alone, as before
-        held = {}
+    except Exception as e:  # noqa: BLE001 - G19.481: a list that could not be read never says "nothing is held"
+        why = f"GitHub not read, no row started: {type(e).__name__} {e}".strip()
+        waits.update({r["row"]: why for r in open_rows})
+        return []
     waits.update({r["row"]: WAITS_MERGE for r in open_rows if r["row"] in held})
     return [r for r in open_rows if r["row"] not in held]
 
@@ -1279,7 +1314,7 @@ def rule_slot_fill(p, cfg, st, ctx):
     for r in open_rows_now:
         mine = rows.get(r["row"]) or {}
         live, ltries, done_no_pr, ended = ledger_look(ctx["led"], r["row"], mine.get("reset_at", 0), mine.get("job") or "")
-        tries = real_tries(ctx["led"], r["row"], mine, ltries)
+        tries = real_tries(ctx["led"], r["row"], mine, ltries, lambda n: pr_state(p, n) == "MERGED")
         if tries != mine.get("tries", 0):
             mine = rows[r["row"]] = {**mine, "tries": tries, "at": mine.get("at") or ctx["now"]}   # the ledger remembers
                                                      # starts the keeper state lost, and starts that used no try
@@ -1493,7 +1528,8 @@ def _idle_ladder(msg, now):
     try:
         from ..github import alarmladder
         from ..watchdog import speak
-        alarmladder.tick({"slots-idle": msg[:200]}, now, speak, alarmladder.owner_item)
+        from ..github import alarmscreen
+        alarmladder.tick({"slots-idle": msg[:200]}, now, speak, alarmladder.owner_item, show=alarmscreen.show_alarm)
     except Exception:  # noqa: BLE001 - the note to Zero already went out
         pass
 
@@ -1807,7 +1843,7 @@ def rule_plan_flip(p, cfg, st, ctx):
         t = ctx["led"].get(rec["job"]) or {}
         if t.get("status") not in ("done", "failed", "died", "blocked", "stopped"):
             continue
-        n = pr_number(t.get("pr"))
+        n = flip_request(t, row)
         if t.get("status") == "done" and not n:        # G15.2: "ROWS: X=done", no PR: done only with evidence named
             mates = [r for r, x in (st.get("rows") or {}).items() if x.get("job") == rec["job"]] or [row]
             ev = done_evidence(t.get("note") or "", row, mates)

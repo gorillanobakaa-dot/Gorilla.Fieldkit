@@ -168,7 +168,7 @@
   why: the next start does not wipe what the run before said (a few runs start each hour; the reason is read later)
 - file: fieldkit/method/batchwatch.py
   swap:
-  - 'f.seek(max(0, log.stat().st_size - 2000))'
+  - 'f.seek(start)'
   - 'f.seek(0)'
   why: status reads the end of the log, never the whole file
 - file: fieldkit/method/batchwatch.py
@@ -386,8 +386,28 @@
   - '    bad_heads = _dropped_heads(rows, gates_sig(repo))'
   - '    bad_heads = _dropped_heads(rows)'
   why: the run never asks a gate-dropped member again after the gate list changed
+- file: fieldkit/method/batchwatch.py
+  swap:
+  - '            lines = lines[1:]'
+  - '            lines = lines[0:]'
+  why: the first piece of the log tail is a cut line and is dropped (G19.450)
+- file: fieldkit/method/batch.py
+  swap:
+  - '    return {pr: max(0, math.ceil((need - (now - t)) / 60)) for pr, t in first.items() if pr not in done and now - t < 86400}'
+  - '    return {pr: max(0, math.ceil((need - (now - t)) / 60)) for pr, t in first.items() if now - t < 86400}'
+  why: a pull request already merged or dropped is not shown as waiting (G19.450)
 - file: fieldkit/method/batch.py
   swap:
   - '    subjects = mp._git(repo, "log", "--first-parent", "--format=%s", head, "--not", ref).splitlines()'
   - '    subjects = mp._git(repo, "log", "--format=%s", head, "--not", ref).splitlines()'
   why: a closed batch of real merge commits is not called lost while its members are open or merged (2026-12-27, 3648)
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if tree == x["a_tree"] and'
+  - '    if True and'
+  why: a prepared batch is sent only when main is the tree the tested batch had (nothing merges untested)
+- file: fieldkit/method/batch.py
+  swap:
+  - '        drop_prepared(repo, f"the tested batch is out: {why}")'
+  - '        pass'
+  why: a red or conflicting tested batch throws the prepared one away

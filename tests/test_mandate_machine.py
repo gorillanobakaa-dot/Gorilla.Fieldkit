@@ -209,3 +209,14 @@ def test_g19_118_a_run_that_never_opened_does_not_wait_12_hours(tmp_path, monkey
     machine.apply(_m(lp()), True, verify={"lp": lambda: False}, elevate_fn=lambda *a, **k: (False, "not finished in 10 min"),
                   now=1300.0, nt=True)
     assert machine._attempted_recently(1400.0)
+
+
+def test_g19_315_a_fixed_prerequisite_is_retried_at_once_and_the_keep_reason_names_the_command(monkeypatch, tmp_path):
+    from fieldkit.mandate import inboxauto
+    monkeypatch.setattr(machine, "_state", lambda: tmp_path)
+    old = machine._signature([{"id": "a", "sha256": "1"}])
+    machine._mark_attempt(1000.0, old)
+    assert machine._attempted_recently(1100.0, old)                       # the cap still holds for the same state
+    assert not machine._attempted_recently(1100.0, machine._signature([{"id": "a", "sha256": "2"}]))  # changed on disk
+    ok, why = inboxauto.proven("parked-row", {"plan": "ZZ.1"}, {"inbox": {"covers": ["parked-row"], "rows": ["G11.*"]}})
+    assert not ok and "fieldkit mandate approve" in why and "rows" in why
