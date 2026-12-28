@@ -1,0 +1,31 @@
+# G19.476 second round: fieldkit mutate --plan tests/batch_prepare_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_batch_prepared.py tests/test_batch_prepare_start.py
+- file: fieldkit/method/batch.py
+  swap:
+  - '    work = work or train.clone_for(repo, PREPARE_CLONE) '
+  - '    work = work or None; _ = (PREPARE_CLONE,) '
+  why: the preparer never shares the holder's clone
+- file: fieldkit/method/batch.py
+  swap:
+  - '    return [m for m in green if m["pr"] not in inside and (m["pr"], m["head"]) not in _dropped_heads(rows, gates_sig(repo))]'
+  - '    return [m for m in green if m["pr"] not in inside]'
+  why: a member dropped at its head is not prepared again
+- file: fieldkit/method/batch.py
+  swap:
+  - '            drop_prepared(repo, f"the prepared branch cannot be used: {str(e)[:120]}")'
+  - '            raise'
+  why: an unusable prepared branch is dropped and the batch is built as before
+- file: fieldkit/method/batch.py
+  swap:
+  - '        drop_prepared(repo, "the tested batch was red: its members change")'
+  - '        pass'
+  why: a red tested batch found inside run drops the prepared one
+- file: fieldkit/method/batchwatch.py
+  swap:
+  - '    if busy != BATCH_OPEN:'
+  - '    if True:'
+  why: an open tested batch lets the keeper start the next one's preparation
+- file: fieldkit/method/batchwatch.py
+  swap:
+  - '    if marker:   #'
+  - '    if True:   #'
+  why: the preparing run leaves the holder's in-flight marker alone
