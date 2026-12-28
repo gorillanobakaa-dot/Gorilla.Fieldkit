@@ -391,3 +391,13 @@
   - '    subjects = mp._git(repo, "log", "--first-parent", "--format=%s", head, "--not", ref).splitlines()'
   - '    subjects = mp._git(repo, "log", "--format=%s", head, "--not", ref).splitlines()'
   why: a closed batch of real merge commits is not called lost while its members are open or merged (2026-12-27, 3648)
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if tree == x["a_tree"] and'
+  - '    if True and'
+  why: a prepared batch is sent only when main is the tree the tested batch had (nothing merges untested)
+- file: fieldkit/method/batch.py
+  swap:
+  - '        drop_prepared(repo, f"the tested batch is out: {why}")'
+  - '        pass'
+  why: a red or conflicting tested batch throws the prepared one away

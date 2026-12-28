@@ -173,7 +173,8 @@ def proven(cls, it, m):
         row = str(it.get("plan") or "")
         hit = [p for p in d["rows"] if row and fnmatch.fnmatchcase(row, p)]
         return (True, f"plan row {row} matches {hit[0]}") if hit else \
-            (False, f"plan row {row or '(none)'} is not among the run's rows {d['rows'] or '(none listed)'}")
+            (False, f"plan row {row or '(none)'} is not among the run's rows {d['rows'] or '(none listed)'}; "
+                   "way out: add the row pattern under rows in the inbox block, then sign again with `fieldkit mandate approve`")
     if cls in UNDO:
         from ..github import undoproof
         ok, ev, _row = undoproof.prove(cls, str(it.get("repo") or ""), str(it.get("snapshot") or ""))
