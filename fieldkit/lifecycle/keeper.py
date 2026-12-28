@@ -552,9 +552,23 @@ class Ports(HookPorts):
             slotfill.round_keep(("open_prs",), {"rows": rows or []})
         except Exception:  # noqa: BLE001 - too much for one answer (1,000 requests with their files): the list as before
             rows = g._json(*ask)
+        self._whole_rollups(g, rows or [])
         self._rollups = {r.get("headRefOid"): r.get("statusCheckRollup") for r in rows or []}
         self.train_green = self._train_green(g, rows or [])
         return rows
+
+    CUT = 100                      # `gh pr list` gives at most this many checks per request: a list this long was cut
+
+    def _whole_rollups(self, g, rows):
+        """G19.479: a list answer of CUT checks is a cut answer; read that one pull request whole (`gh pr view`)."""
+        for r in rows:
+            if len(r.get("statusCheckRollup") or ()) < Ports.CUT:
+                continue
+            try:
+                whole = g._json("pr", "view", str(r["number"]), "-R", g.slug, "--json", "statusCheckRollup") or {}
+                r["statusCheckRollup"] = whole.get("statusCheckRollup") or []
+            except Exception:  # noqa: BLE001 - not known: no verdict from a cut list, never green
+                r["statusCheckRollup"] = []
 
     def pr_now(self, n):
         """-> how the pull request stands at this moment (state, head, mergeable), {} when GitHub does not say."""
