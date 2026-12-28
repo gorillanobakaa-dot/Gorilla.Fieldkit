@@ -816,4 +816,4 @@ procedures:
     title: "A person's question waited while the AI worked: see whether the answer-first mark and refusal ran"
     steps:
       - {id: Q1, does: "Run the answer-first tests: the prompt hook marks a mid-work message and the tool router refuses the second tool call until words are written.", say: {es: "Pasa las pruebas de responder primero.", it: "Esegui i test di rispondere prima.", pt: "Execute os testes de responder primeiro.", ro: "Rulează testele de răspuns întâi."},
-         run: "fieldkit testcost staged", check: "fieldkit testcost staged", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_answerfirst.py]}
+         run: "fieldkit testcost staged", check: "fieldkit dont", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_answerfirst.py]}
