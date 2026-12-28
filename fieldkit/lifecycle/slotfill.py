@@ -1289,9 +1289,18 @@ def _blocked(p, r, rows, ended, why, now=0):
     return False
 
 
+def _never_reached(t, row):
+    from . import batchrows
+    word, detail = batchrows.whole(t.get("note") or "").get(row, ("", ""))
+    return bool(word) and not batchrows.reached(word, detail)
+
+
 def _last_job_says(p, led, r, rows, live, done_no_pr, ended, now=0):
     """-> (why the row waits for a change in its text or "", done_no_pr): the last job already gave the answer a new job
     would be paid for."""
+    if ended and not gave_answer(ended[1], r["row"]) and (ended[1].get("status") == "done"
+                                                       or _never_reached(ended[1], r["row"])):
+        ended = None                                 # G19.494: a job that never reached the row gave no answer for it
     why = "" if live else said_blocked(ended, r["row"])
     if why:                                          # it ended with no PR because it was blocked, not because main has the work
         return (WAITS_BLOCKED if _blocked(p, r, rows, ended, why, now) else ""), False
