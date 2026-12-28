@@ -203,7 +203,7 @@ class InboxView:
     name, state, actions = "INBOX", "open", ("a", "f", "d", "p")
     keys, view_keys, result_keys = KEYS, VIEW_KEYS, RESULT_KEYS
     stays = False                    # True: what was answered stays on screen until a key
-    empty = "INBOX: empty - nothing waits for the owner"
+    empty = "INBOX: empty - nothing waits for the owner (this is one moment; a new request shows here when it comes, nothing needs doing now)"
 
     def entries(self, root):
         from . import review
@@ -253,7 +253,7 @@ class ReviewView(InboxView):
     """`fk review` and `fk inbox`: parked ideas and inbox entries together, newest first, with the keys of every list.
     An idea has no 'done': `d` on one changes nothing and says so."""
     name, state = "REVIEW", "waiting"
-    empty = "REVIEW: empty - nothing waits for the owner"
+    empty = "REVIEW: empty - nothing waits for the owner (this is one moment; a new request shows here when it comes, nothing needs doing now)"
 
     def __init__(self, root=None):
         self.root = root
