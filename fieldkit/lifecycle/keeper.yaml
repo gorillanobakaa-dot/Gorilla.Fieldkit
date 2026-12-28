@@ -99,6 +99,8 @@ rules:
     enabled: true
   half_written:           # once a day: NAME.PID.tmp files of programs that died while writing are taken away (core/heldfile.py)
     enabled: true
+  held_builds:            # G19.276: a build refused for heat or fan is started again once the governor is up (thermal/buildguard.ready)
+    enabled: true
   mandate_ask:            # G19.268: the renewal of a mandate nothing else covers is asked once, inside the warning window
     enabled: true
   device_pending:         # a release step skipped because its device was off (cookbook offline:) is finished when the device answers

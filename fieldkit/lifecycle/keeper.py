@@ -521,6 +521,10 @@ class Ports(HookPorts):
         from ..core import settings
         return gaps.close_repaired(settings.state_root() / "state" / "gaps", ids)
 
+    def held_builds(self):
+        from ..thermal import buildguard
+        return buildguard.ready()
+
     def half_written(self):
         from ..core import heldfile, settings
         heldfile.settle_parked()                           # G19.317: a parked NAME.new goes in place once its holder is gone
@@ -1637,6 +1641,23 @@ def rule_half_written(p, cfg, st, ctx):
     n, size = fn()
     return [_act("half_written", f"half_written:{n}", f"{n} temporary file(s) of ended programs taken away, "
                  f"{size / 1e6:.0f} MB")] if n else []
+
+
+def rule_held_builds(p, cfg, st, ctx):
+    """G19.276: a build the heat guard or the fan check refused was written down (thermal/buildguard.write_hold). Once
+    the governor is up and the fan status fresh, it is started again, detached, with its own command and folder; the
+    record goes only after the start worked, so a failed start is tried again at the next pass."""
+    fn = getattr(p, "held_builds", None)
+    acts = []
+    for rec in (fn() if fn else []):
+        try:
+            pid = detached(rec["argv"], rec["cwd"])
+            Path(rec["path"]).unlink(missing_ok=True)
+        except (OSError, KeyError, ValueError) as e:
+            acts.append(_act("held_builds", f"held_builds:fail:{rec.get('label')}", f"held build {rec.get('label')} not started: {e}", ok=False))
+            continue
+        acts.append(_act("held_builds", f"held_builds:{rec.get('label')}", f"held build {rec.get('label')} started (pid {pid}): the governor is up"))
+    return acts
 
 
 def rule_master_copy(p, cfg, st, ctx):
@@ -3108,6 +3129,7 @@ RULES = {
     "push_retry": rule_push_retry,
     "gaps": rule_gaps,
     "half_written": rule_half_written,
+    "held_builds": rule_held_builds,
     "mandate_ask": rule_mandate_ask,
     "place_day": rule_place_day,
     "lost_prs": rule_lost_prs,
@@ -3661,6 +3683,17 @@ def stop_guard(led=None, timer=None, now=None):
 
 # ---- the command ------------------------------------------------------------------------------------------------------
 
+def alarm_screen_lines():
+    """G19.470 step 3: the standing empty-places alarm as the same three plain lines the notice shows (what, numbers,
+    what to say to the model), for a person who reads the terminal with no model. '' when no alarm stands."""
+    line = slots_alarm_text()
+    if not line:
+        return ""
+    from ..github import alarmscreen
+    title, lines = alarmscreen.three_lines("slots-empty", line)
+    return "\n".join(["!! " + title] + ["   " + x for x in lines if x]) + "\n"
+
+
 def _status(as_json):
     led = tasks.ledger()
     from ..hog import registry as _hog
@@ -3669,7 +3702,7 @@ def _status(as_json):
          "last": last_actions(5), "rest": _hog.rest_line("keeper tick")}
     print(json.dumps(d, indent=1, ensure_ascii=False) if as_json else
           f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n" +
-          _status_notes(led, port) +
+          alarm_screen_lines() + _status_notes(led, port) +
           (d["rest"] + "\n" if d["rest"] else "") +
           "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
     return 0
