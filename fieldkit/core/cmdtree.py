@@ -752,7 +752,7 @@ def printed_gate(root, base="main", run=None):
     from .. import proc as fkproc
     r = (run or fkproc.run)(["git", "-C", str(root), "diff", "--name-only", "--diff-filter=AMR", f"origin/{base}...HEAD", "--", "fieldkit"],
                             capture_output=True, text=True, encoding="utf-8", errors="replace")
-    if r.returncode:
+    if r.returncode != 0:
         return None
     files = [Path(root) / x for x in (r.stdout or "").splitlines() if x.endswith(".py") and (Path(root) / x).is_file()]
     found = printed_findings(root, files=files) if files else []
