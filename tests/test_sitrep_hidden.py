@@ -72,3 +72,13 @@ def test_hidden_problems_unit():
     assert hidden.hidden_problems({"Hidden sessions": ["Job 0b442c: x. PR none."]}, [JOB]) == []
     assert hidden.hidden_problems({"Hidden sessions": ["Job 0b442c: x."]}, [JOB])            # its PR is not said
     assert hidden.hidden_problems({"Hidden sessions": ["Nothing runs."]}, [JOB])
+
+
+def test_g19_309_the_words_pull_request_pass_the_report_check():
+    # The plain words 'pull request' name the job's PR (any case); the FAIL line names every accepted form.
+    line = "Job 0b442c: finish the row. no pull request yet."
+    assert hidden.hidden_problems({"Hidden sessions": [line]}, [JOB]) == []
+    assert hidden.hidden_problems({"Hidden sessions": ["Job 0b442c: x. Pull Request 12."]}, [JOB]) == []
+    assert hidden.hidden_problems({"Hidden sessions": ["Job 0b442c: x."]}, [JOB])            # still fails with no PR
+    fail = hidden.hidden_problems({"Hidden sessions": ["Job 0b442c: x."]}, [JOB])[0]
+    assert "pull request" in fail and "/pull/N" in fail

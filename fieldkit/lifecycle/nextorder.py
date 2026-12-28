@@ -426,7 +426,7 @@ def src_zero_order(ctx):
         st["zero_given"][e["id"]] = n + 1
         return {"kind": "zero_order", "key": e["id"],
                 "text": (f"Zero's order {e['id']} is unread: {kept(e.get('text', ''), 1000)} -- do it, then "
-                         f"`fieldkit net ack {e['id']}` and report with `fieldkit zero send`.")}
+                         f"`fieldkit zero ack {e['id']} --did WHAT` and report with `fieldkit zero send`.")}
     return None
 
 

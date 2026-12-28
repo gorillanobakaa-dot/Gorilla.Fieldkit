@@ -128,18 +128,32 @@ def doctor(repo=None):
         return res
     try:
         admin = bool((api("GET", f"repos/{repo}").get("permissions") or {}).get("admin"))
-    except GhError:
-        admin = False
+    except GhError as e:
+        admin, why = False, str(e)
+    else:
+        why = ""
     add("admin", admin)
+    if why:                                           # G19.323 W175: a failed read is not "no admin rights"
+        res[-1]["text"] = f"{res[-1]['text']} (the repository could not be read: {why})"
     return res
 
 
 # ---------------------------------------------------------------- reading a repository
 
-def _try(method, path, default=None):
+def not_read(e):
+    """G19.323 W176: True when the error is a failed READ (no HTTP answer, a server error, a rate limit), not GitHub's
+    answer "no" or "nothing there" (403, 404): the first must be said as "not read", never as an empty answer."""
+    return e.status is None or e.status >= 500 or e.status == 429
+
+
+def _try(method, path, default=None, failed=None):
+    """The value, or `default` on an error. A caller that passes a `failed` list gets each failed read (not a plain
+    "nothing there") added to it as "path: GitHub's own words", so it can say "not read" instead of "absent"."""
     try:
         return api(method, path)
-    except GhError:
+    except GhError as e:
+        if failed is not None and not_read(e):
+            failed.append(f"{path}: {e.text}")
         return default
 
 
@@ -156,24 +170,41 @@ def check_runs(reader, repo, sha):
         page += 1
 
 
+def _files_state(read, repo):
+    return {"license_file": read("GET", f"repos/{repo}/contents/LICENSE") is not None,
+            "security_policy": read("GET", f"repos/{repo}/contents/SECURITY.md") is not None,
+            "code_owners_file": any(read("GET", f"repos/{repo}/contents/{p}") is not None
+                                    for p in (".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"))}
+
+
+def _say_not_read(st, failed):
+    """G19.323 W176: a read that failed is not "absent": it is kept in st and said in the notes."""
+    st["not_read"] = failed
+    if failed:
+        st["notes"].append(f"{len(failed)} read(s) failed, so what they show is NOT READ, not absent: retry next pass ("
+                           + "; ".join(failed[:3]) + ")")
+
+
 def read_state(repo):
     """Everything the checks need, as plain JSON-able data. Raises GhError when the repository itself cannot be read."""
     info = api("GET", f"repos/{repo}")
     default = info.get("default_branch") or "main"
+    failed = []
+    _try_ = functools.partial(_try, failed=failed)
     st = {"repo": repo, "default": default, "info": info, "notes": []}
-    listed = _try("GET", f"repos/{repo}/rulesets")
+    listed = _try_("GET", f"repos/{repo}/rulesets")
     if listed is None:
         st["notes"].append("rulesets could not be read (no admin rights, or this plan has no rulesets)")
-    st["rulesets"] = [r for r in (_try("GET", f"repos/{repo}/rulesets/{x['id']}", x) for x in (listed or []))]
-    br = _try("GET", f"repos/{repo}/branches?per_page=100")
+    st["rulesets"] = [r for r in (_try_("GET", f"repos/{repo}/rulesets/{x['id']}", x) for x in (listed or []))]
+    br = _try_("GET", f"repos/{repo}/branches?per_page=100")
     st["branches"] = [b["name"] for b in br] if isinstance(br, list) else []
-    prs = _try("GET", f"repos/{repo}/pulls?state=all&per_page={PR_SAMPLE}")      # one list: closed ones and the sample
+    prs = _try_("GET", f"repos/{repo}/pulls?state=all&per_page={PR_SAMPLE}")      # one list: closed ones and the sample
     prs = prs if isinstance(prs, list) else []
     closed = [p for p in prs if p.get("state") == "closed"]
     st["merged_heads"] = [p["head"]["ref"] for p in closed
                           if p.get("merged_at") and (p.get("head", {}).get("repo") or {}).get("full_name") == repo]
     shas = [default] + [p["head"]["sha"] for p in closed[:5] if p.get("head", {}).get("sha")]
-    runs_of = functools.lru_cache(None)(lambda s: check_runs(_try, repo, s))   # a commit in both lists is read once
+    runs_of = functools.lru_cache(None)(lambda s: check_runs(_try_, repo, s))   # a commit in both lists is read once
     ran, ok = set(), False
     for s in shas:
         r = runs_of(s)
@@ -196,16 +227,14 @@ def read_state(repo):
                 counts[n] = counts.get(n, 0) + 1
     st["pr_sampled"], st["pr_ran_counts"] = sampled, counts
     st["pr_newest_sha"], st["pr_newest_ran"] = newest or ("", [])
-    cl = _try("GET", f"repos/{repo}/branches/{default}/protection/required_status_checks")
+    cl = _try_("GET", f"repos/{repo}/branches/{default}/protection/required_status_checks")
     st["classic_strict"] = bool(isinstance(cl, dict) and cl.get("strict"))
     st["classic_checks"] = sorted(required_contexts([], cl))
-    st["dependabot_alerts"] = _try("GET", f"repos/{repo}/vulnerability-alerts") is not None
-    acts = _try("GET", f"repos/{repo}/actions/permissions")
+    st["dependabot_alerts"] = _try_("GET", f"repos/{repo}/vulnerability-alerts") is not None
+    acts = _try_("GET", f"repos/{repo}/actions/permissions")
     st["actions_enabled"] = acts.get("enabled") if isinstance(acts, dict) else None
-    st["files"] = {"license_file": _try("GET", f"repos/{repo}/contents/LICENSE") is not None,
-                   "security_policy": _try("GET", f"repos/{repo}/contents/SECURITY.md") is not None,
-                   "code_owners_file": any(_try("GET", f"repos/{repo}/contents/{p}") is not None
-                                           for p in (".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"))}
+    st["files"] = _files_state(_try_, repo)
+    _say_not_read(st, failed)
     return st
 
 
@@ -309,6 +338,22 @@ def _status_names(repo, sha, reader):
     except (GhError, KeyError, TypeError, AttributeError):
         return set()
 
+def _names_on_main(repo, commits, reader, left):
+    """-> (check run names, status names, commits read, commits that could not be read) of main's latest commits."""
+    runs, statuses, read, skipped = set(), set(), 0, 0
+    for c in commits if isinstance(commits, list) else []:
+        try:
+            r = check_runs(reader, repo, c["sha"])
+            runs |= {x["name"] for x in r["check_runs"]}
+        except (GhError, KeyError, TypeError):
+            skipped += 1                                 # G19.324 W180: said beside the names of the answer
+            continue
+        read += 1
+        statuses |= _status_names(repo, c["sha"], reader)
+        if set(left) <= runs | statuses:
+            break
+    return runs, statuses, read, skipped
+
 def unreported_required(st, names, reader=None, n=MAIN_SAMPLE):
     """-> {name: why} for required check names that block merges: nothing recent reports them (incident 2026-12-13).
     A name most recent pull requests report, or the newest one does, is fine and costs no call. The rest are compared
@@ -322,19 +367,11 @@ def unreported_required(st, names, reader=None, n=MAIN_SAMPLE):
     repo, default = st["repo"], st.get("default") or "main"
     try:
         commits = reader("GET", f"repos/{repo}/commits?sha={default}&per_page={n}")
-    except GhError:
+    except GhError as e:                                 # G19.324 W179: a failed read is not "nothing unreported"
+        print(f"required checks not judged: the commits of {default} could not be read ({e}); tried again next pass",
+              file=sys.stderr)
         return {}
-    runs, statuses, read = set(), set(), 0
-    for c in commits if isinstance(commits, list) else []:
-        try:
-            r = check_runs(reader, repo, c["sha"])
-            runs |= {x["name"] for x in r["check_runs"]}
-        except (GhError, KeyError, TypeError):
-            continue
-        read += 1
-        statuses |= _status_names(repo, c["sha"], reader)
-        if set(left) <= runs | statuses:
-            break
+    runs, statuses, read, skipped = _names_on_main(repo, commits, reader, left)
     if st.get("pr_newest_sha"):                          # an outside CI reports a commit status, not a check run
         left = [x for x in left if x not in _status_names(repo, st["pr_newest_sha"], reader)]
     if not read or not (runs or statuses or sampled):
@@ -342,7 +379,8 @@ def unreported_required(st, names, reader=None, n=MAIN_SAMPLE):
     out = {}
     for x in left:
         if x not in runs | statuses:
-            out[x] = f"never seen on the last {read} commits of {default}"
+            out[x] = f"never seen on the last {read} commits of {default}" + (
+                f" ({skipped} more could not be read; {read} of {read + skipped} read)" if skipped else "")
         elif sampled and x not in statuses:              # on main, but pull requests do not report it
             out[x] = f"runs on {default} but only {counts.get(x, 0)} of the last {sampled} pull requests report it"
     return out

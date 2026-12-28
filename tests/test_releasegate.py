@@ -293,3 +293,12 @@ def test_g19_288_ship_status_shows_the_hotfix_limit_in_force(tmp_path, monkeypat
     monkeypatch.setattr(releasegate, "hotfix_limit", lambda: 7)
     rep = ship.status(str(tmp_path), fetch=False)
     assert rep["branch"] == "work" and rep["hotfix_limit"] == 7
+
+
+def test_g19_338_a_broken_hotfix_limit_fails_closed_not_to_one(monkeypatch):
+    from fieldkit.method import releasegate as rg
+    monkeypatch.setattr(rg, "_cfg", lambda: {"hotfix_limit": "ten"})
+    with pytest.raises(rg.ConfigUnreadable, match="hotfix_limit"):          # the case is there: the value is broken
+        rg.hotfix_limit()
+    r = rg.guard("o/r", tag="v1", hotfix="why", last=("v0", 0), now=10.0, hours=24)
+    assert r["ok"] is False and r["state"] == "gate-config-unreadable"

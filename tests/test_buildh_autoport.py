@@ -325,3 +325,26 @@ def test_tiebreak_override_waives_only_the_reasons_ruled_on(job4, on):
     s = _step("t4", "port-h3")
     assert s["status"] == "blocked" and "Gorilla" in " ".join(s["last_why"])
     assert (job4 / "msgs.ftl").read_text() == UP_NEW + "\n" and core.unseen() == []
+
+
+def test_g19_312_a_blocked_port_step_is_offered_once_more(monkeypatch):
+    seen = []
+    monkeypatch.setattr(autoport.task, "journal", lambda t, ev, **kw: seen.append((ev, kw["step"])))
+    s = {"id": "p1", "kind": "model", "status": "blocked", "blocked_at": 1000.0, "attempts": 2}
+    t = {"steps": [s]}
+    assert autoport.offer_blocked_again(t, now=1000.0 + 3600) == [] and s["status"] == "blocked"   # too young
+    assert autoport.offer_blocked_again(t, now=1000.0 + 90000) == ["p1"]
+    assert s["status"] == "failed" and seen == [("offered-again", "p1")]
+    s["status"] = "blocked"                      # refused a third time: parked for good
+    assert autoport.offer_blocked_again(t, now=1000.0 + 999999) == [] and s["status"] == "blocked"
+
+
+def test_g19_312_a_blocked_step_is_offered_at_once_when_a_stronger_model_is_usable(monkeypatch):
+    seen = []
+    monkeypatch.setattr(autoport.task, "journal", lambda t, ev, **kw: seen.append((ev, kw["why"])))
+    s = {"id": "p2", "kind": "model", "status": "blocked", "blocked_at": 1000.0, "attempts": 2, "model": "a", "tried": ["a"]}
+    monkeypatch.setattr(autoport, "_stronger_usable", lambda s: False)
+    assert autoport.offer_blocked_again({"steps": [s]}, now=1001.0) == [] and s["status"] == "blocked"   # young, none above
+    monkeypatch.setattr(autoport, "_stronger_usable", lambda s: True)
+    assert autoport.offer_blocked_again({"steps": [s]}, now=1001.0) == ["p2"]
+    assert s["status"] == "failed" and "stronger model" in seen[0][1]

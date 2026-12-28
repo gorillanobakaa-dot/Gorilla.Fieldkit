@@ -1161,7 +1161,7 @@ def wake_claude_session(entry, net, stations=None, now=None):
         rec = st.get(to) or {}
         host_session = rec.get("host_session") or rec.get("session") or ""
         w = {"station": to, "host_session": host_session, "id": entry.get("id") or ""}
-        if not ear_wake.allow(host_session or to, now):   # I-58: one wake per session per window, counted
+        if not ear_wake.allow(host_session or to, now, ids=[w["id"]]):   # I-58: one wake per session per window, counted
             return {"ok": False, "detail": f"woken less than {ear_wake.WAKE_WINDOW_S // 60} min ago: folded"}
         text = ear_wake.wake_text(w)
         we = append("msg", "ear-supervisor@" + machine(), to=zero, text=text, want_ack=False, now=now)
@@ -1235,6 +1235,25 @@ def _roster_state(s, r, leads, zero, now):
     if is_ended(r, s, leads, now):
         return "ENDED"
     return "QUIET" if long_silent(r, s, leads, now) else shown_state(s, r, zero, now)
+
+
+def _off_on_proof(s, rec, leads, now, seen, events):
+    """G19.275 W42: a missing station (2+ missed check-ins, not ended) whose process is PROVEN gone (alive.proof) is
+    set OFF by program, one log line, and files no inbox line. Silence is no proof: no proof (None or alive) leaves it
+    MISSING as before. Zero and the 2IC are never set off here: the seat has its own path. `seen` = (misses, ended,
+    state). -> the state to show."""
+    m, ended, state = seen
+    if s in leads or ended or m < 2 or rec.get("off"):
+        return "OFF" if rec.get("off") else state
+    try:
+        dead, why = alive.proof(s, rec, machine())
+    except Exception:  # noqa: BLE001 - an unreadable proof is no proof
+        return state
+    if dead is not True:
+        return state
+    rec["off"], rec["off_why"] = True, f"proven gone at the comms check: {why}"
+    events.append(f"{s} set OFF: {why}")
+    return "OFF"
 
 
 def _file_quiet(due, inbox_add, events):
@@ -1318,6 +1337,16 @@ def _roadblock_row(text, me, asked):
     return f"PLAN ROW {ident}" + (" written: it is worked on whether Zero reads this or not" if new else ": it is on the plan already")
 
 
+def _send_lines(r, a):
+    if r.get("queued"):
+        return [r["line"]]
+    fw = (r["entry"].get("data") or {}).get("forwarded_from")
+    return ([f"SENT {r['entry']['id']} to {r['entry'].get('to')}" + (" (FLASH)" if a.flash else "")
+             + (", wants an ack" if not a.no_ack else "")
+             + (f" (FORWARDED: {fw} is not Zero any more or has ended)" if fw else "")]
+            + [r[k] for k in ("plan_row", "zero_silence") if r.get(k)] + pushed_lines(r["pushed"]))
+
+
 def send_note(me, text, to, flash=False, want_ack=True, roadblock=False, **kw):
     """What `fieldkit zero send` does: the note, and for a roadblock its plan row. Not inside send(): a hook reaches
     that, and a hook writes no row."""
@@ -1325,7 +1354,83 @@ def send_note(me, text, to, flash=False, want_ack=True, roadblock=False, **kw):
     return dict(r, plan_row=_roadblock_row(text, me, roadblock))
 
 
-def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, wake=None):
+def outbox_path():
+    return coord() / "net-outbox.jsonl"
+
+
+def _outbox_rows():
+    try:
+        lines = outbox_path().read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    rows = []
+    for ln in lines:
+        try:
+            rows.append(json.loads(ln))
+        except ValueError:
+            continue                                       # one odd line ends no read
+    return rows
+
+
+def _outbox_write(rows):
+    from ..core import generated
+    generated.put(outbox_path(), "".join(json.dumps(r, sort_keys=True) + "\n" for r in rows))
+
+
+def _recent_sends(me, now):
+    return [e for _, e in entries(max(0, log_size() - 262144))
+            if e.get("kind") == "msg" and e.get("from") == me and now - float(e.get("ts") or 0) < 60]
+
+
+def drain_outbox(me, now=None):
+    """Send the queued notes of `me`, oldest first, while the minute has room (G19.274). A note that fails stays
+    in the file with its count of tries: nothing is dropped. Returns how many were sent."""
+    now = time.time() if now is None else now
+    rows = _outbox_rows()
+    mine = [r for r in rows if r.get("from") == me]
+    if not mine:
+        return 0
+    room = max(0, int(cfg(load_net(), "per_minute")) - len(_recent_sends(me, now)))
+    sent = 0
+    for r in mine:
+        if sent >= room:
+            break
+        try:
+            send(me, r["text"], r.get("to", "*"), r.get("flash", False), r.get("want_ack", True), now=now, _drain=True)
+        except Exception as e:  # noqa: BLE001 - the note stays queued and counted
+            r["tries"] = int(r.get("tries") or 0) + 1
+            r["last_error"] = f"{type(e).__name__}: {e}"
+            break
+        r["sent"] = True
+        sent += 1
+    _outbox_write([r for r in rows if not r.get("sent")])
+    return sent
+
+
+def stuck_outbox(min_tries=3):
+    """Queued notes that failed `min_tries` times: one finding for the reader, never a drop."""
+    return [r for r in _outbox_rows() if int(r.get("tries") or 0) >= min_tries]
+
+
+def _queue_over_cap(me, to, text, want_ack, net, now, skip=False):
+    """G19.274: first send what waits (if the minute has room), then queue this note when the cap is reached or older
+    notes still wait: it goes at the next free place, in order; never refused, never dropped. None = send it now."""
+    if skip:
+        return None                                        # a flash, or the drain's own send
+    drain_outbox(me, now)
+    recent = _recent_sends(me, now)
+    queued = [r for r in _outbox_rows() if r.get("from") == me]
+    if len(recent) >= int(cfg(net, "per_minute")) or queued:
+        _outbox_write(_outbox_rows() + [{"from": me, "to": to, "text": text, "flash": False,
+                                         "want_ack": want_ack, "ts": now, "tries": 0}])
+        place = len(queued) + 1
+        return {"entry": {"id": f"queued-{place}", "to": to, "data": {}}, "pushed": [], "wake": None,
+                "zero_silence": None, "queued": place,
+                "line": f"QUEUED, place {place}: sent in order when the minute has room"}
+    return None
+
+
+def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, wake=None, _drain=False):
     now = time.time() if now is None else now
     net = load_net()
     if not is_open(net):
@@ -1333,11 +1438,9 @@ def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, 
     to, forwarded, fwhy = resolve_to(me, to, net, now)
     if forwarded:                                          # logged: the entry says who it was for and why it moved
         text = f"[for {forwarded}, forwarded to Zero: {fwhy}] {text}"
-    recent = [e for _, e in entries(max(0, log_size() - 262144))
-              if e.get("kind") == "msg" and e.get("from") == me and now - float(e.get("ts") or 0) < 60]
-    if len(recent) >= int(cfg(net, "per_minute")) and not flash:
-        raise Refused(f"net discipline: {len(recent)} messages from you in the last minute (at most "
-                      f"{cfg(net, 'per_minute')}); wait, or --flash if it cannot wait")
+    held = _queue_over_cap(me, to, text, want_ack, net, now, skip=_drain or flash)
+    if held:
+        return held
     to = to if to == "*" or "@" in to else f"{to}@{machine()}"
     st = load_stations()["stations"]
     expect = [to] if to != "*" else [s for s, r in st.items() if s != me and state_of(r, now) != "OFF"]
@@ -1394,6 +1497,8 @@ def ack_lines(ref, me, e):
     stays = [f"ALARM STAYS OPEN: a bare ack is no action. NEXT: fieldkit zero ack {ref} --did G12.3"] if e.get("alarm") == "bare" else []
     if e.get("alarm") == "action":
         stays = ["ALARM: the action is written down. It closes when its cause is gone; a cause that still stands reaches the owner."]
+    if e.get("alarm") == "ended":
+        stays = ["ALARM ENDED before this answer: its cause is gone. Nothing more to do."]
     return [f"ACKED {ref} as {me} (log seq {e['seq']})"] + stays
 
 
@@ -1721,6 +1826,24 @@ def _page_owner(st, net, watchdog, inbox_add, events):
         events.append(f"page not filed: {e}")
 
 
+def renew_ear(station, seen=(0, False, ""), state_fn=None, start=None):
+    """G19.275 W88: a station that checked in on THIS computer and whose ear has ended (state "stopped") gets its ear again
+    at the comms check, so a quiet session does not go deaf after 12 h. A station with no ear ever ("never") is left alone.
+    -> a list with one event line, or [] when nothing was started. Never raises."""
+    from ..peers import link_relay
+    try:
+        misses_, ended, state = seen
+        live = misses_ == 0 and not ended and state not in ("OFF", "IDLE")
+        if not live or machine_of(station) not in (None, "", machine()):
+            return []
+        if (state_fn or link_relay.ear_state)(station).get("state") != "stopped":
+            return []
+        r = (start or link_relay.start_ear)(station)
+    except Exception:  # noqa: BLE001
+        return []
+    return [f"{station} ear renewed (pid {r['pid']})"] if r else []
+
+
 def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, board=True, cable=None, command_kw=None, classify=None):
     now = time.time() if now is None else now
     ingest_cable()
@@ -1764,10 +1887,12 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
                 events.append(f"{s} GONE: {gone_proof(s, rec)[1]}")
         else:
             state = _roster_state(s, rec, leads, zero_of(net), now)
+        state = _off_on_proof(s, rec, leads, now, (m, ended, state), events)     # G19.275 W42
         rows.append({"station": s, "state": state, "misses": m, "last": rec.get("last"), "kind": rec.get("kind"),
                      "ear": ear_label(rec, state),
                      "session": rec.get("session"), "host_session": rec.get("host_session"),
                      "has_order": bool(rec.get("order") and not rec["order"].get("closed"))})
+        events.extend(renew_ear(s, (m, ended, state)))   # G19.275 W88
         if state in ("OFF", "IDLE") or m == 0:
             continue
         if miss_due(int(rec.get("logged_miss") or 0), m, ended):
@@ -1799,7 +1924,7 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
         cur = load_stations()
         for s, rec in st["stations"].items():
             if s in cur["stations"]:
-                for k in ("logged_miss", "inbox_lease", "gone"):
+                for k in ("logged_miss", "inbox_lease", "gone", "off", "off_why"):
                     if k in rec:
                         cur["stations"][s][k] = rec[k]
         thinned = thinned_line(thin(cur, leads, now))
@@ -2581,6 +2706,8 @@ def main(argv=None, prog="fieldkit zero"):
                 ap.error("send needs the text")
             to = a.to or ("*" if me == zero_of(load_net()) else "zero")    # I-59: a station's note goes to Zero
             r = send_note(me, " ".join(a.rest), to, a.flash, not a.no_ack, roadblock=a.roadblock)
+            _emit(a, r, _send_lines(r, a))
+            return OK
             fw = (r["entry"].get("data") or {}).get("forwarded_from")
             _emit(a, r, [f"SENT {r['entry']['id']} to {r['entry'].get('to')}" + (" (FLASH)" if a.flash else "")
                          + (", wants an ack" if not a.no_ack else "")

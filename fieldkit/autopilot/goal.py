@@ -61,7 +61,7 @@ from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 GOALS = Path(os.environ.get("FIELDKIT_GOALS") or (_state_root(ROOT) / "state" / "goals"))
-MAX_ROUNDS = 200                     # planner calls per goal before it is called blocked
+MAX_ROUNDS = 0                       # 0 = no cap (G19.252): a goal ends on STALL_ROUNDS with no progress, never on a count; goal.json "max_rounds" is the goal's own choice
 IDLE_POLL = 10 * 60                  # how often a waiting goal looks at the inbox again
 PLANNER_BUDGET = {"turns": 80, "wall_minutes": 0, "cost_usd": 3.0}
 VERIFIER_BUDGET = {"turns": 60, "wall_minutes": 0, "cost_usd": 2.0}
@@ -788,8 +788,14 @@ def budget_block(goal, st, now):
 
 
 # ---- one round --------------------------------------------------------------------------------------------------
-def max_workers(goal):
-    return max(1, int((goal or {}).get("max_workers") or MAX_WORKERS))
+def max_workers(goal, cores=None, ram_gb=None):
+    """G19.288 (W49): the goal file may raise it; else the lanes this computer holds (admission.base_slots: half the
+    cores, one per 4 GB, never above MAX_WORKERS), so a 2-core 4 GB laptop runs one lane, never two."""
+    said = int((goal or {}).get("max_workers") or 0)
+    if said:
+        return max(1, said)
+    from .. import admission
+    return max(1, min(MAX_WORKERS, admission.base_slots(local={}, cores=cores, ram_gb=ram_gb)))
 
 
 def _touches(s):
@@ -1035,6 +1041,12 @@ def stall_state(goal, st):
     return ("stall", why) if why else ("no-stall", "")
 
 
+def _round_cap_hit(goal, st):
+    """True when the goal itself set max_rounds in goal.json and its rounds reached it; no default cap (G19.252)."""
+    cap = int(goal.get("max_rounds", MAX_ROUNDS))
+    return bool(cap) and st["rounds"] >= cap
+
+
 def stall_check(goal, st):
     """Called before each planner round. -> why the goal stalls, or ''. A goal stalls when STALL_ROUNDS planner rounds
     in a row (goal.json "stall_rounds") met no criterion that was not already met (2026-10-28: one goal ran 16
@@ -1125,7 +1137,7 @@ def step(gid, claude=None, run_job=None, run=fkproc.run, inbox_add=None, inbox_i
         kind, stalled = stall_state(goal, st)
         if kind == "stall":
             return _finish(gid, st, "blocked", stalled, inbox_add)
-        if st["rounds"] >= int(goal.get("max_rounds", MAX_ROUNDS)):
+        if _round_cap_hit(goal, st):
             return _finish(gid, st, "blocked", f"{st['rounds']} planner rounds without reaching the criteria", inbox_add)
         p, why = plan(gid, goal, st, claude, say)
         if p is None:

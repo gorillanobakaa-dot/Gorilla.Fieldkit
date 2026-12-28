@@ -1,0 +1,42 @@
+# The words an alarm shows on the screen (G19.470). Three short lines: what, the numbers, and the sentence to say.
+# One text for the screen and for a person who reads it aloud. 25 words or fewer per line. `default` answers a cause
+# that has no entry of its own.
+title:
+  en: "Fieldkit warning: work is slowing down"
+  es: "Aviso de Fieldkit: el trabajo va lento"
+  it: "Avviso di Fieldkit: il lavoro rallenta"
+  pt: "Aviso do Fieldkit: o trabalho está lento"
+  ro: "Avertizare Fieldkit: lucrul merge încet"
+say_label:
+  en: "Say this to the AI:"
+  es: "Dile esto a la IA:"
+  it: "Di questo all'IA:"
+  pt: "Diz isto à IA:"
+  ro: "Spune-i asta AI-ului:"
+causes:
+  default:
+    what:
+      en: "The AI was warned that work is slowing down and has not fixed it."
+      es: "Se avisó a la IA de que el trabajo va lento y no lo ha arreglado."
+      it: "L'IA è stata avvisata che il lavoro rallenta e non ha risolto."
+      pt: "A IA foi avisada de que o trabalho está lento e não resolveu."
+      ro: "AI-ul a fost avertizat că lucrul merge încet și nu a reparat."
+    say:
+      en: "An alarm is open. Read it, find the cause and fix it now."
+      es: "Hay una alarma abierta. Léela, busca la causa y arréglala ahora."
+      it: "C'è un allarme aperto. Leggilo, trova la causa e risolvi ora."
+      pt: "Há um alarme aberto. Lê-o, encontra a causa e resolve agora."
+      ro: "Este o alarmă deschisă. Citește-o, găsește cauza și repar-o acum."
+  slots-idle:
+    what:
+      en: "Workers stand idle while jobs wait. The AI was warned and has not fixed it."
+      es: "Hay trabajadores parados y tareas esperando. Se avisó a la IA y no lo ha arreglado."
+      it: "Ci sono lavoratori fermi e lavori in attesa. L'IA è stata avvisata e non ha risolto."
+      pt: "Há trabalhadores parados e tarefas à espera. A IA foi avisada e não resolveu."
+      ro: "Lucrători stau degeaba și joburi așteaptă. AI-ul a fost avertizat și nu a reparat."
+    say:
+      en: "Job places are idle. Find out why and fix it now."
+      es: "Hay puestos de trabajo parados. Averigua por qué y arréglalo ahora."
+      it: "Ci sono posti di lavoro fermi. Scopri perché e risolvi ora."
+      pt: "Há lugares de trabalho parados. Descobre porquê e resolve agora."
+      ro: "Locurile de lucru stau degeaba. Află de ce și repară acum."

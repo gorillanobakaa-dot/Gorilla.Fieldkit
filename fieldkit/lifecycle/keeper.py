@@ -106,7 +106,7 @@ def load_state():
         d = json.loads(_state_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         d = {}
-    for k in ("done", "restarts", "roots", "wake", "woken", "queue", "parked", "own"):
+    for k in ("done", "restarts", "roots", "wake", "woken", "capped_at", "queue", "parked", "own", "owner_wait"):
         d.setdefault(k, {})
     return d
 
@@ -521,8 +521,13 @@ class Ports(HookPorts):
         from ..core import settings
         return gaps.close_repaired(settings.state_root() / "state" / "gaps", ids)
 
+    def held_builds(self):
+        from ..thermal import buildguard
+        return buildguard.ready()
+
     def half_written(self):
         from ..core import heldfile, settings
+        heldfile.settle_parked()                           # G19.317: a parked NAME.new goes in place once its holder is gone
         return heldfile.sweep_half_written([settings.state_root() / "state", Path.home() / ".fieldkit"])
 
     # GitHub
@@ -547,9 +552,23 @@ class Ports(HookPorts):
             slotfill.round_keep(("open_prs",), {"rows": rows or []})
         except Exception:  # noqa: BLE001 - too much for one answer (1,000 requests with their files): the list as before
             rows = g._json(*ask)
+        self._whole_rollups(g, rows or [])
         self._rollups = {r.get("headRefOid"): r.get("statusCheckRollup") for r in rows or []}
         self.train_green = self._train_green(g, rows or [])
         return rows
+
+    CUT = 100                      # `gh pr list` gives at most this many checks per request: a list this long was cut
+
+    def _whole_rollups(self, g, rows):
+        """G19.479: a list answer of CUT checks is a cut answer; read that one pull request whole (`gh pr view`)."""
+        for r in rows:
+            if len(r.get("statusCheckRollup") or ()) < Ports.CUT:
+                continue
+            try:
+                whole = g._json("pr", "view", str(r["number"]), "-R", g.slug, "--json", "statusCheckRollup") or {}
+                r["statusCheckRollup"] = whole.get("statusCheckRollup") or []
+            except Exception:  # noqa: BLE001 - not known: no verdict from a cut list, never green
+                r["statusCheckRollup"] = []
 
     def pr_now(self, n):
         """-> how the pull request stands at this moment (state, head, mergeable), {} when GitHub does not say."""
@@ -794,6 +813,10 @@ class Ports(HookPorts):
         from ..method import batchwatch
         return batchwatch.start(self.repo)
 
+    def batch_prepare(self):
+        from ..method import batchwatch
+        return batchwatch.start(self.repo, marker=False)
+
     def train_running(self):                             # rule train_run: the train's own lock (a live pid), never an age
         from ..method import train
         return train.running(self.repo)
@@ -875,6 +898,11 @@ class Ports(HookPorts):
         return strikes.check(branch, fetch=lambda b: strikes.runs_from_gh(b, env),
                              logger=lambda r: strikes.run_log(r, env=env), inbox=lambda *a, **k: None)
 
+    def inbox_settled(self, n):
+        """True when owner item n exists and is no longer open (done or closed); an unknown item is still waiting."""
+        from ..autopilot import inbox
+        return any(str(it.get("n", it.get("id"))) == str(n) for it in inbox.items(None) if it.get("state") != "open")
+
     # approved inbox items (rule approved_stale)
     def approved_inbox(self):
         from ..autopilot import inbox
@@ -924,6 +952,11 @@ class Ports(HookPorts):
         """What the scan of the work folders found, read by a process of its own (permscan); None = no new answer yet."""
         from . import permscan
         return permscan.findings(self.repo, lambda argv: detached(argv, updated_folder(self.repo)))
+
+    def join_conflict(self, pr):
+        """Main joined into the branch of `pr` and sent, by a program (G19.480). -> (ok, plain words)."""
+        from . import conflictjoin
+        return conflictjoin.join(self.repo, pr)
 
     def ship_flips_now(self, files, rows):
         """The rows no open Plan PR names yet go to flip_pr: one pull request from a scratch worktree. -> (ok, plain line)."""
@@ -1157,7 +1190,7 @@ class Ports(HookPorts):
         return remove()
 
 
-JOB = {"task": "Fieldkit keeper", "unit": "fieldkit-keeper", "label": "com.fieldkit.keeper",
+JOB = {"task": "Fieldkit keeper", "unit": "fieldkit-keeper", "label": "com.fieldkit.keeper", "loop": "keeper tick",
        "args": ["-m", "fieldkit", "keeper", "tick", "--scheduled"], "every": 5,
        "limit": 0,    # never stopped on time: a pass that starts jobs takes minutes (IgnoreNew + keeper.lock stop overlap)
        "what": "fieldkit keeper tick: moves open work on (update-branch, fix job, restart, queue, wake Zero) with no model"}
@@ -1346,8 +1379,25 @@ def rule_batch_join(p, cfg, st, ctx):
     return out + _batch_go(p, cfg, st, d, waiting, now)
 
 
+def _prepare_go(p, st, d, waiting):
+    """G19.476: a tested batch is on CI and green pull requests wait: start the second `batch run` once per tested head and
+    green set. It finds the queue held and only joins the next batch (batch.prepare_alone); the marker stays the holder's."""
+    nums = set(d["waiting"])
+    green = sorted(f"{x['number']}@{x['headRefOid'][:8]}" for x in waiting if x["number"] in nums)
+    sig = f"{d.get('a_head', '')[:8]}|" + ",".join(green)
+    if st.get("prepare_last") == sig or not hasattr(p, "batch_prepare"):
+        return []
+    st["prepare_last"] = sig
+    r = p.batch_prepare()
+    return [_act("batch_join", "prepare:" + sig, f"{d['why']}: second `fieldkit ship batch run` " +
+                 (f"started (pid {r.get('pid')})" if r.get("ok") else f"NOT started ({r.get('error')})"), bool(r.get("ok")))]
+
+
 def _batch_go(p, cfg, st, d, waiting, now):
-    """Start the one batch run for the green pull requests `d` says to run, once per set (and main) within the pause."""
+    """Start the one batch run for the green pull requests `d` says to run, once per set (and main) within the pause.
+    A decision that names a tested batch (`a_head`) starts the preparation of the next one instead."""
+    if d.get("a_head"):
+        return _prepare_go(p, st, d, waiting)
     sig = ",".join(f"{x['number']}@{x['headRefOid'][:8]}" for x in sorted(waiting, key=lambda x: x["number"]) if x["number"] in d["waiting"])
     tried = _batch_try(p, sig)
     last = st.setdefault("batch_last", {})
@@ -1397,6 +1447,107 @@ def _green_waiting(p, now):
     return d, batchwatch.waiting_of(prs, p.parked)
 
 
+MAIN_LOOK = "keeper main look"        # its own loop in loops.jsonl: its cost rests only itself
+
+
+def main_look(p=None, cfg=None, now=None):
+    """What a resting keeper still does for main: a red main whose failed part was not run again yet -> the one re-run
+    (mainred.rerun_look), nothing else of a round. -> the actions taken."""
+    from ..method import mainred
+    rc = (cfg or load())["rules"].get("main_red", {})
+    now = time.time() if now is None else now
+    p = p or Ports()
+    if not rc.get("enabled"):
+        return []
+    with lock(now) as held:
+        if not held:
+            return []
+        st = load_state()
+        out = mainred.rerun_look(p, rc, st, {"now": now})
+        if out:
+            save_state(st)                 # the re-run is remembered: one per red run, never one per look
+            journal(p, out, now)
+        return out
+
+
+RED_LOOK = "keeper red look"          # its own loop in loops.jsonl: its cost rests only itself
+
+
+def _ci_once(p):
+    """-> ci(sha) -> (state, why): each head's checks are read once per look; a failed read is "none", never red."""
+    cache = {}
+
+    def ci(sha):
+        if sha not in cache:
+            try:
+                cache[sha] = p.ci_state(sha)
+            except Exception as e:  # noqa: BLE001 - not read is not red
+                cache[sha] = ("none", str(e)[:80])
+        return cache[sha]
+    return ci
+
+
+def _red_rule(p, rc, cfg, now):
+    """The rule red_fix for the red pull requests of now, under the keeper's lock. -> the actions taken."""
+    st, led = load_state(), p.ledger()
+    prs, ci = p.prs(), _ci_once(p)
+    if not any(ci(pr["headRefOid"])[0] == "red" for pr in prs):
+        return []
+    ctx = {"led": led, "prs": prs, "ci": ci, "now": now, "stamp": _stamp(now), "hours": cfg["hours"], "wake": [],
+           "retry": [], "actions": [], "watch": [], "dry": False, "own": st.setdefault("own", {}),
+           "model_jobs_per_day": cfg.get("model_jobs_per_day", MODEL_JOBS_PER_DAY)}
+    out = rule_red_fix(p, rc, st, ctx) or []
+    for k in ctx["retry"]:
+        st["done"].pop(k, None)
+    save_state(st)                               # a judged head is remembered: judged once, never once per look
+    if out:
+        journal(p, out, now)
+    return out
+
+
+def red_look(p=None, cfg=None, now=None):
+    """What a resting keeper still does for a red pull request: the rule red_fix (whose red it is, then its repair job;
+    a conflicting one is joined with main), when a job place is free. 2026-12-28 02:45: 14 finished changes stood red
+    for up to 16 hours; a round came once in 45 minutes and no shorter look read them. -> the actions taken."""
+    cfg = cfg or load()
+    rc = cfg["rules"].get("red_fix", {})
+    now = time.time() if now is None else now
+    p = p or Ports()
+    if not rc.get("enabled") or not getattr(p, "free_slots", None):
+        return []
+    with lock(now) as held:
+        if not held:
+            return []
+        if not p.free_slots(p.ledger()) > 0:         # no place for a repair job: GitHub is not even asked
+            return []
+        return _red_rule(p, rc, cfg, now)
+
+
+FLIP_LOOK = "keeper flip look"        # its own loop in loops.jsonl: its cost rests only itself
+
+
+def flip_look(p=None, cfg=None, now=None):
+    """What a resting keeper still does for the plan: a row whose job ended with a merged pull request is ticked off,
+    or noted as a part, so the row is work again (rule plan_flip, nothing else of a round). 2026-12-28 01:08: twelve
+    rows stood as "waits for the merge" behind pull requests merged up to three hours before, six of eight job places
+    were free, and the keeper rested 32 minutes more. -> the actions taken."""
+    cfg = cfg or load()
+    rc = cfg["rules"].get("plan_flip", {})
+    now = time.time() if now is None else now
+    p = p or Ports()
+    if not rc.get("enabled"):
+        return []
+    with lock(now) as held:
+        if not held:
+            return []
+        st = load_state()
+        out = rule_plan_flip(p, rc, st, {"led": p.ledger(), "now": now}) or []
+        if out:
+            save_state(st)                 # a ticked row is remembered: the free-place look after it starts its next step
+            journal(p, out, now)
+        return out
+
+
 SLOT_LOOK = "keeper slot look"        # its own loop in loops.jsonl: its cost rests only itself
 
 
@@ -1427,24 +1578,45 @@ def slot_look(p=None, cfg=None, now=None):
         return ctx["actions"]
 
 
-def _resting_part(name, look):
-    """One look of a resting keeper, billed and rested under its own name. Never raises."""
+SLOT_START = "keeper slot look: jobs started"       # what starting jobs cost: written down, never a rest of the look
+JOB_STARTED = re.compile(r"task T-\S+ started")
+
+
+def started_a_job(actions):
+    """True when one of a look's actions started a job (the words every starter of a pass writes)."""
+    return any(a.get("ok", True) and JOB_STARTED.search(a.get("what") or "") for a in actions)
+
+
+def _resting_part(name, look, work=""):
+    """One look of a resting keeper, billed and rested under its own name. Never raises.
+
+    `work`: the name a look that STARTED JOBS is billed under. 2026-12-27 18:11: the look for free places started five
+    jobs; that cost 183 CPU-seconds in 531 programs (the work folders of the jobs), and the look then rested 25
+    minutes for it. The jobs ended at 18:17 and one of eight places worked until the whole pass of 18:36. A look that
+    starts nothing costs 6 CPU-seconds. Starting a job is the work, not the looking: it is written down under its own
+    name (`hog check` still sees it) and the look rests only for what looking costs."""
     from ..hog import registry as _hog
     if _hog.rest_left(name):
         return
     _hog.count_children()
+    did = []
     try:
-        for a in look():
+        did = list(look())
+        for a in did:
             print(f"keeper {a['rule']}: {a['what']}")
     except Exception as e:  # noqa: BLE001 - GitHub or git did not answer: the next timer run asks again
         print(f"{name}: failed ({type(e).__name__}: {str(e)[:160]})")
-    _hog.note_loop(name)
+    _hog.note_loop(work if work and started_a_job(did) else name)
 
 
 def _resting_look():
-    """The scheduled run of a resting keeper: green pull requests and free job places never wait for the rest to end."""
+    """The scheduled run of a resting keeper: a red main, green pull requests, merged plan rows and free job places never
+    wait for the rest to end."""
+    _resting_part(MAIN_LOOK, lambda: main_look())
     _resting_part(TRAIN_LOOK, lambda: train_look())
-    _resting_part(SLOT_LOOK, lambda: slot_look())
+    _resting_part(FLIP_LOOK, lambda: flip_look())     # before the free-place look: a row it frees starts in this same run
+    _resting_part(RED_LOOK, lambda: red_look())       # before the free-place look: a finished change's repair goes first
+    _resting_part(SLOT_LOOK, lambda: slot_look(), SLOT_START)
 
 
 def _green_unmerged(cfg, st, ctx, waiting):
@@ -1501,6 +1673,33 @@ def rule_train_run(p, cfg, st, ctx):
                  (f"(pid {r.get('pid')})" if r.get("ok") else f"NOT started ({r.get('error')})"), bool(r.get("ok")))]
 
 
+def _retry_sent(repo, r):
+    """G19.273: run one due record again through the gates -> True sent, False failed, None not ours to send here."""
+    from ..method import ship
+    if r.get("kind") == "tag":
+        res = ship.push_tag(repo, r.get("ref", ""))
+    elif r.get("kind") == "branch" and ship.git(repo, "branch", "--show-current").stdout.strip() == r.get("ref"):
+        res = ship.push(repo)
+    else:
+        return None
+    return bool(res.get("ok"))
+
+
+def rule_push_retry(p, cfg, st, ctx):
+    """G19.273: a push or tag push the network refused is run again here, through the same gates. A branch not checked
+    out here waits for its own session. ONE act says GitHub is unreachable once a record is an hour old."""
+    from ..method import ship
+    acts, told = [], st.setdefault("push_retry_told", [])
+    for r in ship.due_retries(p.repo, ctx["now"]):
+        key, sent = f"{r.get('kind')}:{r.get('ref')}", _retry_sent(p.repo, r)
+        if sent:
+            acts.append(_act("push_retry", f"push_retry:{key}", f"{key} sent on the second try"))
+        elif sent is False and ctx["now"] - float(r.get("first_at") or ctx["now"]) > 3600 and key not in told:
+            told.append(key)
+            acts.append(_act("push_retry", f"push_retry_down:{key}", f"GitHub cannot be reached for pushes: {key} waits"))
+    return acts
+
+
 def rule_settings_doctor(p, cfg, st, ctx):
     """G11.45: the nightly look at every repository's settings (detached; its own once-a-day stamp)."""
     start = getattr(p, "settings_doctor", None)
@@ -1539,6 +1738,22 @@ def rule_place_day(p, cfg, st, ctx):
     write_gap_row("G11.45-places-low", "OPEN (job places used below target, NOT started)",
                   f"Job places used over 24 h: {pct} % (target {PLACE_TARGET} %) with {rows} open row(s). Reasons rows wait: {why}")
     return [_act("place_day", f"place_day:{int(now // 86400)}", f"job places used {pct} % over 24 h with {rows} open row(s): repair row written")]
+
+
+def rule_ci_orphans(p, cfg, st, ctx):
+    """G19.271: once a day a CI result nobody reads (a wake line untaken for an hour, a handed pull request still open)
+    becomes one keeper finding each (`fieldkit gh findings`). A pull request whose state cannot be read is skipped."""
+    from ..method import batch, ci_wake
+    now = ctx["now"]
+    if now - st.get("ci_orphans_at", 0) < 24 * 3600:
+        return []
+    st["ci_orphans_at"] = now
+    gh = batch._status_gh(p.repo)
+
+    def state(num):
+        return gh.pr(num).get("state") if gh is not None else "UNKNOWN"
+    n = ci_wake.report(ci_wake.orphans(now=now, state_fn=state))
+    return [_act("ci_orphans", f"ci_orphans:{n}", f"{n} CI result(s) with no reader: findings written")] if n else []
 
 
 def rule_lost_prs(p, cfg, st, ctx):
@@ -1587,6 +1802,23 @@ def rule_half_written(p, cfg, st, ctx):
     n, size = fn()
     return [_act("half_written", f"half_written:{n}", f"{n} temporary file(s) of ended programs taken away, "
                  f"{size / 1e6:.0f} MB")] if n else []
+
+
+def rule_held_builds(p, cfg, st, ctx):
+    """G19.276: a build the heat guard or the fan check refused was written down (thermal/buildguard.write_hold). Once
+    the governor is up and the fan status fresh, it is started again, detached, with its own command and folder; the
+    record goes only after the start worked, so a failed start is tried again at the next pass."""
+    fn = getattr(p, "held_builds", None)
+    acts = []
+    for rec in (fn() if fn else []):
+        try:
+            pid = detached(rec["argv"], rec["cwd"])
+            Path(rec["path"]).unlink(missing_ok=True)
+        except (OSError, KeyError, ValueError) as e:
+            acts.append(_act("held_builds", f"held_builds:fail:{rec.get('label')}", f"held build {rec.get('label')} not started: {e}", ok=False))
+            continue
+        acts.append(_act("held_builds", f"held_builds:{rec.get('label')}", f"held build {rec.get('label')} started (pid {pid}): the governor is up"))
+    return acts
 
 
 def rule_master_copy(p, cfg, st, ctx):
@@ -1667,6 +1899,21 @@ def rule_job_folders(p, cfg, st, ctx):
         return []
     st["folders_cleaned_at"] = ctx["now"]
     clean()
+    return []
+
+
+def rule_job_needs(p, cfg, st, ctx):
+    """G19.265: the keeper makes the GitHub reads a job wrote into its needs.txt (lifecycle/needs.py)."""
+    from . import needs
+    from ..core import settings
+    g = p.gh()
+
+    def ask(kind, n):
+        if kind == "run":
+            return g._json("run", "view", n, "-R", g.slug, "--json", "status,conclusion,name,headBranch")
+        return g._json("pr", "view", n, "-R", g.slug, "--json", "state,mergeCommit,title,headRefName")
+    for f in (Path(settings.state_root()) / "state" / "jobs").glob("*/needs.txt"):
+        needs.answer_folder(f.parent, ask)
     return []
 
 
@@ -2133,17 +2380,38 @@ HELD = ("If git says the branch is already used by another folder, make no secon
         "second pull request): `fieldkit task report` blocked, with that folder's path.")
 
 
+def _let_go(pr, ctx):
+    """The folders of ended jobs that still stand on the branch of `pr` let it go: only HEAD is written there."""
+    from . import worktrees
+    for t in ctx["led"].values():
+        d = t.get("worktree")
+        if d and _branch_in(d) == pr["headRefName"] and not tasks.is_live(t, ctx["now"], None):
+            worktrees._git(d, "update-ref", "--no-deref", "HEAD", "HEAD")
+
+
+def _joined_by_tool(p, pr, key, st, ctx):
+    """G19.480: before any repair job, a program brings main into the branch and sends it (conflictjoin.join), once per
+    head. 2026-12-27 23:39: of nine conflicting finished changes two needed only `ship update` and `ship push --auto`;
+    each had been given a paid job. -> (sent, the action to write down or None)."""
+    join = getattr(p, "join_conflict", None)
+    if not join or "join:" + key in st["done"]:
+        return False, None
+    _let_go(pr, ctx)
+    if _held_in(p, pr["headRefName"]):
+        return False, None                               # a session's folder has the branch: asked again next round
+    st["done"]["join:" + key] = ctx["stamp"]
+    ok, said = join(pr)
+    what = f"PR {pr['number']} ({pr['headRefName']}) conflicts with main: " + (said if ok else f"no program could join it ({said}); a repair job is next")
+    return ok, _act("conflict_join", key, what, True)
+
+
 def _start_repair(p, pr, key, bp, what, ctx, **kw):
     """Start a job on the branch of `pr`. The folders of ended jobs that still stand on it let it go first: git gives a
     branch to one folder at a time. 2026-12-24: the job could not take the branch, made up `repair/...`, about 15 pushes
     were refused in five hours and some fixes came back as a second pull request. Only HEAD is written: the files, the
     index and the commits of that folder stay as they are. A branch still held (a session's folder) starts no job: 28 of
     185 repair jobs in a week were paid to say only that. It is looked at again each round."""
-    from . import worktrees
-    for t in ctx["led"].values():
-        d = t.get("worktree")
-        if d and _branch_in(d) == pr["headRefName"] and not tasks.is_live(t, ctx["now"], None):
-            worktrees._git(d, "update-ref", "--no-deref", "HEAD", "HEAD")
+    _let_go(pr, ctx)
     if folder := _held_in(p, pr["headRefName"]):
         ctx["retry"].append(key)
         return _act("red_fix", key, f"{what}: not started, {folder} has this branch open; there: `fk ship update`, then "
@@ -2233,6 +2501,10 @@ def _conflict_repairs(p, cfg, st, ctx):
             continue
         if gone(pr):
             continue
+        sent, said = _joined_by_tool(p, pr, key, st, ctx)
+        out += [said] if said else []
+        if sent:
+            continue                                     # the new head is read by the next round like any other
         bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
         bp.write_text(conflict_brief(pr, _plan_for(p, cfg, ctx, pr)), encoding="utf-8")
         st["done"][key] = ctx["stamp"]
@@ -2243,7 +2515,8 @@ def _conflict_repairs(p, cfg, st, ctx):
     return out
 
 
-MODEL_JOBS_PER_DAY = 4
+MODEL_JOBS_PER_DAY = 4  # not measured (G19.250); a cost limit on wake jobs, config key model_jobs_per_day
+WAKE_PER_DAY_DEFAULT = 0      # G19.263: a missing key means none (a model costs money); said in the log, never silent
 OWN_TITLE = "Decide what only a model can:"                # the title of a wake job, also of one started before `own` was kept
 UNASKED = ("died_restart", "job_truth", "wake", "pr_events", "throughput", "stale_checkout")  # model jobs nobody asked for; queue_start is work the owner queued
 
@@ -2333,8 +2606,52 @@ def job_checkpoint_done(p, t):
         return False
 
 
+INBOX_NO = re.compile(r"\binbox \[?(\d+)", re.I)
+
+
+def _note_owner_wait(st, key, t):
+    """Remember which owner item a blocked job waits on, so each pass can read it again (G19.262)."""
+    for n in INBOX_NO.findall(t.get("note") or "")[:1]:
+        st.setdefault("owner_wait", {})[key] = int(n)
+
+
+def _reopen_owner_waits(p, st):
+    """G19.262 W5: a job parked on an owner item is read again every pass; when that item is no longer open the mark
+    clears and the job is restarted by the rule below. A reader that cannot tell leaves the wait as it is."""
+    settled = getattr(p, "inbox_settled", None)
+    for key, n in list((st.get("owner_wait") or {}).items()):
+        try:
+            if settled and settled(int(n)):
+                st["done"].pop(key, None)
+                del st["owner_wait"][key]
+        except Exception:  # noqa: BLE001 - unreadable: the item still counts as open
+            continue
+
+
+def _reopen_parked(p, st, now):
+    """G19.262 W32: a job parked after two deaths keeps its cause (st parked_why); each pass asks slotfill.released
+    whether what the cause names is over (a pull request merged, a row done), and a cause no program can read gets one
+    look a day: work_left. Over: the parked mark and the restart count clear, so the root gets its restart again."""
+    from . import slotfill
+    for root, w in list((st.get("parked_why") or {}).items()):
+        try:
+            over = slotfill.released(p, "", w.get("why") or "")
+            if not over and now - w.get("looked", 0) >= 86400:
+                w["looked"] = now
+                over = "" if p.work_left({"id": w.get("job"), "worktree": w.get("worktree")}) else "nothing is left to resume"
+        except Exception:  # noqa: BLE001 - unreadable: the job stays parked
+            continue
+        if over:
+            for k in ("parked", "parked_why"):
+                st.get(k, {}).pop(root, None)
+            st["restarts"].pop(root, None)
+            st["done"].pop(w.get("key"), None)
+
+
 def rule_died_restart(p, cfg, st, ctx):
     out, limit = [], int(cfg.get("max_restarts", 1))
+    _reopen_owner_waits(p, st)
+    _reopen_parked(p, st, ctx["now"])
     for t in ctx["led"].values():
         if (t.get("status") not in ("died", "blocked") and not (t.get("status") == "failed" and t.get("accept_failed"))) \
                 or t.get("on") != "here" or watch.closed(t):
@@ -2352,6 +2669,7 @@ def rule_died_restart(p, cfg, st, ctx):
             continue
         if waits_on_owner(t):                            # I-59: its next step is the owner's, not a second runner
             st["done"][key] = ctx["stamp"]
+            _note_owner_wait(st, key, t)
             out.append(_act("died_restart", key, f"{t['id']} blocked on the owner: not restarted ({(t.get('note') or '')[:80]})",
                             False))
             continue
@@ -2371,6 +2689,7 @@ def rule_died_restart(p, cfg, st, ctx):
         if st["restarts"].get(root, 0) >= limit:
             st["done"][key] = ctx["stamp"]
             st["parked"][root] = ctx["stamp"]
+            st.setdefault("parked_why", {})[root] = {"why": str(why), "key": key, "job": t["id"], "worktree": t.get("worktree"), "looked": ctx["now"]}
             out.append(_act("died_restart", key, f"{t['id']} died again after its restart: parked, no third try ({why})"))
             continue
         try:
@@ -2627,11 +2946,20 @@ def rule_prompt_hung(p, cfg, st, ctx):
                             "next": "none: the next tick starts it again with the current code"})
     return [_act("prompt_hung", f"hung:{h['pid']}", f"stopped pid {h['pid']}: {h['proof']}", bool(h.get("stopped"))) for h in done]
 
+WAKE_URGENCY = ("RED", "FAILED", "HUNG", "STALLED", "UNHANDLED", "DIED", "SILENT", "ROTATING", "GHOST", "STALE")
+WAKE_LINES = 4   # Cowan 2001: Zero holds four things; the rest is counted, never dropped (the next tick says what stays open)
+
+
 def _wake_note(new):
-    """Pure: the one note to Zero for up to 5 findings, each cut at 140 characters. A finding marked `whole` comes first
-    and is not cut: the failed jobs of main are a list Zero must read to its end (G19.174)."""
-    first = sorted(new, key=lambda f: not f.get("whole"))[:5]
-    return "WAKE (keeper): " + " | ".join(f["line"] if f.get("whole") else f["line"][:140] for f in first)
+    """Pure: the one sorted note to Zero, most urgent first, at most WAKE_LINES findings, each cut at 140 characters.
+    A finding marked `whole` comes first and is not cut: the failed jobs of main are a list Zero must read to its end
+    (G19.174). The rest is counted in the last words (G19.233)."""
+    rank = lambda f: (not f.get("whole"), WAKE_URGENCY.index(f["state"]) if f.get("state") in WAKE_URGENCY else len(WAKE_URGENCY))  # noqa: E731
+    ordered = sorted(new, key=rank)
+    first = ordered[:WAKE_LINES]
+    more = len(ordered) - len(first)
+    return "WAKE (keeper): " + " | ".join(f["line"] if f.get("whole") else f["line"][:140] for f in first) \
+        + (f" | +{more} more stay queued in state/keeper" if more else "")
 
 
 def rule_wake(p, cfg, st, ctx):
@@ -2661,7 +2989,7 @@ def rule_wake(p, cfg, st, ctx):
                                 "a headless job starts when the finding is old enough", False))
     after = float(cfg.get("headless_after_min", 45)) * 60
     red_after = float(cfg.get("red_after_min", 5)) * 60  # item 3: a red PR waits one keeper tick for Zero, then the keeper acts
-    day = int(cfg.get("max_per_day", 0))                  # no number means none: a model costs money
+    day = _wake_day(cfg, st, ctx, out)
     spent = sum(1 for v in st["woken"].values() if ctx["now"] - (watch._t(v) or 0) < 86400)
     for f in found:
         age = ctx["now"] - st["wake"][f["key"]]
@@ -2682,6 +3010,7 @@ def rule_wake(p, cfg, st, ctx):
         if spent >= day and not red:                      # a model costs money: the cap is per day, the rest stays said, not started
             out.append(_act("wake", f["key"], f"{day} headless wake jobs in 24 h: {f['key']} stays for Zero or the owner", False))
             st["woken"][f["key"]] = "capped"
+            st.setdefault("capped_at", {})[f["key"]] = ctx["now"]
             continue
         spent += 0 if red else 1
         bp = _brief_dir() / f"wake-{re.sub(r'[^A-Za-z0-9._-]+', '_', f['key'])}.md"
@@ -2693,6 +3022,21 @@ def rule_wake(p, cfg, st, ctx):
         out.append(_start(p, "red_fix" if red else "wake", f["key"], bp, f"woke a headless {cfg.get('model', 'sonnet')} job for {f['key']}", ctx,
                           model=cfg.get("model", "sonnet")))
     return out
+
+
+def _wake_day(cfg, st, ctx, out):
+    """G19.263: the daily wake limit (a missing key means none (fail closed), said once per pass) and the reopening of
+    findings capped more than 24 h ago: a cap queues a finding for the next window, it never drops it."""
+    if "max_per_day" in cfg:
+        day = int(cfg["max_per_day"])
+    else:
+        day = WAKE_PER_DAY_DEFAULT
+        out.append(_act("wake", "config", f"max_per_day is missing in keeper.yaml: using the default {day}: no headless wake job starts until it is set", False))
+    at = st.setdefault("capped_at", {})
+    for k in [k for k, v in st["woken"].items() if v == "capped" and ctx["now"] - at.get(k, 0) >= 86400]:
+        del st["woken"][k]
+        at.pop(k, None)
+    return day
 
 
 def _last_place_for_main(st, ctx, reserve):
@@ -2963,6 +3307,7 @@ RULES = {
     "stale_checkout": rule_stale_checkout,
     "timer_failed": rule_timer_failed,
     "job_folders": rule_job_folders,
+    "job_needs": rule_job_needs,
     "kpi": rule_kpi,
     "ci_reuse": rule_ci_reuse,
     "throughput": rule_throughput,
@@ -2984,11 +3329,14 @@ RULES = {
     "pr_events": rule_pr_events,
     "zero_heartbeat": rule_zero_heartbeat,
     "settings_doctor": rule_settings_doctor,
+    "push_retry": rule_push_retry,
     "gaps": rule_gaps,
     "half_written": rule_half_written,
+    "held_builds": rule_held_builds,
     "mandate_ask": rule_mandate_ask,
     "place_day": rule_place_day,
     "lost_prs": rule_lost_prs,
+    "ci_orphans": rule_ci_orphans,
     "tidy": rule_tidy,
     "inbox_clean": rule_inbox_clean,
     "device_pending": rule_device_pending,
@@ -3035,7 +3383,7 @@ def is_open(p, cfg, led, prs, st):
     return False
 
 
-ALARM_AFTER_S = 600
+ALARM_AFTER_S = 600  # not measured (G19.250); the alarm only speaks, it stops no work; config key slots_alarm_s
 
 
 def alarm_file():
@@ -3539,6 +3887,17 @@ def stop_guard(led=None, timer=None, now=None):
 
 # ---- the command ------------------------------------------------------------------------------------------------------
 
+def alarm_screen_lines():
+    """G19.470 step 3: the standing empty-places alarm as the same three plain lines the notice shows (what, numbers,
+    what to say to the model), for a person who reads the terminal with no model. '' when no alarm stands."""
+    line = slots_alarm_text()
+    if not line:
+        return ""
+    from ..github import alarmscreen
+    title, lines = alarmscreen.three_lines("slots-empty", line)
+    return "\n".join(["!! " + title] + ["   " + x for x in lines if x]) + "\n"
+
+
 def _status(as_json):
     led = tasks.ledger()
     from ..hog import registry as _hog
@@ -3547,7 +3906,7 @@ def _status(as_json):
          "last": last_actions(5), "rest": _hog.rest_line("keeper tick")}
     print(json.dumps(d, indent=1, ensure_ascii=False) if as_json else
           f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n" +
-          _status_notes(led, port) +
+          alarm_screen_lines() + _status_notes(led, port) +
           (d["rest"] + "\n" if d["rest"] else "") +
           "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
     return 0

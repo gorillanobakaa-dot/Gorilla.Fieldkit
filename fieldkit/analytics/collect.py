@@ -77,9 +77,32 @@ def list_repos(client, owner):
     return sorted(out)
 
 
+_RUN_FIELDS = {"workflow": ("name", ""), "branch": ("head_branch", ""), "sha": ("head_sha", ""),
+               "event": ("event", ""), "created": ("created_at", ""), "attempt": ("run_attempt", 1),
+               "url": ("html_url", "")}
+
+
+def _run_row(r, status_name):
+    row = {k: r.get(src) or dflt for k, (src, dflt) in _RUN_FIELDS.items()}
+    row |= {"id": r["id"], "node_id": r.get("node_id", ""), "conclusion": r.get("conclusion") or status_name,
+            "pr": _pr_number(r)}
+    return row
+
+
+def _pr_number(r):
+    return ((r.get("pull_requests") or [{}])[0] or {}).get("number") or ""
+
+
+class Listing(list):
+    """The runs found; `cut` is True when a listing hit MAX_PAGES, so older runs may be missing."""
+    cut = False
+
+
 def list_new_runs(client, repo, above):
-    """Failed runs with id > `above`, oldest first. Raises Paused when the listing could not finish."""
+    """Failed runs with id > `above`, oldest first. Raises Paused when the listing could not finish.
+    The result says `cut` when a listing stopped at MAX_PAGES: it is not complete then."""
     seen = {}
+    cut = False
     for status_name in STATUSES:
         for page in range(1, MAX_PAGES + 1):
             status, body, _ = client.get(f"repos/{repo}/actions/runs",
@@ -90,17 +113,14 @@ def list_new_runs(client, repo, above):
                 break
             runs = body.get("workflow_runs") or []
             fresh = [r for r in runs if r.get("id", 0) > above]
-            for r in fresh:
-                seen[r["id"]] = {
-                    "id": r["id"], "node_id": r.get("node_id", ""), "workflow": r.get("name") or "",
-                    "branch": r.get("head_branch") or "", "sha": r.get("head_sha") or "",
-                    "event": r.get("event") or "", "created": r.get("created_at") or "",
-                    "attempt": r.get("run_attempt") or 1, "conclusion": r.get("conclusion") or status_name,
-                    "pr": ((r.get("pull_requests") or [{}])[0] or {}).get("number") or "",
-                    "url": r.get("html_url") or ""}
+            seen.update({r["id"]: _run_row(r, status_name) for r in fresh})
             if len(fresh) < len(runs) or len(runs) < 100:
                 break
-    return [seen[k] for k in sorted(seen)]
+            if page == MAX_PAGES:
+                cut = True
+    out = Listing(seen[k] for k in sorted(seen))
+    out.cut = cut
+    return out
 
 
 def excerpt_from(lines):
@@ -215,7 +235,7 @@ def collect_repo(client, repo, root, logs=True, now=time.time):
         runs = list_new_runs(client, repo, above)
         if not runs:
             return {"repo": repo, "runs": 0, "jobs": 0, "watermark": above, "paused": ""}
-        pending = {"top": runs[-1]["id"], "runs": runs}
+        pending = {"top": runs[-1]["id"], "runs": list(runs), "cut": bool(getattr(runs, "cut", False))}
         _write(pend_file, pending)
     done_runs = done_jobs = 0
     raw = root / "raw" / f"{slug(repo)}.jsonl"
@@ -238,14 +258,16 @@ def collect_repo(client, repo, root, logs=True, now=time.time):
                 _write(pend_file, pending)
     except Paused as p:
         return {"repo": repo, "runs": done_runs, "jobs": done_jobs, "watermark": above, "paused": p.why,
-                "reset": p.reset, "left": len(pending["runs"])}
+                "reset": p.reset, "left": len(pending["runs"]), "done_now": done_runs,
+                "cut": pending.get("cut", False)}
     marks[repo] = {"run_id": pending["top"], "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now()))}
     _write(root / "watermarks.json", marks)
     try:
         pend_file.unlink()
     except OSError:
         pass
-    return {"repo": repo, "runs": done_runs, "jobs": done_jobs, "watermark": pending["top"], "paused": ""}
+    return {"repo": repo, "runs": done_runs, "jobs": done_jobs, "watermark": pending["top"], "paused": "",
+            "cut": pending.get("cut", False)}
 
 
 def collect(repos, root, client=None, logs=True):

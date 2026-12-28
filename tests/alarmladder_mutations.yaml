@@ -12,8 +12,8 @@
   why: the same cause is spoken at most once an hour
 - file: fieldkit/github/alarmladder.py
   swap:
-  - '            ok = c.get("open") is not None and is_action(did)'
-  - '            ok = c.get("open") is not None'
+  - '                ok = stands and is_action(did)'
+  - '                ok = stands'
   why: a bare acknowledgement does not close an alarm
 - file: fieldkit/github/alarmladder.py
   swap:
@@ -40,3 +40,8 @@
   - '            out["escalated"] = now'
   - '            pass'
   why: the inbox item counts as filed only when it was filed
+- file: fieldkit/github/alarmladder.py
+  swap:
+  - '                return ("action" if ok else "bare") if stands else "ended"'
+  - '                return "action" if ok else "bare"'
+  why: G19.471 an answer to an alarm that had ended was called a bare ack and the caller told to answer again (2026-12-27)
