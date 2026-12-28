@@ -45,3 +45,8 @@
   - '            save_state(st)                 # a ticked row is remembered: the free-place look after it starts its next step'
   - '            pass'
   why: G19.486 the look ticks a row off and forgets it at once
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    return own_request(t, row)[0] or pr_number(t.get("pr"))'
+  - '    return pr_number(t.get("pr"))'
+  why: G19.486 a row whose own pull request merged waits for the last pull request of its job (five rows, three hours, 2026-12-28)
