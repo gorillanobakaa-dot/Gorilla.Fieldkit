@@ -597,6 +597,9 @@ def plan(repo=".", base=None, paths=None, diff_lines=None, own_base=None):
             chosen |= read_by
             direct |= read_by
             continue
+        proofs = _proof_list_guard(repo, q)
+        chosen |= proofs
+        direct |= proofs
         extra ={str(repo / t) for g, ts in also if _glob_match(q, g) for t in ts}
         if q in CARD_ID_FILES:                         # every test that reads card ids, whatever else is selected
             extra |= {str(repo / t) for t in CARD_ID_READERS if (repo / t).is_file()}
@@ -652,6 +655,13 @@ def plan(repo=".", base=None, paths=None, diff_lines=None, own_base=None):
             "no_code": not chosen and is_no_code(
                 paths, lambda q: diff_lines(q) if q.replace("\\", "/") in VERSION_FILES else []),
             "changed": paths}
+
+
+def _proof_list_guard(repo, q):
+    """G19.520: PR 4008 added a proof list with no command; its own tests were green, the batch went red on this one."""
+    guard = repo / "tests" / "test_ci_proofs.py"
+    ok = q.startswith("tests/") and q.endswith("_mutations.yaml") and "/" not in q[6:] and guard.is_file()
+    return {str(guard)} if ok else set()
 
 
 def plan_selected(repo=".", base=None, covmap=None, gate=None, **kw):
