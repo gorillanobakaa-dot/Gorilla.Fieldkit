@@ -821,6 +821,12 @@ procedures:
       - {id: P1, does: "Recount the parked branch: each recorded red is judged again (own, main's, unproven); a new green head ends the park by the keeper itself.", say: {es: "Recuenta la rama aparcada: cada rojo se juzga de nuevo.", it: "Riconta il ramo parcheggiato: ogni rosso è giudicato di nuovo.", pt: "Recontar o ramo estacionado: cada vermelho é julgado de novo.", ro: "Renumără ramura parcată: fiecare roșu e judecat din nou."},
          run: "fieldkit strikes recount {name}", check: "fieldkit strikes list", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_320_park_ends.py]}
 
+  - id: a-question-waits-behind-the-work
+    title: "A person's question waited while the AI worked: see whether the answer-first mark and refusal ran"
+    steps:
+      - {id: Q1, does: "Run the answer-first tests: the prompt hook marks a mid-work message and the tool router refuses the second tool call until words are written.", say: {es: "Pasa las pruebas de responder primero.", it: "Esegui i test di rispondere prima.", pt: "Execute os testes de responder primeiro.", ro: "Rulează testele de răspuns întâi."},
+         run: "fieldkit testcost staged", check: "fieldkit lessons dont", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_answerfirst.py]}
+
 
   - id: a-merged-part-is-no-used-try
     title: "Rows wait at every try used although jobs merged parts of them"
