@@ -2776,3 +2776,8 @@ rules:
     cost: "2026-12-27 22:17: the alarm 'CI machines in use: 8 of 34' was heard, nothing was written in the chat."
     do: "The woken turn carries the three lines (alarmscreen.three_lines) and must show the first one; the stop hook asks once (zero.listen.unshown), then writes the miss to the alarm log."
     proof: "tests/test_zero_listen.py"
+  - id: message.a-zero-on-a-status-page-says-why-and-that-it-is-one-moment
+    dont: "Show a bare zero or an empty list on a status page a person reads, with no reason and no word that it is one moment in time."
+    cost: "2026-12-28 12:34 (owner): the roadmap said Working right now 0, none yet, while GitHub tested 24 changes and 83 rows waited for known reasons. A reader with ADHD, dyslexia or autism takes a bare zero for a fault and has their AI audit the code to find it; on a code base of millions of lines that is thousands of pounds an hour for a search with nothing to find."
+    do: "roadmap.core.idle_lines writes under a zero: it is one moment and the page is written again, what GitHub tests meanwhile, the counted reasons in plain words (from the keeper's own list), that nothing needs doing, and the one sentence to say to the AI if the zero stays."
+    proof: "tests/roadmap_zero_mutations.yaml"
