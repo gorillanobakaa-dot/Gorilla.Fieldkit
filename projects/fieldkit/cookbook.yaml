@@ -800,5 +800,5 @@ procedures:
   - id: something-was-stopped-on-time
     title: "Something was stopped on time alone: read what ended it"
     steps:
-      - {id: T1, does: "Something was stopped on time alone: read what ended it: a kill, a probe, a scheduled job or a model unload on a clock. Read the hog first; a typed time ends only the waiter.", say: {es: "Something was stopped on time alone: read what ended it.", it: "Something was stopped on time alone: read what ended it.", pt: "Something was stopped on time alone: read what ended it.", ro: "Something was stopped on time alone: read what ended it."},
+      - {id: T1, does: "Something was stopped on time alone: read what ended it. Check the hog first.", say: {es: "Something was stopped on time alone: read what ended it.", it: "Something was stopped on time alone: read what ended it.", pt: "Something was stopped on time alone: read what ended it.", ro: "Something was stopped on time alone: read what ended it."},
          run: "fieldkit hog status", check: "fieldkit hog status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_hog.py]}
