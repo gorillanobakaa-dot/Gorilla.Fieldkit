@@ -514,7 +514,7 @@ def sweep(net, now=None, channels_for=None, inbox_add=None, git=_git, finished=N
             r = _send(net, "net", zero, text, channels_for(zero), now)
             woke = zero if "refused" not in r else None
         else:
-            sec = (net.get("2ic") or {}).get("station")
+            sec = pick_second(stations, zero, now, net)
             title = f"net: Zero {zero} {zstate} with {len(wake)} new command finding(s)"
             why = (text + f". Zero cannot act; the 2IC {sec or '(none named)'} assumes with: "
                    "fieldkit zero handover --assume")
@@ -551,6 +551,25 @@ def sweep(net, now=None, channels_for=None, inbox_add=None, git=_git, finished=N
         except OSError as e:
             out["board"] = f"not written: {e}"
     return out
+
+
+def pick_second(stations, zero, now, net):
+    """G19.266 W15: no 2IC named -> the live station that has lived longest and is not Zero; the pick goes to the net
+    log. Nothing moves the seat. -> the station id or None."""
+    named = (net.get("2ic") or {}).get("station")
+    if named:
+        return named
+    live = [(float(r.get("first") or now), s) for s, r in stations.items()
+            if s != zero and not r.get("off") and N.state_of(r, now) in ("UP", "IDLE")]
+    if not live:
+        return None
+    sec = min(live)[1]
+    try:
+        N.append("net", "net", sec, f"No 2IC named and Zero {zero} cannot act: {sec} (longest-lived live station) is "
+                 "asked to act on the findings. The seat does not move.", now=now)
+    except Exception:  # noqa: BLE001 - the pick stands; the log line is extra
+        pass
+    return sec
 
 
 def _brief_of(sid):
