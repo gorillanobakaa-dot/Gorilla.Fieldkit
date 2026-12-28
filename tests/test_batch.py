@@ -203,7 +203,7 @@ def test_collect_with_only_reads_no_ci_of_a_pr_not_asked_for(world):
     asked = []
     real = gh.required_ok
     gh.required_ok = lambda head, need: asked.append(head) or real(head, need)
-    assert batch.collect(gh, POL, parked=no_parked, only=[0]) == {"take": [], "left": []}
+    assert batch.collect(gh, POL, parked=no_parked, only=[0]) == {"take": [], "left": [], "reads": 0, "unread": 0}
     assert asked == []
     assert [m["pr"] for m in batch.collect(gh, POL, parked=no_parked, only=[3])["take"]] == [3] and len(asked) == 1
 
