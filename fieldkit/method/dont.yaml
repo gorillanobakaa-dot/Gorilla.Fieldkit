@@ -2126,6 +2126,11 @@ rules:
     cost: "2026-12-27 whole-code audit W60: a job with no limit key was stopped by Windows or systemd on time alone."
     do: "The default is no limit (schedule._limit_xml, _limit_systemd); a job that needs one writes it with its reason."
     proof: "tests/test_g19_277_no_default_limit.py"
+  - id: loop.an-idle-model-unload-has-a-journaled-reload
+    dont: "Unload an idle local model with no undo that loads it again."
+    cost: "2026-12-27 whole-code audit W94: an idle model is unloaded after 15 minutes with no proof that it loads again on demand."
+    do: "hog.unload_lms journals the undo (lms load ID) on every successful unload; tests/test_hog.py proves it."
+    proof: "tests/test_hog.py"
   - id: ci.no-number-of-this-run-in-a-test-name
     dont: "Put a value that differs from process to process (os.getpid(), a time, a random number, a temp path) into a parametrized test case: it becomes part of the test's name."
     cost: "2026-12-27 03:28: tests/test_stopguard.py had the case (os.getpid(), ...). CI runs four workers; each collected a different test name, pytest ended with 'Different tests were collected' before any test ran, and 14 shards of the audit repair went red. The push gate that runs new tests once uses one worker and saw nothing."
