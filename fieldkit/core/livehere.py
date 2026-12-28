@@ -263,7 +263,18 @@ def go_live(work, tree=None, base="origin/main", git=installed._git, smoke=_star
     if not tree:
         return f"{NOT}: no installed copy apart from this folder"
     with alone(tree, git):
-        return _go_live(work, tree, base, git, smoke, now, reads)
+        said = _go_live(work, tree, base, git, smoke, now, reads)
+        return said + _run_copy_word(tree, said, git)
+
+
+def _run_copy_word(tree, said, git):
+    """G19.505 step 3: after a LIVE line, say how many files reached the copy `fk` runs, or that it waits for the update."""
+    if not said.startswith(LIVE):
+        return ""
+    there = run_copy(tree, git)
+    if not there:
+        return "; the `fk` command's own copy is older and waits for the next update"
+    return f"; {to_run_copy(tree, _live_files(tree), there)} file(s) reached the `fk` command's copy"
 
 
 def _go_live(work, tree, base, git, smoke, now, reads):

@@ -516,7 +516,10 @@ def reinstall(repo, old, new, run=fkproc.run, installed_from=None):
     from . import installed
     tree = installed_from if installed_from is not None else installed.locate()
     if not tree or Path(tree).resolve() != Path(repo).resolve():
-        return True, ""
+        # G19.505 step 2: packaging changed and the command runs from another folder: the copy it runs is still rebuilt
+        from . import installed as _inst
+        txt = _inst._wheel_level(run, tree=repo)
+        return ("FAILED" not in txt), txt.lstrip("; ")
     from . import editable
     if editable.install_mode()[0] == "wheel":          # a wheel stays a wheel: the sandboxed agent needs it
         if editable.wheel(repo, run=run):
