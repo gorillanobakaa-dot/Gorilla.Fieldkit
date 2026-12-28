@@ -18,3 +18,6 @@
 - file: fieldkit/roadmap/cli.py
   swap: ["                row.update(_refresh_plan_copy(job))", "                pass"]
   why: "G19.504: the master plan copy beside the roadmap page is not refreshed with it (the owner copy goes stale)"
+- file: fieldkit/roadmap/cli.py
+  swap: ["    root = None if typed else checkout_of(folder)", "    root = None"]
+  why: "G19.506: the home folder shows another project's job page, not the checkout's roadmap"

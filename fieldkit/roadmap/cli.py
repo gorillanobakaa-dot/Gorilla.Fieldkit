@@ -223,7 +223,7 @@ def checkout_of(folder):
     status commands answer the same from the home folder as from the checkout. Else None."""
     from fieldkit.core.rulesroot import rules_root
     folder = Path(folder).resolve()
-    if (folder / FILE).exists() or guess_stages(folder)[1] != "empty":
+    if guess_stages(folder)[1] != "empty" or (folder / FILE).is_file():
         return None
     root = rules_root(Path(__file__).resolve().parents[2])
     if root.resolve() == folder or not (root / "docs" / "plan").is_dir():
