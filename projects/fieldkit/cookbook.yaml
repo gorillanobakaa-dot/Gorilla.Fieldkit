@@ -983,3 +983,9 @@ procedures:
     steps:
       - {id: J1, does: "Read what_parts of the newest keeper line in state/hog/loops.jsonl, because job_truth should show one gh pr list and no gh pr view: lifecycle/prmirror.py keeps the pull requests in state/keeper/pr-mirror.json and asks only what changed since the last look.",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_prmirror.py]}
+
+  - id: a-red-main-waits-for-the-keeper-to-rest
+    title: "Main stays red on a flaky check while the keeper rests"
+    steps:
+      - {id: R1, does: "Read the keeper status for the rest line and the journal for the minutes from main red to re-run started (wanted: under 6); a resting keeper runs keeper.main_look (mainred.rerun_look) once per red run under its own loop name, and the revert, the fix job and the words to Zero stay with the whole round.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_keeper_train_look.py]}
