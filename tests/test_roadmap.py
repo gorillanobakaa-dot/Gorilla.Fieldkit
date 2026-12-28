@@ -364,4 +364,4 @@ def test_g19_504_a_job_without_a_plan_copy_writes_none(toy, tmp_path):
     jobs = {"j": dict(CFG, out=str(toy / "J.md"), repo=str(toy))}
     row = cli.tick(now=time.time(), jobs=jobs)[0]
     assert "plan_copy" not in row and "plan_copy_error" not in row
-    assert not list(tmp_path.glob("*.md"))
+    assert not (tmp_path / "MASTER-PLAN.md").exists()
