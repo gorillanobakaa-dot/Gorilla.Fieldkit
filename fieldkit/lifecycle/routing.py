@@ -247,7 +247,8 @@ def _past_limit(t, now):
 
 
 def machine_now():
-    """-> {cores, ram_gb, free_gb, temp_c, hot}: what this computer has now. `hot` is the owner's pause line."""
+    """-> {cores, ram_gb, free_gb, temp_c, hot, cpu}: what this computer has now. `hot` is the owner's pause line,
+    `cpu` the share of the whole processor in use over half a second (every program on the machine, not Fieldkit's)."""
     import psutil
     from ..thermal import governor
     v = psutil.virtual_memory()
@@ -257,7 +258,7 @@ def machine_now():
     except Exception:  # noqa: BLE001 - no reading is not a hot machine
         temp = None
     return {"cores": psutil.cpu_count() or 1, "ram_gb": v.total / 2 ** 30, "free_gb": v.available / 2 ** 30,
-            "temp_c": temp, "hot": governor.HOT}
+            "temp_c": temp, "hot": governor.HOT, "cpu": psutil.cpu_percent(interval=0.5)}
 
 
 MACHINE = machine_now                      # the one reader `places` asks; tests/conftest.py puts a fixed machine here
@@ -283,7 +284,18 @@ def places(d, mode, m=None):
         return 1, f"the processor is at {temp:.0f} C (pause line {hot:.0f} C): one job at a time until it cools"
     if free < float(par.get("free_gib_floor", 0)):
         return 1, f"{free:.1f} GiB of memory is free (floor {par['free_gib_floor']} GiB): one job at a time"
+    if full_now(m, par):
+        return 1, (f"the processor is {m['cpu']:.0f} % in use (full line {par['full_cpu_percent']} %): no new job starts "
+                   f"beside a running one until it has room")
     return n, ("" if n == cap else f"this computer ({cores} cores, {ram:.0f} GiB) carries {n} of the {cap} allowed")
+
+
+def full_now(m, par):
+    """G19.518 (28 Dec 2026): five jobs, the keeper and the commit checks started 7 programs a second and held a
+    12-core laptop at 94 to 100 %; the place number looked at heat and memory only. True when the whole processor is
+    at the full line of routing.yaml: a new job would only slow every running one. No reading is not a full machine."""
+    cpu, line = m.get("cpu"), par.get("full_cpu_percent")
+    return cpu is not None and line is not None and float(cpu) >= float(line)
 
 
 def admit(tasks, on=None, now=None, data=None, ch=None, alive=None, window=None, machine=None):

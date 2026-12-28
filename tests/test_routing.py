@@ -282,6 +282,9 @@ BIG = {"cores": 12, "ram_gb": 63.7, "free_gb": 44.6, "temp_c": 82.0, "hot": 90.0
     ("no temperature reading is not a hot machine", dict(BIG, temp_c=None), 8, ""),
     ("memory nearly gone: one at a time", dict(BIG, free_gb=1.2), 1, "1.2 GiB"),
     ("a machine that cannot be read is the smallest", {"cores": None}, 1, "could not be read"),
+    ("G19.518 the whole processor is full: no new job beside a running one", dict(BIG, cpu=94.0), 1, "94 % in use"),
+    ("G19.518 under the full line: all of them", dict(BIG, cpu=89.0), 8, ""),
+    ("G19.518 no reading of the processor is not a full machine", dict(BIG, cpu=None), 8, ""),
 ])
 def test_the_place_number_is_an_upper_bound_and_the_machine_decides_under_it(name, m, n, word):
     got, why = routing.places(routing.load(), "multi", m)
@@ -306,7 +309,7 @@ def test_never_no_place_and_solo_or_old_data_ask_no_machine(monkeypatch):
 
 def test_the_real_reader_answers_what_the_bound_asks():
     m = routing.machine_now()
-    assert set(m) == {"cores", "ram_gb", "free_gb", "temp_c", "hot"}
+    assert set(m) == {"cores", "ram_gb", "free_gb", "temp_c", "hot", "cpu"} and 0 <= m["cpu"] <= 100
     assert m["cores"] >= 1 and m["ram_gb"] > m["free_gb"] > 0 and m["hot"] == 90.0
     assert routing.places(routing.load(), "multi", m)[0] >= 1
 
