@@ -303,8 +303,8 @@
   why: G18.130 - a push gate that ran out of time judged nothing, the push is asked once more
 - file: fieldkit/method/batch.py
   swap:
-  - '            if not ok and "TimeoutExpired" not in why:'
-  - '            if not ok:'
+  - '    bad = [(m, why) for m, why in asked if why and "TimeoutExpired" not in why]   # a busy machine is not the member''s fault'
+  - '    bad = [(m, why) for m, why in asked if why]'
   why: G18.130 - a busy machine is not the member's fault
 - file: fieldkit/method/batch.py
   swap:
