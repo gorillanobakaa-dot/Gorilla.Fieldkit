@@ -35,7 +35,7 @@ def run(diary, during, rounds=3):
 def test_an_alarm_written_while_it_listens_ends_the_listener_and_is_printed(diary):
     code, said = run(diary, [lambda: say(diary, "slot_fill", "woke Zero: SLOTS IDLE (keeper): a job slot is free")])
     assert code == 0 and said[0].startswith("ORDER:"), "the order to show it comes first (G19.477)"
-    assert said[1].startswith("KEEPER ALARM FOR ZERO") and "SLOTS IDLE" in said[1] and "OLD alarm" not in said[1]
+    assert "SLOTS IDLE" in " ".join(said[1:]) and "OLD alarm" not in " ".join(said)
     assert "zero listen" in said[-1], "it says how to listen again"
 
 
@@ -84,3 +84,15 @@ def test_zero_stopping_with_no_listener_is_sent_back_once(tmp_path, monkeypatch,
     assert stop(monkeypatch, capsys, done, active=True, listener=False) == "", "the second stop passes"
     (tmp_path / listen.MARK).write_text(json.dumps({"pid": os.getpid()}), encoding="utf-8")
     assert stop(monkeypatch, capsys, done, listener=False) == "", "a listener runs: the turn ends"
+
+
+def test_g19_477_listener_prints_the_three_plain_lines():
+    from fieldkit.github import alarmscreen
+    from fieldkit.zero import listen
+    said = ["KEEPER ALARM: CI machines in use: 8 of 34"]
+    got = listen.alarm_lines(said)
+    _, three = alarmscreen.three_lines("default", said[-1])
+    assert three[0] and three[1] in " ".join(got)
+    for line in three:
+        assert line in " ".join(got).replace("   ", "")
+    assert got[0].startswith("ORDER: show these three lines")

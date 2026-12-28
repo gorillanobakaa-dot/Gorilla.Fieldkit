@@ -2566,6 +2566,11 @@ rules:
     cost: "2026-12-27 audit W34: with no Zero the stuck queue was a file only."
     do: "batch.told_zero_once writes one gap row per refused state (G19.270-queue-refused-STATE) with keeper.write_gap_row; the keeper starts it like any open row."
     proof: "tests/test_g19_270_refusal_status.py"
+  - id: loop.a-red-main-never-waits-for-a-rest
+    dont: "Keep the one re-run of a red main inside the keeper's whole round: a keeper that rests after a costly round leaves main red until the rest ends."
+    cost: "2026-12-28: main failed at 00:02 on a flaky check; the resting keeper ran it again at 00:26; for 28 minutes only repair branches could be sent."
+    do: "keeper.main_look runs mainred.rerun_look in every scheduled run of a resting keeper, under its own loop name; the revert, the fix job and the words to Zero stay with the whole round."
+    proof: "tests/keeper_slot_look_mutations.yaml"
   - id: tool.a-change-that-runs-here-ahead-of-main-comes-off-when-its-tests-fail
     dont: "Let a repair run on this computer ahead of main with nothing that takes it off again when GitHub's tests refuse it."
     cost: "2026-12-27 22:40: eight worker repairs ran in the installed copy by themselves within 20 minutes; one had red tests on GitHub and stayed. The list command of the tool was refused by its own command reader."
@@ -2576,6 +2581,16 @@ rules:
     cost: "2026-12-27: 7 to 12 minutes of every 25 to 30 the train had nothing at GitHub; at 22:17 nine green pull requests waited and the machines in use fell to 8 of 34."
     do: "A second `batch run` while the queue is held prepares the next batch on the tested batch's branch (journal row prepared, no pull request). It is sent only when main's tree is the tested batch's tree and every member head is unchanged; a red or changed first batch deletes the row (batch.prepared_for, batch.drop_prepared)."
     proof: "tests/test_batch_prepared.py"
+  - id: loop.a-merged-row-never-waits-for-a-rest
+    dont: "Tick a plan row off only in the keeper's whole round: a keeper that rests after a costly round leaves merged rows marked as waiting, and job places stand free."
+    cost: "2026-12-28 01:08: 12 rows waited behind pull requests merged up to three hours before; 2 of 8 job places were busy with 106 rows open."
+    do: "keeper.flip_look runs the rule plan_flip in every scheduled run of a resting keeper, before the free-place look, under its own loop name."
+    proof: "tests/keeper_slot_look_mutations.yaml"
+  - id: loop.a-conflicting-change-is-joined-by-a-program-first
+    dont: "Start a paid repair job for every finished change that conflicts with main, or leave it for a person to run two commands."
+    cost: "2026-12-27 23:39: nine finished changes conflicted with main for hours; two needed only `ship update` and `ship push --auto`, each had been given a job, and GitHub tests no conflicting head, so the merge train never took them."
+    do: "keeper._joined_by_tool asks conflictjoin.join once per head before any job: a scratch folder, main joined the train's way, sent through ship push --auto; only a branch that does not join gets a repair job."
+    proof: "tests/conflict_join_mutations.yaml"
   - id: gate.a-new-proof-row-is-run-before-it-merges
     dont: "Merge a proof row that was never run, or change the code under a proof row without running that row."
     cost: "2026-12-28: the proofs run on main ended red on two slotfill rows no test saw (one added unrun with pull request 3741, one made blind by the change of G19.461); the release gate stood red until Zero wrote the two tests. Third time in two days (3611, 3734)."
@@ -2586,6 +2601,11 @@ rules:
     cost: "2026-12-28: the hook server check on Windows got the cold answer 1.3 s after the start; main read red for 30 minutes and only repair branches could be sent, until a second attempt passed unchanged."
     do: "Ask until the wanted answer comes, every answer checked for the part that must always hold (.github/e2e/hookd.py); never reached is the failure."
     proof: ".github/e2e/hookd.py"
+  - id: loop.a-red-change-never-waits-for-a-rest
+    dont: "Leave the repair of a red pull request to the keeper's whole round only."
+    cost: "2026-12-28 02:45: 14 finished changes stood red for up to 16 hours; a round came once in 45 minutes and no short look read them."
+    do: "keeper.red_look runs the rule red_fix in every resting look when a job place is free, before a new row starts."
+    proof: "tests/keeper_slot_look_mutations.yaml"
   - id: session.a-question-asked-mid-work-is-answered-first
     dont: "Finish the step in hand, or several, before answering a question the person asked while the AI was working."
     cost: "2026-12-28: the owner asked at 00:53 which models were in use; Zero knew by 00:55 and answered at 01:05, after a repair, four sends and a log read. The owner asked again by voice."
@@ -2601,3 +2621,8 @@ rules:
     cost: "2026-12-28 03:44: Zero's limit ended a proof run in the middle of a swap; the swapped line stayed in the work folder's fieldkit/method/batch.py and the next test run read it as a fault of main for five minutes. Not committed, not sent: found by `git diff`."
     do: "Let it end, in the background if it is long; a slow row gets `tests: [FILE::TEST]`. After any stopped proof run: `git status` and `git diff -- fieldkit/` before the next step."
     proof: "docs/plan/rows/G19.489.md"
+  - id: loop.a-merged-part-is-no-used-try
+    dont: "Count every started job of a plan row as a try against its limit, also the jobs that merged a part of the row."
+    cost: "2026-12-28 02:05: 30 rows waited 16 to 24 hours as every try used; in 22 the counted tries had merged parts; 2 of 8 job places were busy with 108 rows open."
+    do: "slotfill.real_tries gives back each try whose job named a merged pull request for the row (merged_a_part); only a job that moved nothing uses a try."
+    proof: "tests/row_rechecked_before_start_mutations.yaml"

@@ -318,7 +318,7 @@ def queue_push(repo=".", base="main", **kw):
     return push(repo, base, preflight=lambda r, b: _preflight(r, b, at="batch"), **kw)
 
 
-def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, preflight=_preflight):
+def push(repo=".", base="main", mandate=_mandate, preflight=_preflight):
     began = time.monotonic()
     lock = stale_lock(repo)
     if lock:
@@ -352,24 +352,21 @@ def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, pre
                     next="re-point rules/proofs.yaml at the enforcer's current line (`fieldkit rules lint`), commit, push")
     # an unattended push reaches here only through the hard line, which asked the mandate first; here it is logged
     verdict, why, mpath = mandate("push", repo_path=repo)
-    delay, last = 2, ""
-    for _ in range(tries):
-        r = git(repo, "push", "-u", "origin", st["branch"], env=ship_env())
-        if r.returncode == 0:
-            note_push(repo, st["branch"], began)
-            clear_retry(repo, "branch", st["branch"])
-            if verdict == "allow":
-                _mandate_log(mpath, "push", why, branch=st["branch"], commit=st.get("local"))
-            return overlap_note(repo, base, pushed_report(repo, base, st, why if verdict == "allow" else ""))
-        last = (r.stderr or r.stdout).strip()
-        if refused_not_network(last):
-            return dict(st, ok=False, pushed=False, error=last[-1500:],
-                        next="the push was refused, not lost: fieldkit ship status says why")
-        sleep(delay)                                   # network: 2, 4, 8, 16 s
-        delay *= 2
+    # G19.321 W189/W195: one try per call; a network failure is queued in the retry journal and the keeper's pass sends it
+    r = git(repo, "push", "-u", "origin", st["branch"], env=ship_env())
+    if r.returncode == 0:
+        note_push(repo, st["branch"], began)
+        clear_retry(repo, "branch", st["branch"])
+        if verdict == "allow":
+            _mandate_log(mpath, "push", why, branch=st["branch"], commit=st.get("local"))
+        return overlap_note(repo, base, pushed_report(repo, base, st, why if verdict == "allow" else ""))
+    last = (r.stderr or r.stdout).strip()
+    if refused_not_network(last):
+        return dict(st, ok=False, pushed=False, error=last[-1500:],
+                    next="the push was refused, not lost: fieldkit ship status says why")
     when = note_retry(repo, "branch", st["branch"], st.get("local"))
     return dict(st, ok=False, pushed=False, error=last[-300:], retry=when,
-                next=f"the network kept failing: {when}")
+                next=f"the network failed; queued: {when}")
 
 
 STRIKES_AT = 3                                         # STRIKES (rules/CORE.md; = strikes.LIMIT): own red commits per model
@@ -785,7 +782,7 @@ def ship_env():
     return env
 
 
-def push_tag(repo=".", tag="", tries=5, sleep=time.sleep, mandate=_mandate, guard=None, hotfix="", gate=None):
+def push_tag(repo=".", tag="", mandate=_mandate, guard=None, hotfix="", gate=None):
     """Push ONE new tag, never moved: allowed when a mandate's `tags:` pattern matches and its commit is on origin,
     and the tagged commit can publish (tagguard: version, release notes, page, CI, tag not on origin)."""
     if not tag or not _rev(repo, f"refs/tags/{tag}"):
@@ -813,23 +810,20 @@ def push_tag(repo=".", tag="", tries=5, sleep=time.sleep, mandate=_mandate, guar
         return {"ok": False, "state": "not-release-ready", "tag": tag, "rows": g["rows"],
                 "error": "; ".join(f"{x['check']}: {x['say']}" for x in bad),
                 "next": bad[0]["run"] or f"fieldkit ship release-ready {tag}"}
-    delay, last = 2, ""
-    for _ in range(tries):
-        from . import shipjournal as sj
-        how, r = sj.guarded(sj.journal_path(repo), "tag-send", tag,
-                            lambda: bool(git(repo, "ls-remote", "--tags", "origin", f"refs/tags/{tag}",
-                                             env=ship_env()).stdout.strip()),
-                            lambda: git(repo, "push", "origin", f"refs/tags/{tag}", env=ship_env()))
-        if how == "adopted" or r.returncode == 0:
-            clear_retry(repo, "tag", tag)
-            _mandate_log(mpath, "tag", why, tag=tag)
-            return {"ok": True, "state": "tag-pushed", "tag": tag, "pushed": True, "mandate": why}
-        last = (r.stderr or r.stdout).strip()
-        if refused_not_network(last):
-            return {"ok": False, "state": "refused", "tag": tag, "error": last[-1500:],
-                    "next": f"nothing was forced; read the reason with: fieldkit ship status {tag}"}
-        sleep(delay)
-        delay *= 2
+    # G19.321 W191/W195: one try per call; a network failure is queued in the retry journal (never lost)
+    from . import shipjournal as sj
+    how, r = sj.guarded(sj.journal_path(repo), "tag-send", tag,
+                        lambda: bool(git(repo, "ls-remote", "--tags", "origin", f"refs/tags/{tag}",
+                                         env=ship_env()).stdout.strip()),
+                        lambda: git(repo, "push", "origin", f"refs/tags/{tag}", env=ship_env()))
+    if how == "adopted" or r.returncode == 0:
+        clear_retry(repo, "tag", tag)
+        _mandate_log(mpath, "tag", why, tag=tag)
+        return {"ok": True, "state": "tag-pushed", "tag": tag, "pushed": True, "mandate": why}
+    last = (r.stderr or r.stdout).strip()
+    if refused_not_network(last):
+        return {"ok": False, "state": "refused", "tag": tag, "error": last[-1500:],
+                "next": f"nothing was forced; read the reason with: fieldkit ship status {tag}"}
     when = note_retry(repo, "tag", tag)
     return {"ok": False, "state": "network", "tag": tag, "error": last[-300:], "retry": when, "next": when}
 
