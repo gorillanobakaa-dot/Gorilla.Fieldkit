@@ -371,6 +371,12 @@ def _adapter_plan(a):
     return 0
 
 
+def only_part(spec):
+    """G19.484: 'windows:2' -> ("windows", 2); '' or anything else -> None (the whole plan runs)."""
+    key, _, n = (spec or "").partition(":")
+    return (key, int(n)) if key in ("windows", "ubuntu") and n.isdigit() else None
+
+
 def main(argv=None):
     if argv and argv[0] == "main":                    # `fk ci main` (the push warning's own words): is main green, why not
         from . import mainred
@@ -467,9 +473,13 @@ def main(argv=None):
         print(describe(pl, cfg))
         if a.github_output:
             lines = []
+            only = only_part(os.environ.get("FIELDKIT_ONLY_PART", ""))   # G19.484: a second copy of one slow part
             for o, key in (("windows", "windows"), ("linux", "ubuntu")):
-                lines.append(f"n_{key}={pl[o]['n']}")
-                lines.append(f"matrix_{key}={json.dumps(list(range(1, max(pl[o]['n'], 1) + 1)))}")   # [1] at N=0: the job is skipped, a matrix may not be empty
+                shards = list(range(1, max(pl[o]["n"], 1) + 1))
+                if only:
+                    shards = [only[1]] if only[0] == key and only[1] in shards else []
+                lines.append(f"n_{key}={len(shards) and pl[o]['n']}")
+                lines.append(f"matrix_{key}={json.dumps(shards or [1])}")   # [1] at N=0: the job is skipped, a matrix may not be empty
             with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8", newline="\n") as fh:
                 fh.write("\n".join(lines) + "\n")
         if a.check:

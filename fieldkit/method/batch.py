@@ -1283,6 +1283,11 @@ def progress_wait(gh, n, chunk_s=3600, ci_wait=None):
             if part["name"] not in said:
                 said.add(part["name"])
                 print(slowpart.wait_line(part), file=sys.stderr)
+                spec = slowpart.part_spec(part["name"])
+                branch = (gh.pr(n) or {}).get("headRefName") if spec and getattr(gh, "start_copy", None) else None
+                if branch:
+                    ok = gh.start_copy(branch, spec)
+                    print(f"second copy of {spec}: {'started' if ok else 'GitHub refused; the first copy goes on'}", file=sys.stderr)
         now = count(res.get("head"))
         if now is None or (seen is not None and now <= seen):
             return res
