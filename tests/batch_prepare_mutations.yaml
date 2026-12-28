@@ -41,8 +41,8 @@
   why: G19.495 the run keeps the preparer's lock and no next batch is prepared again
 - file: fieldkit/method/batch.py
   swap:
-  - '    if have and have.get("a_head") == a["headRefOid"] and not turned_green_since(have, take):'
-  - '    if have and have.get("a_head") == a["headRefOid"]:'
+  - '    return bool(have) and have.get("a_head") == a["headRefOid"] and not turned_green_since(have, take)'
+  - '    return bool(have) and have.get("a_head") == a["headRefOid"]'
   why: G19.498 a prepared batch is built again when more pull requests turned green since
 - file: fieldkit/method/batch.py
   swap:

@@ -1327,6 +1327,11 @@ def turned_green_since(have, take):
     return sorted({(m["pr"], m["head"]) for m in take} - {(p, h) for p, h in tried})
 
 
+def _prepared_holds(have, a, take):
+    """The prepared batch is kept: it stands on the tested batch `a` and no green pull request is new to it."""
+    return bool(have) and have.get("a_head") == a["headRefOid"] and not turned_green_since(have, take)
+
+
 def prepare_next(repo, gh, pol=None, base="main", max_n=None, only=None, builder=None, push=None, work=None):
     """While batch A is tested: join the green pull requests that are not in A on top of A's branch, push that branch,
     open nothing, write one `prepared` row. -> {"state", ...}. Nothing is merged that A's test did not cover: `prepared_for`
@@ -1338,7 +1343,7 @@ def prepare_next(repo, gh, pol=None, base="main", max_n=None, only=None, builder
     have = prepared_row(repo)
     inside = _members_of(repo, a["number"])
     take = _prepare_take(repo, collect_unmerged(repo, gh, pol, max_n, only, base)["take"], inside)
-    if have and have.get("a_head") == a["headRefOid"] and not turned_green_since(have, take):
+    if _prepared_holds(have, a, take):
         return {"state": "already-prepared", "branch": have["branch"]}
     drop_prepared(repo, "the tested batch changed, or more pull requests are green now")
     work = work or train.clone_for(repo, PREPARE_CLONE)            # never the holder's `batch-clone`: two programs, one clone
