@@ -18,3 +18,9 @@
   why: the say command writes the sentence for a person who cannot hear
   tests:
   - tests/test_voice.py::test_g19_516_the_say_command_writes_the_sentence_too_heard_or_not
+- file: fieldkit/voice/doctor.py
+  swap:
+  - '    return {"platform": "windows", "status": "ready" if cultures else "needs-setup", "ok": bool(cultures),'
+  - '    return {"platform": "windows", "status": "ready", "ok": True,'
+  why: G19.516 step 4: a voice list that is not read is never shown as every language spoken
+  tests: [tests/test_voice.py::test_g19_516_windows_doctor_lists_the_five_languages_and_changes_nothing]

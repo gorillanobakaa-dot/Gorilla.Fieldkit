@@ -193,8 +193,8 @@ NEEDS = ("sox", "paplay", "rubberband")
 WHY_LINUX_ONLY = ("Windows already sounds fine through System.Speech, and the owner's instruction on "
                   "2026-10-13 was to leave it exactly as it is. Nothing in this module runs there.")
 
-from .doctor import doctor, lines, exit_code, speak, written   # noqa: E402
+from .doctor import doctor, lines, exit_code, speak, written, windows_doctor, windows_lines, language_note   # noqa: E402
 from .install import plan, apply, clean                      # noqa: E402
 
-__all__ = ["doctor", "lines", "exit_code", "speak", "written", "plan", "apply", "clean",
+__all__ = ["doctor", "lines", "exit_code", "speak", "written", "windows_doctor", "windows_lines", "language_note", "plan", "apply", "clean",
            "VOICE", "PIPER_ARGS", "SOX_CHAIN", "PITCH_SEMITONES", "NEEDS", "WHY_LINUX_ONLY"]

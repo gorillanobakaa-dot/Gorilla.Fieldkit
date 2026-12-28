@@ -215,3 +215,28 @@ def test_g19_516_the_say_command_writes_the_sentence_too_heard_or_not(monkeypatc
         out = capsys.readouterr().out
         assert out.splitlines()[0] == "the build is done" and f"[{result}] {word}" in out, out
         assert code == (0 if result == "spoken" else 3)
+
+
+# G19.516 steps 3-4: which of the five languages this Windows computer can speak (read only, changes nothing).
+class _Run:
+    def __init__(self, out="", rc=0, boom=False):
+        self.out, self.rc, self.boom = out, rc, boom
+
+    def __call__(self, *a, **k):
+        if self.boom:
+            raise OSError("no powershell")
+        return type("R", (), {"stdout": self.out, "returncode": self.rc})()
+
+
+def test_g19_516_windows_doctor_lists_the_five_languages_and_changes_nothing():
+    from fieldkit.voice import doctor as vd
+    d = vd.windows_doctor(run=_Run("en-US\nes-ES\n"))
+    assert d["ok"] and d["languages"] == {"en": True, "es": True, "it": False, "pt": False, "ro": False}
+    assert [l for l in vd.windows_lines(d) if l.startswith("  NONE ro")], "a missing language is named, not hidden"
+    assert vd.language_note("ro", d).startswith("NOT spoken in ro"), "a sentence with no voice says so in one line"
+    assert vd.language_note("en", d) == ""
+    assert vd.windows_doctor(run=_Run("", rc=0))["status"] == "needs-setup"
+    assert vd.windows_doctor(run=_Run("", rc=1))["status"] == "not-read"
+    unread = vd.windows_doctor(run=_Run(boom=True))
+    assert unread["status"] == "not-read" and not unread["ok"], "a failed read is said as not read, never as no voice"
+    assert vd.language_note("ro", unread) == ""

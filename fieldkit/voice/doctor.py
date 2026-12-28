@@ -191,3 +191,57 @@ def lines(d):
 
 def exit_code(d):
     return 0 if d.get("ok") else 3
+
+
+# G19.516 steps 3-4: which of the five languages of Fieldkit (en, es, it, pt, ro) this Windows computer can speak.
+# Read only: no voice is added and no setting changes (the owner's 2026-10-13 decision).
+FIVE_LANGUAGES = ("en", "es", "it", "pt", "ro")
+WIN_CULTURES = ("Add-Type -AssemblyName System.Speech; (New-Object System.Speech.Synthesis.SpeechSynthesizer)"
+                ".GetInstalledVoices() | ForEach-Object { $_.VoiceInfo.Culture.Name }")
+ADD_VOICE = ("Settings, then Time & language, then Speech, then Manage voices, then Add voices: pick the language, "
+             "wait until it says installed.")
+
+
+def windows_cultures(run=subprocess.run):
+    """The culture of each voice installed here (e.g. en-US), sorted. None when Windows could not be asked."""
+    try:
+        r = run(["powershell", "-NoProfile", "-NonInteractive", "-Command", WIN_CULTURES], capture_output=True,
+                text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if r.returncode != 0:
+        return None
+    return sorted({c.strip() for c in (r.stdout or "").splitlines() if c.strip()})
+
+
+def has_voice(lang, cultures):
+    return any(c.split("-")[0].lower() == lang for c in cultures or [])
+
+
+def windows_doctor(run=subprocess.run):
+    """-> {status, ok, voices, languages: {code: bool}, why}. Never raises."""
+    cultures = windows_cultures(run)
+    if cultures is None:
+        return {"platform": "windows", "status": "not-read", "ok": False, "voices": [], "languages": {},
+                "why": "Windows speech could not be read (PowerShell did not answer). Nothing was changed."}
+    langs = {code: has_voice(code, cultures) for code in FIVE_LANGUAGES}
+    return {"platform": "windows", "status": "ready" if cultures else "needs-setup", "ok": bool(cultures),
+            "voices": cultures, "languages": langs, "why": "" if cultures else "No voice is installed. " + ADD_VOICE}
+
+
+def windows_lines(d):
+    if d["status"] == "not-read":
+        return ["voice: not-read", "  " + d["why"]]
+    out = [f"voice: {d['status']} ({len(d['voices'])} voice(s): {', '.join(d['voices']) or 'none'})"]
+    for code, ok in d["languages"].items():
+        out.append(f"  {'ok  ' if ok else 'NONE'} {code}  " + ("can be spoken here" if ok else
+                   "no voice here. " + ADD_VOICE))
+    out.append("NEXT: nothing. Changing nothing: this report only reads." if d["ok"] else "NEXT: " + ADD_VOICE)
+    return out
+
+
+def language_note(lang, cultures_d):
+    """One plain line when the language of the sentence has no voice here, else ''."""
+    if not cultures_d or cultures_d.get("status") == "not-read" or cultures_d["languages"].get(lang, True):
+        return ""
+    return f"NOT spoken in {lang}: this computer has no {lang} voice. " + ADD_VOICE
