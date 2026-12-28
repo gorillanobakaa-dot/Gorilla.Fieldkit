@@ -12,8 +12,8 @@
   why: a free place is read as none, and nothing is started
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - '    _hog.note_loop(work if work and started_a_job(did) else name)'
-  - '    _hog.note_loop(name)'
+  - '    _hog.note_loop(work if work and started_a_job(did) else name, part=True)     # its own cost only'
+  - '    _hog.note_loop(name, part=True)'
   why: G19.462 a look that started five jobs rested 25 minutes while seven of eight places stood free (2026-12-27 18:11)
 - file: fieldkit/lifecycle/keeper.py
   swap:
@@ -65,3 +65,13 @@
   - '    save_state(st)                               # a judged head is remembered: judged once, never once per look'
   - '    pass'
   why: G19.488 a head judged in a look is judged again every five minutes
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        _retries(st, now)                              # a row Zero freed starts at this look, not at the next round'
+  - '        pass'
+  why: G19.491 a row freed with fk queue retry waits for a whole round, once in 45 minutes, with places free
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        _sf.clear_retry_requests()'
+  - '        pass'
+  why: G19.491 the same request is applied again at every look and the row's tries never count

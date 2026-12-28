@@ -391,7 +391,9 @@ procedures:
     title: "Job places are used below 80 percent while rows are open"
     steps:
       - {id: P1, does: "Run `fieldkit keeper status`, read the places line and the alarm line, and repair the cause the repair row in state/gaps/rows names (why no row can start).", say: {es: "Ejecuta `fieldkit keeper status`, lee la línea de plazas y de alarma y repara la causa que nombra la fila de reparación.", it: "Esegui `fieldkit keeper status`, leggi la riga dei posti e dell'allarme e ripara la causa indicata dalla riga di riparazione.", pt: "Execute `fieldkit keeper status`, leia a linha de lugares e do alarme e repare a causa que a linha de reparo nomeia.", ro: "Rulează `fieldkit keeper status`, citește linia locurilor și a alarmei și repară cauza numită în rândul de reparație."},
-         uses: github/preflight, check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_keeper_place_day.py]}
+         uses: github/preflight, check: "fieldkit keeper status", systems: [linux, windows, macos], next: P2, enforced_by: [ci:test_keeper_place_day.py]}
+      - {id: P2, does: "When places stand empty, read `repair_waits` in state/keeper/keeper.json beside the rest line: a repair that waits keeps only the LAST free place (KEPT_FOR_REPAIR in the status line); with two or more free, the queue and the plan must start jobs.", say: {es: "Si hay plazas vacías, lee `repair_waits` en state/keeper/keeper.json junto a la línea de descanso: una reparación en espera guarda solo la última plaza libre.", it: "Se ci sono posti vuoti, leggi `repair_waits` in state/keeper/keeper.json accanto alla riga di riposo: una riparazione in attesa tiene solo l'ultimo posto libero.", pt: "Se há lugares vazios, leia `repair_waits` em state/keeper/keeper.json ao lado da linha de descanso: um reparo em espera guarda só o último lugar livre.", ro: "Dacă locurile stau goale, citește `repair_waits` în state/keeper/keeper.json lângă linia de odihnă: o reparație în așteptare păstrează doar ultimul loc liber."},
+         uses: github/preflight, check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_keeper_refill_rows.py]}
 
   - id: quiet-round
     title: "A loop part whose input did not change starts no program"
@@ -778,3 +780,22 @@ procedures:
     steps:
       - {id: S1, does: "Read the three lines of the alarm on the screen (what happened, the numbers, the sentence to say to the model), the same lines `fieldkit keeper status` prints.", say: {es: "Lee la alarma en la pantalla: qué pasó, los números y la frase que dices al modelo.", it: "Leggi l'allarme sullo schermo: cosa è successo, i numeri e la frase da dire al modello.", pt: "Leia o alarme no ecrã: o que aconteceu, os números e a frase para dizer ao modelo.", ro: "Citește alarma de pe ecran: ce s-a întâmplat, cifrele și propoziția pe care o spui modelului."},
          run: "fieldkit keeper status", check: "fieldkit kpi alarms", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_alarmscreen.py]}
+
+  - id: a-push-kept-failing-on-the-network
+    title: "Push or tag kept failing on the network: read the retry journal; a network-only failure is queued and sent again, never counted out"
+    steps:
+      - {id: P1, does: "Read the queued pushes and tags; a network-only failure stays queued in the retry journal and the keeper sends it again; a real refusal is shown and never retried.", say: {es: "Read the queued pushes and tags; a network-only failure stays queued and is sent again; a real refusal is shown and never retried.", it: "Read the queued pushes and tags; a network-only failure stays queued and is sent again; a real refusal is shown and never retried.", pt: "Read the queued pushes and tags; a network-only failure stays queued and is sent again; a real refusal is shown and never retried.", ro: "Read the queued pushes and tags; a network-only failure stays queued and is sent again; a real refusal is shown and never retried."},
+         run: "fieldkit ship status", check: "fieldkit ship status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_321_network_retry.py]}
+
+  - id: the-train-left-my-pull-request-out
+    title: "The train left my pull request open after the batch merged: a commit came after the join"
+    steps:
+      - {id: C2, does: "A member that got a commit after the batch was built stays open with one comment and is taken by the next batch at its new head; read the batch status for the reason.", say: {es: "A member that got a commit after the batch was built stays open with one comment and is taken by the next batch at its new head; read the batch status for the reason.", it: "A member that got a commit after the batch was built stays open with one comment and is taken by the next batch at its new head; read the batch status for the reason.", pt: "A member that got a commit after the batch was built stays open with one comment and is taken by the next batch at its new head; read the batch status for the reason.", ro: "A member that got a commit after the batch was built stays open with one comment and is taken by the next batch at its new head; read the batch status for the reason."},
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_batch.py]}
+
+  - id: row-waits-for-nobody
+    title: "Job places stand free and rows wait: read why each row waits"
+    steps:
+      - {id: W1, does: "When job places stand free and rows wait, read why each row waits before anything else.", say: {es: "When job places stand free and rows wait, read why each row waits before anything else.", it: "When job places stand free and rows wait, read why each row waits before anything else.", pt: "When job places stand free and rows wait, read why each row waits before anything else.", ro: "When job places stand free and rows wait, read why each row waits before anything else."},
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_slotfill.py]}
+
