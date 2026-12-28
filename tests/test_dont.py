@@ -164,3 +164,14 @@ def test_the_push_gate_reads_the_branchs_own_list_and_names_the_bad_rule(tmp_pat
     gate = next(g for g in shippreflight.load() if g["id"] == "dont-list")
     assert gate["fn"] == "fieldkit.method.mistakes:dont_gate"
     assert shippreflight.wakes(gate, ["fieldkit/method/dont.yaml"]) and not shippreflight.wakes(gate, ["README.md"])
+
+
+def test_a_plan_row_named_as_proof_is_still_the_proof_after_the_row_is_done(tmp_path):
+    # 2026-12-28 12:11: 16 green changes were refused together because one of them moved a row a rule named
+    (tmp_path / "docs/plan/done").mkdir(parents=True)
+    (tmp_path / "docs/plan/done/G1.2.md").write_text("row", encoding="utf-8")
+    assert mistakes.proof_there(tmp_path, "docs/plan/rows/G1.2.md")
+    assert not mistakes.proof_there(tmp_path, "docs/plan/rows/G1.3.md")          # in neither folder: still refused
+    assert not mistakes.proof_there(tmp_path, "tests/G1.2.md")                   # only a plan row follows its move
+    found = mistakes.dont_check([dict(GOOD, proof="docs/plan/rows/G1.2.md")], root=tmp_path, projects=[])
+    assert not [x for x in found if "not a file" in x["why"]]

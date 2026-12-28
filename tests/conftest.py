@@ -259,7 +259,7 @@ def loop_parts_empty():
     patch these tables itself with the shared monkeypatch: that one is undone AFTER this fixture and would leave its own value."""
     from fieldkit.hog import registry
     mp = pytest.MonkeyPatch()
-    for name in ("_PARTS", "_PART_KIDS", "_PART_STARTS", "_BILLED"):
+    for name in ("_PARTS", "_PART_KIDS", "_PART_STARTS", "_BILLED", "_WHAT_SEEN", "_PART_WHAT"):
         mp.setattr(registry, name, {})
     mp.setattr(registry, "_KIDS", {"job": None})   # Windows count_children() keeps its job handle here
     try:

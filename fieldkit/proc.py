@@ -12,6 +12,7 @@ unless `fieldkit/proc_allow.yaml` lists it with a reason. Audit the live machine
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -110,10 +111,34 @@ def _leaves(kw: dict, low: bool, counted: bool) -> dict:
     return {**kw, "creationflags": (kw.get("creationflags", 0) or 0) | BREAKAWAY}
 
 
+started_what = {}     # the same starts by program and its first words ("git rev-parse"): the cost line names them
+WHAT_KEYS = 200       # names kept; a start with a name beyond them counts under "other" (bounded memory)
+_WORD = re.compile(r"[a-z][a-z-]*")
+
+
+def what_of(args):
+    """-> the name a start is counted under: the program and its first two plain words ("git rev-parse", "gh pr view",
+    "python fieldkit ship"). Flags, paths, numbers and names with capitals are left out. Never raises."""
+    try:
+        cmd = args[0] if args else ()
+        words = [str(x) for x in (cmd if isinstance(cmd, (list, tuple)) else str(cmd).split())]
+        prog = re.sub(r"\.exe$", "", re.split(r"[\\/]", words[0])[-1].lower())
+        return " ".join([prog] + [w for w in words[1:] if _WORD.fullmatch(w)][:2])
+    except Exception:  # noqa: BLE001 - counting never stops a start
+        return "?"
+
+
+def _count(args):
+    k = what_of(args)
+    k = k if k in started_what or len(started_what) < WHAT_KEYS else "other"
+    started_what[k] = started_what.get(k, 0) + 1
+
+
 def _prepare(kw: dict, args=()) -> dict:
     """kw for a child that shares our console (Windows); unchanged elsewhere. Every start passes here and is counted."""
     global started
     started += 1
+    _count(args)
     kw = _zoned(kw, args)
     if sys.platform != "win32":
         return kw

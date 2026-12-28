@@ -48,6 +48,7 @@ from . import rules_lint as lint_mod
 from .software import probe
 from .core.settings import state_root
 
+from .core import rulesroot
 from .core.rulesroot import rules_root
 ROOT = rules_root(Path(__file__).resolve().parents[1])
 CORE = "rules/CORE.md"
@@ -408,6 +409,23 @@ def _lint_lines(found):
     bn = sum(1 for x in found if x["kind"] == "BOTTLENECK")
     out.append(f"{len(errs)} finding(s), {bn} bottleneck(s), {len(found) - len(errs)} warning(s)")
     return out
+
+
+def rules_gone(root=None, env=None):
+    """-> None, or the ONE line said when no folder holds rules/rules.yaml (G19.257: never a traceback)."""
+    root = ROOT if root is None else root
+    if rulesroot.has_rules(root):
+        return None
+    return rulesroot.missing_line(root, env=env)
+
+
+def entry(argv=None):
+    """`fieldkit rules ...` as the command line runs it: the one line and code 1, else `main`."""
+    gone = rules_gone()
+    if gone:                                                      # a hook names `rules hooks --held`: one line, code 1
+        print(gone, file=sys.stderr)
+        return 1
+    return main(argv)
 
 
 def main(argv=None):

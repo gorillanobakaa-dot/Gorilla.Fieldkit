@@ -58,3 +58,28 @@ def test_state_root_uses_checkout_from_wheel(tmp_path, monkeypatch):
     (c / ".git").mkdir()
     monkeypatch.setattr(rulesroot, "rules_root", lambda code_root=None, **k: c)
     assert settings.state_root() == c
+
+
+def test_g19_257_one_line_names_every_folder_asked_when_none_holds_the_rules(tmp_path):
+    site, gone, sib = tmp_path / "site", tmp_path / "gone", tmp_path / "sib"
+    site.mkdir()
+    line = rulesroot.missing_line(site, env={"FIELDKIT_CHECKOUT": str(gone)}, stamp={}, sibling=lambda env: sib)
+    assert "\n" not in line and line.startswith("fieldkit rules: no folder holds rules/rules.yaml")
+    assert str(site) in line and str(gone) in line and str(sib) in line and "FIELDKIT_CHECKOUT" in line
+    (sib / "rules").mkdir(parents=True)
+    (sib / "rules" / "rules.yaml").write_text("x: 1\n", encoding="utf-8")
+    assert rulesroot.missing_line(site, env={}, stamp={}, sibling=lambda env: sib) is None
+
+
+def test_g19_257_the_rules_commands_say_one_line_and_end_with_code_1_never_a_traceback(tmp_path, monkeypatch, capsys):
+    from fieldkit import rules
+    from fieldkit.core import editable
+    monkeypatch.setattr(rules, "ROOT", tmp_path)
+    monkeypatch.delenv("FIELDKIT_CHECKOUT", raising=False)
+    monkeypatch.setattr(editable, "read_stamp", lambda path=None: {})
+    monkeypatch.setattr(editable, "main_checkout", lambda root: None)
+    monkeypatch.setattr(rulesroot, "_sibling", lambda env: None)
+    for argv in (["hooks", "--held"], ["lint"], ["check"]):
+        assert rules.entry(argv) == 1
+        out = capsys.readouterr()
+        assert out.out == "" and out.err.count("\n") == 1 and "no folder holds rules/rules.yaml" in out.err

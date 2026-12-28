@@ -33,7 +33,9 @@ from . import planrows
 from .core.settings import state_root
 from fieldkit.core.settings import load_yaml
 
-ROOT = Path(__file__).resolve().parents[1]
+from fieldkit.core.rulesroot import rules_root
+
+ROOT = rules_root(Path(__file__).resolve().parents[1])    # G19.506: from a wheel the plan is in the checkout, not in site-packages
 PLAN = "docs/HARNESS-PLAN.md"
 LESSONS = "docs/LESSONS.yaml"
 ID = re.compile(r"\b([RLOCIWPZG]\d+)\b")

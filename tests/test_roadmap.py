@@ -346,3 +346,41 @@ def test_every_language_explains_the_zero():
         for k in ("idle_moment", "idle_testing", "idle_why_head", "why_merge", "why_first", "why_nothing", "why_other", "idle_do"):
             assert words[lang][k].strip(), (lang, k)
         assert "{at}" in words[lang]["idle_moment"] and "{n}" in words[lang]["idle_testing"] and "fieldkit keeper status" in words[lang]["idle_do"]
+
+
+def _jobs_with_a_page(tmp_path):
+    page = tmp_path / "desk" / "ROADMAP.md"
+    page.parent.mkdir()
+    page.write_text("# ROADMAP: the real one\n\nThe whole plan: 135 of 221 done\n", encoding="utf-8")
+    return {"old": {"out": str(tmp_path / "never-written.md")}, "newest": {"out": str(page), "language": "en"}}, page
+
+
+def test_g19_504_a_folder_with_no_project_shows_the_newest_job_page_and_names_its_file(tmp_path, capsys, monkeypatch):
+    jobs, page = _jobs_with_a_page(tmp_path)
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setattr(cli, "load_jobs", lambda: jobs)
+    monkeypatch.chdir(home)
+    assert cli.main([]) == 0
+    out = capsys.readouterr().out
+    assert "First step" not in out and "The whole plan: 135 of 221 done" in out
+    assert "roadmap of the job newest" in out and str(page) in out and "fk roadmap list" in out
+    jobs["later"] = {"out": str(tmp_path / "also-never-written.md")}      # a job with no page yet: the next newest
+    assert cli.newest_job_page(home, jobs)[0] == "newest"
+
+
+def test_g19_504_a_typed_folder_and_a_real_project_are_shown_as_they_are(tmp_path, capsys, monkeypatch):
+    jobs, _ = _jobs_with_a_page(tmp_path)
+    home, proj = tmp_path / "home", tmp_path / "proj"
+    home.mkdir()
+    proj.mkdir()
+    (proj / "README.md").write_text("- [ ] paint the door\n", encoding="utf-8")
+    monkeypatch.setattr(cli, "load_jobs", lambda: jobs)
+    monkeypatch.setattr(cli, "first_time", lambda cfg, as_json=False: None)
+    assert cli.main([str(home)]) == 0                   # typed: the empty folder's own page, as before
+    assert "First step" in capsys.readouterr().out
+    monkeypatch.chdir(proj)
+    assert cli.main([]) == 0                            # a project of its own: never another job's page
+    out = capsys.readouterr().out
+    assert "paint the door" in out and "the real one" not in out
+

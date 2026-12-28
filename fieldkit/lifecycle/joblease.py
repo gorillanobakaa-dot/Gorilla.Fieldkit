@@ -30,7 +30,7 @@ import time
 from pathlib import Path
 from ..core import heldfile
 
-STALE_MIN = 30                  # no heartbeat for this long: a lease from another computer is told "silent", never taken over (silent is not dead)
+STALE_MIN = 30                  # no heartbeat for this long: a lease from another computer is told "silent", never taken over (silent is not dead); not measured (G19.252): it only changes the word, never takes a lease
 SLACK_MIN = 30                  # past wall + this a live pid on this computer is no longer this job's runner
 KEEP_DAYS = 7                   # ended leases older than this are pruned at the next take
 JOB_ENV = "FIELDKIT_JOB_DIR"    # set by the runbook for the job's own worker: state/autopilot/jobs/<task id>/<step>

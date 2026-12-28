@@ -116,3 +116,49 @@ def test_a_conflict_the_program_cannot_join_gets_its_repair_job_and_the_reason_i
     _round(port, st)
     assert port.asked == [3628], "the program is asked once per head, never every round"
     assert len(started) == 2, "the repair job is offered again; the program is not"
+
+
+def test_g19_480_only_adds_sees_removed_lines():
+    from fieldkit.method import mergeproof
+    assert mergeproof.only_adds(["a", "b"], ["a", "x", "b"])
+    assert not mergeproof.only_adds(["a", "b"], ["a", "c"])
+    assert not mergeproof.only_adds(["a", "b"], ["a"])
+
+
+def _g(cwd, *a):
+    import subprocess
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=cwd, capture_output=True, text=True)
+
+
+def test_g19_480_two_tests_added_at_one_place_are_both_kept(tmp_path):
+    from fieldkit.method import mergeproof
+    f = tmp_path / "t.py"
+    f.write_text("def a():\n    pass\n", encoding="utf-8")
+    _g(tmp_path, "init", "-q", "-b", "main")
+    _g(tmp_path, "add", "."), _g(tmp_path, "commit", "-qm", "base")
+    _g(tmp_path, "switch", "-qc", "side")
+    f.write_text("def a():\n    pass\n\ndef one():\n    pass\n", encoding="utf-8")
+    _g(tmp_path, "commit", "-qam", "one")
+    _g(tmp_path, "switch", "-q", "main")
+    f.write_text("def a():\n    pass\n\ndef two():\n    pass\n", encoding="utf-8")
+    _g(tmp_path, "commit", "-qam", "two")
+    assert _g(tmp_path, "merge", "--no-commit", "side").returncode != 0
+    assert mergeproof._keep_both(str(tmp_path), "t.py")
+    text = f.read_text(encoding="utf-8")
+    assert "def one" in text and "def two" in text and "<<<<" not in text
+
+
+def test_g19_480_a_changed_line_stays_a_conflict(tmp_path):
+    from fieldkit.method import mergeproof
+    f = tmp_path / "t.py"
+    f.write_text("x = 1\n", encoding="utf-8")
+    _g(tmp_path, "init", "-q", "-b", "main")
+    _g(tmp_path, "add", "."), _g(tmp_path, "commit", "-qm", "base")
+    _g(tmp_path, "switch", "-qc", "side")
+    f.write_text("x = 2\n", encoding="utf-8")
+    _g(tmp_path, "commit", "-qam", "one")
+    _g(tmp_path, "switch", "-q", "main")
+    f.write_text("x = 3\n", encoding="utf-8")
+    _g(tmp_path, "commit", "-qam", "two")
+    _g(tmp_path, "merge", "--no-commit", "side")
+    assert not mergeproof._keep_both(str(tmp_path), "t.py")
