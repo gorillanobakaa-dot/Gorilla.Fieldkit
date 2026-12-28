@@ -1345,6 +1345,9 @@ class ClosedGH:
                  "title": (r[3] if len(r) > 3 else f"x{n}")}
                 for r in self.rows for n, head in [r[:2]]]
 
+    def batch_prs(self):
+        return []
+
     def pr(self, n):
         return {"state": self.states.get(n, "CLOSED")}
 
