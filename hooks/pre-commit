@@ -41,51 +41,9 @@ MARK="$(git rev-parse --git-common-dir)/pre-commit.running.$$"
 # 2026-10-26: the checkout too, so `fieldkit ship ready` in one worktree is not blocked by another worktree's hook
 echo "$(date '+%Y-%m-%d %H:%M:%S') $(git rev-parse --show-toplevel)" > "$MARK" 2>/dev/null || true
 trap 'rm -rf "$BT" "$OUT" "${BT2:-}" "$MARK"' EXIT
-# 2026-10-26: the merge driver for cards and generated indexes (fieldkit/method/mergedriver.py), written into the
-# clone's git folder when missing, so the next merge of two card branches does not conflict. Never refuses a commit.
-[ -f fieldkit/method/mergedriver.py ] && "$PY" fieldkit/method/mergedriver.py install --quiet 2>/dev/null | sed 's/^/pre-commit: merge driver /'
-# 2026-10-14 (owner): a new module must never be blocked by the docs map. Put every module that is in no group into
-# its folder's group first, and stage the map; a module in a brand-new folder (or a tie) is refused with the reason.
-if [ -f docs/groups.yaml ]; then
-  if ! "$PY" -m fieldkit docs assign >"$OUT" 2>&1; then
-    cat "$OUT"
-    echo "pre-commit: a new module could not be put in a documentation group - commit refused (see above)"
-    exit 1
-  fi
-  if grep -q '^assigned ' "$OUT"; then
-    grep '^assigned ' "$OUT" | sed 's/^/pre-commit: /'
-    git add docs/groups.yaml
-  fi
-fi
-# 2026-12-13 (G12.1): the rationale rules (3 sentences, the fields) are cheap to check and were the second cause of red
-# PR runs (a card staged with a 4-sentence how_it_works went red on every shard of both systems). Check them here,
-# in a second, only when a card or its rationale is staged; the same check CI runs, so the PR does not go red for it.
-if git diff --cached --name-only | grep -Eq '^fieldkit/desk/(rationale/|tools\.yaml)'; then
-  if ! "$PY" -m fieldkit cards rationale >"$OUT" 2>&1; then
-    cat "$OUT"
-    echo "pre-commit: a card's rationale breaks the rules (see above) - commit refused; CI would be red for it"
-    exit 1
-  fi
-fi
-# 2026-12-19 (R9): a commit by a placeholder or made-up email is credited to a stranger account on GitHub. Refused before it exists.
-if ! "$PY" -m fieldkit.method.identity config >"$OUT" 2>&1; then
-  cat "$OUT"
-  echo "pre-commit: this commit would carry a stranger's email - commit refused (one setting: git config user.email)"
-  exit 2
-fi
-# 2026-12-22: a commit made while `fieldkit mutate` was testing took the deliberately broken line with it, and it was pushed.
-if ! "$PY" -m fieldkit mutate --staged >"$OUT" 2>&1; then
-  cat "$OUT"
-  echo "pre-commit: a deliberately broken test line would be committed - commit refused"
-  exit 1
-fi
-# 2026-12-14 (P77, owner: "only one list ... only one master plan"): a second plan, to-do or status list is refused here,
-# with the one command that merges it. Cheap (one `git ls-files`), the same check CI and the keeper run.
-if ! "$PY" -m fieldkit plan master check >"$OUT" 2>&1; then
-  cat "$OUT"
-  echo "pre-commit: a second list was found (one master plan only) - commit refused; run the fk master merge line above"
-  exit 1
-fi
+# 2026-12-28 (G19.518): the cheap gates before the tests run as ONE program (fieldkit/method/hookrun.py: merge driver,
+# docs assign, card rationale, identity, mutate --staged, one master plan), not one Python start each.
+"$PY" -m fieldkit.method.hookrun head || exit $?
 # 2026-10-26: the suite runs under the one run guard (fieldkit/core/preflight.py): idle local models unloaded and dead
 # sessions' orphans stopped first, RAM and temperature sampled during it, one end line after it. A checkout without
 # the guard runs the suite bare.
@@ -217,50 +175,6 @@ if [ -z "$SKIP" ]; then
     "$PY" -m fieldkit.testcost record full-suite pass "$(( $(date +%s) - T0 ))" --key "$KEY" >/dev/null 2>&1 || true
   fi
 fi
-# 2026-10-26 (owner: "align our standard with theirs for maximum compatibility"): every Agent Skills spec rule and the
-# doors check of the adopted third-party skills (fieldkit skills validate), ONLY when the commit changes a skill, the
-# adopted tree, the installer or the validator - the staged-file question fieldkit/testcost.py asks, answered in the
-# shell, so every other commit pays nothing (not even a Python start). The paths mirror fieldkit/skills WATCHED.
-if git diff --cached --name-only | grep -qE '^(skills/|third_party/anthropic-skills/|install_skills\.py$|fieldkit/skills/)'; then
-  if ! "$PY" -m fieldkit skills validate >"$OUT" 2>&1; then
-    cat "$OUT"
-    echo "pre-commit: a skill breaks the Agent Skills spec or an adopted skill has an unaccepted door - commit refused"
-    exit 1
-  fi
-  tail -1 "$OUT" | sed 's/^/pre-commit: /'
-fi
-# 2026-10-28 (HARNESS-PLAN R2): a rules file over its size limit, or a project file repeating the core, is refused,
-# only when the commit changes one (the same shell question as above, so other commits pay nothing)
-if git diff --cached --name-only | grep -qE '^(AGENTS\.md|rules/CORE\.md)$'; then
-  if ! "$PY" -m fieldkit rules check --repo-only >"$OUT" 2>&1; then
-    cat "$OUT"
-    echo "pre-commit: a rules file is over its size limit or repeats the core - commit refused"
-    exit 1
-  fi
-fi
-# 2026-11-01 (goal integrated-everywhere, docs/INTEGRATION.md): a change that adds or edits a tool, package or card is
-# refused while it is not built in (carried, known, visible, on the release page, on every system, tested). Only what
-# the commit changes is looked at (--changed HEAD), so the check is fast and an old gap never blocks an unrelated commit.
-if git rev-parse -q --verify HEAD >/dev/null 2>&1; then
-  if ! "$PY" -m fieldkit integration check --repo . --changed HEAD >"$OUT" 2>&1; then
-    cat "$OUT"
-    echo "pre-commit: a capability is not built in (docs/INTEGRATION.md) - commit refused"
-    exit 1
-  fi
-fi
-# 2026-11-20 (P48): catches unregistered repair tools, missing toolcards, SKILL.md entries,
-# BOM in .py files, stale generated artefacts, PS 5.1/7 compat issues.
-if git diff --cached --name-only | grep -qE '^(fieldkit/repair/[^_][^/]+\.py|fieldkit/desk/tools\.yaml|skills/fieldkit-repair/SKILL\.md|fieldkit/core/cmdtree\.json|fieldkit/desk/platform_index\.json|docs/PLATFORMS\.md|.*\.ps1|\.github/workflows/.*\.yml)'; then
-  if ! "$PY" -m fieldkit repair ps-compat-check --repo . >"$OUT" 2>&1; then
-    cat "$OUT"
-    echo "pre-commit: pre-CI health check failed (registration/BOM/stale/PS compat) - commit refused"
-    exit 1
-  fi
-  tail -1 "$OUT" | sed 's/^/pre-commit: /'
-fi
-PRIV_OUT=$("$PY" -m fieldkit privacy scan . --git 2>&1); PRIV_RC=$?
-if [ "$PRIV_RC" -ne 0 ]; then
-  echo "pre-commit: privacy findings in files git would publish - commit refused"
-  printf '%s\n' "$PRIV_OUT"; exit 1
-fi
+# 2026-12-28 (G19.518): the gates after the tests (skills, rules size, built in, repair health, privacy) as ONE program.
+"$PY" -m fieldkit.method.hookrun tail || exit $?
 exit 0

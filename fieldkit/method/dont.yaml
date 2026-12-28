@@ -2376,6 +2376,11 @@ rules:
     cost: "2026-12-27 audit W139, W141: one typed cap of 6 fixes counted every stage together; a stage past its budget ended the build in an inbox item no other reader could resume."
     do: "The cap is the recipe's per-stage max_fix, with the count per stage in the report. A spent budget re-runs the stage once on a fresh read of the recipe; only a second failure reaches the inbox."
     proof: "tests/test_emerge.py"
+  - id: message.a-load-is-said-in-megabytes-not-a-share-of-this-computer
+    dont: "Say what Fieldkit costs as a per cent of the computer it happens to run on (11 % processor, 30 % memory of a 64 GB laptop)."
+    cost: "2026-12-28: the owner read 11 % and 30 % in Task Manager and had to point out himself that this is far above what a 2011 laptop with 4 GB can carry; Fieldkit's own programs held 764 MB at rest, 19 % of that laptop, and no command said so."
+    do: "`fieldkit who memory` counts Fieldkit's own programs, the AI programs and the commands they started in megabytes and programs, and sets Fieldkit's own group beside the 4 GB laptop it is written for (fieldkit/who/footprint.py)."
+    proof: "tests/test_who_footprint.py"
   - id: message.a-refusal-names-the-way-out
     dont: "Refuse a model without the one fact it needs next: the folder of its own job, why every push reads as mandated, where a limit is written."
     cost: "2026-12-27 audit (W137, W138, W146): a model stopped at a wrong-checkout refusal, an unreadable covered list and a subagent limit with no path to change it."
@@ -2801,6 +2806,11 @@ rules:
     cost: "G19.304 audit W131 (2026-12-27): e2e-l15.yml snap step was green on failure; every job then made its own GitHub reads, with no red on the run."
     do: "The producer step fails red; only the consumers keep continue-on-error, and their warning step runs on that outcome only (if: failure() && steps.snap.outcome == 'failure')."
     proof: "tests/test_g19_304_snapshot.py"
+  - id: loop.a-list-read-whole-has-no-count-where-it-falls-apart
+    dont: "Give a list that is read in one call a count past which every item is asked alone."
+    cost: "2026-12-28: the pull request list was asked up to 5000; the repository stood at 4,007 and grows by some 400 a day. Two days later ship status, prune and the keeper would have asked each of 638 remote branches alone: 638 GitHub calls where one call of 18 s does it."
+    do: "shiprefs.BULK_LIMIT is a mark of a cut list, not a working limit: gh pages the whole list in one call. The per-branch way stays only for a list GitHub itself cut."
+    proof: "tests/ship_refs_whole_list_mutations.yaml"
   - id: loop.a-cost-line-names-the-program-not-only-the-count
     dont: "Write down how many programs a loop started without their names: the count says the round was costly and not which call to take out."
     cost: "2026-12-28 09:53: a keeper round started 1,340 programs, cost 546 CPU-seconds and rested up to an hour with job places free. The log named the rule (333 starts in the look between rules) and no program; finding the call meant reading the code of every rule."
@@ -2811,10 +2821,15 @@ rules:
     cost: "2026-12-27 22:17: the alarm 'CI machines in use: 8 of 34' was heard, nothing was written in the chat."
     do: "The woken turn carries the three lines (alarmscreen.three_lines) and must show the first one; the stop hook asks once (zero.listen.unshown), then writes the miss to the alarm log."
     proof: "tests/test_zero_listen.py"
+  - id: loop.a-wait-asks-github-again-after-a-dropped-connection
+    dont: "End a wait on GitHub because one question met a dropped connection, or repeat a call that changes something after one."
+    cost: "2026-12-28 14:16: the background wait on a train pull request ended with exit 3 on one reset ('wsarecv: An existing connection was forcibly closed by the remote host'); nobody would have been woken at the merge, and Zero started the wait again by hand."
+    do: "train.again_why: a gh call that only reads (train.is_read) is asked again after the pause a rate limit gets; train.read_pr: a wait whose look failed on the network says so and looks again at its next interval, and only its own time limit ends it. A call that writes is never asked again blind: read GitHub first."
+    proof: "tests/wait_dropped_connection_mutations.yaml"
   - id: ci.a-made-up-program-number-is-one-no-computer-gives
     dont: "Give a stand-in program in a test a small number such as 4242 when the code under test may stop that program."
     cost: "2026-12-28 12:52: the merge train's batch of 24 changes went red on Windows: program 4242 was a real program on GitHub's machine, the stop guard refused to stop it, and the batch needed a second run of 15 minutes with 34 rows waiting. 08:25 the same day the same with program 7 on Linux."
-    do: "A made-up program number is 2_000_000_001: odd, so never a Windows number, and above the largest number Linux and macOS give. tests/test_package_wide_scans.py fails on a new test file with a small one; the files that still have one are a list that only shrinks."
+    do: "A made-up program number is 2_000_000_001: odd, so never a Windows number, and above the largest number Linux and macOS give. tests/test_package_wide_scans.py fails on a new test file with a small one; the files that still have one are a list that only shrinks (21 on 2026-12-28 12:52, 4 at 14:20)."
     proof: "tests/test_package_wide_scans.py"
   - id: message.a-zero-on-a-status-page-says-why-and-that-it-is-one-moment
     dont: "Show a bare zero or an empty list on a status page a person reads, with no reason and no word that it is one moment in time."
@@ -2831,8 +2846,43 @@ rules:
     cost: "2026-12-28 12:19: one keeper round's job check made 37 GitHub questions (19 gh pr view, 18 gh pr list --head) for requests closed days ago and branches that never had one; nine rounds that morning started 2,737 programs and rested the full hour with job places free."
     do: "lifecycle/prmirror.py keeps the repository's pull requests on disk and asks ONE question a round, which ones changed since the last look (0.7 s measured); a whole copy answers none for a branch by itself. The whole list is read once, and again when a page of changes is full or the copy lost rows."
     proof: "tests/prmirror_mutations.yaml"
+  - id: loop.a-batch-refused-as-a-whole-leaves-out-the-change-the-refusal-names
+    dont: "Build the same batch again when its send-off check refuses the joined changes and no change is refused alone."
+    cost: "2026-12-28 12:11 to 12:34: one change moved a plan row that a rule on main named as proof; each of 16 changes was green alone, the batch was refused three times, 56 minutes passed with no merge and 34 finished rows waited."
+    do: "batch.only_together: the change whose file the refusal names leaves at its head and is told so on its own pull request; the rest is built again and merged. Nobody leaves when the refusal names every change or an ask got no clean answer."
+    proof: "tests/batch_together_mutations.yaml"
+  - id: loop.nothing-left-is-not-believed-while-the-row-file-marks-steps-open
+    dont: "Let a row wait a day because its job said nothing is left to do while the row's file marks steps OPEN."
+    cost: "2026-12-28 13:39: 4 of 8 job places stood free and the idle alarm fired; 12 rows waited on a job's 'nothing left to do' and seven of them listed open steps (code or tests). Zero gave them a new try by hand."
+    do: "slotfill._once_more: such a row gets one more job and the order lists the open steps (slotfill.open_text); the same answer a second time waits as before. A step that is on main is marked DONE in the row file. A job that only says 'stays PARTLY, not complete' and names nothing that blocks did not block its row (slotfill.only_partly)."
+    proof: "tests/slotfill_open_steps_mutations.yaml"
+  - id: loop.a-full-processor-starts-no-new-job
+    dont: "Start work on a computer nobody measured, start one more job while the machine is past its share, or call a load repaired after measuring one part of Fieldkit alone."
+    cost: "2026-12-28 14:56: the owner's Task Manager showed 94 to 100 % processor on a 12-thread laptop; 3,895 programs started in ten minutes (commit checks, keeper, five jobs' commands). The place number looked at heat and memory only, no profile of the machine existed, no AI session was told what laptop it stood on, and earlier repairs had measured the keeper alone. Nothing merged for an hour."
+    do: "core/machine.py measures the computer once at first start (threads, memory and its type, disk kind) and saves it; a spinning or unknown disk, four threads or fewer, or 4 GiB or less is the old class. routing.full_now reads processor and memory fresh at every job start: past the share of the class (routing.yaml parallel.use_percent, owner: 80 % modern, lower for old) no new job starts beside a running one, and the refusal says the live numbers. Every session gets the line THIS COMPUTER beside the job places. Measure the whole laptop with `fieldkit who storm` before and after a load repair."
+    proof: "tests/routing_full_cpu_mutations.yaml"
+  - id: hook.a-commit-check-starts-one-program-per-group
+    dont: "Add a gate to the commit check as one more program start of its own, or count the cost of a hook by its seconds alone."
+    cost: "2026-12-28: hooks/pre-commit started a new Python for each cheap gate, seven on every commit and up to eleven; it was 64 of 206 program starts in 30 seconds while the laptop stood at 100 % processor. Seven separate starts took 10.5 s, the same gates in two programs 4.0 s (measured on the L15)."
+    do: "fieldkit/method/hookrun.py runs the gates before the tests and the gates after them as one program each, with the hook's words and exit codes; a new cheap gate is one row in its GROUPS table. A gate that breaks refuses the commit."
+    proof: "tests/hookrun_mutations.yaml"
+  - id: ci.a-proof-list-names-its-test-in-its-comment
+    dont: "Write a proof list whose tests stand only in its rows' tests key, when no test file carries the list's name or the broken module's name."
+    cost: "2026-12-28 16:59: tests/ship_refs_whole_list_mutations.yaml (shiprefs.py, test file test_ship_refs.py) had no command line in its comments; the change's own tests were green because the selection did not run test_ci_proofs.py for a new list, and the batch of 25 changes it joined went red, with job places idle for over an hour."
+    do: "The first comment lines of a proof list carry its command (fieldkit mutate --plan LIST -- python -m pytest ... TESTFILE); .github/ci_proofs.py tests_of reads it. Check before sending: pick({}) shows no list without tests."
+    proof: "tests/test_ci_proofs.py"
   - id: data.a-copy-refreshed-with-its-page
     dont: "Write a copy of a roadmap or master plan for the owner once and never again, or leave its refresh to a separate command."
     cost: "2026-12-28 10:15: the owner's MASTER-PLAN.md copy beside ROADMAP.md still said 130 left while the plan stood at 88 left; the keeper refreshed only the page."
     do: "A job whose roadmap has a plan_copy key writes the master plan copy in the same tick as its page (roadmap.cli._refresh_plan_copy)."
     proof: "tests/roadmap_job_page_mutations.yaml"
+  - id: tool.a-command-that-speaks-is-heard-on-every-system
+    dont: "Let a command a person or an AI uses to say a sentence aloud answer 'not-this-platform' on a system that has a voice."
+    cost: "2026-12-28 13:49: the owner asked Zero to answer by voice; 'fieldkit voice say' refused on Windows, where the spoken alerts work every day, and the owner got text. The refusal came from a rule meant for the voice SETUP (owner, 2026-10-13), stretched over the say command."
+    do: "voice.speak on Windows hands the sentence to the voice Windows already has (doctor.on_windows, herald.say); setup, doctor and clean keep refusing there. The command also WRITES the sentence every time (doctor.written): a person who cannot hear reads it. A rule that protects a system from changes does not forbid using what the system already has."
+    proof: "tests/voice_say_windows_mutations.yaml"
+  - id: ci.a-port-a-test-needs-unserved-is-held-not-just-checked
+    dont: "Prove that a device does not answer by picking a port that was free a moment ago and closing it again."
+    cost: "2026-12-27 run 52050328670: a worker's test served on the port the other test had only checked, and the unanswering device replied 'bad signature'; the batch ran again and merged 25 minutes late."
+    do: "Bind the port (and the one after it) in the test and keep it, never listening, until the test ends: a connect is refused and nobody can serve there."
+    proof: "tests/test_orchestrate.py"

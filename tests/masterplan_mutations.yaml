@@ -1,9 +1,9 @@
 # P77: every mutation must be CAUGHT:
 #   fieldkit mutate --plan tests/masterplan_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_masterplan.py tests/test_orderrows.py tests/test_one_list_check.py tests/test_slotfill.py
-- file: hooks/pre-commit
+- file: fieldkit/method/hookrun.py
   swap:
-  - '"$PY" -m fieldkit plan master check >"$OUT" 2>&1'
-  - '"$PY" -m fieldkit plan master left >"$OUT" 2>&1'
+  - '_cli("plan", "master", "check")'
+  - '_cli("plan", "master", "left")'
   why: the pre-commit hook must run the second-list gate
 - file: fieldkit/masterplan.py
   swap:

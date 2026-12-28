@@ -465,3 +465,14 @@ def test_g19_492_the_brief_names_the_github_reader_that_works_in_a_job():
     assert "`fk gh pr N`" in brief and "`fk gh log RUN`" in brief, "the reader is named with what it reads"
     assert "never a reason to call a row blocked" in brief
     assert brief.index("`fk gh log RUN`") < brief.index("needs.txt"), "the reader first, the request file for the rest"
+
+
+def test_a_row_that_waits_for_a_date_gets_no_job_before_it_g19_501():
+    import time
+    txt = "---\nstate: partly\nwaits: 2027-01-04\n---\nWait for the release.\n"
+    r = slotfill.row_of_text("G19.9", txt)
+    assert r["waits"] == "2027-01-04"            # the case is there
+    before, after = time.mktime((2027, 1, 3, 12, 0, 0, 0, 0, -1)), time.mktime((2027, 1, 5, 12, 0, 0, 0, 0, -1))
+    assert "2027-01-04" in slotfill.waits_date(r, before)
+    assert slotfill.waits_date(r, after) == ""
+    assert slotfill.waits_date(slotfill.row_of_text("G19.9", "---\nstate: partly\n---\nx\n"), before) == ""

@@ -33,3 +33,9 @@
   - '    return all(tag in ("equal", "insert") for tag, *_ in ops)'
   - '    return True'
   why: G19.480 a conflict where a side changed or removed a line is joined by keeping both
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if p.get("mergeable") != "CONFLICTING" or is_batch_pr(p):'
+  - '        if True:'
+  tests: [tests/test_g19_480_conflicting.py::test_counts_conflicting_and_oldest_age_and_alarms_over_an_hour]
+  why: G19.480 step 5 the status counts changes that do not conflict

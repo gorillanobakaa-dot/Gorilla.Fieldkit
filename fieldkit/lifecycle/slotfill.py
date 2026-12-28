@@ -133,8 +133,17 @@ def row_of_text(row_id, txt):
     head, body = (m.group(1), m.group(2)) if m else ("", txt)
     st = re.search(r"^state:\s*(.*)$", head, re.M)
     what = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
+    wt = re.search(r"^waits:[ \t]*(\d{4}-\d\d-\d\d)[ \t]*$", head, re.M)   # G19.501: a row that only waits for a date
     return {"row": row_id, "repo": "Fieldkit", "state": _word(planrows._unquoted(st.group(1).strip())) if st else "", "line": "", "what": what,
-            "judged": judged(body)}
+            "judged": judged(body), "open": open_steps(body), **({"waits": wt.group(1)} if wt else {})}
+
+
+STEP_OPEN = re.compile(r"\s*\d+\.\s*(OPEN|PARTLY|MISSING)\b")
+
+
+def open_steps(body):
+    """-> the numbered steps a row file marks OPEN, PARTLY or MISSING, without the release step: work a job can do."""
+    return [ln.strip()[:200] for ln in body.splitlines() if STEP_OPEN.match(ln) and "release" not in ln.lower()]
 
 
 def judged(body):
@@ -412,10 +421,28 @@ GAP_ROW_TRACK = ("\n\nThis row is a gap the keeper found; it lives only on this 
 def brief_text(row, plan_row_text=""):
     text = plan_row_text or row["what"]
     out = BRIEF.format(row=row["row"], repo=row["repo"], short=short_what(row["what"]), text=text,
-                       state=row["state"])
+                       state=row["state"]) + open_text(row)
     if GAP_ROW_ID.match(str(row["row"])):
         out += GAP_ROW_TRACK.format(row=row["row"], rows=ROWS_REL)
-    return out
+    from fieldkit.lifecycle import needs
+    return out + needs.proofs_line(text)       # G19.509 step 1
+
+
+OPEN_TEXT = """
+
+## Steps the row file marks open
+
+{steps}
+
+Do these steps. Never end with "nothing left to do" or "done" while the row file marks a step OPEN: a step that is
+already on main is marked DONE in the row file, with its commit, in your pull request.
+"""
+
+
+def open_text(row):
+    """The open steps of the row file, said in the job's order; '' when the file marks none."""
+    steps = row.get("open") or []
+    return OPEN_TEXT.format(steps="\n".join(f"- {s}" for s in steps)) if steps else ""
 
 
 def flip_row(plan_text, row_id, pr, sha, cell=""):
@@ -777,13 +804,26 @@ def ledger_look(led, row, since=0, job=""):
     return live, len(jobs), done_no_pr, ended
 
 
+PARTLY_SAID = re.compile(r"(^\S+ PARTLY\b|\bstays? PARTLY\b|\b(is|still) PARTLY\b|\bnot (complete|finished)\b|\bnot DONE\b)", re.I)
+NAMES_A_BLOCK = re.compile(r"\b(owner|inbox|waits?|until|release|needs?|missing|blocked by|pull request|PR ?\d+|run \d+|guard|refus\w*|hard line)\b", re.I)
+
+
+def only_partly(note):
+    """True when a job's last words say its row is partly done or not complete and name nothing that blocks it: the
+    row is work for the next job, never a blocked row.
+    G19.515, 2026-12-28 14:08: of 22 rows the keeper held as blocked, eight had a last job that only checked the row,
+    said "stays PARTLY, verified, not complete" and stopped, as its order told it; no job was started on them again."""
+    first = (note or "").split(". ")[0]
+    return bool(PARTLY_SAID.search(first)) and not NAMES_A_BLOCK.search(first)
+
+
 def said_alone(t, row):
     """The words of a job of this one row that ended `blocked` without the ROWS line. 2026-12-24, 02:51 to 02:59: row
     G18.107 got three jobs one after another, each with the same answer."""
     note = t.get("note") or ""
     if t.get("status") != "blocked" or "ROWS:" in note or _row_ids_cached(str(t.get("brief") or "")) != (row,):
         return ""
-    return (note or "no reason given").split(". ")[0][:200]
+    return "" if only_partly(note) else (note or "no reason given").split(". ")[0][:200]
 
 
 def said_blocked(ended, row):
@@ -1172,6 +1212,17 @@ def _reason_group(k):
     return k.partition(f"{WAITS_RUNNING}: ")[0] + WAITS_RUNNING if k.startswith(WAITS_RUNNING) else k
 
 
+def waits_date(r, now):
+    """-> why a row whose file says `waits: YYYY-MM-DD` is not started before that day (G19.501), else ''. No model asked."""
+    import time
+    day = r.get("waits") or ""
+    try:
+        until = time.mktime(time.strptime(day, "%Y-%m-%d"))
+    except ValueError:
+        return ""
+    return f"the row waits for {day}: no job before then" if now < until else ""
+
+
 def waits_mark(p, led, mine, row=""):
     """WAITS_MARK between the merge of a row's pull request and the keeper pass that judges it, else "".
 
@@ -1193,7 +1244,8 @@ def _still_free(p, ctx, group, rows, waits):
     free = []
     for r in group:
         mine = rows.get(r["row"]) or {}
-        why_not = taken_now(p, ctx["led"], r["row"], mine.get("reset_at", 0)) or waits_mark(p, ctx["led"], mine, r["row"])
+        why_not = (waits_date(r, ctx["now"]) or taken_now(p, ctx["led"], r["row"], mine.get("reset_at", 0))
+                   or waits_mark(p, ctx["led"], mine, r["row"]))
         if why_not:
             waits[r["row"]] = why_not
         else:
@@ -1225,19 +1277,26 @@ def _tell(p, text):
 
 RELEASE_PR = re.compile(r"(?:pull request|\bPR)\s*#?(\d{2,6})\b|#(\d{2,6})\b", re.I)
 RELEASE_ROW = re.compile(r"(?<![\w.])([A-Z]{1,3}\d+(?:\.\d+[a-z]?)+)(?![\w.])")
+RELEASE_INBOX = re.compile(r"\binbox(?:\s+item)?\s*#?(\d{1,6})\b", re.I)
 RELEASE_RUN = re.compile(r"\brun\s*#?(\d{9,13})\b", re.I)
 RELEASE_COMMIT = re.compile(r"\b(?:commit|fixed in)\s+([0-9a-f]{7,40})\b", re.I)
 BLOCK_KEYS = ("blocked_job", "blocked_mark", "blocked_why", "blocked_n", "blocked_at", "blocked_open")
 
 
 def _run_or_commit_over(p, why):
-    """-> "run N is green" or "commit H is on main" for the first one the reason names that is so; '' otherwise."""
+    """-> "run N is green", "commit H is on main" or an answered inbox item for the first one the reason names that is so; '' otherwise."""
     ask = getattr(p, "run_state", None)
     green = [n for n in (RELEASE_RUN.findall(why) if ask else ()) if ask(n) == "success"]
     if green:
         return f"run {green[0]} is green"
     on = [h for h in RELEASE_COMMIT.findall(why) if p.on_main(commit=h) == "yes"]
-    return f"commit {on[0]} is on main" if on else ""
+    return f"commit {on[0]} is on main" if on else _inbox_over(p, why)
+
+
+def _inbox_over(p, why):
+    """G19.231 (8): "inbox 649" in a reason ends when the owner approved or closed that item."""
+    ask = getattr(p, "inbox_answered", None)
+    return next((f"inbox item {n} is answered" for n in (RELEASE_INBOX.findall(why) if ask else ()) if ask(n)), "")
 
 
 def released(p, row, why):
@@ -1336,13 +1395,26 @@ def _unmerged_request(p, led, row):
     return bool(n) and pr_state(p, n) != "MERGED"
 
 
+def _once_more(p, rows, r):
+    """True once for a row as it reads now: its job said nothing is left and the row file marks steps open. The row gets
+    one more job, with those steps in its order. The same answer again waits as before (2026-12-24: five paid jobs for
+    one answer), so never job after job.
+    G19.515, 2026-12-28 13:39: 4 of 8 places stood free while 12 rows waited on "nothing left to do"; seven of them
+    listed OPEN steps (code or tests, not the release)."""
+    mine, mark = rows.get(r["row"]) or {}, row_mark(p, r)
+    if not r.get("open") or mine.get("open_mark") == mark:
+        return False
+    rows[r["row"]] = {**mine, "open_mark": mark}
+    return True
+
+
 def _answered(p, led, r, rows, ended, now=0):
     """True when the verify job of this row ended with nothing to do and the row says the same as then: the next job would
     be paid for the same answer (2026-12-24: five times in a row for one row). Zero is told once: close the row, or
     write into it what is missing. Changed text is new work. A job that says the row is still open answered nothing."""
     from . import batchrows
     said = batchrows.whole(ended[1].get("note") or "").get(r["row"], ("", ""))[0] if ended else "open"
-    if said in ("open", "partly") or _unmerged_request(p, led, r["row"]):
+    if said in ("open", "partly") or _unmerged_request(p, led, r["row"]) or _once_more(p, rows, r):
         return False
     mine, mark = rows.get(r["row"]) or {}, row_mark(p, r)
     if mine.get("answered_job") != ended[0]:
@@ -1541,7 +1613,7 @@ def rule_slot_fill(p, cfg, st, ctx):
             for i in ids:
                 old = rows.get(i) or {}
                 rows[i] = {"job": rec[-1] if rec else "", "tries": tries[i] + 1, "at": ctx["now"],
-                           **{k: old[k] for k in ("verify", "again_done", "reset_at", "looked", *BLOCK_KEYS) if old.get(k)},
+                           **{k: old[k] for k in ("verify", "again_done", "reset_at", "looked", "open_mark", *BLOCK_KEYS) if old.get(k)},
                            **({"verified": ctx["now"]} if old.get("hits") else {})}   # one verify, then a worker
             keeper.persist(st)
             _idle_over(st, ctx)
@@ -1916,13 +1988,23 @@ def _close_judged(p, pend):
     return out
 
 
+def _merged_kept(p, rec, n):
+    """G19.132: MERGED never changes: the answer is kept on the row, one `gh pr view` per pull request, not per round."""
+    kept = rec.get("merged_pr") or {}
+    if kept.get("n") == n and kept.get("sha"):
+        return {"merged": True, "state": "MERGED", "sha": kept["sha"], "text": kept.get("text") or ""}
+    return _merged(p, n)
+
+
 def _judged_once(p, row, rec, n):
     """rowproof.judged of the row's pull request. G19.132: one closed unmerged is asked once, then marked on the row
     (older than the newest-1000 list, it was asked with `gh pr view` every round); its row's next job names another."""
     from . import rowproof
     if rec.get("pr_closed") == n:
         return {}
-    m = rowproof.judged(p, row, _merged(p, n))     # G19.232: main's own newer word (PARTLY) counts before the PR
+    m = rowproof.judged(p, row, _merged_kept(p, rec, n))     # G19.232: main's own newer word (PARTLY) counts before the PR
+    if m.get("merged") and m.get("sha") and (rec.get("merged_pr") or {}).get("n") != n:
+        rec["merged_pr"] = {"n": n, "sha": m["sha"], "text": m.get("text") or ""}      # kept only once main's judgement lets it count
     if not m.get("merged") and m.get("state") == "CLOSED":
         rec["pr_closed"] = n
     return m

@@ -206,7 +206,15 @@ def wait_run(repo, run_id, timeout=1800, gh="gh", pause=20.0, clock=time.monoton
     """-> {status, conclusion, jobs: {name: conclusion}, url} once the run completes, or status 'timeout'."""
     end = clock() + timeout
     while True:
-        d = json.loads(_gh(["run", "view", str(run_id), "-R", repo, "--json", "status,conclusion,jobs,url"], gh))
+        try:
+            d = json.loads(_gh(["run", "view", str(run_id), "-R", repo, "--json", "status,conclusion,jobs,url"], gh))
+        except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+            # G19.517 step 3: a dropped connection (or a read that ran out) is looked at again next pause, and only the
+            # wait's own time limit ends the wait
+            from ..method.train import NET_DOWN
+            if not NET_DOWN.search(str(e)) and not isinstance(e, subprocess.TimeoutExpired):
+                raise
+            d = {}  # G19.517 step 3: looked at again next pause
         if d.get("status") == "completed" or clock() >= end:
             return {"status": d.get("status") if d.get("status") == "completed" else "timeout",
                     "conclusion": d.get("conclusion"), "url": d.get("url"),

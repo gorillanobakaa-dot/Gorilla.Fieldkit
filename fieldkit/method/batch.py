@@ -37,6 +37,7 @@ Never: force-push, hand-resolve a conflict, batch a red or parked PR, bisect an 
 batch.yaml. Exit 0 done, 3 refused or left something out (with why), 2 bad usage.
 """
 import argparse
+import calendar
 import hashlib
 import json
 import math
@@ -129,7 +130,7 @@ def read_journal(repo, last=0):
 # -- GitHub, through gh (a fake in the tests) --------------------------------------------------------------------------
 class BatchGH(train.GH):
     BFIELDS = ("number,title,headRefName,baseRefName,headRefOid,isDraft,createdAt,state,autoMergeRequest,"
-               "labels,mergeable")
+               "labels,mergeable,updatedAt")
 
     def batch_prs(self):
         # G19.251: 1000 = batch.yaml batch.max, one number; a full list means PRs past it wait for the next batch
@@ -469,16 +470,40 @@ def refused_alone(work, start, branch, joined, pol, who, base, said):
     files the refusal names are asked; when it names none, every member. -> [(member, the gates' words)].
     G18.94, 2026-12-23 14:26: a batch of 13 was refused for the proof rows of two members. The refusal stopped the
     whole batch and named nobody, and the next run built the same 13 again: 25 minutes a round, nothing merged."""
+    named = named_by(work, start, joined, said)
+    asked = [(m, _alone(work, start, branch, m, pol, who, base)) for m in named or joined]
+    bad = [(m, why) for m, why in asked if why and "TimeoutExpired" not in why]   # a busy machine is not the member's fault
+    return bad or only_together(named, joined, asked, said)
+
+
+def named_by(work, start, joined, said):
+    """The members that change a file the refusal's words name."""
     files = {m["pr"]: mp._git(work, "diff", "--name-only", f"{start}...{_ref(m)}").split() for m in joined}
-    named = [m for m in joined if any(f in said for f in files[m["pr"]])]
-    bad = []
-    for m in named or joined:
-        mp._git(work, *_no_hooks(work), "checkout", "--quiet", "-B", branch, start)
-        if merge_member(work, m, pol, who, verify=False)["ok"]:
-            ok, why = _gate(work, base)
-            if not ok and "TimeoutExpired" not in why:    # a busy machine is not the member's fault
-                bad.append((m, why))
-    return bad
+    return [m for m in joined if any(f in said for f in files[m["pr"]])]
+
+
+def _alone(work, start, branch, m, pol, who, base):
+    """The gates' words for one member alone on the base; '' when they pass it or it could not be joined."""
+    mp._git(work, *_no_hooks(work), "checkout", "--quiet", "-B", branch, start)
+    if not merge_member(work, m, pol, who, verify=False)["ok"]:
+        return ""
+    ok, why = _gate(work, base)
+    return "" if ok else why
+
+
+GATE_ALONE = "alone on today's main the gates a push runs refuse it"
+GATE_TOGETHER = ("alone on today's main the gates pass it; joined with the other changes of the batch they refuse the "
+                 "batch and name a file this change changes, so it waits for the next batch and the rest merges")
+
+
+def only_together(named, joined, asked, said):
+    """Nobody is refused alone, yet the joined batch is: the members whose files the refusal names leave, the rest
+    merges. Never when the refusal names every member or an ask got no clean answer (nobody is put out on a guess).
+    G19.510, 2026-12-28 12:11-12:34: one change moved a plan row a rule on main named as proof; each of 16 changes was
+    green alone, the batch was refused three times in 23 minutes and merged nothing."""
+    if not named or len(named) == len(joined) or any(why for _, why in asked):
+        return []
+    return [(dict(m, what=GATE_TOGETHER), said) for m in named]
 
 
 def _refused_here(work, before, seen, gaps, base):
@@ -1624,7 +1649,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         b = built_ahead(gh, ahead, group, mk, base)
         for x in b.get("refused", []):                 # G18.94: out at this head, told on its own PR with the gate's words
             drop_member(repo, gh, rep, x, None, {"how": GATE_DROP, "runs": 0, "failed": ["none: a gate of the push"],
-                                                 "what": "alone on today's main the gates a push runs refuse it"}, x["why"].split("; "))
+                                                 "what": x.get("what", GATE_ALONE)}, x["why"].split("; "))
         rep["left"] += [x for x in b.get("left", []) if x not in rep["left"]]
         r = {"round": rnd, "branch": b.get("branch"), "state": b.get("state")}
         rep["rounds"].append(r)
@@ -1895,6 +1920,36 @@ def _lost_or_why(gh, repo):
         return {"lost": [], "not_checked": [{"pr": None, "why": " ".join(str(e).split()) or type(e).__name__}]}
 
 
+CONFLICT_ALARM_MIN = 60
+
+
+def conflicting(gh, now=None):
+    """G19.480 step 5: {count, oldest_min} of open finished changes GitHub calls CONFLICTING (age since GitHub last
+    touched the head); None when the list could not be read, which is not 'none conflict'."""
+    try:
+        prs = gh.batch_prs()
+    except (RuntimeError, OSError, ValueError, subprocess.SubprocessError):
+        return None
+    now = time.time() if now is None else now
+    ages = []
+    for p in prs or []:
+        if p.get("mergeable") != "CONFLICTING" or is_batch_pr(p):
+            continue
+        try:
+            ages.append(max(0, int((now - calendar.timegm(time.strptime(p["updatedAt"], "%Y-%m-%dT%H:%M:%SZ"))) / 60)))
+        except (KeyError, ValueError, TypeError):
+            ages.append(0)
+    return {"count": len(ages), "oldest_min": max(ages) if ages else 0}
+
+
+def conflict_lines(c):
+    if not c or not c["count"]:
+        return []
+    alarm = "ALARM: " if c["oldest_min"] > CONFLICT_ALARM_MIN else ""
+    return [f"{alarm}{c['count']} finished change(s) conflict with main; the oldest for {c['oldest_min']} min "
+            f"(over {CONFLICT_ALARM_MIN} min is an alarm; the keeper joins them first: fieldkit/lifecycle/conflictjoin.py)"]
+
+
 def status(repo=".", gh=None):
     rows = read_journal(repo)
     last = [r for r in rows if r["kind"] in ("built", "ci", "merged", "dropped", "stopped", "gate-refused")][-8:]
@@ -1902,7 +1957,7 @@ def status(repo=".", gh=None):
     found = _lost_or_why(gh, repo) if gh else {"lost": [], "not_checked": []}
     return {"ok": not found["not_checked"], "rows": len(rows), "last": last,
             "left_out": [r for r in rows if r["kind"] == "left-out"][-10:], "run": batchwatch.last_run(),
-            "refusals": open_refusals(repo), "company_left": company_left(repo), **found}
+            "refusals": open_refusals(repo), "conflicting": conflicting(gh) if gh else None, "company_left": company_left(repo), **found}
 
 
 def _status_gh(repo):
@@ -1930,7 +1985,7 @@ def _run_lines(run):
 
 def status_lines(d):
     out = [f"{x['kind']} {json.dumps({k: v for k, v in x.items() if k != 'kind'})}" for x in d["last"]] or ["no batch yet"]
-    out += _lost_lines(d) + list(d.get("refusals") or []) + _run_lines(d.get("run"))
+    out += _lost_lines(d) + list(d.get("refusals") or []) + conflict_lines(d.get("conflicting")) + _run_lines(d.get("run"))
     out += [f"#{pr} waits {m} min more for company (counted now from its first sight)" for pr, m in (d.get("company_left") or {}).items()]
     return out
 
