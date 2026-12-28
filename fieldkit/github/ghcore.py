@@ -207,6 +207,15 @@ def run_jobs(gh, repo, rid, attempt=1):
 
 # ---- the rate limit -----------------------------------------------------------------------------------------------
 RATE_FLOOR = 100                  # fewer REST calls left than this: say so and stop, never retry in a loop
+FLOOR_SHARE = 50                  # G19.288 W51: on a smaller hourly limit the floor is 1/50 of it; the 100 never exceeds that
+RESET_NEAR_S = 60                 # the hour refills within this many seconds: no floor, the read is only a wait away
+
+
+def floor_for(r0, now=None):
+    """The reads that must stay: RATE_FLOOR, or 1/FLOOR_SHARE of a smaller hourly limit, or 0 when the limit refills at once."""
+    if (r0.get("reset") or 0) - (now or time.time()) <= RESET_NEAR_S and r0.get("reset"):
+        return 0
+    return min(RATE_FLOOR, (r0.get("core_limit") or RATE_FLOOR * FLOOR_SHARE) // FLOOR_SHARE)
 
 
 def _say_once(key, title, command, why, base=None, now=None):
@@ -248,7 +257,7 @@ def rate(gh):
 
 
 def guard(r0):
-    if r0["core_remaining"] is not None and r0["core_remaining"] < RATE_FLOOR:
+    if r0["core_remaining"] is not None and r0["core_remaining"] < floor_for(r0):
         when = time.strftime("%H:%M", time.localtime(r0["reset"])) if r0.get("reset") else "soon"
         raise Stop(f"GitHub says only {r0['core_remaining']} reads are left this hour; stopping so nothing else breaks. "
                    f"It refills at {when}.", 1)
