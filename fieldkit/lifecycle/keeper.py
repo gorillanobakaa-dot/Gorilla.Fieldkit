@@ -586,17 +586,17 @@ class Ports(HookPorts):
     def _whole_rollups(self, g, rows):
         """G19.479: a list answer of CUT checks is a cut answer; read that one pull request whole (`gh pr view`).
         G19.508: a settled whole answer is kept by head (13 `gh pr view` a round came from here), the newest WHOLE_KEEP."""
-        kept = self._kept_whole()
+        kept = Ports._kept_whole()
         before = list(kept)
         for r in (r for r in rows if len(r.get("statusCheckRollup") or ()) >= Ports.CUT):
             oid = str(r.get("headRefOid") or "")
-            r["statusCheckRollup"] = kept.pop(oid, None) or self._read_whole(g, r)
-            if oid and self._settled(r["statusCheckRollup"]):
+            r["statusCheckRollup"] = kept.pop(oid, None) or Ports._read_whole(None, g, r)
+            if oid and Ports._settled(r["statusCheckRollup"]):
                 kept[oid] = r["statusCheckRollup"]          # newest last
         if list(kept) != before:
             with contextlib.suppress(OSError):
                 (state_dir() / "rollups-whole.json").write_text(
-                    json.dumps(dict(list(kept.items())[-self.WHOLE_KEEP:])), encoding="utf-8", newline="\n")
+                    json.dumps(dict(list(kept.items())[-Ports.WHOLE_KEEP:])), encoding="utf-8", newline="\n")
 
     @staticmethod
     def _kept_whole():
