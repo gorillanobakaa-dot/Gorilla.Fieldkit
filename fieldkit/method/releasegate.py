@@ -232,7 +232,7 @@ def record_hotfix_attempt(slug, tag, why, systems):
     _record(slug, tag, why, time.time(), systems)
 
 
-def _reserve_hotfix(slug, tag, why, systems, now, hours, *, candidate_platforms=()):
+def _reserve_hotfix(slug, tag, why, systems, now, hours, *, limit, candidate_platforms=()):
     from .. import admission
 
     try:
@@ -243,7 +243,6 @@ def _reserve_hotfix(slug, tag, why, systems, now, hours, *, candidate_platforms=
         try:
             window = now - hours * 3600
             history = [h for h in _hotfixes() if h["repo"].casefold() == slug.casefold() and h["t"] > window]
-            limit = hotfix_cap
             aliases = _cfg().get("systems") or {}
             known_systems = set(aliases.values()) | set(candidate_platforms)
             reserve = set()
@@ -327,7 +326,8 @@ def guard(slug, tag="", hotfix="", last=None, now=None, hours=None, *, platforms
                                      f"{system or 'tags without an operating-system suffix'}",
                             "next": "wait for a hotfix to age out or for the regular release window"}
             return {"ok": True, "state": "hotfix", "tag": tag, "hotfix": hotfix, "systems": blocked}
-        return _reserve_hotfix(slug, tag, hotfix, blocked, now, hours, candidate_platforms=requested)
+        return _reserve_hotfix(slug, tag, hotfix, blocked, now, hours, limit=hotfix_cap,
+                               candidate_platforms=requested)
     affected = ", ".join(sorted(blocked)) or "releases without a system in the tag"
     return {"ok": False, "state": "batch-window", "tag": tag,
             "error": f"{slug} published {last[0]} {age:.1f} h ago (window {hours:g} h for {affected})",
