@@ -76,7 +76,7 @@ def test_the_checks_catch_a_dropped_unit_and_an_over_budget_slot_plan():
     assert any("do not cover" in p for p in ciplan.check(units, pl, CFG))
     bad_cfg = json.loads(json.dumps(CFG))
     bad_cfg["slots"]["account_limit"] = 5
-    assert any("exceed the account limit" in p for p in ad.plan(g, units, GO_JSON, bad_cfg)[1])
+    assert any("the account limit 5" in p for p in ad.plan(g, units, GO_JSON, bad_cfg)[1])
 
 
 def test_heavy_go_units_split_into_balanced_shards():

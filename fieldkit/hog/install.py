@@ -164,8 +164,15 @@ def main(apply=False, remove=False):
     return rc
 
 
-def scheduled(platform=None, run=fkproc.run):
+def _listed(listing):
+    return TASK in listing, (f"{TASK} {listing[TASK]}" if TASK in listing else f"{TASK} not installed")
+
+
+def scheduled(platform=None, run=fkproc.run, listing=None):
+    """`listing` (zero.schedule.task_listing, G19.511) answers a Windows ask from one `schtasks /Query` read earlier."""
     platform = platform or sys.platform
+    if platform == "win32" and listing is not None:
+        return _listed(listing)
     try:
         if platform == "win32":
             r = run(["schtasks", "/Query", "/TN", TASK], capture_output=True, text=True, timeout=20)
@@ -194,7 +201,8 @@ def doctor():
     lines.append(("OK    lms " + exe) if exe else "INFO  no lms CLI (LM Studio models are not checked)")
     d = registry.state_dir()
     lines.append(f"OK    state {d}" if os.access(d, os.W_OK) else f"FAIL  state {d} is not writable")
-    on, why = scheduled()
+    from ..zero import schedule as _zsched
+    on, why = scheduled(listing=_zsched.task_listing())
     lines.append(("OK    schedule: " if on else "WARN  schedule not installed (fieldkit hog install --apply): ")
                  + str(why))
     ok = ok and on
