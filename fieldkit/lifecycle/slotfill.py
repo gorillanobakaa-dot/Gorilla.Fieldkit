@@ -1044,7 +1044,9 @@ WAITS_GAP_GONE = "closed: this computer no longer has the gap"
 
 def _tries_word(led, row, mine):
     """G19.472: the idle line says "all tries used" only when the real tries (not the starts) are used."""
-    if real_tries(led, row, mine, 0) >= MAX_TRIES:
+    jobs = _jobs_of(led, row, mine.get("reset_at", 0))
+    reached = len(jobs) - _unused(jobs, row)         # G19.500: the jobs that DID work on the row are its real tries
+    if max(reached, real_tries(led, row, mine, 0)) >= MAX_TRIES:
         return "all tries used"
     return "tries counted by starts, real tries fewer: starts again"
 

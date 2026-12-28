@@ -2725,4 +2725,9 @@ rules:
     dont: "Put a proof row into a list whose tests never run the line it swaps, or leave a row behind when a change moves what its test proves."
     cost: "2026-12-28 05:41: the proofs run on main was red a fourth time in a row on three such rows (one named a line its test never reached, one stood in the wrong list, one lost its test when the next batch began to be built early); release 0.12.4 cannot be called ready while it is red."
     do: "Run the row's own list before sending (fieldkit mutate --plan LIST -- the command in the list's first line); a row that survives moves to the list of the test that reaches it, or gets that test."
-    proof: "docs/plan/rows/G19.497.md"
+    proof: "tests/row_own_proof_mutations.yaml"
+  - id: message.the-idle-line-says-starts-again-only-when-the-row-can-start
+    dont: "Say a row 'starts again' in the idle alarm when the rule that starts rows will not start it."
+    cost: "2026-12-28 08:26: the alarm said 20 rows start again while 0 of 8 job places were busy. All 20 had four or more jobs that worked on the row; the line took the unused starts off a count that was already without them. Zero looked for a fault in the starter that was not there."
+    do: "slotfill._tries_word counts the jobs that reached the row (the starts minus the unused ones); four or more reads 'all tries used', the same answer the starter gives."
+    proof: "tests/row_rechecked_before_start_mutations.yaml"

@@ -397,6 +397,15 @@ def test_g19_472_the_idle_line_tells_real_tries_from_starts(env, tmp_path):
     assert "1 all tries used" in msg and "1 tries counted by starts" in msg
 
 
+def test_g19_500_the_idle_line_never_says_starts_again_for_a_row_with_no_try_left(env, tmp_path):
+    """2026-12-28 08:26: "20 rows start again" with 0 of 8 places busy; each had four or more jobs that worked on it."""
+    worked = {f"J{i}": job(tmp_path, f"14:0{i}:00", rows="F5", note="ROWS: F5=blocked:the test is red") for i in range(1, 5)}
+    led = {**worked, "J5": passed(tmp_path, "15:01:00"), "J6": passed(tmp_path, "15:31:00")}
+    full = {"tries": slotfill.MAX_TRIES}                             # the starter already wrote the real count
+    assert slotfill._tries_word(led, "F5", full) == "all tries used", "four jobs worked on F5; two more only passed it"
+    assert "starts again" in slotfill._tries_word({k: led[k] for k in ("J1", "J5", "J6")}, "F5", full)
+
+
 def test_g19_472_the_row_is_started_again_not_left_for_a_day(env, tmp_path):
     note = "ROWS: F4=done:2722 F5=blocked:not-reached"
     env.led = {f"J{i}": job(tmp_path, f"14:0{i}:00", rows="F4-F5", pr=PR, note=note) for i in (1, 2, 3)}
