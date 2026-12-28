@@ -195,3 +195,40 @@ def test_settle_takes_off_only_a_proven_dead_change(two):
     assert said and said[0].startswith("taken off: fix/tries")
     assert (tree / "fieldkit/keeper.py").read_bytes().decode() == OLD
     assert L.entries(tree) == []
+
+
+# ---------------------------------------------------------------- G19.493: a live change leaves the keeper reading GitHub
+
+def _answers(*said):
+    """A read check that answers in turn, and counts how often it was asked."""
+    left, asked = list(said), []
+
+    def reads(tree):
+        asked.append(tree)
+        return left.pop(0)
+    return reads, asked
+
+
+def test_g19_493_a_change_that_stops_the_keeper_reading_github_is_taken_off_again(two):
+    """2026-12-28 04:06-04:21: a job's change asked GitHub for the commits of every open pull request; GitHub refused
+    the whole question, every plan row said "GitHub not read" and seven of eight job places stood free."""
+    tree, work = two
+    change(work, "fieldkit/lifecycle/keeper.py")
+    reads, asked = _answers((True, ""), (False, "GraphQL: 1,000,000 possible nodes exceeds the limit"))
+    said = L.go_live(work, tree, reads=reads)
+    assert said.startswith(f"{L.NOT}: taken off again") and "no longer does" in said and "1,000,000" in said
+    assert not (tree / "fieldkit/lifecycle/keeper.py").exists() and len(asked) == 2, "off again, asked before and after"
+
+
+def test_g19_493_github_silent_before_the_change_proves_nothing_against_it(two):
+    tree, work = two
+    change(work, "fieldkit/lifecycle/keeper.py")
+    reads, asked = _answers((False, "gh: no network"))
+    assert L.go_live(work, tree, reads=reads).startswith(L.LIVE) and len(asked) == 1
+
+
+def test_g19_493_a_change_outside_the_keeper_asks_github_nothing(two):
+    tree, work = two
+    change(work, "fieldkit/keeper.py")
+    reads, asked = _answers()
+    assert L.go_live(work, tree, reads=reads).startswith(L.LIVE) and asked == []

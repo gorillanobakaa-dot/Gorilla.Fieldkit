@@ -330,11 +330,26 @@ def _named_parts():
             **({"starts_parts": begun} if begun else {})}
 
 
-def note_loop(name, started=None):
+_BILLED = {}
+
+
+def _only_new(row):
+    """Leave in `row` only what this process cost since its last part was written down. 2026-12-28: a resting keeper
+    runs five looks in one process and each was billed the whole process so far: the look for free places paid the 51
+    CPU-seconds of the look before it and rested 7 minutes instead of 1, the look for red pull requests 34."""
+    for k in ("own_cpu_s", "kids_cpu_s", "starts", "procs"):
+        if k in row:
+            was, _BILLED[k] = _BILLED.get(k, 0), row[k]
+            row[k] = round(max(0, row[k] - was), 2)
+    row["cpu_s"] = round(row["own_cpu_s"] + row["kids_cpu_s"], 2)
+
+
+def note_loop(name, started=None, part=False):
     """A Fieldkit loop (hog watch, keeper tick, job folders) records what ONE run cost: CPU seconds of this process AND
     of every process it started (cpu_s is the sum; own_cpu_s and kids_cpu_s say which), how many it started, and the
     peak MB of this process. `hog check` reads them (rules.loop_cost) and rest_left rests the loop by them, so a loop
-    that hands its work to 2,000 children pays for them. Never raises."""
+    that hands its work to 2,000 children pays for them. `part`: one of several looks of the same process, billed
+    only what the process cost since its last part. Never raises."""
     try:
         import time
         import psutil
@@ -345,6 +360,8 @@ def note_loop(name, started=None):
         kids = children_cost(own)
         row = {"t": time.time(), "name": name, "cpu_s": round(own + kids["kids_cpu_s"], 2), "own_cpu_s": own, **kids,
                "mb": round(getattr(mi, "peak_wset", mi.rss) / 2**20, 1), **_named_parts()}
+        if part:
+            _only_new(row)
         f = state_dir() / "loops.jsonl"
         lines = f.read_text(encoding="utf-8").splitlines()[-LOOP_KEEP + 1:] if f.is_file() else []
         f.write_text("\n".join(lines + [json.dumps(row)]) + "\n", encoding="utf-8")
