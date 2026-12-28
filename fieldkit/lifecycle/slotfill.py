@@ -257,7 +257,7 @@ Repository: {repo}. Plan item: {row}. Status now: {state}.
 
 A question only the owner can answer: `fieldkit inbox add TITLE WHY COMMAND --kind hardline`, then do the rest.
 Read GitHub with Fieldkit's reader, which works in a job: `fk gh pr N` (every check of a pull request), `fk gh runs`, `fk gh log RUN` (why a run failed). Plain `gh` has no sign-in in a job, by design: "gh is not signed in" is never a reason to call a row blocked.
-A GitHub read or download the reader cannot make (an artifact, a sign-in): write one line `need: run N` or `need: pull request N` into `../needs.txt` (the job folder above your work folder), go on with what does not need it; the keeper reads GitHub with its own sign-in and the answer is in `../needs-answers.txt` after its next pass. Never wait for Zero, never the owner's inbox.
+A GitHub read or download the reader cannot make (an artifact, a sign-in): write one line `need: run N`, `need: pull request N` or `need: artifact NAME of run N` into `../needs.txt` (the job folder above your work folder), go on with what does not need it; the keeper reads GitHub with its own sign-in and the answer is in `../needs-answers.txt` after its next pass. Never wait for Zero, never the owner's inbox.
 
 PLAN ITEM: {row}
 """
