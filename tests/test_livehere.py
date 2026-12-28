@@ -142,11 +142,18 @@ def test_g19_475_only_a_failed_required_test_reads_red_and_an_unread_github_read
         stdout = json.dumps({"state": "OPEN", "statusCheckRollup": checks})
 
     class Closed:
-        stdout = json.dumps({"state": "CLOSED", "statusCheckRollup": checks})
+        stdout = json.dumps({"state": "CLOSED", "headRefOid": "abc", "statusCheckRollup": checks})
     asked = []
     assert L._pr_look(tmp_path, "fix/tries", run=lambda cmd, **k: asked.append(cmd) or Out) == want
     assert asked[0][:4] == ["gh", "pr", "view", "fix/tries"], "the whole list of checks, not the first 100 of `gh pr list`"
-    assert L._pr_look(tmp_path, "fix/tries", run=lambda *a, **k: Closed) == "closed", "closed and not merged: proof, it comes off"
+    orig = L._in_main
+    L._in_main = lambda t, h: False
+    try:
+        assert L._pr_look(tmp_path, "fix/tries", run=lambda *a, **k: Closed) == "closed", "closed and not merged: proof, it comes off"
+        L._in_main = lambda t, h: True
+        assert L._pr_look(tmp_path, "fix/tries", run=lambda *a, **k: Closed) == "", "closed by the train, head in main: merged"
+    finally:
+        L._in_main = orig
     Closed.stdout = json.dumps({"state": "MERGED", "statusCheckRollup": checks})
     assert L._pr_look(tmp_path, "fix/tries", run=lambda *a, **k: Closed) == "", "merged is main's business, not a take-off"
     assert L._pr_look(tmp_path, "fix/tries", run=lambda *a, **k: 1 / 0) == ""
