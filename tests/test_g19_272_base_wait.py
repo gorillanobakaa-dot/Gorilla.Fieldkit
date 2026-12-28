@@ -22,6 +22,7 @@ def test_g19_272_rearm_merges_a_waiting_pull_request_once_the_base_requires_both
     state = {"missing": ["a", "b"]}
     monkeypatch.setattr(ship, "unrequired", lambda run, r, b: (state["missing"], ""))
     monkeypatch.setattr("fieldkit.method.batch.train_on", lambda slug: False)
+    monkeypatch.setattr("fieldkit.method.batch.keeper_runs_train", lambda slug: False)
     monkeypatch.setattr("fieldkit.method.shiprelease.repo_slug", lambda r: "o/r")
 
     def gh(run, r, *a):
