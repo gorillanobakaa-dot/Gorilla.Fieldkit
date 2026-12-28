@@ -236,16 +236,49 @@ def off(name, tree=None, git=installed._git):
         return "; ".join([f"taken off: {name}"] + said)
 
 
-def status(tree=None, git=installed._git):
-    """-> lines; a change whose files equal the commit the tree stands on has arrived with main and is forgotten."""
+def _pr_state(tree, name, run=None):
+    """-> the state GitHub gives the branch's pull request (OPEN, MERGED, CLOSED), '' when it could not be read."""
+    try:
+        from fieldkit import proc as fkproc
+        r = (run or fkproc.run)(["gh", "pr", "view", name, "--json", "state"], cwd=str(tree), capture_output=True, text=True)
+        return str(json.loads(r.stdout or "{}").get("state", ""))
+    except Exception:  # noqa: BLE001 - not read: never called merged
+        return ""
+
+
+def status(tree=None, git=installed._git, state=_pr_state):
+    """-> lines. 'on main now' only when the pull request reads MERGED (G19.490); a change whose files equal the commit
+    the tree stands on but whose pull request is not merged was taken off by an update: it stays listed, said so."""
     tree = installed.locate() if tree is None else tree
     rows, out = [], []
     for r in entries(tree):
-        ahead = git(tree, "diff", "--quiet", "HEAD", "--", *r["files"])[0]
-        out.append(f"{r['name']}: " + (f"live here, not on main yet ({len(r['files'])} file(s))" if ahead else "on main now"))
-        rows += [r] if ahead else []
+        if git(tree, "diff", "--quiet", "HEAD", "--", *r["files"])[0]:
+            out.append(f"{r['name']}: live here, not on main yet ({len(r['files'])} file(s))")
+            rows.append(r)
+        elif (s := state(tree, r["name"])) == "MERGED":
+            out.append(f"{r['name']}: on main now")
+        else:
+            out.append(f"{r['name']}: NOT live here and not merged (pull request {s or 'not read'}): an update took it off; "
+                       f"fieldkit installed live --again")
+            rows.append(r)
     _keep(tree, rows)
     return out or ["nothing is live here ahead of main"]
+
+
+def again(tree=None, git=installed._git):
+    """G19.490 step 2: after `installed sync` moved the tree, every change of the ledger goes on again from its patch.
+    One that arrived with main is forgotten; one that no longer fits is said by name. -> lines."""
+    tree = installed.locate() if tree is None else tree
+    rows = entries(tree)
+    return _rebuilt(tree, rows, git) if rows else []
+
+
+def again_line(tree):
+    """`again` for the sync's result line; a fault is said once and never stops the sync."""
+    try:
+        return "".join("; " + x for x in again(tree))
+    except Exception as e:  # noqa: BLE001
+        return f"; live repairs not put on again ({str(e)[:80]})"
 
 
 def _pr_look(tree, name, run=None):
@@ -304,6 +337,9 @@ def main(argv=None):
     a = sys.argv[1:] if argv is None else list(argv)
     if a[:1] == ["--off"] and len(a) == 2:
         print(off(a[1]))
+        return 0
+    if a[:1] == ["--again"]:
+        print("\n".join(again() or ["nothing to put on again"]))
         return 0
     if a[:1] == ["--list"] or not a:
         print("\n".join(settle() + status()))
