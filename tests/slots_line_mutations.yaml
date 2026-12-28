@@ -22,8 +22,8 @@
   why: "a brief gets an acceptance command that always passes"
 - file: fieldkit/lifecycle/slotfill.py
   swap:
-  - '            k = blocked_on(m.get("blocked_why")) if k == WAITS_BLOCKED else k'
-  - '            pass'
+  - '    return blocked_on(mine.get("blocked_why")) if k == WAITS_BLOCKED else k'
+  - '    return k'
   why: G19.527 the idle line says who a blocked row waits for
 - file: fieldkit/lifecycle/slotfill.py
   swap:

@@ -1152,6 +1152,11 @@ def blocked_on(why):
     return next((word for rx, word in BLOCKED_ON if rx.search(why or "")), WAITS_BLOCKED)
 
 
+def _said_word(k, mine):
+    """The reason the rule wrote down, with the door a blocked row waits for (G19.527)."""
+    return blocked_on(mine.get("blocked_why")) if k == WAITS_BLOCKED else k
+
+
 def idle_reasons(p, st, ctx):
     """G15.20: why the open rows could not start, in counts, for the SLOTS IDLE line.
     G17.87 (2026-12-23): the line said "51 other" of 80 open rows. Most were rows whose job was DONE and whose pull
@@ -1163,8 +1168,7 @@ def idle_reasons(p, st, ctx):
     for r in startable(p.plan_rows()):
         m = (st.get("rows") or {}).get(r["row"]) or {}
         if said.get(r["row"]):
-            k = said[r["row"]]
-            k = blocked_on(m.get("blocked_why")) if k == WAITS_BLOCKED else k
+            k = _said_word(said[r["row"]], m)
         elif m.get("closed"):
             k = {"nopr": "closed: done with no PR", "done": "closed: already done"}.get(m.get("kind"), "closed: plan_flip")
         elif m.get("tries", 0) >= MAX_TRIES:
