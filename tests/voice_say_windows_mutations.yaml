@@ -22,5 +22,5 @@
   swap:
   - '    return {"platform": "windows", "status": "ready" if cultures else "needs-setup", "ok": bool(cultures),'
   - '    return {"platform": "windows", "status": "ready", "ok": True,'
-  why: G19.516 step 4: a voice list that is not read is never shown as every language spoken
+  why: "G19.516 step 4 - a voice list that is not read is never shown as every language spoken"
   tests: [tests/test_voice.py::test_g19_516_windows_doctor_lists_the_five_languages_and_changes_nothing]

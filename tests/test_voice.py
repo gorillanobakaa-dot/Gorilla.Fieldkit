@@ -229,14 +229,15 @@ class _Run:
 
 
 def test_g19_516_windows_doctor_lists_the_five_languages_and_changes_nothing():
-    from fieldkit.voice import doctor as vd
-    d = vd.windows_doctor(run=_Run("en-US\nes-ES\n"))
+    from fieldkit.voice.doctor import windows_doctor, windows_lines, language_note
+    d = windows_doctor(run=_Run("en-US\nes-ES\n"), platform="win32")
     assert d["ok"] and d["languages"] == {"en": True, "es": True, "it": False, "pt": False, "ro": False}
-    assert [l for l in vd.windows_lines(d) if l.startswith("  NONE ro")], "a missing language is named, not hidden"
-    assert vd.language_note("ro", d).startswith("NOT spoken in ro"), "a sentence with no voice says so in one line"
-    assert vd.language_note("en", d) == ""
-    assert vd.windows_doctor(run=_Run("", rc=0))["status"] == "needs-setup"
-    assert vd.windows_doctor(run=_Run("", rc=1))["status"] == "not-read"
-    unread = vd.windows_doctor(run=_Run(boom=True))
+    assert [l for l in windows_lines(d) if l.startswith("  NONE ro")], "a missing language is named, not hidden"
+    assert language_note("ro", d).startswith("NOT spoken in ro"), "a sentence with no voice says so in one line"
+    assert language_note("en", d) == ""
+    assert windows_doctor(run=_Run("", rc=0), platform="win32")["status"] == "needs-setup"
+    assert windows_doctor(run=_Run("", rc=1), platform="win32")["status"] == "not-read"
+    unread = windows_doctor(run=_Run(boom=True), platform="win32")
     assert unread["status"] == "not-read" and not unread["ok"], "a failed read is said as not read, never as no voice"
-    assert vd.language_note("ro", unread) == ""
+    assert language_note("ro", unread) == ""
+    assert windows_doctor(run=_Run("en-US"), platform="linux")["status"] == "not-read", "no System.Speech off Windows"
