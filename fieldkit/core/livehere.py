@@ -178,8 +178,8 @@ def status(tree=None, git=installed._git):
 
 
 def _pr_look(tree, name, run=None):
-    """-> "red" when GitHub's required tests failed on the open pull request of this branch; "" for everything else
-    (green, running, merged, closed, unreadable): nothing comes off without proof."""
+    """-> "red" when GitHub's required tests failed on the open pull request of this branch, "closed" when it was
+    closed and not merged; "" for everything else (green, running, merged, unreadable): nothing comes off without proof."""
     try:
         from fieldkit import proc as fkproc
         # `gh pr view`, never `gh pr list`: the list cuts the checks at 100 (2026-12-27: 280 checks, the two required
@@ -187,24 +187,27 @@ def _pr_look(tree, name, run=None):
         r = (run or fkproc.run)(["gh", "pr", "view", name, "--json", "state,statusCheckRollup"], cwd=str(tree),
                                 capture_output=True, text=True)
         pr = json.loads(r.stdout or "{}")
-        if pr.get("state") == "CLOSED":              # closed, not merged: proof its change will never arrive
-            return "closed"
         checks = pr.get("statusCheckRollup") or [] if pr.get("state") == "OPEN" else []
     except Exception:  # noqa: BLE001 - GitHub not read: the change stays
         return ""
+    if pr.get("state") == "CLOSED":                    # MERGED is another word: `installed sync` settles that one
+        return "closed"
     return "red" if any(str(c.get("name", "")).startswith("test (") and c.get("conclusion") == "FAILURE" for c in checks) else ""
 
 
+WHY_OFF = {"red": ": its tests are red on GitHub; it runs here again when the repaired change is sent",
+           "closed": " (its pull request is closed, not merged)"}
+
+
 def settle(tree=None, look=_pr_look, git=installed._git):
-    """G19.475 step 4: a live change whose tests went red on GitHub comes off this computer. -> one line each."""
+    """G19.475 step 4: a live change whose tests went red on GitHub, or whose pull request was closed unmerged, comes off
+    this computer. Any other answer (open, merged, not read) leaves it: never on time alone. -> one line each."""
     tree = installed.locate() if tree is None else tree
     out = []
     for r in entries(tree):
-        why = look(tree, r["name"])
-        if why == "red":
-            out.append(off(r["name"], tree, git) + ": its tests are red on GitHub; it runs here again when the repaired change is sent")
-        elif why == "closed":
-            out.append(off(r["name"], tree, git) + ": its pull request is closed, not merged")
+        said = WHY_OFF.get(look(tree, r["name"]))
+        if said:
+            out.append(off(r["name"], tree, git) + said)
     return out
 
 

@@ -34,8 +34,9 @@ def run(diary, during, rounds=3):
 
 def test_an_alarm_written_while_it_listens_ends_the_listener_and_is_printed(diary):
     code, said = run(diary, [lambda: say(diary, "slot_fill", "woke Zero: SLOTS IDLE (keeper): a job slot is free")])
-    assert code == 0 and "SLOTS IDLE" in said[0] and "OLD alarm" not in said[0]
-    assert "zero listen" in said[1], "it says how to listen again"
+    assert code == 0 and said[0].startswith("ORDER:"), "the order to show it comes first (G19.477)"
+    assert said[1].startswith("KEEPER ALARM FOR ZERO") and "SLOTS IDLE" in said[1] and "OLD alarm" not in said[1]
+    assert "zero listen" in said[-1], "it says how to listen again"
 
 
 def test_an_alarm_from_before_it_started_and_other_keeper_lines_do_not_end_it(diary):
@@ -52,7 +53,7 @@ def test_a_half_written_line_is_read_when_it_is_whole(diary):
         with open(diary, "ab") as f:
             f.write(b'TS IDLE"}\n')
     code, said = run(diary, [half, rest])
-    assert code == 0 and "SLOTS IDLE" in said[0]
+    assert code == 0 and "SLOTS IDLE" in " ".join(said) and said[0].startswith("ORDER:")
 
 
 def test_the_mark_says_a_listener_runs_only_while_it_runs(diary, tmp_path):

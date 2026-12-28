@@ -217,6 +217,19 @@ def company_wait(repo, pr, pol=None, now=None):
         return math.ceil(need / 60)
     return max(0, math.ceil((need - (now - min(first))) / 60))
 
+def company_left(repo, pol=None, now=None):
+    """G19.450: {pr: minutes left} for each pull request the journal saw waiting for company, worked out from its first
+    sight now; reads only, writes no row. A pull request with a later merged/dropped row is not waiting."""
+    import time as _t
+    now = now or _t.time()
+    need, first, done = float((pol or {}).get("company_min", 10)) * 60, {}, set()
+    for x in read_journal(repo, last=2000):
+        if x.get("kind") == "company-wait" and "seen" in x:
+            first.setdefault(x.get("pr"), x["seen"])
+        elif x.get("kind") in ("merged", "dropped") and x.get("pr") is not None:
+            done.add(x["pr"])
+    return {pr: max(0, math.ceil((need - (now - t)) / 60)) for pr, t in first.items() if pr not in done and now - t < 86400}
+
 # -- 1. collect --------------------------------------------------------------------------------------------------------
 READERS = 8        # CI answers read side by side (2026-12-23: 66 requests one after another took 5 minutes, 143 calls)
 
@@ -1697,7 +1710,7 @@ def status(repo=".", gh=None):
     found = _lost_or_why(gh, repo) if gh else {"lost": [], "not_checked": []}
     return {"ok": not found["not_checked"], "rows": len(rows), "last": last,
             "left_out": [r for r in rows if r["kind"] == "left-out"][-10:], "run": batchwatch.last_run(),
-            "refusals": open_refusals(repo), **found}
+            "refusals": open_refusals(repo), "company_left": company_left(repo), **found}
 
 
 def _status_gh(repo):
@@ -1713,13 +1726,20 @@ def _lost_lines(d):
             f"NOT CHECKED{'' if x['pr'] is None else ' #' + str(x['pr'])}: {x['why']}" for x in d.get("not_checked") or []]
 
 
+def _run_lines(run):
+    """G18.90: what the newest started run said, also when it left no row; G19.450: how old those words are."""
+    if not run:
+        return []
+    out = [f"newest started run: pid {run['pid']}, {'running' if run['alive'] else 'ended'}; its output: {run['log']}"]
+    if run.get("wrote"):
+        out.append(f"  its log was last written {max(0, int((time.time() - run['wrote']) / 60))} min ago (the lines below are that old)")
+    return out + ["  " + x for x in run["tail"]]
+
+
 def status_lines(d):
     out = [f"{x['kind']} {json.dumps({k: v for k, v in x.items() if k != 'kind'})}" for x in d["last"]] or ["no batch yet"]
-    out += _lost_lines(d) + list(d.get("refusals") or [])
-    run = d.get("run")
-    if run:                                                # G18.90: what the newest started run said, also when it left no row
-        out.append(f"newest started run: pid {run['pid']}, {'running' if run['alive'] else 'ended'}; its output: {run['log']}")
-        out += ["  " + x for x in run["tail"]]
+    out += _lost_lines(d) + list(d.get("refusals") or []) + _run_lines(d.get("run"))
+    out += [f"#{pr} waits {m} min more for company (counted now from its first sight)" for pr, m in (d.get("company_left") or {}).items()]
     return out
 
 
