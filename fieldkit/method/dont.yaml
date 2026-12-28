@@ -2741,3 +2741,8 @@ rules:
     cost: "2026-12-28 01:00 and 03:05: two repairs adding to the end of ci-gates.yaml and dont.yaml did not fit together; the second one was refused."
     do: "livehere._appended: a patch that only adds lines at the end of a file is appended to the file as it is now (go_live and the sync's _rebuilt both use it)."
     proof: "tests/livehere_mutations.yaml"
+  - id: loop.a-process-number-given-to-another-program-is-no-train-run
+    dont: "Call a run alive because its process number is in use; the system gives a number away as soon as its program ends."
+    cost: "2026-12-28 07:58 to 08:20: the merge train's run (pid 7860, marked 07:46) stopped on a refused push; at 08:03 a job window got number 7860, the keeper read the train as running and started no batch run. Nothing merged for 35 minutes with 15 green changes waiting, and the marker would have held for four hours."
+    do: "batchwatch.another_program: the marker's number counts only when its program was started before the marker was written (core.proc.create_time); a start time that cannot be read changes nothing."
+    proof: "tests/batchwatch_pid_mutations.yaml"
