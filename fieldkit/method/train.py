@@ -540,10 +540,32 @@ def red_word(runs):
     return CUT if cut else "CI failed for"
 
 
+def settle_copies(runs):
+    """G19.484: a slow part has a second copy under the same name; the first copy to end with a result is the result.
+    -> (runs with one row per name, True when a copy decided). A red copy counts only when the other copy ended too."""
+    by = {}
+    for x in runs:
+        by.setdefault(x["name"], []).append(x)
+    out, settled = [], False
+    for rows in by.values():
+        good = [x for x in rows if x["status"] == "completed" and x["conclusion"] in ("success", "skipped", "neutral")]
+        if len(rows) > 1 and good:
+            out.append(good[0])
+            settled = settled or any(x["status"] != "completed" for x in rows)
+        elif len(rows) > 1 and any(x["status"] != "completed" for x in rows):
+            out.append(next(x for x in rows if x["status"] != "completed"))
+        else:
+            out.extend(rows)
+    return out, settled
+
+
 def ci_verdict(runs, sha, need=NEED_OS, workflows=(), slug=""):
     if not runs:
         return "none", f"no CI run for {sha[:10]} yet"
-    rerun = [w["name"] for w in workflows or () if w.get("status") != "completed"]
+    runs, settled = settle_copies(runs)
+    # a second copy still running is no re-run once its sister part gave the result
+    rerun = [w["name"] for w in workflows or () if w.get("status") != "completed"
+             and not (settled and w.get("event") == "workflow_dispatch")]
     if rerun:
         return "pending", f"workflow run(s) not finished for {sha[:10]} (a re-run?): {', '.join(rerun[:3])}"
     red = [x["name"] for x in runs if x["status"] == "completed" and x["conclusion"] not in ("success", "skipped",
