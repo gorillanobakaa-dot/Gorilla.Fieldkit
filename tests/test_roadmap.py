@@ -350,3 +350,18 @@ def test_g19_504_a_typed_folder_and_a_real_project_are_shown_as_they_are(tmp_pat
     out = capsys.readouterr().out
     assert "paint the door" in out and "the real one" not in out
 
+
+
+def test_g19_504_the_tick_writes_the_master_plan_copy_beside_the_page(toy, tmp_path):
+    copy = tmp_path / "MASTER-PLAN.md"
+    jobs = {"j": dict(CFG, out=str(toy / "J.md"), repo=str(toy), plan_copy=str(copy))}
+    row = cli.tick(now=time.time(), jobs=jobs)[0]
+    assert row["refreshed"] and row.get("plan_copy") == str(copy), row
+    assert "# Master plan (generated)" in copy.read_text(encoding="utf-8")
+
+
+def test_g19_504_a_job_without_a_plan_copy_writes_none(toy, tmp_path):
+    jobs = {"j": dict(CFG, out=str(toy / "J.md"), repo=str(toy))}
+    row = cli.tick(now=time.time(), jobs=jobs)[0]
+    assert "plan_copy" not in row and "plan_copy_error" not in row
+    assert not (tmp_path / "MASTER-PLAN.md").exists()
