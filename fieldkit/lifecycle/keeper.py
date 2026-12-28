@@ -1650,6 +1650,8 @@ def slot_look(p=None, cfg=None, now=None):
                "dry": False, "own": st.setdefault("own", {}),
                "model_jobs_per_day": cfg.get("model_jobs_per_day", MODEL_JOBS_PER_DAY)}
         from . import slotfill as _sf
+        from ..hog import registry as _hog
+        ctx["cost_stop_s"] = _hog.spent_s() + _hog.look_allowance_s()   # G19.462 step 4: starts are limited by measured cost
         _sf.round_begin()                    # G19.503: one list of pull request states, not one `gh pr view` per row
         try:                                 # (2026-12-28: 98 of 312 programs of one slot look)
             refill(p, cfg, st, ctx)
@@ -3729,6 +3731,11 @@ def refill(p, cfg, st, ctx):
         rc = cfg["rules"].get(name) or {}
         if not rc.get("enabled") or name not in RULES or (name == "waiting_start" and not waiting.items()):
             continue
+        if ctx.get("cost_stop_s") and started_a_job(ctx["actions"]):      # one job always starts; more only within the allowance
+            from ..hog import registry as _hog
+            if _hog.spent_s() >= ctx["cost_stop_s"]:
+                ctx["actions"].append(_act(name, "refill", "no more jobs in this look: it used its CPU allowance; the next look goes on", True))
+                return
         had = len(ctx["actions"])
         try:
             ctx["led"] = p.ledger()

@@ -186,3 +186,29 @@ def test_g19_456_dry_slot_fill_starts_nothing(monkeypatch):
     monkeypatch.setattr(slotfill, "rule_slot_fill", lambda *a: (_ for _ in ()).throw(AssertionError("started")))
     out = keeper.rule_slot_fill(None, {}, {}, {"dry": True})
     assert out and out[0]["key"] == "dry"
+
+
+def test_g19_462_a_look_that_used_its_cpu_allowance_starts_no_more_jobs(tmp_path, monkeypatch):
+    """Step 4: starting a job costs ~30 CPU-s (46-86 programs); a look stops starting when it spent its allowance."""
+    from fieldkit.hog import registry
+    cfg, ran = _setup(tmp_path, monkeypatch)
+    spent = {"s": 0.0}
+
+    def start(name):
+        def rule(p, rc, st, ctx):
+            ran.append(name)
+            spent["s"] += 40.0
+            return [keeper._act(name, "k", "task T-1 started", True)]
+        return rule
+    for n in STARTERS:
+        keeper.RULES[n] = start(n)
+    monkeypatch.setattr(registry, "spent_s", lambda: spent["s"])
+    st = keeper.load_state()
+    ctx = {"led": {}, "actions": [], "own": st["own"], "now": 2000.0, "cost_stop_s": 50.0}
+    keeper.refill(_Ports(tmp_path, free=5), cfg, st, ctx)
+    assert ran == ["died_restart", "queue_start"], "the first start is free; the second ran under 50 s; the third is refused"
+    assert "allowance" in ctx["actions"][-1]["what"]
+    ran.clear()
+    ctx = {"led": {}, "actions": [], "own": st["own"], "now": 2000.0}
+    keeper.refill(_Ports(tmp_path, free=5), cfg, st, ctx)
+    assert ran == STARTERS, "a pass (no allowance in ctx) is not limited"
