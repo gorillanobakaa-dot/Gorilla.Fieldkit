@@ -1946,6 +1946,11 @@ rules:
     cost: "2026-12-26 04:15 to 07:30: the plan close-out moved a finished row to docs/plan/done; .github/e2e/fast_path.py still added docs/plan/rows/QZ1.1.md, so git add failed (128) and main stood red for over three hours. Zero repaired the other red test at 04:40 and did not read the second failed job."
     do: "Before the push: `git grep OLD-PATH -- .github/e2e tests`, and repair each hit in the same change. After a main repair merges, read EVERY failed job of the next main run (`fk mainred`), not only the first."
     proof: ".github/e2e/fast_path.py"
+  - id: loop.no-batch-is-built-on-a-main-that-fails-what-the-batch-runs
+    dont: "Build and test a batch of finished changes on a main that already fails a check the batch must pass. Each batch fails on main's own fault, after its whole test time."
+    cost: "2026-12-28 19:53 to 21:04: main red on one check; the train built three batches (11 to 30 finished changes), each tested 20 to 30 minutes and failed on the same check; an hour of machines, nothing merged, the plan count stood still, the owner asked why twice."
+    do: "`fieldkit/method/batch.py` main_red_stop: the run reads main's failed required checks first; red and no repair of main among the members -> state main-red, each waiting change named with the check, nothing built. A batch holding a fix/main-* branch is built. Repair main first: `fieldkit ci mainred`."
+    proof: "tests/test_batch_main_red.py"
   - id: ci.a-hook-change-runs-the-checks-that-read-the-hook
     dont: "Let a pull request that changes a git hook (hooks/NAME) merge without running the whole-system scripts that read that hook's text. They ran only on main, after the merge."
     cost: "2026-12-28 19:53 to 20:35: the commit hook's plan check moved into fieldkit/method/hookrun.py; the pull request was green; .github/e2e/one_master_plan.py still looked for the words in hooks/pre-commit; main red, a batch of 11 finished changes red, the plan count stood still. Second time for this class in three days."
