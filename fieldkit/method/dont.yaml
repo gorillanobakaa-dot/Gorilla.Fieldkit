@@ -1000,6 +1000,11 @@ rules:
     cost: "2026-12-25: the stall alarm said no merge for 474 min and started a paid diagnosis job; the only PR waiting was minutes old, the rest of the time the queue was empty."
     do: "Start the clock when the waiting work was first seen ready, never before the last finish. An empty queue is no stall."
     proof: tests/test_flaky_auto.py
+  - id: loop.blocked-names-what-starts-it-again
+    dont: "Set a step to blocked with no timer and no later offer, so it waits for a person for ever."
+    cost: "2026-12-27 audit W153: a port step that two rungs refused sat blocked in autoport._reauthor with nothing to start it."
+    do: "After 24 h the step goes back to failed once and the journal says offered-again; a third refusal parks it."
+    proof: tests/test_buildh_autoport.py
   - id: data.a-cut-list-is-not-a-whole
     dont: "Divide what a capped listing returned by the whole period, or let two commands count the same thing."
     cost: "2026-12-24: `ship numbers` read 400 closed requests, divided by 7 days and said 44.7 merges a day; GitHub counted 314 on the last whole day and `fk kpi` was right."
