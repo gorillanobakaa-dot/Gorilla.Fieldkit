@@ -226,8 +226,8 @@ def running_behind(root=None):
             return ""
         return (f"WARNING: this fieldkit runs OLD code: {root} is {behind} commit(s) behind {BRANCH}. "
                 "Fix: fieldkit installed sync")
-    except Exception:  # noqa: BLE001
-        return ""
+    except Exception as e:  # noqa: BLE001 - a broken git call is "cannot tell", never "level"
+        return f"cannot tell whether this fieldkit runs old code: {type(e).__name__}: {str(e)[:100]}"
 
 
 def inspect_cached(tree, env=None, now=None):
@@ -595,7 +595,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         return _fail(row, f"refused: checkout of {new[:10]} failed: {err[:160]}")
     row["action"] = "moved"
     from . import sync as _sync
-    _sync._journal_take(str(tree), old, new)
+    row["why"] = row.get("why", "") + _sync._journal_take(str(tree), old, new)
     _, changed, _ = _git(tree, "diff", "--name-only", old, new, "--", "pyproject.toml")
     pip = ""
     if changed:
@@ -714,7 +714,7 @@ def hook_line(call, event):
             return ""
         row = inspect_cached(locate_cached())
         if row["verdict"] == "NOT-FOUND":
-            return ""
+            return ""   # normal on a machine that runs from a checkout (module docstring): never a line per session
         if row["verdict"] == "OK":
             from ..github import standing
             return standing.hook_line()
