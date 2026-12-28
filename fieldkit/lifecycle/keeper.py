@@ -1796,6 +1796,10 @@ def rule_held_ci(p, cfg, st, ctx):
     """G19.230: a CI job that is HELD (fieldkit gh why) is said once per job, with its whole line, as the keeper's own
     action. Reads only unfinished runs; a failed read says nothing and the next round asks again."""
     from ..github import ghcore, why
+    # The open list of the round already says whether any check is unfinished: no unfinished check, no question to GitHub.
+    unfinished = any(c.get("status") not in (None, "COMPLETED") for r in ctx.get("prs") or [] for c in r.get("statusCheckRollup") or [])
+    if not unfinished:
+        return []
     gh = ghcore.reader()
     slug = getattr(p, "slug", None) or why._slug(p.repo)[0]
     try:
