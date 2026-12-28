@@ -12,8 +12,9 @@ def _run(calls):
     return run
 
 
-def test_one_listing_answers_every_timer_with_one_program_start():
+def test_one_listing_answers_every_timer_with_one_program_start(monkeypatch):
     calls = []
+    monkeypatch.setattr(schedule.sys, "platform", "win32")
     ls = schedule.task_listing(_run(calls))
     assert ls == {"fk-a": "ready", "fk-b": "disabled"}
     a, b, c = {"task": "fk-a"}, {"task": "fk-b"}, {"task": "fk-c"}

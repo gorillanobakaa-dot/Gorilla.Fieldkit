@@ -300,6 +300,8 @@ def differs(steps):
 def task_listing(run=fkproc.run):
     """ONE `schtasks /Query` for every task -> {name: status lower-cased}, or None when it cannot be read (G19.511)."""
     import csv
+    if sys.platform != "win32":
+        return None   # Linux and macOS ask systemd and launchd, one unit at a time (scheduled)
     try:
         r = run(["schtasks", "/Query", "/FO", "CSV", "/NH"], capture_output=True, text=True, errors="replace")
     except OSError:
@@ -386,12 +388,10 @@ def scheduled(platform=None, run=fkproc.run, home=None, job=NET, listing=None):
     """-> (installed?, detail). `listing` (task_listing) answers a Windows ask with no program started."""
     platform = platform or sys.platform
     try:
-        if platform == "win32" and listing is not None:
-            ok = job["task"] in listing
-            return ok, f"task {job['task']!r} " + ("installed" if ok else "not installed")
         if platform == "win32":
-            r = run(["schtasks", "/Query", "/TN", job["task"]], capture_output=True, text=True)
-            return r.returncode == 0, f"task {job['task']!r} " + ("installed" if r.returncode == 0 else "not installed")
+            ok = job["task"] in listing if listing is not None else run(
+                ["schtasks", "/Query", "/TN", job["task"]], capture_output=True, text=True).returncode == 0
+            return ok, f"task {job['task']!r} " + ("installed" if ok else "not installed")
         if platform.startswith("linux"):
             r = run(["systemctl", "--user", "is-enabled", f"{job['unit']}.timer"], capture_output=True, text=True)
             return r.returncode == 0, f"{job['unit']}.timer {(r.stdout or '').strip() or 'not installed'}"
