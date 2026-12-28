@@ -528,6 +528,21 @@ def merged_a_part(t, row, merged):
     return word in ("partly", "done") and (n or "").isdigit() and bool(merged(int(n)))
 
 
+def _part_no(t, row):
+    from . import batchrows
+    return batchrows.outcomes(t.get("note") or "").get(row, ("", ""))[1]
+
+
+def parts_moved(jobs, row, merged):
+    """How many DIFFERENT merged pull requests the jobs named for `row`: the steps the row really moved. The same
+    number named again is no new step. 2026-12-28 08:03 to 08:18: row G19.483 (left: a week of numbers and the next
+    release) got four model jobs in 16 minutes; each answered `partly:3909`, each was "a merged part, no used try",
+    and the row started again at once, without end."""
+    if not merged:
+        return 0
+    return len({_part_no(t, row) for t in jobs if merged_a_part(t, row, merged)})
+
+
 def _jobs_of(led, row, since):
     """The jobs of the ledger that named `row` in their brief and started after `since`."""
     return [t for t in led.values() if row in _row_ids_cached(str(t.get("brief") or "")) and _epoch(t.get("at")) > since]
@@ -551,7 +566,7 @@ def real_tries(led, row, mine, ltries, merged=None):
     if max(kept, ltries) < MAX_TRIES or (kept <= ltries and not merged):   # the rare case only: one more pass per stuck row
         return max(kept, ltries)
     mine_now = _jobs_of(led, row, mine.get("reset_at", 0))
-    moved = sum(1 for t in mine_now if merged and merged_a_part(t, row, merged))
+    moved = parts_moved(mine_now, row, merged)
     spared = _unused(mine_now, row)
     return max(ltries - moved, kept - spared - moved, 0)
 

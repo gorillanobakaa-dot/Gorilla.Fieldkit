@@ -2761,3 +2761,8 @@ rules:
     cost: "Batch 3791: 15 of 16 parts done in 1 to 13 min; part 2 on Windows took 52 min and held 13 changes (2026-12-28)."
     do: "A part that runs over 3x the middle value of its finished sisters gets a second copy on a fresh machine; the first to end with a result counts. The wait line names the part in plain words."
     proof: "tests/test_g19_278_progress_wait.py"
+  - id: loop.the-same-merged-part-frees-a-try-once
+    dont: "Give a row its try back for a merged part that an earlier job of the row already named."
+    cost: "2026-12-28 08:03 to 08:18: row G19.483, which waits only for a week of numbers and the next release, got four model jobs in 16 minutes. Each answered partly with the same pull request 3909; the count read each as a new merged step and started the row again. Rows G19.233, G19.461 and G19.497 went the same way all morning."
+    do: "slotfill.parts_moved counts the different merged pull requests the jobs named; a number named again is a used try, so the fifth such job ends the row's tries for the day."
+    proof: "tests/row_rechecked_before_start_mutations.yaml"

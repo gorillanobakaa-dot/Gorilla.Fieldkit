@@ -182,7 +182,7 @@
   why: G19.472 the slot filler itself must ask for the real tries, not only own the function
 - file: fieldkit/lifecycle/slotfill.py
   swap:
-  - '    moved = sum(1 for t in mine_now if merged and merged_a_part(t, row, merged))'
+  - '    moved = parts_moved(mine_now, row, merged)'
   - '    moved = 0'
   why: G19.487 a row done step by step is locked for a day after four merged steps (22 rows on 2026-12-28)
 - file: fieldkit/lifecycle/slotfill.py
@@ -210,3 +210,8 @@
   - "End your report note with one line naming every row: `ROWS: {first}=done:PR_NUMBER {second}=partly:PR_NUMBER` (done"
   - "End your report note with one line naming every row: `ROWS: {first}=done {second}=partly:PR_NUMBER` (done"
   "why": "G19.500 the order showed a bare done, the answer the keeper refuses; three merged rows used every try (2026-12-28)"
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    return len({_part_no(t, row) for t in jobs if merged_a_part(t, row, merged)})'
+  - '    return len([_part_no(t, row) for t in jobs if merged_a_part(t, row, merged)])'
+  why: G19.501 a row that only waits got four model jobs in 16 minutes, each naming the same merged part (2026-12-28)
