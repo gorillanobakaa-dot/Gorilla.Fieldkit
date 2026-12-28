@@ -52,7 +52,7 @@ def test_idle_note_counts_its_repeats_of_one_reason():
 
 
 # kinds marked program or job whose ending code is not yet named in wakes.yaml (G19.253 step 4): the list only shrinks
-NO_CODE_YET = {"batchred", "ghost", "unmerged", "rotating", "unpriced", "unhandled", "stalled"}
+NO_CODE_YET = {"batchred", "unmerged", "rotating", "unpriced", "unhandled", "stalled"}
 
 
 def test_a_program_or_job_kind_names_the_code_that_ends_it():
