@@ -391,13 +391,17 @@ def _is_name(target) -> bool:
     return sys.platform == "win32" and not str(target).isdigit()
 
 
+def _starts_of(target) -> dict:
+    named = not str(target).isdigit()
+    return {"autostart": autostart(target) if named else [], "lent_by": shortcuts(target) if _is_name(target) else []}
+
+
 def answer(target, cfg=None, table=None, with_history=True) -> dict:
     cfg = cfg or config()
     table = table if table is not None else live_table()
     rows = matches(target, table)
     res = {"target": str(target), "live": [explain(r, table, cfg) for r in rows[:5]], "running": len(rows)}
-    res["autostart"] = autostart(target) if not str(target).isdigit() else []
-    res["lent_by"] = shortcuts(target) if _is_name(target) else []
+    res.update(_starts_of(target))
     if with_history and (not rows or not any(x["session"] or x["api_call"] for x in res["live"])):
         res["history"] = history(target, paths=[r["exe"] for r in rows if r.get("exe")])
     return res
