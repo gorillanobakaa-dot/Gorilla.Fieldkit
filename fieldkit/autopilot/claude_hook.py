@@ -18,6 +18,10 @@ import os
 import sys
 import time
 
+# G19.334 (audit W210, owner yes inbox 710): a broken hook still denies, and says what to do about it
+ERROR_FIX = ("FIX: the safety check itself broke, not your call. Run `python -m fieldkit.autopilot.claude_hook` by hand "
+             "with `{}` on its input to see the error, repair that, then try the call again.")
+
 if not __package__:                                    # started by its path (run.hook_command): this copy's code first,
     sys.path[0] = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # never the work folder's
 
@@ -40,7 +44,9 @@ def post(stdin=sys.stdin, stdout=sys.stdout):
     try:
         json.load(stdin)
         msg = budget.hook_post(job)
-    except Exception:  # noqa: BLE001 - a message is a courtesy; never break the run over it
+    except Exception as e:  # noqa: BLE001 - a message is a courtesy; never break the run over it
+        from fieldkit.autopilot import room
+        room.note_failure("budget warning (claude_hook.post)", e)      # G19.333 W209: quiet no more, still fail-open
         return 0
     if msg:
         stdout.write(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": msg}}))
@@ -65,7 +71,7 @@ def main(stdin=sys.stdin, stdout=sys.stdout):
         if decision == "allow":
             routed = toolrouter.verdict(payload)
     except Exception as e:  # noqa: BLE001 - a broken hook must not open the door
-        payload, decision, why = {}, "deny", f"autopilot hook error ({e}); denied to be safe"
+        payload, decision, why = {}, "deny", f"autopilot hook error ({e}); denied to be safe. {ERROR_FIX}"
     _log(hardlines, payload, decision, why)
     if decision == "deny":
         # 2026-11-09: the guard's own refusals never reached the refusals ledger, so the v0.9.0 release-ready block
