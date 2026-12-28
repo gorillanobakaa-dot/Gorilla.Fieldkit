@@ -1640,3 +1640,14 @@ def test_g19_265_the_keeper_answers_a_read_the_job_asked_for(tmp_path):
     assert asked == [("run", "7"), ("pull request", "9")]
     out = (tmp_path / "needs-answers.txt").read_text(encoding="utf-8")
     assert 'pull request 9 = {"state": "MERGED"}' in out and "run 7 = unreadable" in out
+
+
+def test_g19_231_an_answered_inbox_item_in_the_reason_frees_the_row():
+    """G19.231 (8): "blocked: inbox 649" ends when the owner approved or closed item 649."""
+    class P:
+        answered = {"649"}
+        def inbox_answered(self, n): return n in self.answered
+        def pr_merged(self, n): return {"state": "OPEN"}
+        def on_main(self, commit="", paths=()): return "no"
+    assert "inbox item 649" in slotfill.released(P(), "G1.1", "waits for inbox 649")
+    assert slotfill.released(P(), "G1.1", "waits for inbox 650") == ""

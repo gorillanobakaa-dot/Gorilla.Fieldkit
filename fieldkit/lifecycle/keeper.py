@@ -942,6 +942,12 @@ class Ports(HookPorts):
         from ..autopilot import inbox
         return any(str(it.get("n", it.get("id"))) == str(n) for it in inbox.items(None) if it.get("state") != "open")
 
+    def inbox_answered(self, n):
+        """True when owner item n is approved or no longer open; an unknown item is still waiting."""
+        from ..autopilot import inbox
+        return any(str(it.get("n", it.get("id"))) == str(n) and (it.get("state") != "open" or it.get("approved"))
+                   for it in inbox.items(None))
+
     # approved inbox items (rule approved_stale)
     def approved_inbox(self):
         from ..autopilot import inbox

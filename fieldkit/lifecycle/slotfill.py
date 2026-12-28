@@ -1225,6 +1225,7 @@ def _tell(p, text):
 
 RELEASE_PR = re.compile(r"(?:pull request|\bPR)\s*#?(\d{2,6})\b|#(\d{2,6})\b", re.I)
 RELEASE_ROW = re.compile(r"(?<![\w.])([A-Z]{1,3}\d+(?:\.\d+[a-z]?)+)(?![\w.])")
+RELEASE_INBOX = re.compile(r"\binbox(?:\s+item)?\s*#?(\d{1,6})\b", re.I)
 RELEASE_RUN = re.compile(r"\brun\s*#?(\d{9,13})\b", re.I)
 RELEASE_COMMIT = re.compile(r"\b(?:commit|fixed in)\s+([0-9a-f]{7,40})\b", re.I)
 BLOCK_KEYS = ("blocked_job", "blocked_mark", "blocked_why", "blocked_n", "blocked_at", "blocked_open")
@@ -1249,6 +1250,10 @@ def released(p, row, why):
     over = _run_or_commit_over(p, why)
     if over:
         return over
+    ask = getattr(p, "inbox_answered", None)             # G19.231 (8): the owner's yes or a closed item frees the row
+    for n in (RELEASE_INBOX.findall(why) if ask else ()):
+        if ask(n):
+            return f"inbox item {n} is answered"
     named = [i for i in RELEASE_ROW.findall(why) if i != row]
     if not named:
         return ""
