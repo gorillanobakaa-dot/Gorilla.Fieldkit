@@ -72,3 +72,12 @@ def test_g19_517_only_the_waiter_gives_up_while_github_is_away_and_other_errors_
         assert "404" in str(e)
     else:
         raise AssertionError("an error that is not the network must end the wait")
+
+
+def test_g19_517_the_words_of_a_host_that_does_not_answer_are_the_network_too():
+    # 28 Dec 2026 14:57: two waits ended on these words one minute after the first repair went live
+    words = ("gh pr view 7: :443: connectex: A connection attempt failed because the connected party did not properly "
+             "respond after a period of time")
+    clock, sleep = _clock()
+    gh = _GhDrops(["OPEN", "MERGED"], bad={1, 2}, words=words)
+    assert train.wait_merged(gh, 7, 3600, sleep=sleep, clock=clock)["state"] == "merged"

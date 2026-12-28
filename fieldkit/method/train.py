@@ -69,7 +69,8 @@ RATE_WAITS = (30, 90)
 # G19.517 (28 Dec 2026): one dropped connection ("wsarecv: An existing connection was forcibly closed by the remote
 # host") ended a background wait on a pull request with exit 3; nobody was woken at the merge. The network's own words:
 NET_DOWN = re.compile(r"forcibly closed|connection reset|wsarecv|wsasend|i/o timeout|TLS handshake timeout|"
-                      r"no such host|unexpected EOF|connection refused|HTTP 50[234]", re.I)
+                      r"no such host|unexpected EOF|connection refused|HTTP 50[234]|connectex|connection attempt failed|"
+                      r"failed to respond|dial tcp|network is unreachable", re.I)
 READS = {("pr", "view"), ("pr", "list"), ("pr", "checks"), ("run", "view"), ("run", "list")}
 WRITES = ("-X", "--method", "-f", "-F", "--field", "--raw-field", "--input")
 
