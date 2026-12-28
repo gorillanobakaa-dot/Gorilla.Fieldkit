@@ -29,3 +29,8 @@
   - '{id: answer-first, class: workflow'
   - '{id: answer-first-x, class: workflow'
   why: the gate has no row in gates.yaml
+- file: fieldkit/autopilot/answerfirst.py
+  swap:
+  - '        if OVERRIDE in str((call.get("tool_input") or {}).get("command", "")):'
+  - '        if False:'
+  why: the override command is never refused by the gate it lifts

@@ -9,6 +9,7 @@ import os
 import re
 from pathlib import Path
 
+OVERRIDE = "override answer-first"                       # the command that lifts the gate
 LOOKUPS = 1                                              # look-up calls allowed before the answer
 WORDS = "Answer the person now, then go on: write your answer to their question in words, then continue the work."
 
@@ -79,6 +80,9 @@ def refusal(call) -> str:
         if not f.exists():
             return ""
         m = json.loads(f.read_text(encoding="utf-8"))
+        if OVERRIDE in str((call.get("tool_input") or {}).get("command", "")):
+            f.unlink()                                   # its own way out is never refused by the gate it lifts
+            return ""
         if any(_kind(e) == "text" for e in _entries_from(call["transcript_path"], m["at"])):
             f.unlink()                                   # the person has their words
             return ""
