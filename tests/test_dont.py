@@ -164,3 +164,12 @@ def test_the_push_gate_reads_the_branchs_own_list_and_names_the_bad_rule(tmp_pat
     gate = next(g for g in shippreflight.load() if g["id"] == "dont-list")
     assert gate["fn"] == "fieldkit.method.mistakes:dont_gate"
     assert shippreflight.wakes(gate, ["fieldkit/method/dont.yaml"]) and not shippreflight.wakes(gate, ["README.md"])
+
+
+def test_a_proof_row_that_moved_to_done_is_still_a_proof(tmp_path):
+    (tmp_path / "docs/plan/done").mkdir(parents=True)
+    (tmp_path / "docs/plan/done/G1.1.md").write_text("x", encoding="utf-8")
+    rule = dict(GOOD, proof="docs/plan/rows/G1.1.md")
+    assert mistakes.dont_check([rule], root=tmp_path, projects=[]) == []
+    gone = dict(GOOD, proof="docs/plan/rows/G1.2.md")
+    assert "is not a file here" in mistakes.dont_check([gone], root=tmp_path, projects=[])[0]["why"]
