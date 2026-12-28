@@ -1314,6 +1314,23 @@ def test_a_member_whose_head_moved_after_the_merge_stays_open_with_a_comment():
     assert g.closed == [2] and [n for n, _ in g.said] == [1] and "bbbbbbbbb" in g.said[0][1]
 
 
+def test_g19_341_a_member_with_a_newer_head_is_not_merged_at_the_old_one():
+    """G19.341: the batch merged at the build-time head; a member that got a commit later is never closed as merged."""
+    said, closed = [], []
+
+    class G:
+        def pr(self, n):
+            return {"state": "MERGED" if n == 9 else "OPEN", "headRefOid": "n" * 40}
+
+        def comment(self, n, body):
+            said.append(n)
+
+        def close(self, n, c):
+            closed.append(n)
+    assert batch._land(G(), 9, "h", [{"pr": 3548, "head": "o" * 40}]) == ""
+    assert said == [3548] and closed == []
+
+
 class ClosedGH:
     """GitHub's list of closed, unmerged pull requests, as (number, head); `asked` counts the questions."""
     CLOSED_PAGE = 200

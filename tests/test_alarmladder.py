@@ -174,6 +174,7 @@ def test_a_refused_inbox_is_tried_again_and_a_silent_voice_is_written_down(tmp_p
     assert len(filed) == 1
 
 
+
 def test_an_action_named_while_the_owner_is_told_survives(tmp_path):
     _open(tmp_path)
 
@@ -193,6 +194,15 @@ def test_the_third_alarm_with_one_cause_files_one_plan_row_by_itself(tmp_path, m
         assert len(rows) == (1 if i >= 2 else 0)          # the case is there: nothing before the third, one after
         L.cleared(CAUSE, i * 1000 + 1, tmp_path)
     assert rows[0][0] == "G19.229-alarm-slots" and TEXT in rows[0][1]
+
+def test_an_alarm_nobody_read_because_zero_is_stopped_reaches_the_owner_at_20_minutes(tmp_path):
+    said, filed = [], []
+    assert _tick(tmp_path, 0, said, filed) == []           # the alarm stands, no note was ever read or answered
+    assert L._state(tmp_path)[CAUSE]["open"] is not None   # the case is there: an episode with no answer
+    assert _tick(tmp_path, 19, said, filed) == []
+    assert _tick(tmp_path, 20, said, filed) == [CAUSE]
+    assert said == ["9 of 34 machines for 20 minutes, the AI could not be told"]
+    assert len(filed) == 1
 
 
 def test_g19_471_an_answer_to_an_alarm_that_already_ended_is_not_called_bare(tmp_path):

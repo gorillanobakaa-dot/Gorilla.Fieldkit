@@ -1079,7 +1079,7 @@ class Ports(HookPorts):
         asked NOW: a start rests on it."""
         g = self.gh()
         return self._rows_held(g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX),
-                                       "--json", "number,headRefName,files") or [])
+                                       "--json", "number,title,headRefName,files") or [])
 
     def row_requests_listed(self):
         """The same from the open list this round already read (G19.132); asked when the round keeps none: the read
@@ -1088,10 +1088,29 @@ class Ports(HookPorts):
         kept = slotfill.round_kept(("open_prs",))
         return self._rows_held(kept["rows"]) if kept else self.row_requests()
 
+    _ROW_ID = re.compile(r"(?<![\w.])G\d+\.\d+(?![\w]|\.\w)")
+
     def _rows_held(self, rows):
-        """A parked request holds no row: nobody works on it."""
-        return {Path(f["path"]).stem: r["number"] for r in rows if not self.parked(r.get("headRefName") or "")
+        """A parked request holds no row: nobody works on it. It holds the row files it changes and (G19.474) the row
+        ids its title or commits name."""
+        held = {Path(f["path"]).stem: r["number"] for r in rows if not self.parked(r.get("headRefName") or "")
                 for f in r.get("files") or [] if f["path"].startswith(("docs/plan/rows/", "docs/plan/done/"))}
+        for rid, n in self._rows_named(rows).items():
+            held.setdefault(rid, n)
+        return held
+
+    def _rows_named(self, rows):
+        """2026-12-27: a request built G19.470 without its file; a second paid job built it again.
+        The list of open requests never asks for commits: with them GitHub refused the whole question (1,000,000
+        nodes, limit 500,000) and no plan row started for 15 minutes on 2026-12-28. A caller that has them may pass them."""
+        named = {}
+        for r in rows:
+            if self.parked(r.get("headRefName") or ""):
+                continue
+            said = [r.get("title") or ""] + [c.get("messageHeadline") or "" for c in r.get("commits") or []]
+            for rid in self._ROW_ID.findall(" ".join(said)):
+                named.setdefault(rid, r["number"])
+        return named
 
     def pr_merged(self, n):
         """One question per pull request and pass, whoever asks. 2026-12-23: 25 rows of one job asked 25 times about the
@@ -1551,6 +1570,16 @@ def flip_look(p=None, cfg=None, now=None):
 SLOT_LOOK = "keeper slot look"        # its own loop in loops.jsonl: its cost rests only itself
 
 
+def _retries(st, now):
+    """`fk queue retry` asks through a file (no lost update): taken in at a round and at a resting keeper's look for free
+    places. 2026-12-28 04:14: Zero freed twelve rows with six of eight places free; the answer was "applied at the
+    keeper's next tick", and a round came once in 45 minutes."""
+    from . import slotfill as _sf
+    if _sf.apply_retry_requests(st, now):
+        save_state(st)
+        _sf.clear_retry_requests()
+
+
 def slot_look(p=None, cfg=None, now=None):
     """What a resting keeper still does for the job places: a free place -> the starters of a pass (refill), nothing
     else of a round. 2026-12-27 15:17: a round of 236 CPU-seconds rested 33 minutes; seven of eight places stood free
@@ -1564,6 +1593,7 @@ def slot_look(p=None, cfg=None, now=None):
         if not held:
             return []
         st = load_state()
+        _retries(st, now)                              # a row Zero freed starts at this look, not at the next round
         led = p.ledger()
         if p.free_slots(led) <= 0:
             return []
@@ -1606,7 +1636,7 @@ def _resting_part(name, look, work=""):
             print(f"keeper {a['rule']}: {a['what']}")
     except Exception as e:  # noqa: BLE001 - GitHub or git did not answer: the next timer run asks again
         print(f"{name}: failed ({type(e).__name__}: {str(e)[:160]})")
-    _hog.note_loop(work if work and started_a_job(did) else name)
+    _hog.note_loop(work if work and started_a_job(did) else name, part=True)     # its own cost only
 
 
 def _resting_look():
@@ -2488,6 +2518,9 @@ def _riding(p, ctx):
     return out
 
 
+CONFLICT_TRIES = 3   # G19.480: a job that ended and left the head unchanged is offered again, up to this many times per head
+
+
 def _conflict_repairs(p, cfg, st, ctx):
     """Keeper item 2 (2026-12-16): a PR that conflicts with main is plan work like a row: a repair job starts from a free
     slot, once per head, and the daily cap of jobs nobody asked for does not apply. A conflict that is gone when the job
@@ -2497,7 +2530,8 @@ def _conflict_repairs(p, cfg, st, ctx):
     for pr in _open_conflicts(p, ctx["prs"]):
         n, head, branch = pr["number"], pr["headRefOid"], pr["headRefName"]
         key = f"conflict:{branch}:{head}"
-        if key in st["done"] or _no_job_needed(p, pr, ctx, conflict=True):
+        tries = st.setdefault("conflict_tries", {})
+        if tries.get(key, 1 if key in st["done"] else 0) >= CONFLICT_TRIES or _no_job_needed(p, pr, ctx, conflict=True):
             continue
         if gone(pr):
             continue
@@ -2508,6 +2542,7 @@ def _conflict_repairs(p, cfg, st, ctx):
         bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
         bp.write_text(conflict_brief(pr, _plan_for(p, cfg, ctx, pr)), encoding="utf-8")
         st["done"][key] = ctx["stamp"]
+        tries[key] = tries.get(key, 0) + 1
         a = _start_repair(p, pr, key, bp, f"repair job for conflicting PR {n} ({branch}, {head[:8]})", ctx)
         out.append(a)
         if a["ok"]:
@@ -2822,6 +2857,8 @@ def rule_waiting_start(p, cfg, st, ctx):
 
 def rule_slot_fill(p, cfg, st, ctx):
     from . import slotfill
+    if ctx.get("dry"):                               # G19.456 step 5: a dry look starts no job
+        return [_act("slot_fill", "dry", "dry run: the slot-fill rule starts nothing", False)]
     return slotfill.rule_slot_fill(p, cfg, st, ctx)
 
 def rule_plan_flip(p, cfg, st, ctx):
@@ -3639,9 +3676,7 @@ def _tick(p=None, cfg=None, now=None, dry=False):
                     "holder": lock_holder()}
         st = load_state()
         from . import slotfill as _sf
-        if _sf.apply_retry_requests(st, now):              # `fk queue retry` asks through a file (no lost update)
-            save_state(st)
-            _sf.clear_retry_requests()
+        _retries(st, now)
         led = p.ledger()
         try:
             prs = p.prs()

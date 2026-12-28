@@ -190,3 +190,13 @@
   - '    return word in ("partly", "done") and (n or "").isdigit() and bool(merged(int(n)))'
   - '    return (n or "").isdigit() and bool(merged(int(n)))'
   why: G19.487 a job that was blocked and only names a pull request counts as progress
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '`fk gh log RUN` (why a run failed)'
+  - '`gh run view RUN`'
+  why: G19.492 a job is sent to plain gh, which has no sign-in in a job; five rows stood blocked on it (2026-12-28)
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '"gh is not signed in" is never a reason to call a row blocked.'
+  - '"gh is not signed in".'
+  why: G19.492 a job may again end a row as blocked for a sign-in it never needed
