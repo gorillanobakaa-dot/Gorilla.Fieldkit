@@ -1659,3 +1659,12 @@ def test_a_batch_built_ahead_is_built_again_when_main_moved_under_it(world, monk
     same = dict(hit, base_was=gh.base_head("main"))
     assert batch.built_ahead(gh, {(3,): same}, [{"pr": 3}], lambda g: pytest.fail("built again")) is same
     assert batch.after_ahead({(3,): same}, [([{"pr": 3}], 1)]) == 1 and batch.after_ahead({(3,): None}, [([{"pr": 3}], 1)]) == 0
+
+
+def test_a_red_batch_built_ahead_keeps_its_verdict_when_main_moved(world):
+    gh = world["gh"]
+    gh.ci_state = lambda sha: ("red", "")
+    hit = {"ahead_pr": 7, "base_was": "old", "head": "abc", "members": [{"pr": 3}]}
+    assert gh.base_head("main") != "old"                       # the case is there: main moved
+    assert batch.built_ahead(gh, {(3,): hit}, [{"pr": 3}], lambda g: pytest.fail("built again")) is hit
+    assert not gh.closed
