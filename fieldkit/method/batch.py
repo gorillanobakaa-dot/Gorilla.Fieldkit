@@ -1415,6 +1415,11 @@ def _solo(gh, rep, take, base):
                 next=f"#{take[0]['pr']} goes alone: GitHub merges it" if ok else said)
 
 
+def _last_refusal(last):
+    """G19.270 (W87): the same-heads line names what was refused last, whole, on one line."""
+    return f" (last refusal: {' '.join(str(last.get('why') or last.get('state') or '').split())})"
+
+
 def _early_stop(repo, gh, rep, take, rows, pol, base, sig):
     """The answers that end a run before anything is built: the same refusal again, a lone PR (company wait, solo),
     fewer than two PRs. -> the run's answer, or None when the group is built."""
@@ -1422,8 +1427,7 @@ def _early_stop(repo, gh, rep, take, rows, pol, base, sig):
     if take and last.get("heads") == sig:              # G18.94: the same heads on the same main get the same refusal
         return dict(rep, ok=False, state="refused-unchanged", next="the push gates refused these same PR heads on this same "
                     "main and no PR is refused alone: nothing is built until one of them or main changes "
-                    f"(last refusal: {' '.join(str(last.get('why') or last.get('state') or '').split())}; "
-                    "`fieldkit ship batch status` shows it with the gate's fix)")
+                    + _last_refusal(last))
     fresh, early = _lone_wait(repo, gh, rep, take, pol, base)
     if early:
         return early
