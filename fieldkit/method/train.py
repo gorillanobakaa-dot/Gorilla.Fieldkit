@@ -318,6 +318,14 @@ class GH:
         except (RuntimeError, ValueError):
             return None
 
+    def slow_parts(self, sha, now_ts):
+        """G19.484: the unfinished parts of `sha` that run past 3 x the middle of their finished sisters. Unreadable -> []."""
+        from fieldkit.method import slowpart
+        try:
+            return slowpart.slow_parts(self._ci_pages(f"commits/{sha}/check-runs?per_page=100", "check_runs"), now_ts)
+        except (RuntimeError, ValueError):
+            return []
+
     def ci_started_after(self, sha, since):
         """True when a CI run for exactly `sha` started after ISO time `since` (main's head commit date): that run
         merged the then-current main, so it tested this combination. Unreadable -> False (fail closed)."""
@@ -332,7 +340,7 @@ class GH:
     def _ci_pages(self, endpoint, key):
         # Emit a JSON object per item. With --paginate, selecting an array would emit a separate array per page.
         rc, out, err = self._gh("api", "--paginate", f"repos/{self.slug}/{endpoint}", "--jq",
-                                f".{key}[] | {{name,status,conclusion,completed_at}}")
+                                f".{key}[] | {{name,status,conclusion,started_at,completed_at}}")
         if rc:
             raise RuntimeError(err.strip())
         return [json.loads(line) for line in out.splitlines() if line]
