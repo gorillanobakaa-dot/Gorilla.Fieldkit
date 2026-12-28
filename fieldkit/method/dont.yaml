@@ -2721,3 +2721,8 @@ rules:
     cost: "2026-12-28 05:41: the proofs run on main was red a fourth time in a row on three such rows (one named a line its test never reached, one stood in the wrong list, one lost its test when the next batch began to be built early); release 0.12.4 cannot be called ready while it is red."
     do: "Run the row's own list before sending (fieldkit mutate --plan LIST -- the command in the list's first line); a row that survives moves to the list of the test that reaches it, or gets that test."
     proof: "docs/plan/rows/G19.497.md"
+  - id: loop.the-prepared-batch-takes-what-turned-green-since
+    dont: "Build the next batch of the merge train once and leave out every change that turns green after that."
+    cost: "2026-12-28 06:14 to 07:25: the next batch was built minutes after the tested one opened and never again; batches held 4, 9 and 4 changes while 11 to 18 green ones stood outside, a change waited two rounds (about 45 minutes) and one plan change kept 15 rows waiting 48 minutes, so job places stood free and the alarm fired five times."
+    do: "batch.turned_green_since: each look of the preparer compares the green pull requests with what the prepared batch tried (journal field tried) and builds it again when one is new; a member left out for a conflict counts as tried."
+    proof: "tests/batch_prepare_mutations.yaml"
