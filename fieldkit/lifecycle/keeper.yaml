@@ -95,6 +95,8 @@ rules:
     enabled: true
   lost_prs:               # G19.295: once a day each closed pull request main lacks gets one repair row (batch.lost_heads)
     enabled: true
+  ci_orphans:             # G19.271: once a day a CI result nobody reads is written as a finding (ci_wake.orphans)
+    enabled: true
   half_written:           # once a day: NAME.PID.tmp files of programs that died while writing are taken away (core/heldfile.py)
     enabled: true
   mandate_ask:            # G19.268: the renewal of a mandate nothing else covers is asked once, inside the warning window
