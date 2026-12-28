@@ -1921,10 +1921,7 @@ def _merged_kept(p, rec, n):
     kept = rec.get("merged_pr") or {}
     if kept.get("n") == n and kept.get("sha"):
         return {"merged": True, "state": "MERGED", "sha": kept["sha"], "text": kept.get("text") or ""}
-    asked = _merged(p, n)
-    if asked.get("merged") and asked.get("sha"):
-        rec["merged_pr"] = {"n": n, "sha": asked["sha"], "text": asked.get("text") or ""}
-    return asked
+    return _merged(p, n)
 
 
 def _judged_once(p, row, rec, n):
@@ -1934,6 +1931,8 @@ def _judged_once(p, row, rec, n):
     if rec.get("pr_closed") == n:
         return {}
     m = rowproof.judged(p, row, _merged_kept(p, rec, n))     # G19.232: main's own newer word (PARTLY) counts before the PR
+    if m.get("merged") and m.get("sha") and (rec.get("merged_pr") or {}).get("n") != n:
+        rec["merged_pr"] = {"n": n, "sha": m["sha"], "text": m.get("text") or ""}      # kept only once main's judgement lets it count
     if not m.get("merged") and m.get("state") == "CLOSED":
         rec["pr_closed"] = n
     return m
