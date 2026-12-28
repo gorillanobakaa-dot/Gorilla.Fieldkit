@@ -20,3 +20,18 @@
   - '    return any(a.get("ok", True) and JOB_STARTED.search(a.get("what") or "") for a in actions)'
   - '    return bool(actions)'
   why: G19.462 a look that only woke Zero and started nothing still rests for what it cost
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '    _resting_part(MAIN_LOOK, lambda: main_look())'
+  - '    pass'
+  why: G19.483 a red main waits for the keeper's rest to end before its failed part is run again (20 minutes on 2026-12-28)
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '            save_state(st)                 # the re-run is remembered: one per red run, never one per look'
+  - '            pass'
+  why: G19.483 the look forgets its re-run and starts it again every few minutes
+- file: fieldkit/method/mainred.py
+  swap:
+  - '    return _rerun(p, r, rid, st["mainred"], ctx) if rid else []'
+  - '    return _rerun(p, r, rid, st["mainred"], ctx)'
+  why: G19.483 a green main, a second attempt or a main with a newer run waiting is run again by the look

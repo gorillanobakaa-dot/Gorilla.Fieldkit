@@ -2541,3 +2541,8 @@ rules:
     cost: "2026-12-27 audit W34: with no Zero the stuck queue was a file only."
     do: "batch.told_zero_once writes one gap row per refused state (G19.270-queue-refused-STATE) with keeper.write_gap_row; the keeper starts it like any open row."
     proof: "tests/test_g19_270_refusal_status.py"
+  - id: loop.a-red-main-never-waits-for-a-rest
+    dont: "Keep the one re-run of a red main inside the keeper's whole round: a keeper that rests after a costly round leaves main red until the rest ends."
+    cost: "2026-12-28: main failed at 00:02 on a flaky check; the resting keeper ran it again at 00:26; for 28 minutes only repair branches could be sent."
+    do: "keeper.main_look runs mainred.rerun_look in every scheduled run of a resting keeper, under its own loop name; the revert, the fix job and the words to Zero stay with the whole round."
+    proof: "tests/keeper_slot_look_mutations.yaml"

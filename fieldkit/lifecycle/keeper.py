@@ -1403,6 +1403,29 @@ def _green_waiting(p, now):
     return d, batchwatch.waiting_of(prs, p.parked)
 
 
+MAIN_LOOK = "keeper main look"        # its own loop in loops.jsonl: its cost rests only itself
+
+
+def main_look(p=None, cfg=None, now=None):
+    """What a resting keeper still does for main: a red main whose failed part was not run again yet -> the one re-run
+    (mainred.rerun_look), nothing else of a round. -> the actions taken."""
+    from ..method import mainred
+    rc = (cfg or load())["rules"].get("main_red", {})
+    now = time.time() if now is None else now
+    p = p or Ports()
+    if not rc.get("enabled"):
+        return []
+    with lock(now) as held:
+        if not held:
+            return []
+        st = load_state()
+        out = mainred.rerun_look(p, rc, st, {"now": now})
+        if out:
+            save_state(st)                 # the re-run is remembered: one per red run, never one per look
+            journal(p, out, now)
+        return out
+
+
 SLOT_LOOK = "keeper slot look"        # its own loop in loops.jsonl: its cost rests only itself
 
 
@@ -1465,7 +1488,9 @@ def _resting_part(name, look, work=""):
 
 
 def _resting_look():
-    """The scheduled run of a resting keeper: green pull requests and free job places never wait for the rest to end."""
+    """The scheduled run of a resting keeper: a red main, green pull requests and free job places never wait for the
+    rest to end."""
+    _resting_part(MAIN_LOOK, lambda: main_look())
     _resting_part(TRAIN_LOOK, lambda: train_look())
     _resting_part(SLOT_LOOK, lambda: slot_look(), SLOT_START)
 
