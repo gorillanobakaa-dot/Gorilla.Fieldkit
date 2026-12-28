@@ -362,6 +362,28 @@ def _names_on_main(repo, commits, reader, left):
             break
     return runs, statuses, read, skipped
 
+def _names_widened(repo, default, commits, reader, left, n):
+    """-> _names_on_main's four answers and whether a status read failed; reads up to MAIN_SAMPLE_MAX commits when a name is unseen (W177)."""
+    runs, statuses, read, skipped = _names_on_main(repo, commits, reader, left)
+    failed = _STATUS_FAILED
+    if isinstance(commits, list) and len(commits) >= n < MAIN_SAMPLE_MAX and not set(left) <= runs | statuses:
+        try:
+            more = reader("GET", f"repos/{repo}/commits?sha={default}&per_page={MAIN_SAMPLE_MAX}")
+            runs, statuses, read, skipped = _names_on_main(repo, more, reader, left)
+            failed = _STATUS_FAILED
+        except GhError:
+            pass
+    return runs, statuses, read, skipped, failed
+
+def _judgeable(left, seen, failed):
+    """W178: when a commit status could not be read, a name nothing else reported is not judged (an outside CI may report it)."""
+    if not failed:
+        return left
+    for x in left:
+        if x not in seen:
+            print(f"required check {x} not judged: a commit status could not be read; tried again next pass", file=sys.stderr)
+    return [x for x in left if x in seen]
+
 def unreported_required(st, names, reader=None, n=MAIN_SAMPLE):
     """-> {name: why} for required check names that block merges: nothing recent reports them (incident 2026-12-13).
     A name most recent pull requests report, or the newest one does, is fine and costs no call. The rest are compared
@@ -379,28 +401,17 @@ def unreported_required(st, names, reader=None, n=MAIN_SAMPLE):
         print(f"required checks not judged: the commits of {default} could not be read ({e}); tried again next pass",
               file=sys.stderr)
         return {}
-    runs, statuses, read, skipped = _names_on_main(repo, commits, reader, left)
-    failed = _STATUS_FAILED
-    if isinstance(commits, list) and len(commits) >= n and n < MAIN_SAMPLE_MAX and not set(left) <= runs | statuses:
-        try:                                             # W177: a check that ran only on older commits: read further
-            commits = reader("GET", f"repos/{repo}/commits?sha={default}&per_page={MAIN_SAMPLE_MAX}")
-            runs, statuses, read, skipped = _names_on_main(repo, commits, reader, left)
-            failed = _STATUS_FAILED
-        except GhError:
-            pass
+    runs, statuses, read, skipped, failed = _names_widened(repo, default, commits, reader, left, n)
     if st.get("pr_newest_sha"):                          # an outside CI reports a commit status, not a check run
         newest_st = _status_names(repo, st["pr_newest_sha"], reader)
         failed = failed or newest_st is None
         left = [x for x in left if x not in (newest_st or set())]
     if not read or not (runs or statuses or sampled):
         return {}
+    left = _judgeable(left, runs | statuses, failed)
     out = {}
     for x in left:
         if x not in runs | statuses:
-            if failed:                                   # W178: a status read failed, so this name may be an outside CI's
-                print(f"required check {x} not judged: a commit status could not be read; tried again next pass",
-                      file=sys.stderr)
-                continue
             out[x] = f"never seen on the last {read} commits of {default}" + (
                 f" ({skipped} more could not be read; {read} of {read + skipped} read)" if skipped else "")
         elif sampled and x not in statuses:              # on main, but pull requests do not report it
