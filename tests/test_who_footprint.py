@@ -87,3 +87,16 @@ def test_g19_521_the_budget_is_the_number_already_written_for_a_4_gb_laptop():
     from fieldkit.hog import budget
     assert footprint.written_budget() == budget.limits(ram=4096 * MB)["total_mb"] > 0
     assert footprint.groups(table())["budget_mb"] == footprint.written_budget()
+
+
+def test_g19_521_alarm_names_three_largest_in_megabytes_when_over():
+    r = footprint.groups(table(), budget_mb=50)
+    assert r["over_mb"] > 0
+    w = footprint.alarm_words(r)
+    assert "over by" in w and "pythonw.exe 60 MB" in w and "%" not in w
+
+
+def test_g19_521_alarm_is_silent_within_budget():
+    r = footprint.groups(table(), budget_mb=5000)
+    assert r["over_mb"] == 0
+    assert footprint.alarm_words(r) == ""
