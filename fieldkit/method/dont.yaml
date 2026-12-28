@@ -2441,6 +2441,11 @@ rules:
     cost: "2026-12-27 whole-code audit W161, W162: the owner had to sign again without being told how; a fixed prerequisite waited half a day."
     do: "The keep reason names the row pattern to add and the sign command; the 12-hour prompt cap is lifted at once when the missing set or its pinned script hash changed."
     proof: "tests/test_mandate_machine.py"
+  - id: loop.gone-needs-proof-silent-is-not-gone
+    dont: "Let a live session's ear end after 12 hours with nothing that starts it again, or call a silent station gone."
+    cost: "2026-12-27 whole-code audit W88: a quiet session went deaf after 12 h until its next check-in."
+    do: "The comms check renews the ear of a station that checked in on this computer and whose ear has ended (net.renew_ear); gone is proven by the process, never by silence."
+    proof: "tests/test_zero_net.py"
   - id: loop.a-timeout-follows-progress-not-a-ceiling
     dont: "Kill a build or an install at a typed hour while it still writes output, or refuse a limit with no numbers and no way past."
     cost: "2026-12-27 whole-code audit W154, W155, W157, W166: a 12 hour kill of the full browser build, a 20 GB floor and a 128 MiB unpack cap that named no number and no way past."
