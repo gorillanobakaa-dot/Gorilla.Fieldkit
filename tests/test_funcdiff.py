@@ -161,3 +161,33 @@ def test_help_is_help(capsys):
         funcdiff.main(["--help"])
     assert e.value.code == 0 and "MOVED" in capsys.readouterr().out
     assert funcdiff.main(["only-one"]) == 2
+
+
+def _repo_with_proven(tmp_path, edit, message):
+    """A repo whose origin/main holds a proven tool; HEAD edits its function and commits with MESSAGE."""
+    def git(*a):
+        subprocess.run(["git", "-C", str(tmp_path), "-c", "user.email=t@t", "-c", "user.name=t", *a], check=True,
+                       capture_output=True)
+    (tmp_path / "fieldkit" / "method").mkdir(parents=True)
+    (tmp_path / "fieldkit" / "tool").mkdir()
+    (tmp_path / "fieldkit" / "method" / "codegate_proven.yaml").write_text(
+        "proven:\n  - folder: fieldkit/tool/\n    from: a\n    clean: a\n    sane: a\n    working: a\n    other_way: a\n    approved: a\n    shorten: a\n", encoding="utf-8")
+    (tmp_path / "fieldkit" / "tool" / "t.py").write_text("def f():\n    return 10\n", encoding="utf-8")
+    git("init", "-q", "-b", "main")
+    git("add", "-A")
+    git("commit", "-qm", "base")
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    (tmp_path / "fieldkit" / "tool" / "t.py").write_text(edit, encoding="utf-8")
+    git("commit", "-qam", message)
+    return tmp_path
+
+
+def test_the_push_gate_refuses_a_changed_function_of_a_proven_tool(tmp_path):
+    root = _repo_with_proven(tmp_path, "def f():\n    return 11\n", "repair")
+    assert (tmp_path / "fieldkit" / "tool" / "t.py").read_text().count("11") == 1      # the planted change is there
+    assert "CHANGED fieldkit/tool/t.py:f" in funcdiff.gate(root)
+
+
+def test_the_push_gate_passes_a_moved_function_or_a_cited_change(tmp_path):
+    assert funcdiff.gate(_repo_with_proven(tmp_path / "a", "def f():\n    return 10\n\n\ndef g():\n    pass\n", "x")) is None
+    assert funcdiff.gate(_repo_with_proven(tmp_path / "b", "def f():\n    return 11\n", "x\n\nFuncs-changed: the fault")) is None

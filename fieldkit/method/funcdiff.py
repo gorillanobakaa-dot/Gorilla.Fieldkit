@@ -8,6 +8,7 @@ or a need touches it."""
 import ast
 import collections
 import json
+from pathlib import Path
 import os
 import sys
 import warnings
@@ -287,6 +288,42 @@ def _answer(rows, as_json):
     else:
         _show(rows)
     return 3 if any(r["verdict"] in ("CHANGED", "LOST", "NOT CHECKED") for r in rows) else 0
+
+
+def _gate_names(git, folders, base):
+    """The changed .py files of the proven folders, or a NOT CHECKED line."""
+    out = git("diff", "--name-only", "--diff-filter=AM", f"origin/{base}...HEAD")
+    if out.returncode:
+        return f"NOT CHECKED: git diff said {(out.stderr or '').strip()[:200]}"
+    return [n for n in out.stdout.split() if n.endswith(".py") and n.startswith(folders)]
+
+
+def gate(root, base="main"):
+    """Preflight gate: None, or the finding. A change to a file of a proven tool (codegate_proven.yaml) may only change
+    what it means to: a function CHANGED or LOST there needs a commit line `Funcs-changed: WHY`."""
+    from . import codegate
+
+    def git(*a):
+        return proc.run(["git", "-C", str(root), *a], capture_output=True, text=True, encoding="utf-8", errors="replace")
+
+    folders = codegate.proven_folders(Path(root) / "fieldkit" / "method" / codegate.PROVEN.name)
+    names = _gate_names(git, folders, base) if folders else []
+    if isinstance(names, str):
+        return names
+    if not names or "Funcs-changed:" in git("log", f"origin/{base}..HEAD", "--format=%B").stdout:
+        return None
+    return _gate_finding(root, git, names, base)
+
+
+def _gate_finding(root, git, names, base):
+    """The finding for the changed files of proven folders: CHANGED or LOST functions, merge base against HEAD."""
+    from ..roadmap.core import _git_blobs as texts
+    mb = git("merge-base", f"origin/{base}", "HEAD").stdout.strip() or f"origin/{base}"
+    after, before = texts(root, "HEAD", names), texts(root, mb, names)
+    rows = compare({n: before[n] for n in names if before.get(n)}, {n: after[n] for n in names if after.get(n)})
+    bad = [f"{r['verdict']} {r['file']}:{r['name']}" for r in rows if r["verdict"] in ("CHANGED", "LOST")]
+    more = f" (+{len(bad) - 5} more)" if len(bad) > 5 else ""
+    return "a proven tool's functions changed: " + "; ".join(bad[:5]) + more if bad else None
 
 
 HELP = """fieldkit funcs BEFORE AFTER [--json]: SAME, MOVED (same body, new file or name), CHANGED (with the parts), LOST, ADDED.
