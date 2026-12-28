@@ -244,7 +244,29 @@ def mark(part, value=None):
     begun = int(proc.started)                       # how many programs this part started (G19.132)
     _PART_STARTS[part] = _PART_STARTS.get(part, 0) + begun - _PART_STARTS.pop("", 0)
     _PART_STARTS[""] = begun
+    _what_to(part, proc.started_what)
     return value
+
+
+_PART_WHAT = {}
+PART_WHAT_TOP = 4
+
+
+def _what_to(part, now):
+    """The programs started since the last mark belong to PART, by name (G19.508: the line named the rule, look_between
+    333 starts, and the programs of the whole round, but not which rule started which program)."""
+    seen = _PART_WHAT.setdefault("", {})
+    mine = _PART_WHAT.setdefault(part, {})
+    for k, v in now.items():
+        if v > seen.get(k, 0):
+            mine[k] = mine.get(k, 0) + v - seen.get(k, 0)
+    _PART_WHAT[""] = dict(now)
+
+
+def what_parts():
+    """{"what_parts": {part: {name: n}}}: per part the PART_WHAT_TOP programs it started most ({} when none)."""
+    out = {p: dict(sorted(w.items(), key=lambda kv: (-kv[1], kv[0]))[:PART_WHAT_TOP]) for p, w in _PART_WHAT.items() if p and w}
+    return {"what_parts": out} if out else {}
 
 
 #: "job" is set in a loop whose children are counted. A daemon it starts (the merge queue run, a watcher) is no cost
@@ -327,7 +349,30 @@ def _named_parts():
     kids = {k: v for k, v in _PART_KIDS.items() if k and v >= 1}
     begun = {k: v for k, v in _PART_STARTS.items() if k and v}
     return {**({"parts": own} if _PARTS else {}), **({"kids_parts": kids} if kids else {}),
-            **({"starts_parts": begun} if begun else {})}
+            **({"starts_parts": begun} if begun else {}), **starts_what(), **what_parts()}
+
+
+_WHAT_SEEN = {}
+WHAT_TOP = 12
+
+
+def starts_what():
+    """{"starts_what": {name: n}}: the programs this process started since its last line, most first ({} when none).
+    2026-12-28: a keeper round started 1,340 programs and rested the full hour with job places free; the line named the
+    rule (look_between 333) but not the program, so nobody could say which call to take out."""
+    from .. import proc
+    now = dict(proc.started_what)
+    new = {k: v - _WHAT_SEEN.get(k, 0) for k, v in now.items() if v > _WHAT_SEEN.get(k, 0)}
+    _WHAT_SEEN.clear()
+    _WHAT_SEEN.update(now)
+    top = dict(sorted(new.items(), key=lambda kv: (-kv[1], kv[0]))[:WHAT_TOP])
+    return {"starts_what": top} if top else {}
+
+
+def most_started(row, top=3):
+    """-> ", most often NAME N, NAME N" for the cost line of a round, '' when the round's line names no program."""
+    what = sorted((row.get("starts_what") or {}).items(), key=lambda kv: (-kv[1], kv[0]))[:top]
+    return ", most often " + ", ".join(f"{k} {v}" for k, v in what) if what else ""
 
 
 _BILLED = {}
@@ -395,7 +440,7 @@ def rest_line(name, now=None, cores=None):
         return ""
     return (f"{name}: resting {left // 60} min {left % 60} s more: the last round cost {float(last.get('cpu_s') or 0):.0f} "
             f"CPU-seconds ({float(last.get('kids_cpu_s') or 0):.0f} of them by {int(last.get('procs') or last.get('starts') or 0)} "
-            f"programs it started); a round costs its share, never more than {LOOP_REST_MAX_S // 60} min of rest")
+            f"programs it started{most_started(last)}); a round costs its share, never more than {LOOP_REST_MAX_S // 60} min of rest")
 
 
 def loops():

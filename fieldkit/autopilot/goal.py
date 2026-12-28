@@ -69,7 +69,7 @@ SIGNALS = ("execute", "done", "blocked", "ask")
 ACTIONS = ("push_branch", "open_pr")
 PROTECTED_BRANCHES = ("main", "master", "windows-port")    # windows-port: Gorilla.Opencode's release branch
 STALL_ROUNDS = 3                     # planner rounds in a row with no new criterion met: the goal stops and reports
-MAX_WORKERS = 2                      # jobs of one goal running at once, unless goal.json says "max_workers"
+MAX_WORKERS = 2                      # jobs of one goal at once, unless goal.json says "max_workers"; not measured (G19.252): it queues, drops nothing
 ROUND_WAIT = goal_peer.ROUND_WAIT    # a step blocks on its workers at most this long (2026-11-01: it blocked for hours)
 HEARTBEAT_EVERY = 60                 # the supervisor's lock heartbeat, from its own thread (workers block for hours)
 

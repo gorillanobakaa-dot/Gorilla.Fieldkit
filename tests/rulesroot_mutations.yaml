@@ -1,0 +1,12 @@
+# the rules commands say one line and end with code 1 when no folder holds the rules (G19.257):
+#   fieldkit mutate --plan tests/rulesroot_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_rulesroot.py
+- file: fieldkit/rules.py
+  swap:
+  - '    if gone:                                                      # a hook names'
+  - '    if gone and False:                                            # a hook names'
+  why: the rules commands go on without a rules folder and end in a traceback again
+- file: fieldkit/core/rulesroot.py
+  swap:
+  - '        if c and str(c) not in seen:'
+  - '        if c and str(c) not in seen and not seen:'
+  why: the line names only the first folder asked and the reader cannot see where else it looked

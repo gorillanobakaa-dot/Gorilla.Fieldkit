@@ -408,3 +408,11 @@ def test_g19_505_a_copy_built_from_another_commit_or_folder_is_left_alone(two, t
     monkeypatch.setattr(L, "run_copy", lambda t, g: 1 / 0)
     assert L._follow(tree, set(), L.installed._git) == 0                        # a fault there never fails the writer
 
+
+def test_g19_496_files_a_writer_left_missing_are_written_back_and_said_once(two, capsys):
+    tree, _ = two
+    with L.alone(tree):
+        (tree / "fieldkit/keeper.py").unlink()
+    assert (tree / "fieldkit/keeper.py").exists()
+    assert "1 missing file(s) written back" in capsys.readouterr().err
+    assert "fieldkit/keeper.py" in (L.folder(tree) / "restored.txt").read_text(encoding="utf-8")

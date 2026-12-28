@@ -118,3 +118,16 @@ def test_g19_494_a_job_of_one_row_that_ends_done_with_no_request_answered_it():
 def test_g19_494_a_row_named_done_in_the_rows_line_is_answered():
     led = {"J1": {"status": "done", "at": "2026-12-27 21:53:56", "brief": "row-F4-F5.md", "note": "ROWS: F4=done F5=partly:9"}}
     assert slotfill.ledger_look(led, "F4")[2] is True
+
+
+def test_g19_494_an_answer_about_other_rows_never_labels_this_one():
+    class P:                                         # no plan text, no pull requests: only the ledger speaks
+        pass
+    led = {"J1": {"status": "done", "at": "2026-12-28 04:00:00", "brief": "row-F4-F5.md",
+                  "note": "Nothing was finished in this session."}}
+    row = {"row": "F4", "what": "w", "state": "open"}
+    rows = {"F4": {"verify": True}}
+    ended = slotfill.ledger_look(led, "F4")[3]
+    assert ended and ended[0] == "J1", "the case is there: a job of two rows ended done and said nothing of F4"
+    assert slotfill._last_job_says(P(), led, row, rows, False, False, ended, 100) == ("", False)
+    assert "answered_job" not in rows["F4"], "no answer was recorded for a row the job never named"

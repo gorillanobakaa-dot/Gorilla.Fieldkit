@@ -105,3 +105,14 @@ def test_a_worker_ending_a_turn_with_steps_left_is_sent_back_once(tmp_path, monk
     f = record(tmp_path, plan("completed", "pending"), name="worker.jsonl")
     out = json.loads(stop(monkeypatch, capsys, f, zero=False))
     assert out["decision"] == "block" and "STEPS LEFT: 1 step(s)" in out["reason"]
+
+
+def test_a_codex_rollout_list_counts_g19_460(tmp_path):
+    """Codex keeps its list in `update_plan` calls (function_call, steps under `plan`): the same refusal."""
+    rows = [{"payload": {"type": "function_call", "name": "update_plan", "arguments": json.dumps(
+        {"plan": [{"step": "a", "status": "completed"}, {"step": "b", "status": "pending"}]})}},
+            {"payload": {"type": "function_call", "name": "shell", "arguments": "{}"}}]
+    f = tmp_path / "rollout.jsonl"
+    f.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    assert owed.steps_left(f) == ["b"]
+    assert "STEPS LEFT" in owed.refusal(f)

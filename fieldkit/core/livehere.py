@@ -218,6 +218,20 @@ def _follow(tree, before, git):
         return 0
 
 
+def _say_restored(tree, files):
+    """G19.496 step 6: files a writer left missing were written back; say it once on stderr and in live/restored.txt
+    (a person or the keeper reads it), never silently."""
+    if not files:
+        return
+    line = f"installed copy: {len(files)} missing file(s) written back after a live change: {', '.join(files[:5])}"
+    print(line, file=sys.stderr)
+    try:
+        with open(folder(tree) / "restored.txt", "a", encoding="utf-8") as f:
+            f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {line}\n")
+    except OSError as e:
+        print(f"restored.txt not written ({e})", file=sys.stderr)
+
+
 @contextlib.contextmanager
 def alone(tree, git=installed._git, sleep=time.sleep, lock=None):
     """One writer of the installed copy at a time, and no file missing when it leaves. 2026-12-28 05:48: eight jobs sent
@@ -236,7 +250,7 @@ def alone(tree, git=installed._git, sleep=time.sleep, lock=None):
     try:
         yield
     finally:
-        _missing_back(tree, git)
+        _say_restored(tree, _missing_back(tree, git))
         _follow(tree, before, git)
         _MINE.pop()
         lock.release()                                   # the next writer goes on

@@ -9,7 +9,7 @@
   swap: ['sum(lists, []) if whole else False', 'sum(lists, [])']
   why: "a list that failed or was cut would prove that nothing runs"
 - file: fieldkit/lifecycle/keeper.py
-  swap: ['return jobtruth.lookup(t, {r["url"]: r for r in self.newest_prs()})', 'return jobtruth.lookup(t)']
+  swap: ['return jobtruth.lookup(t, prmirror.known(rows, self.gh().slug, self._newest_whole))', 'return jobtruth.lookup(t)']
   why: "two programs for every finished job in every round again"
 - file: fieldkit/lifecycle/jobtruth.py
   swap: ['== branch and u.startswith(home)]', '== branch]']
