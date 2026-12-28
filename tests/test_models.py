@@ -146,7 +146,7 @@ def start_remote(tmp_path, monkeypatch, model, sender_says=None):
     started = []
 
     class Live:
-        pid = 1
+        pid = 2_000_000_001
 
         def poll(self):
             return None

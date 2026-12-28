@@ -196,7 +196,7 @@ def test_a_session_that_dies_at_start_is_reported_dead_and_unknown_options_are_d
     seen = []
 
     class Dead:
-        pid = 637515
+        pid = 2_000_000_001
 
         def poll(self):
             return 2
