@@ -2,8 +2,9 @@
 
 A part is slow when it has run for more than FACTOR times the middle value of its finished sisters (same commit).
 Pure functions: the caller passes the check runs (name, started_at, completed_at, ISO times) and the clock.
-Stage 2 (start a second copy of that one part) reads `slow_parts`; nothing here cancels or starts anything.
+Stage 2: `batch.progress_wait` starts one second copy per slow part (`GH.start_copy`); nothing here cancels or starts anything.
 """
+import re
 from datetime import datetime
 from statistics import median
 
@@ -35,3 +36,9 @@ def wait_line(part):
     """The plain sentence for one slow part (G19.484 step 3)."""
     return (f"{part['name']} is on a slow machine ({part['running_s'] // 60} min against a middle of "
             f"{part['median_s'] // 60} min for its sisters); a second copy runs")
+
+
+def part_spec(name):
+    """'shard (windows-latest, 2)' -> 'windows:2' (the tests.yml only_part input); any other name -> None."""
+    m = re.fullmatch(r"shard \((windows|ubuntu)-latest, (\d+)\)", name or "")
+    return f"{m.group(1)}:{m.group(2)}" if m else None

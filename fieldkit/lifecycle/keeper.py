@@ -1072,12 +1072,19 @@ class Ports(HookPorts):
         g = self.gh()
         with self._asking:
             if self._newest is None:
-                try:
-                    self._newest = g._json("pr", "list", "-R", g.slug, "--state", "all", "--limit", "1000", "--json",
-                                           "url,state,number,headRefOid,headRefName") or []
-                except Exception:  # noqa: BLE001 - gh down: each is asked alone, as before
-                    self._newest = []
+                self._newest, self._newest_whole = self._prs_changed(g)
             return self._newest
+
+    _newest_whole = False
+
+    @staticmethod
+    def _prs_changed(g):
+        """-> (rows, whole): the kept copy after ONE question for what changed (lifecycle/prmirror.py)."""
+        from . import prmirror
+        try:
+            return prmirror.refresh(g._json, g.slug)
+        except Exception:  # noqa: BLE001 - gh down or the copy unreadable: each is asked alone, as before
+            return [], False
 
     def pr_states(self):
         """-> {number: OPEN, MERGED or CLOSED} of `newest_prs`."""
@@ -1085,7 +1092,9 @@ class Ports(HookPorts):
 
     def truth_lookup(self, t):                           # rule job_truth
         from . import jobtruth
-        return jobtruth.lookup(t, {r["url"]: r for r in self.newest_prs()})
+        from . import prmirror
+        rows = self.newest_prs()
+        return jobtruth.lookup(t, prmirror.known(rows, self.gh().slug, self._newest_whole))
 
     def row_requests(self):
         """-> {plan row: number of the open pull request that changes its file}; one question (1.1 s for 39 of them),

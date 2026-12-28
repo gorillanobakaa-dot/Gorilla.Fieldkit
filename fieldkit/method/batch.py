@@ -1260,12 +1260,103 @@ def newly_green(repo, gh, pol, max_n, only, rep, group):
     return new
 
 
+def _key(group):
+    return tuple(m["pr"] for m in group)
+
+
+def _half_built(repo, gh, mk, group, pol):
+    """-> (the batch of the waiting half with its tests, "") or (None, why it goes in turn instead)."""
+    b = mk(group)
+    if not b.get("ok") or b.get("refused") or _key(b.get("members") or []) != _key(group):
+        return None, str(b.get("error") or b.get("state") or "") + ": its build left a member out or stopped"
+    try:
+        return dict(b, tests=_selection(gh, group, b.get("work") or repo, pol)), ""
+    except Unmapped as e:
+        return None, str(e)
+
+
+def open_half(repo, gh, ahead, queue, splits, mk, base, pol, rep):
+    """G19.507: the half of a split group that waits gets its batch and its pull request NOW, so GitHub tests both halves
+    at the same time. 2026-12-28: a red batch of 12 was searched in four rounds of 20 minutes, one after the other, on
+    14 of 40 machines, while 17 green changes and every job place waited. A half that cannot be built ahead is asked
+    once and goes in turn, as before. -> the pull request number, else 0."""
+    if not (splits and queue and queue[0][1] == splits) or _key(queue[0][0]) in ahead:
+        return 0
+    group = queue[0][0]
+    b, why = _half_built(repo, gh, mk, group, pol)
+    n = pr_of(gh, b, base, body_of(group, rep["left"], b["tests"], full=full_suite(pol)))[0] if b else 0
+    ahead[_key(group)] = dict(b, ahead_pr=n, base_was=_base_head(gh, base)) if n else None
+    if not n:
+        journal(repo, "half-in-turn", members=list(_key(group)), why=why or "its pull request could not be opened")
+        return 0
+    note_opened(repo, n, b["branch"], group)
+    gh.auto_merge(n, b["head"], base)                  # GitHub merges it even if this process dies
+    journal(repo, "half-ahead", pr=n, branch=b["branch"], members=list(_key(group)))
+    return n
+
+
+def _base_head(gh, base):
+    return gh.base_head(base) if hasattr(gh, "base_head") else None
+
+
+def after_ahead(ahead, queue):
+    """-> 1 when the first waiting group has its pull request open ahead (new groups go behind it), else 0."""
+    return int(bool(queue and ahead.get(_key(queue[0][0]))))
+
+
+def built_ahead(gh, ahead, group, mk, base="main"):
+    """-> the batch of this group: the one opened ahead when its members are the same and main stands where it stood,
+    else a new build. Main moved: the batch built ahead may conflict with it and was tested without it, so it is
+    closed and built again (a head that cannot be read counts as moved). One that holds some of these members with
+    others is closed too."""
+    hit = ahead.pop(_key(group), None)
+    now = _base_head(gh, base)
+    if hit and now and hit["base_was"] == now:
+        return hit
+    mine = set(_key(group))
+    for b in [hit] + [ahead.pop(k) for k in [k for k, b in ahead.items() if b and mine & set(k)]]:
+        if b:
+            gh.close(b["ahead_pr"], "Closed by the merge train: main moved or its members changed since this batch "
+                                    "was built ahead. Its members go into a new batch.")
+    return mk(group)
+
+
+def pr_of(gh, b, base, body):
+    """-> (number, error) of the batch's pull request: the one opened ahead, else a new one."""
+    if b.get("ahead_pr"):
+        return b["ahead_pr"], ""
+    return gh.create_pr(b["branch"], base, f"batch {b['branch'].split('/')[-1]}: {len(b['members'])} PRs", body)
+
+
+def settle_ahead(repo, gh, rep, ahead):
+    """A batch opened ahead that GitHub merged before its turn came: its members left the queue as merged, so its line
+    is written here. One left open keeps auto-merge on; the next run looks at it (`_open_batch`)."""
+    for k, b in ahead.items():
+        if b and (gh.pr(b["ahead_pr"]) or {}).get("state") == "MERGED":
+            rep["merged"] += list(k)
+            journal(repo, "merged", pr=b["ahead_pr"], members=list(k), dropped=rep["dropped"], ahead=True)
+
+
 def still_open(gh, queue, rnd):
     """The groups that wait, without the PRs somebody else merged or closed during the last round, which took a whole CI
     run. 2026-12-24: 23 PRs merged in another batch at 06:52; at 07:03 the train began to build one of them again."""
     if rnd:
         queue = [([m for m in group if gh.pr(m["pr"]).get("state") not in ("MERGED", "CLOSED")], n) for group, n in queue]
     return [x for x in queue if x[0]]
+
+
+def _say_slow(gh, n, res, said):
+    """G19.484 steps 2-3: name each slow part once and start one second copy of it (the first copy is never cancelled)."""
+    for part in getattr(gh, "slow_parts", lambda *a: [])(res.get("head"), time.time()):
+        if part["name"] in said:
+            continue
+        said.add(part["name"])
+        print(slowpart.wait_line(part), file=sys.stderr)
+        spec = slowpart.part_spec(part["name"])
+        branch = (gh.pr(n) or {}).get("headRefName") if spec and getattr(gh, "start_copy", None) else None
+        if branch:
+            ok = gh.start_copy(branch, spec)
+            print(f"second copy of {spec}: {'started' if ok else 'GitHub refused; the first copy goes on'}", file=sys.stderr)
 
 
 def progress_wait(gh, n, chunk_s=3600, ci_wait=None):
@@ -1279,10 +1370,7 @@ def progress_wait(gh, n, chunk_s=3600, ci_wait=None):
         res = ci_wait()
         if res.get("state") not in ("timeout", "pending") or count is None:
             return res
-        for part in getattr(gh, "slow_parts", lambda *a: [])(res.get("head"), time.time()):   # G19.484 step 3
-            if part["name"] not in said:
-                said.add(part["name"])
-                print(slowpart.wait_line(part), file=sys.stderr)
+        _say_slow(gh, n, res, said)
         now = count(res.get("head"))
         if now is None or (seen is not None and now <= seen):
             return res
@@ -1527,12 +1615,13 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
     if not pre and (early := _early_stop(repo, gh, rep, take, rows, pol, base, sig)):
         return early
     waiter = waiter or (lambda n: progress_wait(gh, n))
-    queue, rnd, made, stopped = [(take, 0)], 0, stamp(), []
+    queue, rnd, made, stopped, ahead = [(take, 0)], 0, stamp(), [], {}
     while queue := still_open(gh, queue, rnd):
         group, splits = queue.pop(0)
         rnd += 1
-        b = (builder or build)(repo, group, base=base, pol=pol, push=push, work=work,
-                               name=pol.get("branch", "night/batch-{stamp}").format(stamp=made) + (f"-r{rnd}" if rnd > 1 else ""))
+        mk = lambda g, tag="": (builder or build)(repo, g, base=base, pol=pol, push=push, work=work,     # noqa: E731
+                                                  name=pol.get("branch", "night/batch-{stamp}").format(stamp=made) + (f"-r{rnd}" if rnd > 1 else "") + tag)
+        b = built_ahead(gh, ahead, group, mk, base)
         for x in b.get("refused", []):                 # G18.94: out at this head, told on its own PR with the gate's words
             drop_member(repo, gh, rep, x, None, {"how": GATE_DROP, "runs": 0, "failed": ["none: a gate of the push"],
                                                  "what": "alone on today's main the gates a push runs refuse it"}, x["why"].split("; "))
@@ -1547,7 +1636,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
             continue
         try:
             # judged on the joined tree: a file and its test that a member adds do not exist in this checkout yet
-            tests = _selection(gh, members, b.get("work") or repo, pol)
+            tests = b["tests"] if "tests" in b else _selection(gh, members, b.get("work") or repo, pol)   # ahead: judged when built
         except Unmapped as e:
             bad = _unmapped_members(gh, members, b.get("work") or repo)
             rest = [m for m in members if m["pr"] not in {x["pr"] for x, _ in bad}]
@@ -1558,13 +1647,13 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
                 journal(repo, "left-out", pr=m["pr"], source=m["branch"], branch=b["branch"], why=why, files=[])
             queue.insert(0, (rest, splits))
             continue
-        n, err = gh.create_pr(b["branch"], base, f"batch {b['branch'].split('/')[-1]}: {len(members)} PRs",
-                              body_of(members, rep["left"], tests, full=full_suite(pol)))
+        n, err = pr_of(gh, b, base, body_of(members, rep["left"], tests, full=full_suite(pol)))
         if not n:
             return _stopped(repo, rep, "pr-failed", err, "the branch is pushed; open the PR by hand", b["branch"])
         note_opened(repo, n, b["branch"], members)
         gh.auto_merge(n, b["head"], base)              # GitHub merges it even if this process dies
         r["pr"] = n
+        open_half(repo, gh, ahead, queue, splits, lambda g: mk(g, "-ahead"), base, pol, rep)   # G19.507: tested at the same time
         res = waiter(n)
         r["ci"] = res.get("state") or ("green" if res.get("ok") else "red")
         journal(repo, "ci", pr=n, branch=b["branch"], state=r["ci"], tests=failed_names(res))
@@ -1613,7 +1702,8 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
                 parts = ([m for m in members if m["pr"] not in own], named) if 0 < len(named) < len(members) else (members[:half], members[half:])
                 # only the part that owns no failed test takes new members: halves stay as they are for the search
                 new = newly_green(repo, gh, pol, max_n, only, rep, parts[0]) if parts[1] is named else []
-                queue[0:0] = [(parts[0] + new, splits + 1), (parts[1], splits + 1)]
+                at = after_ahead(ahead, queue)      # a half already tested goes first: green, it merges at once
+                queue[at:at] = [(parts[0] + new, splits + 1), (parts[1], splits + 1)]
             else:                                      # alone, and no failing test is its own: main's red or a flake
                 stopped.append({"pr": members[0]["pr"], "why": found.get("why") or "no failing test is its own",
                                 "log": log[-30:], "twice": twice, "member": members[0], "batch": n})
@@ -1626,7 +1716,8 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         gh.close(n, f"Batch CI red; culprit PR #{bad['pr']} dropped, the batch is rebuilt without it.")
         rest = [m for m in members if m["pr"] != bad["pr"]]
         if rest:
-            queue.insert(0, (rest + ([] if splits else newly_green(repo, gh, pol, max_n, only, rep, rest)), splits))
+            queue.insert(after_ahead(ahead, queue), (rest + ([] if splits else newly_green(repo, gh, pol, max_n, only, rep, rest)), splits))
+    settle_ahead(repo, gh, rep, ahead)
     for s in [s for s in stopped if s.get("twice")]:
         if rep["merged"]:           # the others passed that test on the same main: alone with it, red twice, it is this PR's
             stopped.remove(s)

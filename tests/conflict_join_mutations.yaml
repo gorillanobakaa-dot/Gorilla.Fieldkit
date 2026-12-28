@@ -28,3 +28,8 @@
   - '    if rc != 0 or there != head:'
   - '    if False:'
   why: G19.480 a head the branch has left is joined and sent over the newer one
+- file: fieldkit/method/mergeproof.py
+  swap:
+  - '    return all(tag in ("equal", "insert") for tag, *_ in ops)'
+  - '    return True'
+  why: G19.480 a conflict where a side changed or removed a line is joined by keeping both

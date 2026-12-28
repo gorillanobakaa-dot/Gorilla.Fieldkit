@@ -441,6 +441,15 @@ def _cut(sentence, most):
     return [x.rstrip(";:,") + "." for x in row[:-1]] + row[-1:]
 
 
+ROWS_NAMED = re.compile(r"\b([Rr]ows?) %s(?:(?:,| and|) %s)*" % (ROW_CODE.pattern, ROW_CODE.pattern))
+
+
+def rows_plain(line):
+    """The line with a named plan row said in plain words: "row G19.250" -> "a plan row". 2026-12-28: the job-places
+    line named the next row by its code, the page failed its own check and `fk sitrep` showed the person nothing."""
+    return ROWS_NAMED.sub(lambda m: "a plan row" if m.group(1).lower() == "row" else "plan rows", str(line))
+
+
 def fit(line, most=ASK_WORDS):
     """The line in sentences of at most `most` words. Other tools write some lines of this page (job slots, GitHub, the
     tidy check). 2026-12-24: two of them were 30 and 46 words long, the page failed its own check, and `fk status`
@@ -451,7 +460,7 @@ def fit(line, most=ASK_WORDS):
 
 def fitted(sec):
     """Every section with its lines in short sentences. An ask keeps its one sentence: ask_line already counts its words."""
-    return {h: lines if h == "What I need from you" else [fit(x) for x in lines] for h, lines in sec.items()}
+    return {h: lines if h == "What I need from you" else [fit(rows_plain(x)) for x in lines] for h, lines in sec.items()}
 
 
 def running_jobs(f):

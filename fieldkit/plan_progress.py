@@ -29,7 +29,9 @@ from .core import heldfile
 
 from .core.settings import state_root
 
-ROOT = Path(__file__).resolve().parents[1]
+from fieldkit.core.rulesroot import rules_root
+
+ROOT = rules_root(Path(__file__).resolve().parents[1])    # G19.506: from a wheel the plan is in the checkout, not in site-packages
 PLAN = "docs/P53-ACTION-PLAN.md"
 EXTRA = ("docs/HARNESS-PLAN.md",)                  # the master plan: counted with the action plan (P59)
 OPEN_PAGE = planclose.OPEN_PAGE                 # names each closed plan: from then on the tables are history (G19.167)

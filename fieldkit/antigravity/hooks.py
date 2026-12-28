@@ -468,10 +468,9 @@ def stop_hook(
                 "Economy-mode successor before stopping!"
             ),
         }
-    if tp and Path(tp).is_file() and asks_owner_to_run(_last_answer(tp)):
-        return {"decision": "continue", "reason": (
-            "RUN IT YOURSELF: your answer asks the owner to run a command. Run it now and report the result. Only a "
-            "step that needs the owner goes to `fieldkit inbox add TITLE WHY COMMAND`; say that you parked it.")}
+    nag = _stop_nag(tp)
+    if nag:
+        return {"decision": "continue", "reason": nag}
     if tp and Path(tp).is_file():
         try:
             from ..tokens import rotate
@@ -482,6 +481,18 @@ def stop_hook(
         except Exception:  # noqa: BLE001
             pass
     return next_order(payload)
+
+
+def _stop_nag(tp: str) -> str:
+    """The reason a stop is sent back once: steps of the session's own task list left (G19.460), or an answer that asks
+    the owner to run a command."""
+    if not (tp and Path(tp).is_file()):
+        return ""
+    from ..zero import owed
+    if asks_owner_to_run(_last_answer(tp)) and not owed.refusal(tp):
+        return ("RUN IT YOURSELF: your answer asks the owner to run a command. Run it now and report the result. Only a "
+                "step that needs the owner goes to `fieldkit inbox add TITLE WHY COMMAND`; say that you parked it.")
+    return owed.refusal(tp)
 
 
 def next_order(payload: dict) -> dict:
