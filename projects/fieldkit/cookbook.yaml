@@ -757,6 +757,14 @@ procedures:
       - {id: R1, does: "Type the report command; when it says the report failed its own check, the line it names came from another tool and must pass through the plain-words step.", say: {es: "Type the report command; when it says the report failed its own check, the line it names came from another tool and must pass through the plain-words step.", it: "Type the report command; when it says the report failed its own check, the line it names came from another tool and must pass through the plain-words step.", pt: "Type the report command; when it says the report failed its own check, the line it names came from another tool and must pass through the plain-words step.", ro: "Type the report command; when it says the report failed its own check, the line it names came from another tool and must pass through the plain-words step."},
          run: "fieldkit sitrep gather --render", check: "fieldkit sitrep gather --render", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_sitrep_gather.py]}
 
+  - id: a-live-repair-does-not-show-in-the-command
+    title: "A repair is called live here and the command still shows the old behaviour"
+    steps:
+      - {id: V1, does: "List what is live here ahead of main; each line names a repair the installed tree and the command's copy both run.", say: {es: "List what is live here ahead of main; each line names a repair the installed tree and the command's copy both run.", it: "List what is live here ahead of main; each line names a repair the installed tree and the command's copy both run.", pt: "List what is live here ahead of main; each line names a repair the installed tree and the command's copy both run.", ro: "List what is live here ahead of main; each line names a repair the installed tree and the command's copy both run."},
+         run: "fieldkit installed live --list", check: "fieldkit installed live --list", systems: [linux, windows, macos], next: V2, enforced_by: [ci:test_livehere.py]}
+      - {id: V2, does: "Read which commit the installed copy and the command's copy stand on; an update brings both level.", say: {es: "Read which commit the installed copy and the command's copy stand on; an update brings both level.", it: "Read which commit the installed copy and the command's copy stand on; an update brings both level.", pt: "Read which commit the installed copy and the command's copy stand on; an update brings both level.", ro: "Read which commit the installed copy and the command's copy stand on; an update brings both level."},
+         run: "fieldkit installed check", check: "fieldkit installed check", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_livehere.py]}
+
   - id: the-merge-train-stands
     title: "The merge train stands still: read the batch"
     steps:

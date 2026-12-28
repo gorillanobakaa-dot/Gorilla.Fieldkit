@@ -25,7 +25,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import installed
+from . import heldfile, installed
 
 NEVER = re.compile(r"fieldkit/autopilot/(hardlines|claude_hook|budget|breaker)\.py$|fieldkit/method/(mutate\.py|codegate_proven\.yaml|"
                    r"dont\.yaml)$|fieldkit/desk/(tools\.yaml|platform_index\.json)$|(^|/)rules/")
@@ -165,6 +165,59 @@ def _missing_back(tree, git):
     return gone
 
 
+def run_copy(tree, git=installed._git, stamp=None, purelib=None):
+    """-> the folder that holds the copy the `fk` command runs (site-packages), when that copy was built from `tree`
+    at the commit the tree stands on and is another folder than the tree; else None. 2026-12-28 10:43: a repair of
+    `fk roadmap` was "LIVE HERE" in the installed tree and the owner's `fk`, a wheel in site-packages, still ran the
+    old code until the next update. A copy built from an older commit is left alone: one newer file among older
+    ones may not start; the update rebuilds it."""
+    from . import editable
+    st = editable.read_stamp() if stamp is None else stamp
+    if not st.get("source") or Path(st["source"]).resolve() != Path(tree).resolve():
+        return None
+    if st.get("commit") != git(tree, "rev-parse", "HEAD")[1].strip():
+        return None
+    if purelib is None:
+        import sysconfig
+        purelib = sysconfig.get_paths()["purelib"]
+    there = Path(purelib)
+    apart = (there / "fieldkit").is_dir() and there.resolve() != Path(tree).resolve()
+    return there if apart else None
+
+
+def _same(src, dst):
+    return dst.is_file() and dst.read_bytes() == src.read_bytes()
+
+
+def to_run_copy(tree, files, there):
+    """Make the copy the command runs equal to the tree, for these files only. -> how many it wrote or removed."""
+    n = 0
+    for f in sorted(files) if there else ():
+        src, dst = Path(tree) / f, Path(there) / f
+        if src.is_file() and not _same(src, dst):
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            tmp = dst.with_name(dst.name + ".live-tmp")
+            tmp.write_bytes(src.read_bytes())
+            heldfile.replace(tmp, dst, reopen=False)     # whole file or old file, never half of one
+            n += 1
+        elif not src.is_file() and dst.is_file():
+            dst.unlink()                                 # a file a live change added and that was taken off again
+            n += 1
+    return n
+
+
+def _live_files(tree):
+    return {f for r in entries(tree) for f in r["files"]}
+
+
+def _follow(tree, before, git):
+    """What a writer changed in the tree reaches the copy `fk` runs before the lock is let go. Never raises."""
+    try:
+        return to_run_copy(tree, before | _live_files(tree), run_copy(tree, git))
+    except Exception:  # noqa: BLE001 - the tree is right; the update rebuilds the copy
+        return 0
+
+
 def _say_restored(tree, files):
     """G19.496 step 6: files a writer left missing were written back; say it once on stderr and in live/restored.txt
     (a person or the keeper reads it), never silently."""
@@ -193,10 +246,12 @@ def alone(tree, git=installed._git, sleep=time.sleep, lock=None):
     while not lock.take():
         sleep(1)
     _MINE.append(lock)
+    before = _live_files(tree)
     try:
         yield
     finally:
         _say_restored(tree, _missing_back(tree, git))
+        _follow(tree, before, git)
         _MINE.pop()
         lock.release()                                   # the next writer goes on
 
