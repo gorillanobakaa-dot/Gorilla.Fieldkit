@@ -1563,8 +1563,8 @@ def _idle(p, st, ctx, cfg=None):
     try:
         if wake:
             wake(msg)
-        st["slots_idle"] = ctx["now"]
         st["slots_idle_why"], st["slots_idle_n"] = why, again
+        st["slots_idle"] = ctx["now"]
         _idle_ladder(msg, ctx["now"])
         return [keeper._act("slot_fill", "idle", f"woke Zero: {msg[:120]}")]
     except Exception as e:  # noqa: BLE001
