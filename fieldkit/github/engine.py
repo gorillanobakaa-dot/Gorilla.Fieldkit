@@ -745,13 +745,16 @@ def read_back(repo, sid):
     if cat_kind(sid) != "repo":
         return values(read_state(repo)).get(sid)
     st = {"repo": repo, "default": "main", "rulesets": [], "info": {}}
+    failed = []
     if sid == "dependabot_alerts":
-        st["dependabot_alerts"] = _try("GET", f"repos/{repo}/vulnerability-alerts") is not None
+        st["dependabot_alerts"] = _try("GET", f"repos/{repo}/vulnerability-alerts", failed=failed) is not None
     elif sid == "actions_enabled":
-        acts = _try("GET", f"repos/{repo}/actions/permissions")
+        acts = _try("GET", f"repos/{repo}/actions/permissions", failed=failed)
         st["actions_enabled"] = acts.get("enabled") if isinstance(acts, dict) else None
     else:
         st["info"] = api("GET", f"repos/{repo}")
+    if failed:   # G19.323: a failed read is NOT READ, never "off" or "unknown"
+        raise GhError("NOT READ: " + "; ".join(failed))
     return values(st).get(sid)
 
 
