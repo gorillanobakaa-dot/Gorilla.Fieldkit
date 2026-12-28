@@ -267,6 +267,7 @@ class GH:
     def _call(self, args, timeout):
         """One gh run. G19.517 step 4: a run that ran out of its time comes back as a failed call, so again_why asks a
         read again and a write is never asked blind."""
+        from .ship import ship_env                    # the same credential as every gh call of ship
         try:
             return self.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
                             cwd=self.repo, timeout=timeout, env=ship_env())
