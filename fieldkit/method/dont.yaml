@@ -2811,3 +2811,8 @@ rules:
     cost: "2026-12-28 12:11: the merge train built a batch of 16 green changes; one moved row G19.493 to done, a rule on main named docs/plan/rows/G19.493.md as its proof, the push of the whole batch was refused and the train stopped. 07:58 the same day the same with row G19.205. Two more rules on main named rows G19.485 and G19.489."
     do: "mistakes.proof_there reads a proof under docs/plan/rows also under docs/plan/done. A proof that is in neither folder is refused as before. A new rule names a test or proof list, not a row."
     proof: "tests/dont_mutations.yaml"
+  - id: loop.a-round-asks-what-changed-not-each-item-again
+    dont: "Ask GitHub about each finished job's pull request or branch again in every keeper round."
+    cost: "2026-12-28 12:19: one keeper round's job check made 37 GitHub questions (19 gh pr view, 18 gh pr list --head) for requests closed days ago and branches that never had one; nine rounds that morning started 2,737 programs and rested the full hour with job places free."
+    do: "lifecycle/prmirror.py keeps the repository's pull requests on disk and asks ONE question a round, which ones changed since the last look (0.7 s measured); a whole copy answers none for a branch by itself. The whole list is read once, and again when a page of changes is full or the copy lost rows."
+    proof: "tests/prmirror_mutations.yaml"

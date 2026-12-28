@@ -957,3 +957,9 @@ procedures:
     steps:
       - {id: M1, does: "Read the last line of the train's journal, because a batch is refused whole when one change moves or removes a file that a rule in fieldkit/method/dont.yaml names as proof; a plan row that moved to docs/plan/done is found there by mistakes.proof_there, any other moved proof is repaired inside the change that moved it.",
          run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_dont.py]}
+
+  - id: the-job-check-asks-github-about-every-job
+    title: "A keeper round makes dozens of GitHub questions for jobs that ended days ago"
+    steps:
+      - {id: J1, does: "Read what_parts of the newest keeper line in state/hog/loops.jsonl, because job_truth should show one gh pr list and no gh pr view: lifecycle/prmirror.py keeps the pull requests in state/keeper/pr-mirror.json and asks only what changed since the last look.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_prmirror.py]}
