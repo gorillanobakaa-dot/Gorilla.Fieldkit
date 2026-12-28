@@ -488,9 +488,9 @@ def _probe(r, cmd, prompt, cap, run, ts, where):
     argv = [r["path"]] + [str(x).replace("{prompt}", prompt) for x in cmd]
     try:
         p = run(argv, capture_output=True, text=True, timeout=cap)
-        text = ((getattr(p, "stdout", "") or "") + (getattr(p, "stderr", "") or "")).strip()
-        ok = getattr(p, "returncode", 1) == 0 and bool(
-            re.search(r"\bOK\b", (getattr(p, "stdout", "") or "").upper()))
+        so, se = getattr(p, "stdout", "") or "", getattr(p, "stderr", "") or ""
+        text = (so + se).strip()
+        ok = getattr(p, "returncode", 1) == 0 and bool(re.search(r"\bOK\b", so.upper()))
     except subprocess.TimeoutExpired:
         return {"result": "SLOW", "at": ts, "where": where,
                 "why": f"no answer in {cap} s: slow, not failed. Run `fieldkit models menu --live-run` again, "
