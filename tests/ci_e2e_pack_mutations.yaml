@@ -70,3 +70,13 @@
   - '            if run["run_number"] >= newest.get(run["workflow_id"], run)["run_number"]:'
   - '            if True:'
   why: a run that a later run replaced is re-run and read as this commit's red
+- file: .github/ci_e2e_run.py
+  swap:
+  - "        env.pop(\"GH_TOKEN\", None)\n    return env"
+  - "        pass\n    return env"
+  why: every script of the pack sees the job's GitHub pass, not only the fetch check
+- file: .github/ci_e2e_run.py
+  swap:
+  - env=pack_env(Path(root) / f"{k:02d}", command))
+  - env=own_env(Path(root) / f"{k:02d}"))
+  why: the pack runs its scripts with the pass the step holds

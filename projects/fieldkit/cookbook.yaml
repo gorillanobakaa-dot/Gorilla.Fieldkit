@@ -1052,3 +1052,8 @@ procedures:
     steps:
       - {id: H1, does: "Run the storm tool and read how often the commit check appears, because each cheap gate of the check used to be its own program and hookrun now runs each group of gates as one program with the same words and exit codes.",
          run: "fieldkit who storm", check: "python -m fieldkit.method.hookrun head", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_hookrun.py]}
+  - id: main-is-red-on-a-read-github-refused
+    title: "Main is red on one check and its log says rate limit exceeded"
+    steps:
+      - {id: G1, does: "Read the failed job's log for the words rate limit exceeded, re-run only the failed jobs of that run because GitHub refused the read and no code failed, and give a test that reads GitHub the job's own pass as a file feed after a refusal.",
+         run: "fieldkit ci mainred", check: "fieldkit ci mainred", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cilocal.py]}
