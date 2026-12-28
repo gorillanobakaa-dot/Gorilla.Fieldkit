@@ -182,8 +182,9 @@ def test_a_request_opened_while_the_pass_ran_holds_its_row(env, monkeypatch):
 
 def test_github_down_holds_no_row(env):
     env.row_requests = lambda: 1 / 0
-    run(env, {}, {})
-    assert [b.name for b, _ in env.started] == ["row-F4.md"], "the ledger decides alone, as before"
+    st = run(env, {}, {})
+    assert env.started == [], "G19.481: a list that could not be read starts no row"
+    assert "GitHub not read" in st["slot_waits"]["F4"]
 
 
 def test_the_list_names_the_rows_of_every_open_request_but_a_parked_one(monkeypatch):
