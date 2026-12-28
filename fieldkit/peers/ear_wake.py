@@ -175,15 +175,22 @@ def _early(r, ids):
     return new if int(r.get("early") or 0) < EARLY_WAKES else []
 
 
+def _count(r, key, by=1):
+    r[key] = int(r.get(key) or 0) + by
+
+
 def _book(r, now, ok, new, notes):
     """Write one decision into the session's rate record: a wake sent (in the window or early) or a wake held."""
-    if ok or new:
-        r.update(sent=int(r.get("sent") or 0) + 1, early=0 if ok else int(r.get("early") or 0) + 1,
-                 ids=(([] if ok else list(r.get("ids") or [])) + new)[-50:])
-        r["last"] = now if ok else r["last"]
+    if not (ok or new):
+        _count(r, "suppressed", int(notes))
+        _count(r, "held")
         return
-    r["suppressed"] = int(r.get("suppressed") or 0) + int(notes)
-    r["held"] = int(r.get("held") or 0) + 1
+    _count(r, "sent")
+    if ok:
+        r.update(last=now, early=0, ids=new[-50:])
+        return
+    _count(r, "early")
+    r["ids"] = (list(r.get("ids") or []) + new)[-50:]
 
 
 def allow(target, now=None, notes=1, rate=None, window=WAKE_WINDOW_S, ids=()):
