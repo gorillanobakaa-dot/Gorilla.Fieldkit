@@ -171,7 +171,7 @@ def _repo_with_proven(tmp_path, edit, message):
     (tmp_path / "fieldkit" / "method").mkdir(parents=True)
     (tmp_path / "fieldkit" / "tool").mkdir()
     (tmp_path / "fieldkit" / "method" / "codegate_proven.yaml").write_text(
-        "proven:\n  - folder: fieldkit/tool/\n    clean: a\n    sane: a\n    working: a\n    other_way: a\n", encoding="utf-8")
+        "proven:\n  - folder: fieldkit/tool/\n    from: a\n    clean: a\n    sane: a\n    working: a\n    other_way: a\n    approved: a\n    shorten: a\n", encoding="utf-8")
     (tmp_path / "fieldkit" / "tool" / "t.py").write_text("def f():\n    return 10\n", encoding="utf-8")
     git("init", "-q", "-b", "main")
     git("add", "-A")
