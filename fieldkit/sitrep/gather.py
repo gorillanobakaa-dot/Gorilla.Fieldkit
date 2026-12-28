@@ -329,6 +329,14 @@ def slots():
     return watch.slots_line_safe() or None
 
 
+def roadmap_line():
+    """G19.504 step 2: where the owner's roadmap and plan copy are, from state/roadmaps.yaml (one line, read-only)."""
+    from ..roadmap import cli
+    outs = [cli.job_out(n, j) for n, j in cli.load_jobs().items()]
+    outs = [o for o in outs if o.is_absolute()]
+    return f"Roadmap and plan copy: {outs[0].parent}" if outs else None
+
+
 def collect(now=None, hours=24, **kw):
     now = now or time.time()
     real = bool(kw.get("github"))              # only the real sitrep reads GitHub; injected facts never do
@@ -349,7 +357,8 @@ def collect(now=None, hours=24, **kw):
                 "inbox": _try(inbox), "ideas": _try(ideas), "defects": _try(defects),
                 "progress": _try(progress, kw.get("progress_root")), "watchers": _try(watchers), "net": _try(net, now),
                 "tidy": _try(tidy, kw.get("tidy_repo")),
-                "slots": kw["slots"] if "slots" in kw else (_try(slots) if real else None)})
+                "slots": kw["slots"] if "slots" in kw else (_try(slots) if real else None),
+                "roadmap": kw["roadmap"] if "roadmap" in kw else (_try(roadmap_line) if real else None)})
     step_done()
     return out
 
@@ -540,6 +549,8 @@ def build_text(f, lang="en", order="ask-first"):
                       or "0"))
     if isinstance(f.get("slots"), str) and f["slots"]:
         now_.append(f["slots"])
+    if isinstance(f.get("roadmap"), str) and f["roadmap"]:
+        now_.append(f["roadmap"])
     now_ += not_read(f, s)
     if isinstance(f["watchers"], list) and f["watchers"]:
         now_.append(s("watchers", n=len(f["watchers"])))
