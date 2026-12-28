@@ -7,7 +7,7 @@
   swap: ["    if (folder / FILE).exists() or guess_stages(folder)[1] != \"empty\":", "    if (folder / FILE).exists():"]
   why: a project with its own checklist is shown another job's page
 - file: fieldkit/roadmap/cli.py
-  swap: ["    return view(folder, js, typed=any(not a.startswith(\"-\") for a in rest))", "    return view(folder, js, typed=False)"]
+  swap: ["    return view(folder, js, typed=folder_typed(rest))", "    return view(folder, js, typed=False)"]
   why: a folder the person typed is replaced by another job's page
 - file: fieldkit/roadmap/cli.py
   swap: ["            continue                                    # a job whose page was never written", "            return None                                 # a job whose page was never written"]

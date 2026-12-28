@@ -199,6 +199,11 @@ def show_job_page(page, as_json=False):
     return 0
 
 
+def folder_typed(rest):
+    """Did the person name a folder? Then that folder is shown as it is, also when it holds nothing."""
+    return any(not a.startswith("-") for a in rest)
+
+
 def view(folder, as_json=False, typed=True):
     page = None if typed else newest_job_page(folder)   # only when no folder was typed: a typed folder is shown as it is
     if page:
@@ -303,4 +308,4 @@ def main(args):
         target = Path(folder).resolve() / (cfg.get("out") or "ROADMAP.md")
         text = core.write(cfg, Path(folder).resolve(), target)
         return emit({"ok": True, "out": str(target), "stale": core.STALE_MARK in text}, f"written {target}")
-    return view(folder, js, typed=any(not a.startswith("-") for a in rest))
+    return view(folder, js, typed=folder_typed(rest))
