@@ -557,3 +557,13 @@ def test_the_send_keeps_the_name_of_the_failed_test_from_a_long_log(store, monke
     monkeypatch.setattr(strikes, "count_red", lambda branch, sha, lines, *a, **k: seen.extend(lines))
     ship._own_reds(None, ".", "fix/long", 7, {"ddd": {"databaseId": 4}}, "main")
     assert seen[0].startswith("FAILED tests/test_a.py")
+
+
+def test_g19_320_a_new_head_of_a_parked_branch_is_judged_anew():
+    ib = Inbox()
+    _rounds("abc", ib)
+    assert strikes.parked_for("feat/x")                                  # the case is there: it is parked
+    assert strikes.parked_for("feat/x", head="a" * 40) is not None       # a head a round judged: still parked
+    assert strikes.parked_for("feat/x", head="d" * 40) is None           # a new commit: judged anew
+    strikes.park("feat/h", inbox=ib)
+    assert strikes.parked_for("feat/h", head="d" * 40) is not None       # parked by hand: stays

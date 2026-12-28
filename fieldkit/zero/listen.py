@@ -69,11 +69,12 @@ def refusal():
 
 
 def alarm_lines(said):
-    """-> the lines the listener prints: the order to show the alarm in the chat first, then the alarm itself.
-    G19.477: the person looks in the chat window; a spoken or notice-only warning left it empty."""
-    return ["ORDER: show these lines to the person in your first reply, as they are, before anything else.",
-            "KEEPER ALARM FOR ZERO: " + " | ".join(said[-3:]),
-            "SAY TO THE PERSON: what happened, the numbers, and what you do next, in their language."]
+    """-> the lines the listener prints: the order to show the three plain lines of the alarm (what, the numbers, what to
+    say; the person's language) in the chat first, then the lines. G19.477: the person looks in the chat window."""
+    from ..github import alarmscreen
+    title, three = alarmscreen.three_lines("default", " | ".join(said[-3:]))
+    return ["ORDER: show these three lines to the person in your first reply, as they are, before anything else.",
+            "!! " + title] + ["   " + x for x in three if x]
 
 
 def listen(every=EVERY_S, out=print, sleep=time.sleep, rounds=None):
