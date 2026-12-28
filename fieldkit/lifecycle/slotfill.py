@@ -615,6 +615,17 @@ def jobs_of_row(led, row):
     return sorted(mine, key=lambda t: t.get("at") or "", reverse=True)
 
 
+def flip_request(t, row):
+    """-> the pull request whose merge decides `row` for the rule plan_flip: the one the job named for this row
+    (`ROWS: row=done:123`, `row=partly:123`), else the job's one pr field.
+
+    2026-12-28 01:25: job T-20261227-210743-2227d8 had six rows and one pull request each. The pull requests of
+    G19.317, G19.323 and G19.324 merged at 22:09 and 22:34; the job's pr field named the sixth (3637), still open.
+    plan_flip read that field for every row and did nothing; the starter read each row's own number, saw it merged
+    and waited for plan_flip. Five rows stood three hours as "waits for the merge" behind a pull request not theirs."""
+    return own_request(t, row)[0] or pr_number(t.get("pr"))
+
+
 def taken_now(p, led, row, since=0):
     """Why `row` gets no new job at this moment, or "". Asked on the ledger as it is NOW, right before a start and
     before a row gets its tries back, never on what the pass saw when it began.
@@ -1808,7 +1819,7 @@ def rule_plan_flip(p, cfg, st, ctx):
         t = ctx["led"].get(rec["job"]) or {}
         if t.get("status") not in ("done", "failed", "died", "blocked", "stopped"):
             continue
-        n = pr_number(t.get("pr"))
+        n = flip_request(t, row)
         if t.get("status") == "done" and not n:        # G15.2: "ROWS: X=done", no PR: done only with evidence named
             mates = [r for r, x in (st.get("rows") or {}).items() if x.get("job") == rec["job"]] or [row]
             ev = done_evidence(t.get("note") or "", row, mates)

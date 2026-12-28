@@ -283,9 +283,12 @@ def test_a_loop_rests_as_long_as_it_cost():
 def test_the_timer_starts_no_round_while_the_loop_rests(monkeypatch, capsys):
     monkeypatch.setattr(registry, "LOOP_SHARE", 1e-9)
     monkeypatch.setattr(keeper, "tick", lambda **k: pytest.fail("a round ran while the loop rests"))
+    looked = []                                      # the real looks read GitHub and speak alarms: never from a test
+    monkeypatch.setattr(keeper, "_resting_look", lambda: looked.append(1))
     _ran("keeper tick", 50, time.time())
     assert keeper.main(["tick", "--scheduled"]) == 0
     assert "resting" in capsys.readouterr().out
+    assert looked == [1], "a resting keeper still takes its short looks, once"
     monkeypatch.setattr(hog, "check", lambda *a, **k: pytest.fail("a look ran while the watch rests"))
     _ran("hog watch", 50, time.time())
     assert hog.main(["watch"]) == 0
