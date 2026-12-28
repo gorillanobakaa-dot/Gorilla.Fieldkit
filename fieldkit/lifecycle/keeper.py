@@ -1452,6 +1452,24 @@ def _ci_once(p):
     return ci
 
 
+def _red_rule(p, rc, cfg, now):
+    """The rule red_fix for the red pull requests of now, under the keeper's lock. -> the actions taken."""
+    st, led = load_state(), p.ledger()
+    prs, ci = p.prs(), _ci_once(p)
+    if not any(ci(pr["headRefOid"])[0] == "red" for pr in prs):
+        return []
+    ctx = {"led": led, "prs": prs, "ci": ci, "now": now, "stamp": _stamp(now), "hours": cfg["hours"], "wake": [],
+           "retry": [], "actions": [], "watch": [], "dry": False, "own": st.setdefault("own", {}),
+           "model_jobs_per_day": cfg.get("model_jobs_per_day", MODEL_JOBS_PER_DAY)}
+    out = rule_red_fix(p, rc, st, ctx) or []
+    for k in ctx["retry"]:
+        st["done"].pop(k, None)
+    save_state(st)                               # a judged head is remembered: judged once, never once per look
+    if out:
+        journal(p, out, now)
+    return out
+
+
 def red_look(p=None, cfg=None, now=None):
     """What a resting keeper still does for a red pull request: the rule red_fix (whose red it is, then its repair job;
     a conflicting one is joined with main), when a job place is free. 2026-12-28 02:45: 14 finished changes stood red
@@ -1467,20 +1485,7 @@ def red_look(p=None, cfg=None, now=None):
             return []
         if not p.free_slots(p.ledger()) > 0:         # no place for a repair job: GitHub is not even asked
             return []
-        st, led = load_state(), p.ledger()
-        prs, ci = p.prs(), _ci_once(p)
-        if not any(ci(pr["headRefOid"])[0] == "red" for pr in prs):
-            return []
-        ctx = {"led": led, "prs": prs, "ci": ci, "now": now, "stamp": _stamp(now), "hours": cfg["hours"], "wake": [],
-               "retry": [], "actions": [], "watch": [], "dry": False, "own": st.setdefault("own", {}),
-               "model_jobs_per_day": cfg.get("model_jobs_per_day", MODEL_JOBS_PER_DAY)}
-        out = rule_red_fix(p, rc, st, ctx) or []
-        for k in ctx["retry"]:
-            st["done"].pop(k, None)
-        save_state(st)                               # a judged head is remembered: judged once, never once per look
-        if out:
-            journal(p, out, now)
-        return out
+        return _red_rule(p, rc, cfg, now)
 
 
 FLIP_LOOK = "keeper flip look"        # its own loop in loops.jsonl: its cost rests only itself

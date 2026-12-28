@@ -62,6 +62,6 @@
   why: G19.488 with every place busy each look would read every open pull request for nothing
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - '        save_state(st)                               # a judged head is remembered: judged once, never once per look'
-  - '        pass'
+  - '    save_state(st)                               # a judged head is remembered: judged once, never once per look'
+  - '    pass'
   why: G19.488 a head judged in a look is judged again every five minutes
