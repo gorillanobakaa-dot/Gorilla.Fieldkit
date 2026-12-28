@@ -96,3 +96,8 @@
   - '    held = alone(tree, git)                                  # G19.496 step 4: the sync is a writer too'
   - '    held = contextlib.nullcontext()'
   why: G19.496 step 4, a sync that puts repairs on again holds the writer lock like every other writer
+- file: fieldkit/core/installed.py
+  swap:
+  - '        with livehere.alone(tree):'
+  - '        with contextlib.nullcontext():'
+  why: G19.496 a sync moves the installed copy while a live change is being applied

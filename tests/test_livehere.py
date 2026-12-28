@@ -314,3 +314,22 @@ def test_g19_496_a_sync_puts_repairs_on_again_under_the_writer_lock(two, monkeyp
     L.again(tree)
     assert held == [1], held                                         # the rebuild ran while this process held the lock
     assert L._MINE == []                                             # and the lock is given back
+
+
+def test_g19_496_sync_holds_the_writer_lock(two, monkeypatch):
+    from fieldkit.core import installed
+    seen = []
+
+    class Spy:
+        def __init__(self, tree, *a, **k):
+            self.tree = tree
+
+        def __enter__(self):
+            seen.append(("in", str(self.tree)))
+
+        def __exit__(self, *a):
+            seen.append(("out", str(self.tree)))
+    monkeypatch.setattr(L, "alone", Spy)
+    wrapped = installed._one_writer(lambda tree, *a: seen.append(("body", str(tree))))
+    wrapped(two[0])
+    assert [k for k, _ in seen] == ["in", "body", "out"]
