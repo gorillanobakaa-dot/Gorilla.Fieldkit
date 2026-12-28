@@ -20,3 +20,34 @@
   - '        rows += [r] if ahead else []'
   - '        rows += [r]'
   why: a change that reached main is forgotten, the list of live changes does not grow for ever
+
+- file: fieldkit/core/livehere.py
+  swap:
+  - '            for r in entries(tree) if look(tree, r["name"]) == "red"]'
+  - '            for r in entries(tree) if False]'
+  why: G19.475 a live change whose tests went red stays on this computer
+- file: fieldkit/core/livehere.py
+  swap:
+  - 'str(c.get("name", "")).startswith("test (") and c.get("conclusion") == "FAILURE"'
+  - 'c.get("conclusion") == "FAILURE"'
+  why: G19.475 a failed part that is not a required test takes a change off
+- file: fieldkit/core/installed.py
+  swap:
+  - '        args.rest = a[1:]'
+  - '        pass'
+  why: G19.475 fieldkit installed live --list never reaches the tool
+- file: fieldkit/core/livehere.py
+  swap:
+  - '["gh", "pr", "view", name, "--json", "state,statusCheckRollup"]'
+  - '["gh", "pr", "list", "--head", name, "--json", "state,statusCheckRollup"]'
+  why: G19.475 the list cuts the checks at 100 and a red change reads as not red
+- file: fieldkit/core/livehere.py
+  swap:
+  - '        off(name, tree, git)'
+  - '        pass'
+  why: G19.475 a second send writes over the patch of the first and the first can never be taken out
+- file: fieldkit/core/livehere.py
+  swap:
+  - '        git(tree, "checkout", "HEAD", "--", *known)'
+  - '        pass'
+  why: G19.475 a change whose lines main moved stays in the installed copy while its note is removed

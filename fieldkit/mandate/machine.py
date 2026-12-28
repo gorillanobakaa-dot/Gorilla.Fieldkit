@@ -274,22 +274,31 @@ def elevated_linux(todo, action="apply", run=fkproc.run, say=print):
         ((r.stdout or r.stderr or "").strip().splitlines() or [""])[-1][:200]
 
 
-def _attempted_recently(now=None):
+def _signature(todo):
+    """G19.315: what the prompt was for (ids and pinned script hashes): a change of either is a new reason to ask."""
+    return sorted(f"{e.get('id')}:{e.get('sha256')}" for e in todo)
+
+
+def _attempted_recently(now=None, sig=None):
+    """True while the cap holds; False at once when the missing set or its pinned scripts changed since the prompt."""
     p = _state() / "last-attempt.json"
     try:
-        return (now or time.time()) - json.loads(p.read_text(encoding="utf-8"))["t"] < ATTEMPT_EVERY_S
+        d = json.loads(p.read_text(encoding="utf-8"))
+        if sig is not None and d.get("sig") is not None and d["sig"] != sig:
+            return False
+        return (now or time.time()) - d["t"] < ATTEMPT_EVERY_S
     except (OSError, ValueError, KeyError):
         return False
 
 
-def _mark_attempt(now=None):
-    (_state() / "last-attempt.json").write_text(json.dumps({"t": now or time.time()}), encoding="utf-8")
+def _mark_attempt(now=None, sig=None):
+    (_state() / "last-attempt.json").write_text(json.dumps({"t": now or time.time(), "sig": sig}), encoding="utf-8")
 
 
-def _mark_if_started(ok, why, now=None):
+def _mark_if_started(ok, why, now=None, sig=None):
     """The 12-hour wait is for a prompt that was put up; a run that never opened (no elevate kit) may try again."""
     if ok or not str(why).startswith(("the elevate kit", "elevate run:")):
-        _mark_attempt(now)
+        _mark_attempt(now, sig)
 
 
 def _after(ran, rows, m, verify):
@@ -321,27 +330,28 @@ def apply(m, in_force, verify=None, run=fkproc.run, elevate_fn=None, say=print, 
         ran.append(i)
         out.append(f"  {i}: {'applied' if r.returncode == 0 else 'FAILED exit ' + str(r.returncode)} (as you)")
     if todo_admin:
+        sig = _signature(todo_admin)
         win = (os.name == "nt") if nt is None else nt
         linux = not win and all(e.get("os") == "linux" for e in todo_admin)
         if linux:
-            if _attempted_recently(now) and not force:
+            if _attempted_recently(now, sig) and not force:
                 out.append(f"  {', '.join(e['id'] for e in todo_admin)}: the pkexec prompt was put up less than "
                            f"{ATTEMPT_EVERY_S // 3600} h ago; next session start (or prereqs apply --force)")
             else:
                 ran.append("pkexec")
                 ok, why = (elevate_fn or elevated_linux)(todo_admin, run=run, say=say)
-                _mark_if_started(ok, why, now)
+                _mark_if_started(ok, why, now, sig)
                 out.append(f"  pkexec run: {why}")
         elif not win:
             out.append(f"  {', '.join(e['id'] for e in todo_admin)}: administrator entries run on Windows, or on "
                        "Linux when every one of them is os: linux")
-        elif _attempted_recently(now) and not force:
+        elif _attempted_recently(now, sig) and not force:
             out.append(f"  {', '.join(e['id'] for e in todo_admin)}: the UAC prompt was put up less than "
                        f"{ATTEMPT_EVERY_S // 3600} h ago; next session start (or prereqs apply --force)")
         else:
             ran.append("uac")
             ok, why = (elevate_fn or elevated)(todo_admin, say=say)
-            _mark_if_started(ok, why, now)
+            _mark_if_started(ok, why, now, sig)
             out.append(f"  elevated run: {why}")
     after = _after(ran, rows, m, verify)
     still = [r["id"] for r in after if r["present"] is not True]
