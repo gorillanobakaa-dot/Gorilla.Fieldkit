@@ -77,9 +77,8 @@ def against_budget(mine, own_mb, budget_mb) -> dict:
             "budget_line": f"WRITTEN BUDGET for that laptop: {budget_mb:.0f} MB for all of Fieldkit's programs: {word}"}
 
 
-def groups(table, old_mb=OLD_MB, budget_mb=None) -> dict:
-    """-> {"rows": [{group, count, mb}], "own_mb", "own_count", "old_mb", "old_share", "line"}."""
-    budget_mb = written_budget(old_mb) if budget_mb is None else budget_mb
+def counted(table):
+    """-> ({group: {group, count, mb}}, [Fieldkit's own rows]): every program of a group counted once."""
     by = {r["pid"]: r for r in table}
     agents = {r["pid"] for r in table if _name(r) in AGENTS}
     got = {g: {"group": g, "count": 0, "mb": 0.0} for g in ORDER}
@@ -92,6 +91,13 @@ def groups(table, old_mb=OLD_MB, budget_mb=None) -> dict:
             mine.append(r)
         got[g]["count"] += 1
         got[g]["mb"] += (r.get("bytes") or 0) / MB
+    return got, mine
+
+
+def groups(table, old_mb=OLD_MB, budget_mb=None) -> dict:
+    """-> {"rows": [{group, count, mb}], "own_mb", "own_count", "old_mb", "old_share", "line"}."""
+    budget_mb = written_budget(old_mb) if budget_mb is None else budget_mb
+    got, mine = counted(table)
     own = got[OWN]
     share = 100.0 * own["mb"] / old_mb if old_mb else 0.0
     line = (f"FIELDKIT ITSELF: {own['count']} program(s), {own['mb']:.0f} MB; on the {old_mb / 1024:.0f} GB laptop it is "
