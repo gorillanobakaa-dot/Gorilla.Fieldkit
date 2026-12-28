@@ -170,9 +170,8 @@ def test_the_slots_gate_names_a_workflow_with_no_or_a_shared_group_and_a_budget_
     assert "x.yml: cancel-in-progress" in workflowgates.slots_gate(_flows(tmp_path, always))
     _flows(tmp_path, _FLOW)
     (tmp_path / ".github" / "ci.yaml").write_text(
-        "budget: {windows: 20, linux: 16}\nslots:\n  reserve: 0\n  account_limit: 34\n"
-        "  projects:\n    fieldkit: {windows: 16, linux: 16}\n", encoding="utf-8")
-    assert "runner budget windows 20 is over" in workflowgates.slots_gate(tmp_path)
+        "budget: {windows: 99, linux: 16}\nslots:\n  reserve: 0\n  account_limit: 34\n", encoding="utf-8")
+    assert "runner budget windows 99 (incl. reserve 0) is over" in workflowgates.slots_gate(tmp_path)
 
 
 def test_the_workflow_gates_pass_here_and_wake_on_every_file_they_read():
