@@ -10,5 +10,6 @@ def test_g19_281_the_nightly_run_skips_only_an_unchanged_main_and_never_the_week
     assert '"$GITHUB_EVENT_NAME" = schedule' in text  # only the nightly run is skipped
     assert '"$last" = "$GITHUB_SHA"' in text  # only when main equals the last green nightly head
     assert "--status success" in text
-    for out in ("n_windows", "n_ubuntu", "e2e_pack"):
-        assert f"steps.unchanged.outputs.skip == '1' && " in text and out in text
+    for out in ("n_windows", "n_ubuntu"):
+        assert f"{out}: ${{{{ steps.unchanged.outputs.skip == '1' && '0' || " in text
+    assert '"e2e=[]" "e2e_l15=[]" "e2e_pack=[]" >> "$GITHUB_OUTPUT"' in text

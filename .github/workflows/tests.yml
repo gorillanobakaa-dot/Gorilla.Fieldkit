@@ -83,9 +83,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      e2e: ${{ steps.unchanged.outputs.skip == '1' && '[]' || steps.plan.outputs.e2e }}
-      e2e_l15: ${{ steps.unchanged.outputs.skip == '1' && '[]' || steps.plan.outputs.e2e_l15 }}
-      e2e_pack: ${{ steps.unchanged.outputs.skip == '1' && '[]' || steps.plan.outputs.e2e_pack }}
+      e2e: ${{ steps.plan.outputs.e2e }}
+      e2e_l15: ${{ steps.plan.outputs.e2e_l15 }}
+      e2e_pack: ${{ steps.plan.outputs.e2e_pack }}
       n_windows: ${{ steps.unchanged.outputs.skip == '1' && '0' || steps.runners.outputs.n_windows }}
       n_ubuntu: ${{ steps.unchanged.outputs.skip == '1' && '0' || steps.runners.outputs.n_ubuntu }}
       matrix_windows: ${{ steps.runners.outputs.matrix_windows }}
@@ -144,6 +144,9 @@ jobs:
           esac
           python .github/ci_tests.py "$base" --write-selection "$RUNNER_TEMP/fieldkit-selection.json" --durations "$RUNNER_TEMP/durations.json"
           python .github/ci_e2e.py "$base"
+          if [ "${{ steps.unchanged.outputs.skip }}" = 1 ]; then    # the last value of an output wins
+            printf '%s\n' "e2e=[]" "e2e_l15=[]" "e2e_pack=[]" >> "$GITHUB_OUTPUT"
+          fi
       - name: Plan the runners (N follows the work; .github/ci.yaml; fails if a test is dropped or the split is lopsided)
         id: runners
         shell: bash
