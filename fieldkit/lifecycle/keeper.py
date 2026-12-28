@@ -887,9 +887,9 @@ class Ports(HookPorts):
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:120]}"}
 
-    def mark_ready(self, n):                             # rule ready_done
+    def mark_ready(self, n, pr=None):                    # rule ready_done; pr: the round's list row, no `gh pr view`
         from ..method import train
-        return train.ready(self.repo, n, self.gh(), remote=True)
+        return train.ready(self.repo, n, self.gh(), remote=True, known=pr)
 
     def merge_start(self, n):                            # rules clean_merge, job_truth: the rule has waited, so --direct
         argv = [sys.executable, "-m", "fieldkit", "ship", "ci-wait", str(n), "--merge", "--direct"]
@@ -2339,7 +2339,7 @@ def rule_ready_done(p, cfg, st, ctx):
             continue
         if any(x.get("name") == "fk-queue" for x in pr.get("labels") or []) or ctx["ci"](head)[0] != "green":
             continue
-        r = getattr(p, "mark_ready", lambda n: None)(n)
+        r = getattr(p, "mark_ready", lambda n, pr=None: None)(n, pr)
         if r is None:
             continue
         st["done"][key] = ctx["stamp"]

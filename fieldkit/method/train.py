@@ -716,8 +716,9 @@ def _set_aside(n, gh, rep, pr, pending):
     return _not_final(n, gh, rep, pending or "withdrawn", train=pending is not None and batch.in_train(pr))
 
 
-def ready(repo, n, gh, pending=None, withdraw=False, remote=False):
-    pr = gh.pr(n)
+def ready(repo, n, gh, pending=None, withdraw=False, remote=False, known=None):
+    """`known`: the pull request's row from the list the caller read this round (G19.508: no `gh pr view` per PR)."""
+    pr = known if remote and known and known.get("headRefOid") and known.get("headRefName") else gh.pr(n)
     rep = {"pr": n, "branch": pr["headRefName"], "head": pr["headRefOid"]}
     if pr.get("state", "OPEN") != "OPEN":
         return dict(rep, ok=False, state="not-open", next="only an open PR can be declared")
