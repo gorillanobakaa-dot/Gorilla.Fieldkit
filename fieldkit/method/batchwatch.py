@@ -74,6 +74,16 @@ def _run_lives(m, alive, born):
     return bool(alive(m.get("pid"))) and not another_program(m, born)
 
 
+def _process_reads(alive, born):
+    """The two reads of the process table go together: a caller that brings its own `alive` (the keeper's platform,
+    a test) brings its own `born` too, or none is read. Else a made-up process number is looked up on the real
+    computer (GitHub's Linux machine has a process 7, born at its start: the first send of this repair was red)."""
+    if alive is None:
+        from . import ci_wake
+        return ci_wake.pid_alive, born
+    return alive, born or (lambda pid: None)
+
+
 def inflight(prs, now=None, alive=None, red=None, born=None):
     """-> why a batch is already running ('' when none): an open batch PR, or our own marker with a live process."""
     now = time.time() if now is None else now
@@ -89,15 +99,13 @@ def inflight(prs, now=None, alive=None, red=None, born=None):
         m = json.loads((_dir() / "batch-inflight.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return ""
-    if alive is None:
-        from . import ci_wake
-        alive = ci_wake.pid_alive
+    alive, born = _process_reads(alive, born)
     if now - float(m.get("at") or 0) < INFLIGHT_H * 3600 and _run_lives(m, alive, born):
         return f"batch run pid {m.get('pid')} started {time.strftime('%H:%M', time.localtime(float(m.get('at') or 0)))}"
     return ""
 
 
-def decide(prs, *, parked=lambda b: False, now=None, alive=None, eager=False, green=None, red=None):
+def decide(prs, *, parked=lambda b: False, now=None, alive=None, eager=False, green=None, red=None, born=None):
     """green(head sha) -> bool: count only the PRs `batch collect` would take (it refuses a red or pending one)."""
     now = time.time() if now is None else now
     wait = [p for p in waiting_of(prs, parked) if green is None or green(p.get("headRefOid"))]
@@ -110,7 +118,7 @@ def decide(prs, *, parked=lambda b: False, now=None, alive=None, eager=False, gr
         return dict(rep, action="none", why=f"{len(wait)} {'' if green is None else 'green '}PR(s) wait with auto-merge on: nothing to join")
     if not behind and not eager and not train:
         return dict(rep, action="none", why="none of them is BEHIND main yet")
-    busy = inflight(prs, now, alive, red)
+    busy = inflight(prs, now, alive, red, born)
     if busy:
         return _busy_answer(rep, prs, busy, len(wait))
     if train:

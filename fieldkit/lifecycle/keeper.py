@@ -818,6 +818,10 @@ class Ports(HookPorts):
         from ..method import ci_wake
         return ci_wake.pid_alive(pid)
 
+    def batch_born(self, pid):
+        from ..core import proc as coreproc
+        return coreproc.create_time(pid)
+
     def batch_start(self):
         from ..method import batchwatch
         return batchwatch.start(self.repo)
@@ -1470,7 +1474,7 @@ def _green_waiting(p, now):
         if sha not in cache:
             cache[sha] = p.ci_state(sha)[0]
         return cache[sha]
-    d = batchwatch.decide(prs, parked=p.parked, now=now, alive=getattr(p, "batch_alive", None),
+    d = batchwatch.decide(prs, parked=p.parked, now=now, alive=getattr(p, "batch_alive", None), born=getattr(p, "batch_born", None),
                           green=lambda sha: ci(sha) == "green", red=lambda sha: ci(sha) == "red")
     return d, batchwatch.waiting_of(prs, p.parked)
 
@@ -3730,7 +3734,7 @@ def _tick(p=None, cfg=None, now=None, dry=False):
             found = [f["line"] for f in watched] + [a["what"] for a in ctx["actions"]]
             if (cfg["rules"].get("batch_join") or {}).get("enabled") and cfg["rules"]["batch_join"].get("run", True):
                 from ..method import batchwatch          # a dry run says what the batch rule WOULD do (it once said "nothing to move on")
-                d = batchwatch.decide(prs, parked=p.parked, now=now, alive=getattr(p, "batch_alive", None),
+                d = batchwatch.decide(prs, parked=p.parked, now=now, alive=getattr(p, "batch_alive", None), born=getattr(p, "batch_born", None),
                                       green=lambda sha: ci(sha)[0] == "green", red=lambda sha: ci(sha)[0] == "red")
                 if len(batchwatch.waiting_of(prs, p.parked)) >= 2 or d["action"] == "run":
                     found.append(f"batch_join would {'RUN `fieldkit ship batch run`' if d['action'] == 'run' else 'wait'}: {d['why']} "

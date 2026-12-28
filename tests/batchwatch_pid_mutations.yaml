@@ -15,3 +15,13 @@
   - '        return False                                     # not read: never called gone on a guess'
   - '        return True'
   why: G19.499 a start time that cannot be read never calls the run gone
+- file: fieldkit/method/batchwatch.py
+  swap:
+  - '    return alive, born or (lambda pid: None)'
+  - '    return alive, born'
+  why: G19.499 a caller with its own process table never reads the real one
+- file: fieldkit/method/batchwatch.py
+  swap:
+  - '    busy = inflight(prs, now, alive, red, born)'
+  - '    busy = inflight(prs, now, alive, red)'
+  why: G19.499 the keeper's question carries its own birth read

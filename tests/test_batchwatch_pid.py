@@ -24,3 +24,19 @@ def test_g19_499_a_start_time_that_cannot_be_read_never_calls_the_run_gone(monke
         raise OSError("access denied")
     assert "batch run pid 4242" in batchwatch.inflight([], 1060, lambda pid: True, born=no_read)
     assert "batch run pid 4242" in batchwatch.inflight([], 1060, lambda pid: True, born=lambda pid: None)
+
+
+def test_g19_499_a_caller_with_its_own_process_table_never_reads_the_real_one(monkeypatch, tmp_path):
+    _marker(tmp_path, monkeypatch, pid=7)                             # GitHub's Linux machine HAS a process 7
+    monkeypatch.setattr("fieldkit.core.proc.create_time", lambda pid: 5000.0)
+    assert "batch run pid 7" in batchwatch.inflight([], 1060, lambda pid: True)
+
+
+def test_g19_499_the_keepers_question_carries_its_own_birth_read(monkeypatch):
+    seen = []
+    monkeypatch.setattr(batchwatch, "waiting_of", lambda prs, parked: prs)
+    monkeypatch.setattr(batchwatch, "inflight", lambda prs, now, alive, red, born=None: seen.append(born) or "")
+    two = [{"number": n, "headRefOid": "h", "mergeStateStatus": "BEHIND", "autoMergeRequest": {}} for n in (1, 2)]
+    born = lambda pid: 1.0                                            # noqa: E731
+    batchwatch.decide(two, alive=lambda pid: True, born=born)
+    assert seen == [born]
