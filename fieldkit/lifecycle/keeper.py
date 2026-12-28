@@ -1792,14 +1792,14 @@ def rule_place_day(p, cfg, st, ctx):
     return [_act("place_day", f"place_day:{int(now // 86400)}", f"job places used {pct} % over 24 h with {rows} open row(s): repair row written")]
 
 
-def rule_held_ci(p, cfg, st, ctx):
-    """G19.230: a CI job that is HELD (fieldkit gh why) is said once per job, with its whole line, as the keeper's own
-    action. Reads only unfinished runs; a failed read says nothing and the next round asks again."""
+def _unfinished_check(ctx):
+    """True when the round's open list shows a check that has not ended: only then is GitHub asked about held jobs."""
+    return any(c.get("status") not in (None, "COMPLETED") for r in ctx.get("prs") or [] for c in r.get("statusCheckRollup") or [])
+
+
+def _held_lines(p, st, ctx):
+    """The HELD lines of the unfinished runs not said before; a failed read says nothing (the next round asks again)."""
     from ..github import ghcore, why
-    # The open list of the round already says whether any check is unfinished: no unfinished check, no question to GitHub.
-    unfinished = any(c.get("status") not in (None, "COMPLETED") for r in ctx.get("prs") or [] for c in r.get("statusCheckRollup") or [])
-    if not unfinished:
-        return []
     gh = ghcore.reader()
     slug = getattr(p, "slug", None) or why._slug(p.repo)[0]
     try:
@@ -1811,7 +1811,15 @@ def rule_held_ci(p, cfg, st, ctx):
     for r in (d or {}).get("workflow_runs") or []:
         out += why.held_in_run(gh, slug, r["id"], seen, root=p.repo, now=ctx["now"])
     st["held_seen"] = [list(k) for k in sorted(seen, key=str)][-200:]
-    return [_act("held_ci", line, line) for line in out]
+    return out
+
+
+def rule_held_ci(p, cfg, st, ctx):
+    """G19.230: a CI job that is HELD (fieldkit gh why) is said once per job, with its whole line, as the keeper's own
+    action. No unfinished check in the round's open list: no question to GitHub."""
+    if not _unfinished_check(ctx):
+        return []
+    return [_act("held_ci", line, line) for line in _held_lines(p, st, ctx)]
 
 
 def rule_ci_orphans(p, cfg, st, ctx):
