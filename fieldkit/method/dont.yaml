@@ -2241,6 +2241,11 @@ rules:
     cost: "2026-12-27 05:38-10:37: Fieldkit ran as a copy in site-packages for five hours. `fieldkit rules hooks --held` crashed with FileNotFoundError site-packages/rules/song.yaml, so no session could read the hook notes held back for it. rules.py, rules_lint.py and rules_principles.py had asked rules_root since 2026-12-15 (G15.23); rules_song.py, memory_trace.py and rules_repos.py had not, and no test read the other readers."
     do: "Write `ROOT = rules_root(Path(__file__).resolve().parents[1])` (fieldkit/core/rulesroot.py): a checkout answers itself, a copy answers the folder it was built from. tests/test_rules_readers_wheel.py reads every module and refuses the next reader of rules/ that keeps the folder of its code. Cookbook: rules-crash-from-a-copied-install."
     proof: "tests/test_rules_readers_wheel.py"
+  - id: message.a-command-a-hook-names-never-crashes
+    dont: "Let a command that a hook tells a session to run end in a traceback when a folder it needs is not found."
+    cost: "2026-12-27 10:26 and 10:37: 3 of 6 rules commands crashed from the installed copy; `fieldkit rules hooks --held`, the command every hook names, was one of them, so no session could read its held notes (audit W25)."
+    do: "Ask every folder that can hold the file (rulesroot.rules_root), and when none does say ONE line that names each folder asked and the next command, with exit code 1 (rulesroot.missing_line, rules.entry). Checked live 2026-12-28 with the install stamp moved aside: the three commands answered. Cookbook: the-installed-copy-runs-old-code, step I3."
+    proof: "tests/test_rulesroot.py"
   - id: loop.a-note-is-not-a-release
     dont: "Say a wait to one reader (a note to Zero) and call it ended."
     cost: "2026-12-27: a helper listed about 20 notes and 30 parking states; many were told to one reader only."
