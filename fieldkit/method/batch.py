@@ -37,6 +37,7 @@ Never: force-push, hand-resolve a conflict, batch a red or parked PR, bisect an 
 batch.yaml. Exit 0 done, 3 refused or left something out (with why), 2 bad usage.
 """
 import argparse
+import calendar
 import hashlib
 import json
 import math
@@ -129,7 +130,7 @@ def read_journal(repo, last=0):
 # -- GitHub, through gh (a fake in the tests) --------------------------------------------------------------------------
 class BatchGH(train.GH):
     BFIELDS = ("number,title,headRefName,baseRefName,headRefOid,isDraft,createdAt,state,autoMergeRequest,"
-               "labels,mergeable")
+               "labels,mergeable,updatedAt")
 
     def batch_prs(self):
         # G19.251: 1000 = batch.yaml batch.max, one number; a full list means PRs past it wait for the next batch
@@ -1895,6 +1896,36 @@ def _lost_or_why(gh, repo):
         return {"lost": [], "not_checked": [{"pr": None, "why": " ".join(str(e).split()) or type(e).__name__}]}
 
 
+CONFLICT_ALARM_MIN = 60
+
+
+def conflicting(gh, now=None):
+    """G19.480 step 5: {count, oldest_min} of open finished changes GitHub calls CONFLICTING (age since GitHub last
+    touched the head); None when the list could not be read, which is not 'none conflict'."""
+    try:
+        prs = gh.batch_prs()
+    except (RuntimeError, OSError, ValueError, subprocess.SubprocessError):
+        return None
+    now = time.time() if now is None else now
+    ages = []
+    for p in prs or []:
+        if p.get("mergeable") != "CONFLICTING" or is_batch_pr(p):
+            continue
+        try:
+            ages.append(max(0, int((now - calendar.timegm(time.strptime(p["updatedAt"], "%Y-%m-%dT%H:%M:%SZ"))) / 60)))
+        except (KeyError, ValueError, TypeError):
+            ages.append(0)
+    return {"count": len(ages), "oldest_min": max(ages) if ages else 0}
+
+
+def conflict_lines(c):
+    if not c or not c["count"]:
+        return []
+    alarm = "ALARM: " if c["oldest_min"] > CONFLICT_ALARM_MIN else ""
+    return [f"{alarm}{c['count']} finished change(s) conflict with main; the oldest for {c['oldest_min']} min "
+            f"(over {CONFLICT_ALARM_MIN} min is an alarm; the keeper joins them first: fieldkit/lifecycle/conflictjoin.py)"]
+
+
 def status(repo=".", gh=None):
     rows = read_journal(repo)
     last = [r for r in rows if r["kind"] in ("built", "ci", "merged", "dropped", "stopped", "gate-refused")][-8:]
@@ -1902,7 +1933,7 @@ def status(repo=".", gh=None):
     found = _lost_or_why(gh, repo) if gh else {"lost": [], "not_checked": []}
     return {"ok": not found["not_checked"], "rows": len(rows), "last": last,
             "left_out": [r for r in rows if r["kind"] == "left-out"][-10:], "run": batchwatch.last_run(),
-            "refusals": open_refusals(repo), "company_left": company_left(repo), **found}
+            "refusals": open_refusals(repo), "conflicting": conflicting(gh) if gh else None, "company_left": company_left(repo), **found}
 
 
 def _status_gh(repo):
@@ -1930,7 +1961,7 @@ def _run_lines(run):
 
 def status_lines(d):
     out = [f"{x['kind']} {json.dumps({k: v for k, v in x.items() if k != 'kind'})}" for x in d["last"]] or ["no batch yet"]
-    out += _lost_lines(d) + list(d.get("refusals") or []) + _run_lines(d.get("run"))
+    out += _lost_lines(d) + list(d.get("refusals") or []) + conflict_lines(d.get("conflicting")) + _run_lines(d.get("run"))
     out += [f"#{pr} waits {m} min more for company (counted now from its first sight)" for pr, m in (d.get("company_left") or {}).items()]
     return out
 
