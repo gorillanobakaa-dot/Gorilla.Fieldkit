@@ -510,6 +510,41 @@ def _stamp(sent):
         save(d)
 
 
+REWAKE_S = 3600
+
+
+def _rewake_stage(now):
+    return f"wake-{int(now // REWAKE_S)}"
+
+
+def rewake_seat(now=None, notify_zero=None):
+    """G19.266 W13: a note to Zero already raised to the owner keeps waking Zero, once per hour, until it is acked or
+    answered. The one owner item is never written again. -> the rows woken."""
+    now = time.time() if now is None else now
+    zero, stage = current_zero(), _rewake_stage(now)
+    with _Lock(store_path()):
+        rows = [r for r in open_rows() if "owner" in r["escalated"] and stage not in r["escalated"]
+                and to_the_seat(r, zero)]
+    if not rows:
+        return []
+    text = (f"STILL UNREAD {len(rows)} note(s) to Zero, raised to the owner already (oldest {age_min(rows[0], now)} min, "
+            f"first: {rows[0]['id']}). Read and ack them: fieldkit peers unread list")
+    try:
+        if not (notify_zero or _send_zero)(text):
+            return []
+    except Exception:  # noqa: BLE001 - tried again next round
+        return []
+    with _Lock(store_path()):
+        d = load()
+        for r in rows:
+            k = _key(r["channel"], r["id"], r["owner"])
+            if k in d["notes"]:
+                esc = [e for e in d["notes"][k]["escalated"] if not e.startswith("wake-")]
+                d["notes"][k]["escalated"] = esc + [stage]
+        save(d)
+    return rows
+
+
 def escalate_seat(now=None, inbox_add=None):
     """The notes to Zero unread past ZERO_AFTER_MIN -> ONE line for the owner that covers them all, each note once.
     -> the rows told. Nothing is moved: silence alone never takes the seat."""
@@ -555,6 +590,7 @@ def escalate(now=None, notify_zero=None, inbox_add=None):
     now = time.time() if now is None else now
     seat, zero = escalate_seat(now, inbox_add), current_zero()
     notify_zero = notify_zero or _send_zero
+    rewake_seat(now, notify_zero)
     inbox_add = inbox_add or _owner_inbox
     za, oa = zero_after_s(), owner_after_s()
     with _Lock(store_path()):
