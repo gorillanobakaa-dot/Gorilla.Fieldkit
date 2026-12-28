@@ -2481,6 +2481,11 @@ rules:
     cost: "2026-12-27: a batch holds the same commits as its members, so every member clashed with its own batch and Zero's push was refused."
     do: "planrows.open_pr_rows leaves out pull requests whose branch starts with night/batch-; a real second request on the same id still counts."
     proof: "tests/test_planrows_duplicates.py"
+  - id: data.a-page-is-not-composed-from-hand-written-tracks
+    dont: "Compose a release page from hand-written two-track documents (docs/FOR-*.md) that the page check then refuses."
+    cost: "2026-12-27: cookbook step D3 of document-two-tracks composed from docs/FOR-EVERYONE.md and docs/FOR-DEVELOPERS.md; release-page check refuses them (no dual_track.py marks, no How to install), so every project's step D3 failed."
+    do: "A page is composed only from tracks rendered by dual_track.py (the marks and the How to install section the check reads). Until D3 is repaired, the row stays PARTLY (G19.203)."
+    proof: "tests/test_two_track_every_project.py"
   - id: session.a-repair-that-passed-here-runs-here-at-once
     dont: "Leave a repair that passed its checks on this computer waiting for GitHub's tests and the merge train before the Fieldkit that RUNS here has it."
     cost: "2026-12-27: the repair for 34 frozen plan rows was pushed at 21:19. The keeper ran the old code until the owner asked at 21:50 why nobody had put it into the local copy; job places stood at 52 % for two hours. Nothing had stopped Zero: no tool did it, so it depended on a model thinking of it."

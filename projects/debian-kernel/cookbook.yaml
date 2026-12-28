@@ -121,11 +121,9 @@ procedures:
       enforced_by:
       - gap:G19.203
     - id: D3
-      does: 'Page: write docs/opening.md (what it is, should you get it, why it matters), then compose the page from the two
-        documents.'
-      run: fieldkit release-page compose --opening docs/opening.md --layman docs/FOR-EVERYONE.md --developer docs/FOR-DEVELOPERS.md
-        --out docs/page.md
-      check: fieldkit release-page check docs/page.md
+      does: 'Release: the release page is never composed from these two documents (its check needs the three per-version notes of the project''s own release procedure); read the guide again and confirm the project''s release procedure names `fieldkit release-page compose` and `fieldkit release-page check`.'
+      run: fieldkit docs guide
+      check: fieldkit project check --written
       systems: *id001
       next: D4
       enforced_by:
