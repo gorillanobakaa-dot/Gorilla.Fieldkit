@@ -171,6 +171,16 @@ DEFAULTS = {"selection_gate": "import", "target_seconds": 180, "setup_seconds": 
             "pull_request": {}}
 
 
+def _from_limits(cfg):
+    """The account limit and the run budget have ONE source (limits.yaml): filled in when the file does not type them."""
+    from fieldkit.github import limits
+    w = limits.working()
+    if isinstance(cfg.get("slots"), dict) and "account_limit" not in cfg["slots"]:
+        cfg["slots"] = {**cfg["slots"], "account_limit": w["total"]}
+    if not cfg.get("budget"):                              # one shared pool: the working limit per OS, never typed here
+        cfg["budget"] = {"windows": w["windows"], "linux": w["linux"]}
+
+
 def load_config(path=".github/ci.yaml"):
     """-> the plan config: .github/ci.yaml over DEFAULTS (a missing file is the defaults; a bad value fails loud)."""
     cfg = {k: (dict(v) if isinstance(v, dict) else v) for k, v in DEFAULTS.items()}
@@ -182,13 +192,7 @@ def load_config(path=".github/ci.yaml"):
             if k not in DEFAULTS:
                 raise ValueError(f"{path}: unknown key {k!r}")
             cfg[k] = {**cfg[k], **v} if isinstance(cfg[k], dict) else v
-    if isinstance(cfg.get("slots"), dict) and "account_limit" not in cfg["slots"]:
-        from fieldkit.github import limits                 # the account's working limit has ONE source (limits.yaml)
-        cfg["slots"] = {**cfg["slots"], "account_limit": limits.working()["total"]}
-    if not cfg.get("budget"):                              # one shared pool: the working limit per OS, never typed here
-        from fieldkit.github import limits
-        w = limits.working()
-        cfg["budget"] = {"windows": w["windows"], "linux": w["linux"]}
+    _from_limits(cfg)
     if cfg["selection_gate"] not in ("import", "coverage", "union"):
         raise ValueError(f"{path}: selection_gate {cfg['selection_gate']!r}: expected import, coverage or union")
     return cfg
