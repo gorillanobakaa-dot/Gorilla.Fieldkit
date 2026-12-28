@@ -2741,3 +2741,8 @@ rules:
     cost: "2026-12-28 01:00 and 03:05: two repairs adding to the end of ci-gates.yaml and dont.yaml did not fit together; the second one was refused."
     do: "livehere._appended: a patch that only adds lines at the end of a file is appended to the file as it is now (go_live and the sync's _rebuilt both use it)."
     proof: "tests/livehere_mutations.yaml"
+  - id: ci.one-slow-machine-gets-a-second-copy
+    dont: "Let one slow CI part hold a whole merge batch while its sisters finished and wait for it."
+    cost: "Batch 3791: 15 of 16 parts done in 1 to 13 min; part 2 on Windows took 52 min and held 13 changes (2026-12-28)."
+    do: "A part that runs over 3x the middle value of its finished sisters gets a second copy on a fresh machine; the first to end with a result counts. The wait line names the part in plain words."
+    proof: "tests/test_g19_278_progress_wait.py"
