@@ -35,3 +35,17 @@ def test_a_repeated_wake_names_the_next_step():
     assert named["slots-empty"].get("repeat_min"), "the case must be there: slots-empty repeats"
     bad = sorted(k for k, v in named.items() if v.get("repeat_min") and not v.get("after_repeat"))
     assert not bad, f"wake kinds that repeat with no after_repeat: {bad}"
+
+
+def test_idle_note_counts_its_repeats_of_one_reason():
+    from fieldkit.lifecycle import slotfill
+    sent = []
+    class P:
+        wake_zero = staticmethod(sent.append)
+        plan_rows = staticmethod(lambda: [])
+    st = {}
+    slotfill._idle_ladder = lambda *a, **k: None
+    for i in range(2):
+        slotfill._idle(P, st, {"now": 1e6 + i * 7200})
+    assert "Said" not in sent[0], "the case must be there: the first note has no count"
+    assert "Said 2 times" in sent[1] and st["slots_idle_n"] == 2
