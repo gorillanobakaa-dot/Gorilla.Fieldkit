@@ -568,16 +568,42 @@ class Ports(HookPorts):
 
     CUT = 100                      # `gh pr list` gives at most this many checks per request: a list this long was cut
 
+    WHOLE_KEEP = 50                # newest heads whose settled whole answer is kept on disk
+
+    @staticmethod
+    def _settled(checks):
+        """True when no check of the list is still running: only such an answer cannot change for the same head."""
+        done = {"SUCCESS", "FAILURE", "ERROR", "NEUTRAL", "SKIPPED", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STALE"}
+        return bool(checks) and all(c.get("status") == "COMPLETED" or c.get("state") in done for c in checks)
+
+    def _read_whole(self, g, r):
+        try:
+            whole = g._json("pr", "view", str(r["number"]), "-R", g.slug, "--json", "statusCheckRollup") or {}
+            return whole.get("statusCheckRollup") or []
+        except Exception:  # noqa: BLE001 - not known: no verdict from a cut list, never green
+            return []
+
     def _whole_rollups(self, g, rows):
-        """G19.479: a list answer of CUT checks is a cut answer; read that one pull request whole (`gh pr view`)."""
-        for r in rows:
-            if len(r.get("statusCheckRollup") or ()) < Ports.CUT:
-                continue
-            try:
-                whole = g._json("pr", "view", str(r["number"]), "-R", g.slug, "--json", "statusCheckRollup") or {}
-                r["statusCheckRollup"] = whole.get("statusCheckRollup") or []
-            except Exception:  # noqa: BLE001 - not known: no verdict from a cut list, never green
-                r["statusCheckRollup"] = []
+        """G19.479: a list answer of CUT checks is a cut answer; read that one pull request whole (`gh pr view`).
+        G19.508: a settled whole answer is kept by head (13 `gh pr view` a round came from here), the newest WHOLE_KEEP."""
+        kept = Ports._kept_whole()
+        before = list(kept)
+        for r in (r for r in rows if len(r.get("statusCheckRollup") or ()) >= Ports.CUT):
+            oid = str(r.get("headRefOid") or "")
+            r["statusCheckRollup"] = kept.pop(oid, None) or Ports._read_whole(None, g, r)
+            if oid and Ports._settled(r["statusCheckRollup"]):
+                kept[oid] = r["statusCheckRollup"]          # newest last
+        if list(kept) != before:
+            with contextlib.suppress(OSError):
+                (state_dir() / "rollups-whole.json").write_text(
+                    json.dumps(dict(list(kept.items())[-Ports.WHOLE_KEEP:])), encoding="utf-8", newline="\n")
+
+    @staticmethod
+    def _kept_whole():
+        try:
+            return json.loads((state_dir() / "rollups-whole.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
 
     def pr_now(self, n):
         """-> how the pull request stands at this moment (state, head, mergeable), {} when GitHub does not say."""
@@ -1623,7 +1649,12 @@ def slot_look(p=None, cfg=None, now=None):
                "stamp": _stamp(now), "hours": cfg["hours"], "wake": [], "retry": [], "actions": [], "watch": [],
                "dry": False, "own": st.setdefault("own", {}),
                "model_jobs_per_day": cfg.get("model_jobs_per_day", MODEL_JOBS_PER_DAY)}
-        refill(p, cfg, st, ctx)
+        from . import slotfill as _sf
+        _sf.round_begin()                    # G19.503: one list of pull request states, not one `gh pr view` per row
+        try:                                 # (2026-12-28: 98 of 312 programs of one slot look)
+            refill(p, cfg, st, ctx)
+        finally:
+            _sf.round_end()
         if ctx["actions"]:
             save_state(st)
             journal(p, ctx["actions"], now)

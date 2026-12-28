@@ -167,7 +167,7 @@ def test_a_row_an_open_pull_request_changes_gets_no_job_whoever_sent_it(env):
     env.row_requests = lambda: {"F4": 2954}                  # no job in the ledger names the row
     st = run(env, {}, {})
     assert [b.name for b, _ in env.started] == ["row-F5.md"]
-    assert st["slot_waits"]["F4"] == slotfill.WAITS_MERGE, "the idle line says why"
+    assert st["slot_waits"]["F4"] == f"{slotfill.WAITS_MERGE} (pull request 2954)", "the idle line says why and names the request"
 
 
 def test_a_request_opened_while_the_pass_ran_holds_its_row(env, monkeypatch):
@@ -177,7 +177,7 @@ def test_a_request_opened_while_the_pass_ran_holds_its_row(env, monkeypatch):
     env.row_requests = lambda: answers.pop(0) if answers else {"F4": 3091}
     st = run(env, {}, {})
     assert "row-F4.md" not in [b.name for b, _ in env.started]
-    assert st["slot_waits"]["F4"] == slotfill.WAITS_MERGE
+    assert st["slot_waits"]["F4"] == f"{slotfill.WAITS_MERGE} (pull request 3091)"
 
 
 def test_github_down_holds_no_row(env):

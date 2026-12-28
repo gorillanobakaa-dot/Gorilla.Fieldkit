@@ -1,0 +1,22 @@
+# "Working right now: 0" explains itself: every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/roadmap_zero_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_roadmap.py
+- file: fieldkit/roadmap/core.py
+  swap:
+  - 'for j in f["running"]] or idle_lines(w, f, pre)'
+  - 'for j in f["running"]] or [pre + w["none_yet"]]'
+  why: a bare zero reads as a fault and the reader pays an AI to search the code for it
+- file: fieldkit/roadmap/core.py
+  swap:
+  - '    if not sent or str(sent[-1].get("pr")) in ended:'
+  - '    if not sent:'
+  why: the page says GitHub is testing a batch that ended hours ago
+- file: fieldkit/roadmap/core.py
+  swap:
+  - '    why = sorted((f.get("idle_why") or {}).items(), key=lambda kv: -kv[1])'
+  - '    why = sorted((f.get("idle_why") or {}).items(), key=lambda kv: kv[1])'
+  why: the biggest reason stands last and the reader takes the smallest for the cause
+- file: fieldkit/roadmap/core.py
+  swap:
+  - '    return out + [pre + w["idle_do"]]'
+  - '    return out'
+  why: the reader is not told that nothing needs doing and what to say if the zero stays

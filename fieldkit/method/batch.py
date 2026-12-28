@@ -2069,3 +2069,30 @@ def main(argv=None, prog="fieldkit ship batch"):
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def red_to_merge_minutes(rows):
+    """G19.507 step 2: from the journal, the minutes from a batch's red verdict to the merge of each member that was
+    green: [(member, minutes)]. A member counts when a later `merged` row of ANOTHER batch holds it. Rows come oldest
+    first (`read_journal`); a batch with no `opened` row has no members to follow and is left out."""
+    members, red_at, out = {}, {}, []
+    for r in rows:
+        k = r.get("kind")
+        if k == "opened":
+            members[r.get("pr")] = list(r.get("members") or [])
+        elif k == "ci" and r.get("state") == "red" and r.get("pr") in members:
+            red_at.setdefault(r["pr"], r["at"])
+        elif k == "merged" and r.get("pr") not in red_at:
+            out += _after_red(r, members, red_at)
+    return out
+
+
+def _after_red(merged, members, red_at):
+    """The (member, minutes) pairs one `merged` row gives: its members that sat in a red batch."""
+    return [(m, _minutes_between(at, merged["at"])) for red_pr, at in red_at.items()
+            for m in set(merged.get("members") or []) & set(members[red_pr])]
+
+
+def _minutes_between(a, b):
+    fmt = "%Y-%m-%d %H:%M:%S"
+    return round((time.mktime(time.strptime(b, fmt)) - time.mktime(time.strptime(a, fmt))) / 60, 1)

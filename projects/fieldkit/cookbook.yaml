@@ -757,6 +757,14 @@ procedures:
       - {id: R1, does: "Type the report command; when it says the report failed its own check, the line it names came from another tool and must pass through the plain-words step.", say: {es: "Type the report command; when it says the report failed its own check, the line it names came from another tool and must pass through the plain-words step.", it: "Type the report command; when it says the report failed its own check, the line it names came from another tool and must pass through the plain-words step.", pt: "Type the report command; when it says the report failed its own check, the line it names came from another tool and must pass through the plain-words step.", ro: "Type the report command; when it says the report failed its own check, the line it names came from another tool and must pass through the plain-words step."},
          run: "fieldkit sitrep gather --render", check: "fieldkit sitrep gather --render", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_sitrep_gather.py]}
 
+  - id: a-live-repair-does-not-show-in-the-command
+    title: "A repair is called live here and the command still shows the old behaviour"
+    steps:
+      - {id: V1, does: "List what is live here ahead of main; each line names a repair the installed tree and the command's copy both run.", say: {es: "List what is live here ahead of main; each line names a repair the installed tree and the command's copy both run.", it: "List what is live here ahead of main; each line names a repair the installed tree and the command's copy both run.", pt: "List what is live here ahead of main; each line names a repair the installed tree and the command's copy both run.", ro: "List what is live here ahead of main; each line names a repair the installed tree and the command's copy both run."},
+         run: "fieldkit installed live --list", check: "fieldkit installed live --list", systems: [linux, windows, macos], next: V2, enforced_by: [ci:test_livehere.py]}
+      - {id: V2, does: "Read which commit the installed copy and the command's copy stand on; an update brings both level.", say: {es: "Read which commit the installed copy and the command's copy stand on; an update brings both level.", it: "Read which commit the installed copy and the command's copy stand on; an update brings both level.", pt: "Read which commit the installed copy and the command's copy stand on; an update brings both level.", ro: "Read which commit the installed copy and the command's copy stand on; an update brings both level."},
+         run: "fieldkit installed check", check: "fieldkit installed check", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_livehere.py]}
+
   - id: the-merge-train-stands
     title: "The merge train stands still: read the batch"
     steps:
@@ -939,6 +947,18 @@ procedures:
     steps:
       - {id: S1, does: "Read fieldkit ship status, which says PR N waits for a required check on BASE since DATE (ship.note_base_wait) and clears the line once the base requires the checks; a job never loosens a GitHub protection, the owner item stays.", say: {es: "Read fieldkit ship status, which says PR N waits for a required check on BASE since DATE (ship.note_base_wait) and clears the line once the base requires the checks; a job never loosens a GitHub protection, the owner item stays.", it: "Read fieldkit ship status, which says PR N waits for a required check on BASE since DATE (ship.note_base_wait) and clears the line once the base requires the checks; a job never loosens a GitHub protection, the owner item stays.", pt: "Read fieldkit ship status, which says PR N waits for a required check on BASE since DATE (ship.note_base_wait) and clears the line once the base requires the checks; a job never loosens a GitHub protection, the owner item stays.", ro: "Read fieldkit ship status, which says PR N waits for a required check on BASE since DATE (ship.note_base_wait) and clears the line once the base requires the checks; a job never loosens a GitHub protection, the owner item stays."},
          run: "fieldkit ship status", check: "fieldkit ship status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_272_base_wait.py]}
+
+  - id: a-test-fails-with-stop-refused-older-than-this-test-run
+    title: "A test fails on GitHub with StopRefused: program N is older than this test run"
+    steps:
+      - {id: N1, does: "Read the number in the line, because a test that made up a small program number met a real program of that number on GitHub's machine and the stop guard refused it; give the stand-in the number 2_000_000_001 and take the file off MADE_UP_SMALL in tests/test_package_wide_scans.py.",
+         run: "fieldkit ship ci-wait {pr}", check: "fieldkit ship ci-wait {pr}", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_package_wide_scans.py]}
+
+  - id: the-roadmap-says-nobody-is-working
+    title: "The roadmap says Working right now: 0"
+    steps:
+      - {id: Z1, does: "Read the lines under the zero before searching anything, because the page itself says it is one moment, what GitHub is testing, and the counted reasons why no job runs (roadmap.core.idle_lines reads the keeper's own list); only a zero that stays for two hours with open rows is looked into, with fieldkit keeper status.",
+         run: "fieldkit roadmap", check: "fieldkit roadmap", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_roadmap.py]}
 
   - id: a-red-batch-is-searched-one-round-after-the-other
     title: "A red batch holds every green change for an hour"
