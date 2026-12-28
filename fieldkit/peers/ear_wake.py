@@ -172,6 +172,8 @@ def _early(r, ids):
     """G19.275 W98: inside the window, the ids of notes the session was not woken for, while the early wakes are not
     used up. -> the new ids to wake for (empty: hold it)."""
     new = [i for i in ids if i not in (r.get("ids") or [])]
+    if len(ids) > EARLY_WAKES:      # a burst is a flood, not a new note: it stays folded into the window's wake
+        return []
     return new if int(r.get("early") or 0) < EARLY_WAKES else []
 
 
@@ -183,11 +185,15 @@ def _book(r, now, ok, new, notes):
     """Write one decision into the session's rate record: a wake sent (in the window or early) or a wake held."""
     if not (ok or new):
         _count(r, "suppressed", int(notes))
-        _count(r, "held")
         return
     _count(r, "sent")
     if ok:
-        r.update(last=now, early=0, ids=new[-50:])
+        r.update(last=now)
+        r.pop("early", None)
+        if new and len(new) <= EARLY_WAKES:     # remember a small group's ids so a repeat of them stays held
+            r["ids"] = new
+        else:
+            r.pop("ids", None)
         return
     _count(r, "early")
     r["ids"] = (list(r.get("ids") or []) + new)[-50:]
