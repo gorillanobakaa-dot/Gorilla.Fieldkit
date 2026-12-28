@@ -312,8 +312,10 @@ def again(tree=None, git=installed._git):
     """G19.490 step 2: after `installed sync` moved the tree, every change of the ledger goes on again from its patch.
     One that arrived with main is forgotten; one that no longer fits is said by name. -> lines."""
     tree = installed.locate() if tree is None else tree
-    rows = entries(tree)
-    return _rebuilt(tree, rows, git) if rows else []
+    held = alone(tree, git)                                  # G19.496 step 4: the sync is a writer too
+    with held:
+        rows = entries(tree)
+        return _rebuilt(tree, rows, git) if rows else []
 
 
 def again_line(tree):

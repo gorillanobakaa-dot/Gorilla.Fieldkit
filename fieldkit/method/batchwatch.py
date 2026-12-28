@@ -54,7 +54,37 @@ def waiting_of(prs, parked=lambda b: False):
             and not str(p.get("headRefName") or "").startswith("night/batch-") and not parked(p.get("headRefName") or "")]
 
 
-def inflight(prs, now=None, alive=None, red=None):
+BORN_SLACK_S = 2    # not a wait: the marker is written right after the run starts, so the run is never born later
+
+
+def another_program(m, born=None):
+    """The marker's process number now belongs to a program started AFTER the marker was written: the run is gone and
+    the system gave its number away. 2026-12-28: the run marked at 07:46 (pid 7860) stopped at 07:58; at 08:03 a job
+    window got number 7860. "Alive" was true, so no batch run was started; it would have stayed so for INFLIGHT_H."""
+    try:
+        from ..core import proc as coreproc
+        b = (born or coreproc.create_time)(int(m.get("pid")))
+    except (OSError, ValueError, TypeError):
+        return False                                     # not read: never called gone on a guess
+    return b is not None and b > float(m.get("at") or 0) + BORN_SLACK_S
+
+
+def _run_lives(m, alive, born):
+    """The marker's run still works: its number is in use, by the program the marker was written for."""
+    return bool(alive(m.get("pid"))) and not another_program(m, born)
+
+
+def _process_reads(alive, born):
+    """The two reads of the process table go together: a caller that brings its own `alive` (the keeper's platform,
+    a test) brings its own `born` too, or none is read. Else a made-up process number is looked up on the real
+    computer (GitHub's Linux machine has a process 7, born at its start: the first send of this repair was red)."""
+    if alive is None:
+        from . import ci_wake
+        return ci_wake.pid_alive, born
+    return alive, born or (lambda pid: None)
+
+
+def inflight(prs, now=None, alive=None, red=None, born=None):
     """-> why a batch is already running ('' when none): an open batch PR, or our own marker with a live process."""
     now = time.time() if now is None else now
     from . import batch
@@ -69,15 +99,13 @@ def inflight(prs, now=None, alive=None, red=None):
         m = json.loads((_dir() / "batch-inflight.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return ""
-    if alive is None:
-        from . import ci_wake
-        alive = ci_wake.pid_alive
-    if now - float(m.get("at") or 0) < INFLIGHT_H * 3600 and alive(m.get("pid")):
+    alive, born = _process_reads(alive, born)
+    if now - float(m.get("at") or 0) < INFLIGHT_H * 3600 and _run_lives(m, alive, born):
         return f"batch run pid {m.get('pid')} started {time.strftime('%H:%M', time.localtime(float(m.get('at') or 0)))}"
     return ""
 
 
-def decide(prs, *, parked=lambda b: False, now=None, alive=None, eager=False, green=None, red=None):
+def decide(prs, *, parked=lambda b: False, now=None, alive=None, eager=False, green=None, red=None, born=None):
     """green(head sha) -> bool: count only the PRs `batch collect` would take (it refuses a red or pending one)."""
     now = time.time() if now is None else now
     wait = [p for p in waiting_of(prs, parked) if green is None or green(p.get("headRefOid"))]
@@ -90,7 +118,7 @@ def decide(prs, *, parked=lambda b: False, now=None, alive=None, eager=False, gr
         return dict(rep, action="none", why=f"{len(wait)} {'' if green is None else 'green '}PR(s) wait with auto-merge on: nothing to join")
     if not behind and not eager and not train:
         return dict(rep, action="none", why="none of them is BEHIND main yet")
-    busy = inflight(prs, now, alive, red)
+    busy = inflight(prs, now, alive, red, born)
     if busy:
         return _busy_answer(rep, prs, busy, len(wait))
     if train:
