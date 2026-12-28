@@ -954,6 +954,12 @@ procedures:
       - {id: S1, does: "Read fieldkit ship status, which says PR N waits for a required check on BASE since DATE (ship.note_base_wait) and clears the line once the base requires the checks; a job never loosens a GitHub protection, the owner item stays.", say: {es: "Read fieldkit ship status, which says PR N waits for a required check on BASE since DATE (ship.note_base_wait) and clears the line once the base requires the checks; a job never loosens a GitHub protection, the owner item stays.", it: "Read fieldkit ship status, which says PR N waits for a required check on BASE since DATE (ship.note_base_wait) and clears the line once the base requires the checks; a job never loosens a GitHub protection, the owner item stays.", pt: "Read fieldkit ship status, which says PR N waits for a required check on BASE since DATE (ship.note_base_wait) and clears the line once the base requires the checks; a job never loosens a GitHub protection, the owner item stays.", ro: "Read fieldkit ship status, which says PR N waits for a required check on BASE since DATE (ship.note_base_wait) and clears the line once the base requires the checks; a job never loosens a GitHub protection, the owner item stays."},
          run: "fieldkit ship status", check: "fieldkit ship status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_272_base_wait.py]}
 
+  - id: ship-status-asks-github-once-per-branch
+    title: "fieldkit ship status or prune takes minutes: it asks GitHub about every branch alone"
+    steps:
+      - {id: B1, does: "Count the pull requests of the repository against shiprefs.BULK_LIMIT, because a list cut at the limit makes pr_index ask every remote branch alone (638 calls on 2026-12-28) where the whole list is one call of 18 s for 4,007 pull requests.",
+         run: "fieldkit ship status", check: "fieldkit ship status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_ship_refs.py]}
+
   - id: a-test-fails-with-stop-refused-older-than-this-test-run
     title: "A test fails on GitHub with StopRefused: program N is older than this test run"
     steps:
