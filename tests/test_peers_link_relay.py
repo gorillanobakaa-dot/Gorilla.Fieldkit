@@ -174,7 +174,7 @@ def test_restart_spawns_only_when_no_listener_runs(home):
         pid = 2_000_000_001
     calls = []
     ok, line = link_relay.restart(spawn=lambda *a, **k: calls.append(a[0]) or P())
-    assert ok and "2_000_000_001" in line and "--follow" in calls[0]
+    assert ok and str(P.pid) in line and "--follow" in calls[0]
     link_relay.pid_path().write_text(str(os.getppid()))
     ok, _ = link_relay.restart(spawn=lambda *a, **k: calls.append(a[0]) or P())
     assert not ok and len(calls) == 1
