@@ -510,6 +510,47 @@ def _stamp(sent):
         save(d)
 
 
+REWAKE_S = 3600
+
+
+def _rewake_stage(now):
+    return f"wake-{int(now // REWAKE_S)}"
+
+
+def _rewake_rows(now):
+    zero, stage = current_zero(), _rewake_stage(now)
+    return [r for r in open_rows() if "owner" in r["escalated"] and stage not in r["escalated"] and to_the_seat(r, zero)]
+
+
+def _stamp_rewake(rows, stage):
+    with _Lock(store_path()):
+        d = load()
+        for r in rows:
+            n = d["notes"].get(_key(r["channel"], r["id"], r["owner"]))
+            if n:
+                n["escalated"] = [e for e in n["escalated"] if not e.startswith("wake-")] + [stage]
+        save(d)
+
+
+def rewake_seat(now=None, notify_zero=None):
+    """G19.266 W13: a note to Zero already raised to the owner keeps waking Zero, once per hour, until it is acked or
+    answered. The one owner item is never written again. -> the rows woken."""
+    now = time.time() if now is None else now
+    rows = _rewake_rows(now)
+    if not rows:
+        return []
+    text = (f"STILL UNREAD {len(rows)} note(s) to Zero, raised to the owner already (oldest {age_min(rows[0], now)} min, "
+            f"first: {rows[0]['id']}). Read and ack them: fieldkit peers unread list")
+    try:
+        sent = (notify_zero or _send_zero)(text)
+    except Exception:  # noqa: BLE001 - tried again next round
+        return []
+    if not sent:
+        return []
+    _stamp_rewake(rows, _rewake_stage(now))
+    return rows
+
+
 def escalate_seat(now=None, inbox_add=None):
     """The notes to Zero unread past ZERO_AFTER_MIN -> ONE line for the owner that covers them all, each note once.
     -> the rows told. Nothing is moved: silence alone never takes the seat."""
@@ -555,6 +596,7 @@ def escalate(now=None, notify_zero=None, inbox_add=None):
     now = time.time() if now is None else now
     seat, zero = escalate_seat(now, inbox_add), current_zero()
     notify_zero = notify_zero or _send_zero
+    rewake_seat(now, notify_zero)
     inbox_add = inbox_add or _owner_inbox
     za, oa = zero_after_s(), owner_after_s()
     with _Lock(store_path()):

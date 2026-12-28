@@ -70,3 +70,48 @@ def test_main_that_is_not_the_tested_tree_discards_the_prepared_batch(world):
     batch.run(repo, gh, pol=RUN, push=w["push"], builder=_spy(built), waiter=lambda m: {"ok": True})
     assert built, "prepared on a tree main does not have: built again"
     assert any(x["kind"] == "prepared-dropped" for x in batch.read_journal(repo))
+
+
+def test_the_preparer_builds_in_a_clone_of_its_own(world):
+    w, gh, repo = world, world["gh"], world["repo"]
+    _tested_batch(w)
+    batch.prepare_next(repo, gh, POL, push=w["push"])
+    work = batch.prepared_row(repo)["work"]
+    assert work.endswith(batch.PREPARE_CLONE) and "batch-clone" != work.replace("\\", "/").split("/")[-1]
+
+
+def test_a_member_dropped_at_its_head_is_not_prepared(world):
+    w, gh, repo = world, world["gh"], world["repo"]
+    _tested_batch(w)
+    batch.journal(repo, "dropped", pr=3, head=gh.head("feat/c"))
+    assert gh.head("feat/c") and sorted(batch.prepare_next(repo, gh, POL, push=w["push"])["members"]) == [4]
+
+
+def test_a_prepared_branch_that_cannot_be_checked_out_is_dropped_and_the_batch_built_again(world):
+    w, gh, repo = world, world["gh"], world["repo"]
+    n, b = _tested_batch(w)
+    x = batch.prepare_next(repo, gh, POL, push=w["push"])
+    git(w["bare"], "update-ref", "-d", f"refs/heads/{x['branch']}")           # the branch is gone from GitHub
+    git(batch.prepared_row(repo)["work"], "update-ref", "-d", f"refs/remotes/origin/{x['branch']}")
+    gh.merge(n, b["head"])
+    built = []
+    out = batch.run(repo, gh, pol=RUN, push=w["push"], builder=_spy(built), waiter=lambda m: {"ok": True})
+    assert built and out["ok"], out
+    assert any(r["kind"] == "prepared-dropped" for r in batch.read_journal(repo))
+
+
+def test_a_red_batch_found_inside_run_drops_the_prepared_one(world):
+    w, gh, repo = world, world["gh"], world["repo"]
+    n, b = _tested_batch(w)
+    batch.prepare_next(repo, gh, POL, push=w["push"])
+    gh.prs_[n]["state"] = "CLOSED"
+    gh.merge(n, b["head"])
+    rows = []
+    real = batch.drop_prepared
+    batch.drop_prepared = lambda r, why: rows.append(why) or real(r, why)
+    try:
+        batch.run(repo, gh, pol=RUN, push=w["push"], waiter=lambda m: {"ok": False, "state": "red", "log": []},
+                  finder=lambda *a: {"state": "infra", "why": "runner"})
+    finally:
+        batch.drop_prepared = real
+    assert any("red" in r for r in rows), rows

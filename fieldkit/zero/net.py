@@ -1161,7 +1161,7 @@ def wake_claude_session(entry, net, stations=None, now=None):
         rec = st.get(to) or {}
         host_session = rec.get("host_session") or rec.get("session") or ""
         w = {"station": to, "host_session": host_session, "id": entry.get("id") or ""}
-        if not ear_wake.allow(host_session or to, now):   # I-58: one wake per session per window, counted
+        if not ear_wake.allow(host_session or to, now, ids=[w["id"]]):   # I-58: one wake per session per window, counted
             return {"ok": False, "detail": f"woken less than {ear_wake.WAKE_WINDOW_S // 60} min ago: folded"}
         text = ear_wake.wake_text(w)
         we = append("msg", "ear-supervisor@" + machine(), to=zero, text=text, want_ack=False, now=now)
@@ -1235,6 +1235,25 @@ def _roster_state(s, r, leads, zero, now):
     if is_ended(r, s, leads, now):
         return "ENDED"
     return "QUIET" if long_silent(r, s, leads, now) else shown_state(s, r, zero, now)
+
+
+def _off_on_proof(s, rec, leads, now, seen, events):
+    """G19.275 W42: a missing station (2+ missed check-ins, not ended) whose process is PROVEN gone (alive.proof) is
+    set OFF by program, one log line, and files no inbox line. Silence is no proof: no proof (None or alive) leaves it
+    MISSING as before. Zero and the 2IC are never set off here: the seat has its own path. `seen` = (misses, ended,
+    state). -> the state to show."""
+    m, ended, state = seen
+    if s in leads or ended or m < 2 or rec.get("off"):
+        return "OFF" if rec.get("off") else state
+    try:
+        dead, why = alive.proof(s, rec, machine())
+    except Exception:  # noqa: BLE001 - an unreadable proof is no proof
+        return state
+    if dead is not True:
+        return state
+    rec["off"], rec["off_why"] = True, f"proven gone at the comms check: {why}"
+    events.append(f"{s} set OFF: {why}")
+    return "OFF"
 
 
 def _file_quiet(due, inbox_add, events):
@@ -1868,6 +1887,7 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
                 events.append(f"{s} GONE: {gone_proof(s, rec)[1]}")
         else:
             state = _roster_state(s, rec, leads, zero_of(net), now)
+        state = _off_on_proof(s, rec, leads, now, (m, ended, state), events)     # G19.275 W42
         rows.append({"station": s, "state": state, "misses": m, "last": rec.get("last"), "kind": rec.get("kind"),
                      "ear": ear_label(rec, state),
                      "session": rec.get("session"), "host_session": rec.get("host_session"),
@@ -1904,7 +1924,7 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
         cur = load_stations()
         for s, rec in st["stations"].items():
             if s in cur["stations"]:
-                for k in ("logged_miss", "inbox_lease", "gone"):
+                for k in ("logged_miss", "inbox_lease", "gone", "off", "off_why"):
                     if k in rec:
                         cur["stations"][s][k] = rec[k]
         thinned = thinned_line(thin(cur, leads, now))

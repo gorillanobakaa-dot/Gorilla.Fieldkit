@@ -2331,6 +2331,16 @@ rules:
     cost: "2026-12-27 audit: a dead worker's lock blocked until its age passed; an unreadable lock let a second worker start."
     do: "The lock holds the PID and start time of its holder (mandate/jobs.write_lock, stamp_lock). Busy means that process lives; a dead holder frees the lock at once with one log line; an unreadable lock is busy."
     proof: "tests/test_orchestrate_work.py"
+  - id: message.empty-is-not-the-same-as-unreadable
+    dont: "Return an empty text for a file or log that could not be read, so the reader takes it for nothing there."
+    cost: "2026-12-27 audit W134/W135: a missing receipt printed 'nothing to keep' and an unreadable heartbeat log showed no test name."
+    do: "Say 'no receipt' or 'log unreadable' (or None) apart from a real empty answer."
+    proof: "tests/test_ci_tests.py"
+  - id: owner.an-answered-question-leaves-the-count
+    dont: "Count an owner question as open for as long as its register row says asked, whatever became of its inbox item."
+    cost: "2026-12-27 audit W143: with three questions asked, no further roadblock was asked until the owner answered each; an answered or replaced item held its place."
+    do: "ask_owner reads the open inbox numbers once; a question whose item is no longer open leaves the count and is not asked again, so the next costliest is asked. Three at most stays."
+    proof: "tests/test_inbox_add_fields.py"
   - id: gate.slow-is-not-failed-and-unchecked-is-not-passed
     dont: "Count a push gate that ran past its typed timeout as failed, a gate that only printed a NOTE as passed, or an error reading cores, memory or temperature as one worker."
     cost: "2026-12-27 audit (W107, W110, W111, W113): a slow scan refused a push, a NOTE-only gate showed ok though it checked nothing, and a failed machine read dropped the pool to one worker."
@@ -2571,6 +2581,11 @@ rules:
     cost: "2026-12-27 audit W140: the owner or Zero started the build again by hand after every repair of the installed copy."
     do: "emerge.runner waits for the repair branch to reach origin/main (repair_merged), then runs the stage again in the same call; only the waiter gives up (merge_wait_s), nothing is cancelled."
     proof: "tests/test_emerge.py"
+  - id: loop.a-row-is-held-by-the-pull-request-that-names-it
+    dont: "Take a row as free because no open pull request changes its file."
+    cost: "2026-12-27: Zero built G19.470 in pull request 3703, whose file reached main in another one; the keeper started a second paid job on the same row (pull request 3729, closed)."
+    do: "keeper._rows_held also counts every row id an open pull request names in its title or commit headlines (_rows_named)."
+    proof: "tests/test_row_named_holds.py"
   - id: loop.a-standing-alarm-is-told-again-when-it-opens-again
     dont: "Send an alarm to the AI once per episode of the measurement when the alarm ladder keeps episodes of its own: a cause that stands for weeks is told once and never again."
     cost: "2026-12-27 22:17: red share (sent 2026-12-13), queue time (sent 2026-12-24) and old findings (sent 2026-12-17) were said to the owner as 'the AI could not be told' after 42 minutes; Zero had no note of any of them that day."
@@ -2626,6 +2641,21 @@ rules:
     cost: "2026-12-28: the owner asked at 00:53 which models were in use; Zero knew by 00:55 and answered at 01:05, after a repair, four sends and a log read. The owner asked again by voice."
     do: "Answer in the next message, after at most one look-up; then go on with the work. Row G19.485 makes a hook hold the AI to it."
     proof: "docs/plan/rows/G19.485.md"
+  - id: message.could-not-read-is-not-nothing-there
+    dont: "Turn a failed GitHub read (network, login, server error) into the default value, so a caller says 'absent' or 'not an admin'; or print the total of a listing cut at its page cap as the whole."
+    cost: "2026-12-27 audit W175/W176/W181: the doctor said the account lacked admin rights when the network failed; a cache listing cut at 2000 entries was shown as complete."
+    do: "A read that failed is said as NOT READ with GitHub's own words (engine._try failed list, st not_read); a listing that hit its cap says partial (ghcache.Cut). A 403 or 404 stays GitHub's answer."
+    proof: "tests/test_g19_323_not_read.py"
+  - id: ci.a-proof-row-names-a-test-that-runs
+    dont: "Add a proof row whose catching test is in a file the list's command does not run, or give a waiting loop under test a sleep that does nothing next to the real clock."
+    cost: "2026-12-28: proofs on main red for the third night: two rows survived (their tests were in another file), two were refused as hangs (a broken loop spun for minutes); release-ready could not pass."
+    do: "Name the test on the row (`tests: [FILE::TEST]`); in a test of a waiting loop, one made-up clock that the sleep moves on (tests/test_ci_wait.py `_clock`)."
+    proof: "tests/batch_mutations.yaml"
+  - id: session.a-proof-run-is-never-cut-short
+    dont: "Wrap `fieldkit mutate` in a time limit of your own (`timeout 500 ...`), or stop it by hand."
+    cost: "2026-12-28 03:44: Zero's limit ended a proof run in the middle of a swap; the swapped line stayed in the work folder's fieldkit/method/batch.py and the next test run read it as a fault of main for five minutes. Not committed, not sent: found by `git diff`."
+    do: "Let it end, in the background if it is long; a slow row gets `tests: [FILE::TEST]`. After any stopped proof run: `git status` and `git diff -- fieldkit/` before the next step."
+    proof: "docs/plan/rows/G19.489.md"
   - id: loop.a-merged-part-is-no-used-try
     dont: "Count every started job of a plan row as a try against its limit, also the jobs that merged a part of the row."
     cost: "2026-12-28 02:05: 30 rows waited 16 to 24 hours as every try used; in 22 the counted tries had merged parts; 2 of 8 job places were busy with 108 rows open."
@@ -2636,3 +2666,8 @@ rules:
     cost: "2026-12-28 04:10: eight open rows stood as 'nothing left to do' for up to a day after jobs that never named them; 7 of 8 job places free, 102 rows open."
     do: "slotfill.gave_answer: the ROWS line names the row, or the row was the job's only one; otherwise the job used a try and the row starts again."
     proof: "tests/row_never_reached_mutations.yaml"
+  - id: loop.a-network-error-is-queued-not-counted-out
+    dont: "Count a network-only push or tag failure as a refusal, or give it a fixed number of tries and let it drop."
+    cost: "2026-12-27 audit G19.321: a branch push and a tag push gave up after five tries; 'Connection refused' matched the word refused and was never retried."
+    do: "ship.refused_not_network returns False for a network word; the failure is queued in the retry journal (note_retry) and the keeper sends it again."
+    proof: "tests/g19_321_mutations.yaml"
