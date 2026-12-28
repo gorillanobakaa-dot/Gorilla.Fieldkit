@@ -233,6 +233,29 @@ def record_hotfix_attempt(slug, tag, why, systems):
     _record(slug, tag, why, time.time(), systems)
 
 
+def give_back_hotfix(slug, tag):
+    """A publish that failed gives its reserved slot back (W223): the newest ledger line of this repo and tag goes.
+    -> True when a line was removed. A ledger that cannot be read or written is said on stderr and left as it is."""
+    from .. import admission
+    try:
+        slot = admission.try_take(1, kind="releasegate", label="hotfix ledger", root=_log_path().parent)
+        if slot is None:
+            print("releasegate: the hotfix ledger is busy; the slot of a failed publish stays used", file=sys.stderr)
+            return False
+        try:
+            rows = _hotfixes()
+            for i in range(len(rows) - 1, -1, -1):
+                if rows[i].get("repo", "").casefold() == slug.casefold() and rows[i].get("tag") == tag:
+                    del rows[i]
+                    _log_path().write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+                    return True
+        finally:
+            slot.release()
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print(f"releasegate: the hotfix slot was not given back ({type(e).__name__}: {e})", file=sys.stderr)
+    return False
+
+
 def _reserve_hotfix(slug, tag, why, systems, now, hours, *, limit, candidate_platforms=()):
     from .. import admission
 
@@ -260,7 +283,7 @@ def _reserve_hotfix(slug, tag, why, systems, now, hours, *, limit, candidate_pla
                     continue
                 if len(used) >= limit:
                     return {"ok": False, "state": "hotfix-used", "tag": tag,
-                            "error": f"{slug} used {len(used)} of {limit} hotfixes in the last {hours:g} h for "
+                            "error": f"{slug} used {len(used)} of {limit} hotfixes (local ledger) in the last {hours:g} h for "
                                      f"{system or 'tags without an operating-system suffix'}",
                             "next": "wait for a hotfix to age out or for the regular release window"}
                 reserve.add(system)
@@ -323,7 +346,7 @@ def guard(slug, tag="", hotfix="", last=None, now=None, hours=None, *, platforms
             for system, count in sorted(counts.items()):
                 if count >= limit:
                     return {"ok": False, "state": "hotfix-used", "tag": tag,
-                            "error": f"{slug} published {count} of {limit} hotfixes in the last {hours:g} h for "
+                            "error": f"{slug} published {count} of {limit} hotfixes (GitHub history) in the last {hours:g} h for "
                                      f"{system or 'tags without an operating-system suffix'}",
                             "next": "wait for a hotfix to age out or for the regular release window"}
             return {"ok": True, "state": "hotfix", "tag": tag, "hotfix": hotfix, "systems": blocked}

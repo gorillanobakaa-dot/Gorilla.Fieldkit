@@ -971,6 +971,8 @@ def gh_release(repo=".", tag="", extra=(), mandate=_mandate, run=fkproc.run, hot
         _mandate_log(mpath, "release", why, tag=tag, url=r[-200:])
         return {"ok": True, "state": "released", "tag": tag, "mandate": why, "next": r[-200:], "adopted": True}
     if r.returncode != 0:
+        if hotfix and not gate:
+            releasegate.give_back_hotfix(slug, tag)                 # W223: a failed publish uses no hotfix
         return {"ok": False, "state": "refused", "tag": tag, "error": (r.stderr or r.stdout).strip()[-300:],
                 "next": "nothing was published"}
     _mandate_log(mpath, "release", why, tag=tag, url=(r.stdout or "").strip()[-200:])
