@@ -1916,20 +1916,24 @@ def _close_judged(p, pend):
     return out
 
 
+def _merged_kept(p, rec, n):
+    """G19.132: MERGED never changes: the answer is kept on the row, one `gh pr view` per pull request, not per round."""
+    kept = rec.get("merged_pr") or {}
+    if kept.get("n") == n and kept.get("sha"):
+        return {"merged": True, "state": "MERGED", "sha": kept["sha"], "text": kept.get("text") or ""}
+    asked = _merged(p, n)
+    if asked.get("merged") and asked.get("sha"):
+        rec["merged_pr"] = {"n": n, "sha": asked["sha"], "text": asked.get("text") or ""}
+    return asked
+
+
 def _judged_once(p, row, rec, n):
     """rowproof.judged of the row's pull request. G19.132: one closed unmerged is asked once, then marked on the row
     (older than the newest-1000 list, it was asked with `gh pr view` every round); its row's next job names another."""
     from . import rowproof
     if rec.get("pr_closed") == n:
         return {}
-    kept = rec.get("merged_pr") or {}
-    if kept.get("n") == n and kept.get("sha"):     # G19.132: MERGED never changes: one `gh pr view` per pull request, not per round
-        asked = {"merged": True, "state": "MERGED", "sha": kept["sha"], "text": kept.get("text") or ""}
-    else:
-        asked = _merged(p, n)
-        if asked.get("merged") and asked.get("sha"):
-            rec["merged_pr"] = {"n": n, "sha": asked["sha"], "text": asked.get("text") or ""}
-    m = rowproof.judged(p, row, asked)     # G19.232: main's own newer word (PARTLY) counts before the PR
+    m = rowproof.judged(p, row, _merged_kept(p, rec, n))     # G19.232: main's own newer word (PARTLY) counts before the PR
     if not m.get("merged") and m.get("state") == "CLOSED":
         rec["pr_closed"] = n
     return m
