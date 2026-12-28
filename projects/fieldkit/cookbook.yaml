@@ -785,3 +785,15 @@ procedures:
       - {id: P1, does: "Read the queued pushes and tags; a network-only failure stays queued in the retry journal and the keeper sends it again; a real refusal is shown and never retried.", say: {es: "Read the queued pushes and tags; a network-only failure stays queued and is sent again; a real refusal is shown and never retried.", it: "Read the queued pushes and tags; a network-only failure stays queued and is sent again; a real refusal is shown and never retried.", pt: "Read the queued pushes and tags; a network-only failure stays queued and is sent again; a real refusal is shown and never retried.", ro: "Read the queued pushes and tags; a network-only failure stays queued and is sent again; a real refusal is shown and never retried."},
          run: "fieldkit ship status", check: "fieldkit ship status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_321_network_retry.py]}
 
+  - id: the-train-left-my-pull-request-out
+    title: "The train left my pull request open after the batch merged: a commit came after the join"
+    steps:
+      - {id: C2, does: "A member that got a commit after the batch was built stays open with one comment and is taken by the next batch at its new head; read the batch status for the reason.", say: {es: "A member that got a commit after the batch was built stays open with one comment and is taken by the next batch at its new head; read the batch status for the reason.", it: "A member that got a commit after the batch was built stays open with one comment and is taken by the next batch at its new head; read the batch status for the reason.", pt: "A member that got a commit after the batch was built stays open with one comment and is taken by the next batch at its new head; read the batch status for the reason.", ro: "A member that got a commit after the batch was built stays open with one comment and is taken by the next batch at its new head; read the batch status for the reason."},
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_batch.py]}
+
+  - id: row-waits-for-nobody
+    title: "Job places stand free and rows wait: read why each row waits"
+    steps:
+      - {id: W1, does: "When job places stand free and rows wait, read why each row waits before anything else.", say: {es: "When job places stand free and rows wait, read why each row waits before anything else.", it: "When job places stand free and rows wait, read why each row waits before anything else.", pt: "When job places stand free and rows wait, read why each row waits before anything else.", ro: "When job places stand free and rows wait, read why each row waits before anything else."},
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_slotfill.py]}
+
