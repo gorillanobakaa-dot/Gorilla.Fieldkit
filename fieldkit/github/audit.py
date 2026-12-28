@@ -33,11 +33,12 @@ class Reader:
         self.vals = engine.values(self.st)
         self.owner = repo.split("/")[0]
         self._cache = {}
+        self.failed = []   # G19.323: each read that failed, with GitHub's words (said as NOT READ, never as absent)
 
     def get(self, path):
         path = path.format(repo=self.repo, default=self.st["default"], owner=self.owner)
         if path not in self._cache:
-            self._cache[path] = engine._try("GET", path)
+            self._cache[path] = engine._try("GET", path, failed=self.failed)
         return self._cache[path]
 
     def rule(self, typ):

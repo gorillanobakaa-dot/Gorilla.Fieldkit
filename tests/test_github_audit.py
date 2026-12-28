@@ -142,3 +142,15 @@ def test_signed_in_user_is_asked_once_per_run():
     finally:
         mp.undo()
     assert calls == ["user"]
+
+
+def test_g19_323_a_failed_read_is_reported_as_not_read(monkeypatch):
+    # G19.323 W176: a read that failed (HTTP 503) is kept as NOT READ with GitHub's words, never as an empty answer.
+    def boom(method, path, body=None):
+        raise GhError("HTTP 503: upstream down", status=503)
+
+    monkeypatch.setattr(engine, "api", boom)
+    rd = audit.Reader.__new__(audit.Reader)
+    rd.repo, rd.st, rd.owner, rd._cache, rd.failed = REPO, {"default": "main"}, "me", {}, []
+    assert rd.get("repos/{repo}/rulesets") is None
+    assert rd.failed and "HTTP 503: upstream down" in rd.failed[0]
