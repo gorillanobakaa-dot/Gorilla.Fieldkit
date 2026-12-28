@@ -1,0 +1,39 @@
+# G19.521: every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/who_footprint_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_who_footprint.py
+- file: fieldkit/who/footprint.py
+  swap:
+  - '        got[g]["mb"] += (r.get("bytes") or 0) / MB'
+  - '        got[g]["mb"] += (r.get("bytes") or 0) / 1000'
+  why: megabytes are megabytes; a wrong unit makes every number on the line wrong
+  tests: &id001
+  - tests/test_who_footprint.py
+- file: fieldkit/who/footprint.py
+  swap:
+  - '    share = 100.0 * own["mb"] / old_mb if old_mb else 0.0'
+  - '    share = 100.0 * own["mb"] / 65536 if old_mb else 0.0'
+  why: the share is of the old 4 GB laptop, never of a large one
+  tests: *id001
+- file: fieldkit/who/footprint.py
+  swap:
+  - '        if par is None or (par.get("create") or 0) > (cur.get("create") or 0):'
+  - '        if par is None:'
+  why: a parent started after its child is a reused number and no parent
+  tests: *id001
+- file: fieldkit/who/footprint.py
+  swap:
+  - '    return name in ("fieldkit", "fk") or name.startswith("gorilla-hook") or any(w in cmd for w in RUNS)'
+  - '    return "fieldkit" in cmd or name.startswith("gorilla-hook")'
+  why: a folder called Fieldkit in a command does not make the program Fieldkit
+  tests: *id001
+- file: fieldkit/who/footprint.py
+  swap:
+  - '    return ASKED if _under_agent(r, by, agents) else ""'
+  - '    return ""'
+  why: the commands an AI program started are their own group
+  tests: *id001
+- file: fieldkit/who/answers.py
+  swap:
+  - '"fieldkit": footprint.groups(table), '
+  - '"fieldkit": footprint.groups([]), '
+  why: the memory answer counts the real running programs
+  tests: *id001
