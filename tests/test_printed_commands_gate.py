@@ -10,7 +10,7 @@ def _run(listed):
 
 def test_a_changed_file_printing_a_dead_command_is_refused_and_named(tmp_path):
     (tmp_path / "fieldkit").mkdir()
-    (tmp_path / "fieldkit" / "x.py").write_text('print("NEXT: fieldkit net ack 5")\n', encoding="utf-8")
+    (tmp_path / "fieldkit" / "x.py").write_text('print("NEXT: fieldkit nosuchverb 5")\n', encoding="utf-8")
     (tmp_path / "fieldkit" / "ok.py").write_text('print("NEXT: fieldkit zero ack 5 --did X")\n', encoding="utf-8")
     said = cmdtree.printed_gate(tmp_path, run=_run("fieldkit/x.py\nfieldkit/ok.py\n"))
     assert said and "x.py:1" in said and "ok.py" not in said

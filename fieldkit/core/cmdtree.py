@@ -649,6 +649,19 @@ def printed_problem(command, t=None, aliases=None):
     return f"`{command}`: {bad[0]}" if bad else ""
 
 
+def _file_findings(p, t, names):
+    """-> ["file:line: problem"] for the commands the strings of one Python file print."""
+    found = []
+    for line, text in _py_strings(p):
+        for m in _PRINTED.finditer(text):
+            if _NEGATED.search(text):
+                break
+            prob = printed_problem((m.group(1) or m.group(2)).strip(), t, names)
+            if prob:
+                found.append(f"{p}:{line}: {prob}")
+    return found
+
+
 def printed_findings(root, t=None, files=None):
     """-> ["file:line: problem"] for every command a string in the Python files under `root` prints (or only `files`)."""
     t = t or tree()
@@ -656,16 +669,8 @@ def printed_findings(root, t=None, files=None):
     names = fkal.load_all()[0]
     found = []
     for p in sorted(Path(root).rglob("*.py")) if files is None else sorted(files):
-        if "__pycache__" in p.parts or p.name == "cmdtree.py":
-            continue
-        for line, text in _py_strings(p):
-            for m in _PRINTED.finditer(text):
-                if _NEGATED.search(text):
-                    break
-                cmd = (m.group(1) or m.group(2)).strip()
-                prob = printed_problem(cmd, t, names)
-                if prob:
-                    found.append(f"{p}:{line}: {prob}")
+        if "__pycache__" not in p.parts and p.name != "cmdtree.py":
+            found += _file_findings(p, t, names)
     return found
 
 
