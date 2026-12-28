@@ -219,3 +219,16 @@ def test_three_programs_in_one_guarded_script_take_turns(tmp_path, monkeypatch, 
         return 0
     assert A.run(["script"], label="script", root=tmp_path, call=script) == 0
     assert out.read_text().split("\n")[:2] == ["1 script", "2 script"] and order == ["waiter"]
+
+
+def test_g19_282_a_holder_stops_looking_when_no_waiter_is_left(tmp_path, monkeypatch):
+    monkeypatch.setenv(A.NESTED, f"{os.getpid()}:0")
+    (tmp_path / f"turn-{os.getpid()}.done").write_text("", encoding="utf-8")
+    slot = A.try_take(1, "build", "old", tmp_path)
+    looks = []
+    try:
+        monkeypatch.setattr(A, "waiting", lambda root=None: bool(looks == [] or len(looks) < 2))
+        A._let_waiters_go(str(os.getpid()), tmp_path, lambda s: None, lambda s: looks.append(s))
+        assert len(looks) == 2 < A.GIVE_LOOKS
+    finally:
+        slot.release()

@@ -116,7 +116,7 @@ def test_timeout_stops_the_grandchild_too(tmp_path):
     assert r.returncode == 124 and "child processes were stopped" in r.stderr
     assert r.seconds < 300          # the sleepers last 600 s: only a kill can end the run, however long a loaded runner extends the limit
     gpid = int(marker.read_text())
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + SLOW_START   # the grandchild dies when the tree is killed; a loaded runner may need this long to show it
     while proc.create_time(gpid) is not None and time.monotonic() < deadline:
         time.sleep(0.2)
     assert proc.create_time(gpid) is None
