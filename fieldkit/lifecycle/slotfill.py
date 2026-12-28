@@ -689,8 +689,10 @@ def not_in_a_request(p, open_rows, waits, again=False):
     first = getattr(p, "row_requests_listed", None) or ask        # G19.132: read from the list the pass already has
     try:
         held = ((ask() if again else _once(("row_requests",), first)) or {}) if ask else {}
-    except Exception:  # noqa: BLE001 - GitHub down: the ledger decides alone, as before
-        held = {}
+    except Exception as e:  # noqa: BLE001 - G19.481: a list that could not be read never says "nothing is held"
+        why = f"GitHub not read, no row started: {type(e).__name__} {e}".strip()
+        waits.update({r["row"]: why for r in open_rows})
+        return []
     waits.update({r["row"]: WAITS_MERGE for r in open_rows if r["row"] in held})
     return [r for r in open_rows if r["row"] not in held]
 
