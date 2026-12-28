@@ -3143,6 +3143,11 @@ def _wake_note(new):
         + (f" | +{more} more stay queued in state/keeper" if more else "")
 
 
+def _told_zero(new, cfg):
+    """G19.524: findings a headless wake job ends (the state is in cfg states) are not said to Zero."""
+    return [f for f in new if not (f["state"] == "UNHANDLED" and "UNHANDLED" in (cfg.get("states") or ()))]
+
+
 def rule_wake(p, cfg, st, ctx):
     """Whatever a rule could not decide, plus watch's findings no rule handled. Said at once; a headless job when old."""
     out, found = [], list(ctx["wake"])
@@ -3162,7 +3167,7 @@ def rule_wake(p, cfg, st, ctx):
                           "line": f["line"], "next": f["next"]} for f in found], ctx["led"])
         out += [_act("wake", f["key"], "needs a model, said in the room and Zero's hook file: " + f["line"][:160]) for f in new]
         # G19.524: an unhandled job is ended by the headless wake job below (wakes.yaml ends_by: job): no line to Zero for it
-        told = [f for f in new if not (f["state"] == "UNHANDLED" and "UNHANDLED" in (cfg.get("states") or ()))]
+        told = _told_zero(new, cfg)
         poke = getattr(p, "wake_zero", None) if told else None  # item 3: a hook file is read only when Zero takes a turn; the net note starts one
         if poke:
             try:
