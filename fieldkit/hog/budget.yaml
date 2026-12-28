@@ -3,6 +3,8 @@
 # Numbers are for a 4 GB machine; fieldkit/hog/budget.py scales them DOWN from the real total RAM
 # (factor = min(1, RAM / 4 GB)); never assume 64 GB. Every new hook or loop needs an entry in `items`
 # (rules/rules.yaml, rule SMALL): a process that matches no entry is not measured by `fk hog budget check`.
+# Idle model unload (hog/__init__.py): 15 min idle, 5 min at the RAM act line. A 4 GB laptop cannot hold a loaded model beside the
+# desktop; the unload journals `lms load ID` (tests/test_hog.py::test_g19_277_w94_unloaded_model_has_a_journaled_reload), so it loads again on demand. (G19.277 W94)
 version: 1
 base_ram_gb: 4
 kinds:
