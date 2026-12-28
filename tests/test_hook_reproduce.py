@@ -181,3 +181,21 @@ def test_a_placeholder_author_email_refuses_the_commit(tmp_path):
         f.write('[remote "origin"]\n\turl = https://github.com/x/y.git\n')
     rc, out = _run(r, env)
     assert rc == 2 and "stranger" in out and "your-email@example.com" in out, out
+
+
+@pytest.mark.skipif(not SH, reason="no sh")
+def test_g19_519_the_hook_runs_the_head_gates_in_one_program(tmp_path):
+    """A placeholder author email is refused with exit 2 by the head group, before any test runs."""
+    r, env = _repo(tmp_path, "def test_fine():\n    assert True\n")
+    # identity only judges a clone of GitHub; the git helper it uses drops GIT_* variables, so write both settings
+    # into the temp repo's own config (never the real one)
+    for key, value in (("user.email", "you@example.com"), ("remote.origin.url", "https://github.com/x/y.git")):
+        subprocess.run(["git", "config", key, value], cwd=r, check=True, env=env)
+    rc, out = _run(r, env)
+    assert rc == 2 and "stranger's email" in out, out
+
+
+def test_g19_519_the_hook_calls_both_gate_groups_around_the_tests():
+    text = HOOK.read_text(encoding="utf-8")
+    head, tail = text.index("fieldkit.method.hookrun head"), text.index("fieldkit.method.hookrun tail")
+    assert head < text.rindex("-m pytest") < tail

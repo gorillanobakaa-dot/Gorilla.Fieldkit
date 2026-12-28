@@ -109,3 +109,12 @@ def test_g19_519_the_groups_keep_the_hooks_gates_order_and_codes():
 def test_g19_519_a_wrong_word_is_bad_usage():
     assert hookrun.main(["middle"]) == 2
     assert hookrun.main([]) == 2
+
+
+def test_g19_519_the_second_list_gate_calls_plan_master_check(monkeypatch):
+    from fieldkit import cli
+    seen = []
+    monkeypatch.setattr(cli, "main", lambda argv: seen.append(argv) or 0)
+    step = next(s for s in hookrun.GROUPS["head"] if s["name"] == "one master plan")
+    assert step["call"]() == 0
+    assert seen == [["plan", "master", "check"]]
