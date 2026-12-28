@@ -860,6 +860,11 @@ rules:
     cost: "2026-12-23: 15 batches built, 1 merged. One test red twice on batch PR 2662 left the batch open; the next pass rebuilt the same four members, a whole-suite run on three systems each time."
     do: "Every red ends in one of three: a member dropped at its head, a smaller group, or a test named as nobody's that is not searched for twice."
     proof: "tests/test_batch.py"
+  - id: loop.a-red-batch-member-is-held-until-its-search-ends
+    dont: "Build the next batch with a member head that was in a red batch whose culprit is not known yet."
+    cost: "2026-12-28: batch PR 4077 went red on a proof list of PR 4008 and was called unproven; the next batch (PR 4079) was built at 17:13 with the same head of PR 4008."
+    do: "A red with no known culprit writes a searching row with the members' heads; no new batch takes those heads until a merged or dropped row ends the search (batch._held_heads)."
+    proof: "tests/test_batch.py"
   - id: loop.a-started-program-leaves-what-it-said
     dont: "Start a background program with its output sent to the null device."
     cost: "2026-12-23: the merge-train run the keeper started at 12:20 for 12 green pull requests was gone with no journal row; its output had gone nowhere, so nobody could say why, and no batch was built for 100 minutes."

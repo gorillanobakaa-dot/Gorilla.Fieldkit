@@ -378,12 +378,12 @@
   why: a member the gates dropped is journaled with no gate list, so it is asked again at every run
 - file: fieldkit/method/batch.py
   swap:
-  - '    bad = _dropped_heads(read_journal(repo), gates_sig(repo))'
+  - '    bad = _held_heads(read_journal(repo), repo)'
   - '    bad = _dropped_heads(read_journal(repo))'
   why: the rebuilt batch never asks a gate-dropped member again after the gate list changed
 - file: fieldkit/method/batch.py
   swap:
-  - '    bad_heads = _dropped_heads(rows, gates_sig(repo))'
+  - '    bad_heads = _held_heads(rows, repo)'
   - '    bad_heads = _dropped_heads(rows)'
   why: the run never asks a gate-dropped member again after the gate list changed
 - file: fieldkit/method/batchwatch.py
