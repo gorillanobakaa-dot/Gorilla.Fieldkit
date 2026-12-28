@@ -240,6 +240,7 @@ def test_collect_reads_no_ci_once_the_batch_is_full_and_stops_at_its_read_budget
     got = batch.collect(gh, POL, 1, parked=no_parked)
     assert got["take"] == [] and len(asked) == 4                             # budget max(2 x 1, 4)
     assert sum("read budget" in x["why"] for x in got["left"]) == 4
+    assert (got["reads"], got["unread"]) == (4, 4)                           # G19.288 W22: the reads left are said
 
 
 # -- 1. collect: only PRs green at their own head ----------------------------------------------------------------------

@@ -309,7 +309,7 @@ def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None, sent
     full = f"over --max {limit}" if len(take) >= limit else f"CI read budget ({budget}) spent"
     for pr in rest:
         leave(pr, f"{full}: the next batch (its CI not read)")
-    return {"take": take, "left": left}
+    return {"take": take, "left": left, "reads": reads, "unread": len(rest)}   # G19.288 W22: reads left, said
 
 
 # -- 2. build ----------------------------------------------------------------------------------------------------------
