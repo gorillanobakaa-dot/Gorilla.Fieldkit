@@ -1530,6 +1530,16 @@ def flip_look(p=None, cfg=None, now=None):
 SLOT_LOOK = "keeper slot look"        # its own loop in loops.jsonl: its cost rests only itself
 
 
+def _retries(st, now):
+    """`fk queue retry` asks through a file (no lost update): taken in at a round and at a resting keeper's look for free
+    places. 2026-12-28 04:14: Zero freed twelve rows with six of eight places free; the answer was "applied at the
+    keeper's next tick", and a round came once in 45 minutes."""
+    from . import slotfill as _sf
+    if _sf.apply_retry_requests(st, now):
+        save_state(st)
+        _sf.clear_retry_requests()
+
+
 def slot_look(p=None, cfg=None, now=None):
     """What a resting keeper still does for the job places: a free place -> the starters of a pass (refill), nothing
     else of a round. 2026-12-27 15:17: a round of 236 CPU-seconds rested 33 minutes; seven of eight places stood free
@@ -1543,6 +1553,7 @@ def slot_look(p=None, cfg=None, now=None):
         if not held:
             return []
         st = load_state()
+        _retries(st, now)                              # a row Zero freed starts at this look, not at the next round
         led = p.ledger()
         if p.free_slots(led) <= 0:
             return []
@@ -3600,10 +3611,7 @@ def _tick(p=None, cfg=None, now=None, dry=False):
             return {"actions": [], "open": True, "timer": "", "held": False, "note": "another tick is running",
                     "holder": lock_holder()}
         st = load_state()
-        from . import slotfill as _sf
-        if _sf.apply_retry_requests(st, now):              # `fk queue retry` asks through a file (no lost update)
-            save_state(st)
-            _sf.clear_retry_requests()
+        _retries(st, now)
         led = p.ledger()
         try:
             prs = p.prs()

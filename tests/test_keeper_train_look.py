@@ -88,6 +88,17 @@ def test_a_resting_keeper_fills_a_free_job_place(monkeypatch, tmp_path):
     assert keeper.SLOT_LOOK in noted, "billed under its own name"
 
 
+def test_g19_491_a_resting_keeper_takes_in_the_rows_freed_by_hand(monkeypatch, tmp_path):
+    """2026-12-28 04:14: twelve rows freed with `fk queue retry` waited for a whole round with six places free."""
+    from fieldkit.lifecycle import slotfill
+    asked = []
+    monkeypatch.setattr(slotfill, "apply_retry_requests", lambda st, now=None: asked.append("read") or True)
+    monkeypatch.setattr(slotfill, "clear_retry_requests", lambda: asked.append("cleared"))
+    filled, _ = _resting(monkeypatch, tmp_path, Places(free=7))
+    assert keeper.main(["tick", "--scheduled"]) == 0
+    assert asked == ["read", "cleared"] and filled, "read before the starters run, and the file is emptied"
+
+
 def test_a_resting_keeper_with_no_free_place_starts_nothing(monkeypatch, tmp_path):
     filled, _ = _resting(monkeypatch, tmp_path, Places(free=0))
     assert keeper.main(["tick", "--scheduled"]) == 0

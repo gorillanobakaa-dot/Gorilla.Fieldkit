@@ -65,3 +65,13 @@
   - '    save_state(st)                               # a judged head is remembered: judged once, never once per look'
   - '    pass'
   why: G19.488 a head judged in a look is judged again every five minutes
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        _retries(st, now)                              # a row Zero freed starts at this look, not at the next round'
+  - '        pass'
+  why: G19.491 a row freed with fk queue retry waits for a whole round, once in 45 minutes, with places free
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        _sf.clear_retry_requests()'
+  - '        pass'
+  why: G19.491 the same request is applied again at every look and the row's tries never count
