@@ -368,6 +368,17 @@ def _printed(call):
         return ""
 
 
+def note_failure(where, err):
+    """A helper that failed open leaves one line in the hook log (G19.333); never raises."""
+    try:
+        from . import hardlines
+        hardlines.STATE.mkdir(parents=True, exist_ok=True)
+        with open(hardlines.STATE / "hook.log", "a", encoding="utf-8") as f:
+            f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')}  claude  FAILOPEN  {where}  {type(err).__name__}: {err}\n")
+    except Exception:  # noqa: BLE001 - the log is a courtesy too
+        pass
+
+
 def _hog(call, event, ctx):
     """fieldkit hog rides on this hook (2026-10-26): before a shell call it registers the session's test runners,
     listeners and browsers that earlier calls started (the only processes the hog may stop), and the PIDs a detaching
@@ -395,8 +406,8 @@ def _hog(call, event, ctx):
             line = hog.hook_line()
             if line:
                 return (ctx + "\n" if ctx else "") + line
-    except Exception:
-        pass
+    except Exception as e:
+        note_failure("hog watch / leak line (room._hog)", e)
     return ctx
 
 

@@ -416,3 +416,26 @@ def test_g19_336_each_release_refusal_names_its_next_step(monkeypatch):
     line = rc.legacy_blocker(Path("."), None, "v1")
     assert "cannot verify release policy: bad yaml" in line
     assert "restore the release policy file" in line
+
+
+def test_g19_339_a_wait_over_an_hour_says_so_and_still_waits(capsys):
+    waits = []
+    out = ["HTTP/2 429\nretry-after: 7200\n\n", "HTTP/2 200\n\n{\"a\": 1}"]
+
+    def run(cmd, **kw):
+        return SimpleNamespace(returncode=0, stdout=out.pop(0), stderr="")
+    gh = rc.GitHub("o/r", run=run, pause=waits.append)
+    assert gh.api("x") == {"a": 1}
+    assert waits == [7200]
+    assert "over one hour" in capsys.readouterr().err
+    assert rc.retry_delay(429, {}, "", 0, 9) == rc.BACKOFF_BASE_S * 2 ** rc.BACKOFF_DOUBLINGS
+
+
+def test_g19_339_a_failed_hotfix_room_note_is_said_on_stderr(tmp_path, monkeypatch, capsys):
+    from fieldkit.method import releasegate
+    from fieldkit.zero import net
+    monkeypatch.setenv("FIELDKIT_STATE_DIR", str(tmp_path))
+    monkeypatch.setattr(net, "append", lambda *a, **k: (_ for _ in ()).throw(OSError("room down")))
+    releasegate._record("o/r", "v1", "why", 1.0)
+    assert "room note" in capsys.readouterr().err
+    assert (tmp_path / "releasegate" / "hotfixes.jsonl").exists()
