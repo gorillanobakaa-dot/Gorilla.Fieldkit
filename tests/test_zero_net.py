@@ -1297,7 +1297,7 @@ def test_g19_275_a_note_new_to_the_session_wakes_at_once_a_repeat_stays_held():
     assert ew.allow("s", 1000.0, rate=rate, ids=["A"])
     assert not ew.allow("s", 1010.0, rate=rate, ids=["A"])           # the same note: held and counted
     assert ew.allow("s", 1020.0, rate=rate, ids=["B"])               # a new note: at once
-    assert rate["s"]["held"] == 1 and rate["s"]["sent"] == 2
+    assert rate["s"]["suppressed"] == 1 and rate["s"]["sent"] == 2
     for i in range(ew.EARLY_WAKES):
         ew.allow("s", 1030.0, rate=rate, ids=[f"N{i}"])
     assert not ew.allow("s", 1031.0, rate=rate, ids=["Z"])           # a burst of new notes is still capped
