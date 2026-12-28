@@ -2282,7 +2282,7 @@ def _conflict_repairs(p, cfg, st, ctx):
 
 
 MODEL_JOBS_PER_DAY = 4  # not measured (G19.250); a cost limit on wake jobs, config key model_jobs_per_day
-WAKE_PER_DAY_DEFAULT = 4      # G19.263: the value keeper.yaml sets, used when the key is missing
+WAKE_PER_DAY_DEFAULT = 0      # G19.263: a missing key means none (a model costs money); said in the log, never silent
 OWN_TITLE = "Decide what only a model can:"                # the title of a wake job, also of one started before `own` was kept
 UNASKED = ("died_restart", "job_truth", "wake", "pr_events", "throughput", "stale_checkout")  # model jobs nobody asked for; queue_start is work the owner queued
 
@@ -2769,13 +2769,13 @@ def rule_wake(p, cfg, st, ctx):
 
 
 def _wake_day(cfg, st, ctx, out):
-    """G19.263: the daily wake limit (a missing key is the measured default, said once per pass) and the reopening of
+    """G19.263: the daily wake limit (a missing key means none (fail closed), said once per pass) and the reopening of
     findings capped more than 24 h ago: a cap queues a finding for the next window, it never drops it."""
     if "max_per_day" in cfg:
         day = int(cfg["max_per_day"])
     else:
         day = WAKE_PER_DAY_DEFAULT
-        out.append(_act("wake", "config", f"max_per_day is missing in keeper.yaml: using the default {day} headless wake jobs per 24 h", False))
+        out.append(_act("wake", "config", f"max_per_day is missing in keeper.yaml: using the default {day}: no headless wake job starts until it is set", False))
     at = st.setdefault("capped_at", {})
     for k in [k for k, v in st["woken"].items() if v == "capped" and ctx["now"] - at.get(k, 0) >= 86400]:
         del st["woken"][k]

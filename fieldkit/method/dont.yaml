@@ -187,7 +187,7 @@ rules:
   - id: loop.a-cap-queues-it-never-drops
     dont: "Store a finding over the daily cap as 'capped' and never look at it again, or let a missing config key mean 0 jobs with no word."
     cost: "keeper.jsonl 6 to 27 Dec 2026: 3,005 lines 'stays for Zero', 574 'nobody asked for in 24 h', 328 'headless wake jobs in 24 h' (audit G19.231)."
-    do: "The cap limits one day's spend only: a capped finding opens again when its 24 h window rolls (keeper._wake_day), and a missing max_per_day uses the default and says so in the log."
+    do: "The cap limits one day's spend only: a capped finding opens again when its 24 h window rolls (keeper._wake_day), and a missing max_per_day starts no wake job (a model costs money) and says so in the log."
     proof: tests/test_zero_autoreport.py
   - id: loop.a-wait-has-someone-who-ends-it
     dont: "Let a brief wait under a limit with no count of how many wait, or swallow the error of a start that failed and try it again at every sweep."
