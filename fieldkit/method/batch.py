@@ -379,6 +379,17 @@ def owner_files(paths):
     return [p for p in paths if hardlines.ENFORCING.search(p)]
 
 
+def owner_yes(owners, messages, text_of=None):
+    """True when a commit cites an approved inbox item (`Owner-approved: inbox N`) whose text names EVERY one of these
+    files: the push gate's own rule (method/ownerfiles.py). Such a change rides the train like any other.
+    G19.528, 2026-12-28: pull requests 4107 and 4125 carried the owner's yes, were green, and were left out of six
+    batches in 35 minutes; the line said which command merges them and nobody ran it. A yes the owner gave must not
+    need a second person to carry it; a change with no yes is left out as before (PR 2851, 2026-12-23)."""
+    from . import ownerfiles
+    text = (text_of or ownerfiles.approved_text)({int(n) for n in ownerfiles.CITED.findall(messages or "")})
+    return bool(owners) and all(f in text for f in owners)
+
+
 def merge_member(work, member, pol, who, verify=True):
     """Merge one PR head into the checked-out batch branch. -> {"ok": True, "regenerated": [...]} or
     {"ok": False, "why", "files"}; on a refusal the tree is back as it was (merge --abort). verify=False: the commit
@@ -508,7 +519,8 @@ def only_together(named, joined, asked, said):
 
 def _refused_here(work, before, seen, gaps, base):
     """Why a member that merged cleanly still may not ride: {} when it may."""
-    if owners := owner_files(mp._git(work, "diff", "--name-only", before, "HEAD").splitlines()):
+    owners = owner_files(mp._git(work, "diff", "--name-only", before, "HEAD").splitlines())
+    if owners and not owner_yes(owners, mp._git(work, "log", f"{before}..HEAD", "--format=%B")):
         return {"why": f"changes {', '.join(owners)}: the train never takes a file only the owner changes; "
                        "`fieldkit ship ci-wait PR --merge` merges it when an approved inbox item names the file"}
     new = [x for x in gaps(work, base) if x not in seen]
