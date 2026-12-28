@@ -202,7 +202,8 @@ MADE_UP_SMALL = ['tests/test_antigravity_rotate_300k.py',
 
 def test_no_new_test_makes_up_a_program_number_a_computer_can_give():
     import re
-    small = re.compile(r"^\s+pid = \d{1,7}$", re.M)
+    # the second form (28 Dec 13:43, tests/test_web_fetch.py): `self.a, self.pid = x, 4242` on a stand-in program
+    small = re.compile(r"^\s+pid = \d{1,7}$|^.*\.pid\b[^#=\n]*=[^=#\n]*\b\d{1,7}\s*$", re.M)
     found = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "tests").glob("*.py")
                    if small.search(p.read_text(encoding="utf-8", errors="replace")))
     new = sorted(set(found) - set(MADE_UP_SMALL))
