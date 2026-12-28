@@ -43,14 +43,20 @@ def swap_left(root="."):
     changed = _changed(root)
     out = []
     for p in sorted(root.glob(PLAN_GLOB)) if changed else []:
-        text = _text(p)
-        if not any(f in text for f in changed):
-            continue
-        for n, f, old, new in _swap_rows(text):
-            body = _text(root / f) if f in changed else ""
-            if new and new not in old and old not in body and new in body:
-                out.append((p.relative_to(root).as_posix(), n, f))
+        out += [(p.relative_to(root).as_posix(), n, f) for n, f in _left_in(root, _text(p), changed)]
     return out
+
+
+def _left_in(root, text, changed):
+    """-> [(row, file)] of one plan's text whose changed file holds the row's new text and not its old."""
+    if not any(f in text for f in changed):
+        return []
+    found = []
+    for n, f, old, new in _swap_rows(text):
+        body = _text(root / f) if f in changed else ""
+        if new and new not in old and old not in body and new in body:
+            found.append((n, f))
+    return found
 
 
 def swap_left_gate(root):
