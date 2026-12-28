@@ -204,4 +204,4 @@ def test_g19_512_master_line_explains_zero_dropped(tmp_path):
     line = masterplan.left_line(earlier=True)
     if " 0 dropped," in line:
         assert "0 dropped:" in line and "one moment" in line
-    assert " 0 dropped" not in masterplan.left_line(earlier=False).split("dropped:")[-1]
+    assert "0 dropped:" not in masterplan.left_line(earlier=False)
