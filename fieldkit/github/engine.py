@@ -330,17 +330,21 @@ def stable_checks(st):
     """Check names that ran on main AND on the recent pull requests, minus matrix members with an index."""
     return sorted(n for n in (st.get("ran") or []) if not _SHARD.search(n) and pr_reports(st, n))
 
-MAIN_SAMPLE = 20                                 # latest default-branch commits read for check names
+MAIN_SAMPLE = 20                                 # latest default-branch commits read first for check names
+MAIN_SAMPLE_MAX = 100                            # G19.324 W177: read this many when a name is still unseen (GitHub's page limit)
+_STATUS_FAILED = False                           # set by _names_on_main: a commit-status read failed in the last call
 
 def _status_names(repo, sha, reader):
     try:
         return {s["context"] for s in (reader("GET", f"repos/{repo}/commits/{sha}/status") or {}).get("statuses") or []}
     except (GhError, KeyError, TypeError, AttributeError):
-        return set()
+        return None                                      # G19.324 W178: a failed read is not "no statuses"
 
 def _names_on_main(repo, commits, reader, left):
     """-> (check run names, status names, commits read, commits that could not be read) of main's latest commits."""
     runs, statuses, read, skipped = set(), set(), 0, 0
+    global _STATUS_FAILED
+    _STATUS_FAILED = False
     for c in commits if isinstance(commits, list) else []:
         try:
             r = check_runs(reader, repo, c["sha"])
@@ -349,7 +353,11 @@ def _names_on_main(repo, commits, reader, left):
             skipped += 1                                 # G19.324 W180: said beside the names of the answer
             continue
         read += 1
-        statuses |= _status_names(repo, c["sha"], reader)
+        got = _status_names(repo, c["sha"], reader)
+        if got is None:
+            _STATUS_FAILED = True
+        else:
+            statuses |= got
         if set(left) <= runs | statuses:
             break
     return runs, statuses, read, skipped
@@ -372,13 +380,27 @@ def unreported_required(st, names, reader=None, n=MAIN_SAMPLE):
               file=sys.stderr)
         return {}
     runs, statuses, read, skipped = _names_on_main(repo, commits, reader, left)
+    failed = _STATUS_FAILED
+    if isinstance(commits, list) and len(commits) >= n and n < MAIN_SAMPLE_MAX and not set(left) <= runs | statuses:
+        try:                                             # W177: a check that ran only on older commits: read further
+            commits = reader("GET", f"repos/{repo}/commits?sha={default}&per_page={MAIN_SAMPLE_MAX}")
+            runs, statuses, read, skipped = _names_on_main(repo, commits, reader, left)
+            failed = _STATUS_FAILED
+        except GhError:
+            pass
     if st.get("pr_newest_sha"):                          # an outside CI reports a commit status, not a check run
-        left = [x for x in left if x not in _status_names(repo, st["pr_newest_sha"], reader)]
+        newest_st = _status_names(repo, st["pr_newest_sha"], reader)
+        failed = failed or newest_st is None
+        left = [x for x in left if x not in (newest_st or set())]
     if not read or not (runs or statuses or sampled):
         return {}
     out = {}
     for x in left:
         if x not in runs | statuses:
+            if failed:                                   # W178: a status read failed, so this name may be an outside CI's
+                print(f"required check {x} not judged: a commit status could not be read; tried again next pass",
+                      file=sys.stderr)
+                continue
             out[x] = f"never seen on the last {read} commits of {default}" + (
                 f" ({skipped} more could not be read; {read} of {read + skipped} read)" if skipped else "")
         elif sampled and x not in statuses:              # on main, but pull requests do not report it
