@@ -2078,10 +2078,16 @@ def rule_job_needs(p, cfg, st, ctx):
     g = p.gh()
 
     def ask(kind, n):
+        if kind == "artifact":
+            from .. import proc
+            return needs.fetch_artifact(cur[0], n, lambda a: (lambda r: (r.returncode, r.stdout))(
+                proc.run(["gh", *a, "-R", g.slug], capture_output=True, text=True, timeout=300, moving=True)))
         if kind == "run":
             return g._json("run", "view", n, "-R", g.slug, "--json", "status,conclusion,name,headBranch")
         return g._json("pr", "view", n, "-R", g.slug, "--json", "state,mergeCommit,title,headRefName")
+    cur = [None]
     for f in (Path(settings.state_root()) / "state" / "jobs").glob("*/needs.txt"):
+        cur[0] = f.parent
         needs.answer_folder(f.parent, ask)
     return []
 

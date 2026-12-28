@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 _LINE = re.compile(r"^need:\s*(run|pull request)\s+#?(\d+)\s*$", re.I)
+_ART = re.compile(r"^need:\s*artifact\s+([\w.-]{1,100})\s+of\s+run\s+#?(\d+)\s*$", re.I)
 
 
 def wanted(text):
@@ -12,9 +13,20 @@ def wanted(text):
     out = []
     for line in (text or "").splitlines():
         m = _LINE.match(line.strip())
-        if m and (m.group(1).lower(), m.group(2)) not in out:
-            out.append((m.group(1).lower(), m.group(2)))
+        a = _ART.match(line.strip())
+        item = (m.group(1).lower(), m.group(2)) if m else (("artifact", f"{a.group(1)} of run {a.group(2)}") if a else None)
+        if item and item not in out:
+            out.append(item)
     return out
+
+
+def fetch_artifact(folder, want, run):
+    """G19.509 step 5: `need: artifact NAME of run N`. run(args) -> (exit code, text) is the keeper's own gh call. The
+    artifact lands in FOLDER/artifacts/NAME; the answer is a dict naming the folder, or None when the download failed."""
+    name, _, rid = want.partition(" of run ")
+    dest = Path(folder) / "artifacts" / name
+    code, text = run(["run", "download", rid, "-n", name, "-D", str(dest)])
+    return {"artifact": name, "run": rid, "folder": str(dest)} if code == 0 else None
 
 
 def answer_folder(folder, ask):
