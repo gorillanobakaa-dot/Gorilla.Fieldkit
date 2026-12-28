@@ -468,6 +468,11 @@ def stop_hook(
                 "Economy-mode successor before stopping!"
             ),
         }
+    if tp and Path(tp).is_file():                     # G19.460: steps of its own task list left refuse the stop once
+        from ..zero import owed
+        say = owed.refusal(tp)
+        if say:
+            return {"decision": "continue", "reason": say}
     if tp and Path(tp).is_file() and asks_owner_to_run(_last_answer(tp)):
         return {"decision": "continue", "reason": (
             "RUN IT YOURSELF: your answer asks the owner to run a command. Run it now and report the result. Only a "

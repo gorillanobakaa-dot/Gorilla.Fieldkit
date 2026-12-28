@@ -62,9 +62,28 @@ def _parts(line):
     return [x for x in content if isinstance(x, dict)] if isinstance(content, list) else []
 
 
+def _codex_call(line):
+    """-> the input of a Codex `update_plan` call on one rollout line (its steps are `plan`: step/status), or None."""
+    try:
+        pay = json.loads(line).get("payload") or {}
+        args = json.loads(pay.get("arguments") or "{}") if pay.get("name") == "update_plan" else {}
+    except (ValueError, AttributeError):
+        return None
+    steps = args.get("plan") if isinstance(args, dict) else None
+    if not isinstance(steps, list):
+        return None
+    return {"items": [{"content": x.get("step"), "status": str(x.get("status") or "pending")}
+                      for x in steps if isinstance(x, dict)]}
+
+
 def _calls(lines):
     """The list-tool calls of a session record, oldest first."""
     for line in lines:
+        if b'"update_plan"' in line and b'"function_call"' in line:   # Codex rollout
+            call = _codex_call(line)
+            if call is not None:
+                yield call
+            continue
         if b'"tool_use"' not in line:
             continue
         for part in _parts(line):
