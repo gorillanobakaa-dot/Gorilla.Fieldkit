@@ -3715,6 +3715,18 @@ def kept_for_repair(p, st, ctx):
     return held
 
 
+def _allowance_spent(name, ctx):
+    """True (and said once in the actions) when a slot look that started a job has used its CPU allowance: one job
+    always starts, more only within the allowance (G19.462 step 4); a pass has no `cost_stop_s`."""
+    if not ctx.get("cost_stop_s") or not started_a_job(ctx["actions"]):
+        return False
+    from ..hog import registry as _hog
+    if _hog.spent_s() < ctx["cost_stop_s"]:
+        return False
+    ctx["actions"].append(_act(name, "refill", "no more jobs in this look: it used its CPU allowance; the next look goes on", True))
+    return True
+
+
 def refill(p, cfg, st, ctx):
     """A pass can last many minutes (git and GitHub answer slowly) and a job can end in the middle of it: that place is
     taken now, not at the next pass (2026-12-22: places stood empty up to 35 minutes). First the jobs `task start`
@@ -3731,11 +3743,8 @@ def refill(p, cfg, st, ctx):
         rc = cfg["rules"].get(name) or {}
         if not rc.get("enabled") or name not in RULES or (name == "waiting_start" and not waiting.items()):
             continue
-        if ctx.get("cost_stop_s") and started_a_job(ctx["actions"]):      # one job always starts; more only within the allowance
-            from ..hog import registry as _hog
-            if _hog.spent_s() >= ctx["cost_stop_s"]:
-                ctx["actions"].append(_act(name, "refill", "no more jobs in this look: it used its CPU allowance; the next look goes on", True))
-                return
+        if _allowance_spent(name, ctx):
+            return
         had = len(ctx["actions"])
         try:
             ctx["led"] = p.ledger()
