@@ -385,6 +385,8 @@ def run_now(job, platform=None, run=fkproc.run):
 
 
 def _win_task(job, run, listing):
+    if sys.platform != "win32" and listing is None:   # a Windows reader: nothing to ask elsewhere
+        return False, "not a Windows computer"
     ok = job["task"] in listing if listing is not None else run(
         ["schtasks", "/Query", "/TN", job["task"]], capture_output=True, text=True).returncode == 0
     return ok, f"task {job['task']!r} " + ("installed" if ok else "not installed")
