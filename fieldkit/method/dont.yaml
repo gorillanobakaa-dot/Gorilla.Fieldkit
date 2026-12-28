@@ -2816,6 +2816,11 @@ rules:
     cost: "2026-12-27 22:17: the alarm 'CI machines in use: 8 of 34' was heard, nothing was written in the chat."
     do: "The woken turn carries the three lines (alarmscreen.three_lines) and must show the first one; the stop hook asks once (zero.listen.unshown), then writes the miss to the alarm log."
     proof: "tests/test_zero_listen.py"
+  - id: loop.a-wait-asks-github-again-after-a-dropped-connection
+    dont: "End a wait on GitHub because one question met a dropped connection, or repeat a call that changes something after one."
+    cost: "2026-12-28 14:16: the background wait on a train pull request ended with exit 3 on one reset ('wsarecv: An existing connection was forcibly closed by the remote host'); nobody would have been woken at the merge, and Zero started the wait again by hand."
+    do: "train.again_why: a gh call that only reads (train.is_read) is asked again after the pause a rate limit gets; train.read_pr: a wait whose look failed on the network says so and looks again at its next interval, and only its own time limit ends it. A call that writes is never asked again blind: read GitHub first."
+    proof: "tests/wait_dropped_connection_mutations.yaml"
   - id: ci.a-made-up-program-number-is-one-no-computer-gives
     dont: "Give a stand-in program in a test a small number such as 4242 when the code under test may stop that program."
     cost: "2026-12-28 12:52: the merge train's batch of 24 changes went red on Windows: program 4242 was a real program on GitHub's machine, the stop guard refused to stop it, and the batch needed a second run of 15 minutes with 34 rows waiting. 08:25 the same day the same with program 7 on Linux."
