@@ -2541,3 +2541,8 @@ rules:
     cost: "2026-12-27 audit W34: with no Zero the stuck queue was a file only."
     do: "batch.told_zero_once writes one gap row per refused state (G19.270-queue-refused-STATE) with keeper.write_gap_row; the keeper starts it like any open row."
     proof: "tests/test_g19_270_refusal_status.py"
+  - id: gate.a-new-proof-row-is-run-before-it-merges
+    dont: "Merge a proof row that was never run, or change the code under a proof row without running that row."
+    cost: "2026-12-28: the proofs run on main ended red on two slotfill rows no test saw (one added unrun with pull request 3741, one made blind by the change of G19.461); the release gate stood red until Zero wrote the two tests. Third time in two days (3611, 3734)."
+    do: "Run `fieldkit mutate` on the list a change adds a row to, or whose code it edits, before the push; row G19.482 makes the send-off check do it."
+    proof: "tests/blocked_rows_mutations.yaml"
