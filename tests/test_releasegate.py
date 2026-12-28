@@ -302,3 +302,29 @@ def test_g19_338_a_broken_hotfix_limit_fails_closed_not_to_one(monkeypatch):
         rg.hotfix_limit()
     r = rg.guard("o/r", tag="v1", hotfix="why", last=("v0", 0), now=10.0, hours=24)
     assert r["ok"] is False and r["state"] == "gate-config-unreadable"
+
+
+def test_g19_339_a_release_wait_past_an_hour_says_so_and_a_failed_room_note_is_logged(tmp_path, monkeypatch, capsys):
+    import json
+    import sys
+    import types
+
+    from fieldkit.method import releasecandidate as rc, releasegate
+
+    monkeypatch.setenv("FIELDKIT_STATE_DIR", str(tmp_path))
+    boom = types.ModuleType("fieldkit.zero.net")
+    boom.append = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("room down"))
+    monkeypatch.setitem(sys.modules, "fieldkit.zero.net", boom)
+    monkeypatch.setattr("fieldkit.zero.net", boom, raising=False)
+    releasegate._record("o/r", "v1", "why", 1.0)
+    assert "room down" in capsys.readouterr().err
+    failed = (tmp_path / "releasegate" / "hotfix-note-failures.jsonl").read_text(encoding="utf-8")
+    assert json.loads(failed.splitlines()[0])["failed"] == "room note"
+    assert len((tmp_path / "releasegate" / "hotfixes.jsonl").read_text(encoding="utf-8").splitlines()) == 1
+
+    assert releasegate.backoff() == (60, 4)
+    assert rc.retry_delay(429, {}, "", 0, 9) == 960
+    rc.note_wait("o/r", "releases", 7200, 5.0)
+    assert "over one hour" in capsys.readouterr().err
+    wait = json.loads((tmp_path / "releasegate" / "waits.jsonl").read_text(encoding="utf-8"))
+    assert wait["wait_s"] == 7200

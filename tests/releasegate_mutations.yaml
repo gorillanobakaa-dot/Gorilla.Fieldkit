@@ -16,5 +16,5 @@
   swap: ["\"state\": \"gate-unreadable\"", "\"state\": \"gate-open\""]
   why: "an unreadable gh fails closed"
 - file: fieldkit/method/releasegate.py
-  swap: ['the room note for the hotfix was not written', 'x']
+  swap: ['the {what} of the hotfix', 'x']
   why: A failed room note for a hotfix is said on stderr (G19.339).
