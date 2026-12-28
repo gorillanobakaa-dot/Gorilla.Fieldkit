@@ -22,5 +22,5 @@ kinds:
   unpriced: {ends_by: job, how: "a row adds the price"}
   stuck: {ends_by: job, how: "repair job for the pull request"}
   died: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_died_restart", how: "died_restart rule"}
-  unhandled: {ends_by: job, how: "headless job when old"}
+  unhandled: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_wake", how: "headless wake job when old; no line to Zero while the job can start"}
   stalled: {ends_by: job, how: "headless job when old"}

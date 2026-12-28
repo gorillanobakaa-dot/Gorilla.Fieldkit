@@ -3161,10 +3161,12 @@ def rule_wake(p, cfg, st, ctx):
             p.watch_act([{"state": f["state"] if f["state"] in ("UNHANDLED", "DIED", "STALLED") else "STALLED", "id": f["key"],
                           "line": f["line"], "next": f["next"]} for f in found], ctx["led"])
         out += [_act("wake", f["key"], "needs a model, said in the room and Zero's hook file: " + f["line"][:160]) for f in new]
-        poke = getattr(p, "wake_zero", None)          # item 3: a hook file is read only when Zero takes a turn; the net note starts one
+        # G19.524: an unhandled job is ended by the headless wake job below (wakes.yaml ends_by: job): no line to Zero for it
+        told = [f for f in new if not (f["state"] == "UNHANDLED" and "UNHANDLED" in (cfg.get("states") or ()))]
+        poke = getattr(p, "wake_zero", None) if told else None  # item 3: a hook file is read only when Zero takes a turn; the net note starts one
         if poke:
             try:
-                poke(_wake_note(new))
+                poke(_wake_note(told))
             except Exception as e:  # noqa: BLE001 - no Zero on the net: said once; the headless job below is the real waker
                 out.append(_act("wake", "poke:" + new[0]["key"], f"Zero could not be reached ({type(e).__name__}: {str(e)[:80]}): "
                                 "a headless job starts when the finding is old enough", False))
