@@ -889,7 +889,9 @@ class Ports(HookPorts):
 
     def mark_ready(self, n, pr=None):                    # rule ready_done; pr: the round's list row, no `gh pr view`
         from ..method import train
-        return train.ready(self.repo, n, self.gh(), remote=True, known=pr)
+        if pr and pr.get("headRefOid") and pr.get("headRefName") and not pr.get("isDraft"):
+            return train.ready_known(n, self.gh(), pr)
+        return train.ready(self.repo, n, self.gh(), remote=True)
 
     def merge_start(self, n):                            # rules clean_merge, job_truth: the rule has waited, so --direct
         argv = [sys.executable, "-m", "fieldkit", "ship", "ci-wait", str(n), "--merge", "--direct"]

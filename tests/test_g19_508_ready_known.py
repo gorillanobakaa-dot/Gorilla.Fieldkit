@@ -16,7 +16,7 @@ def test_ready_uses_the_known_row_and_asks_github_nothing():
     orig = train._final
     train._final = lambda n, gh, rep, why: seen.update(rep=rep) or {"ok": True}
     try:
-        r = train.ready(None, 7, GH(), remote=True, known=row)
+        r = train.ready_known(7, GH(), row)
     finally:
         train._final = orig
     assert r["ok"] and seen["rep"]["head"] == "a" * 40

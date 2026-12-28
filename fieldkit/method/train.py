@@ -716,9 +716,8 @@ def _set_aside(n, gh, rep, pr, pending):
     return _not_final(n, gh, rep, pending or "withdrawn", train=pending is not None and batch.in_train(pr))
 
 
-def ready(repo, n, gh, pending=None, withdraw=False, remote=False, known=None):
-    """`known`: the pull request's row from the list the caller read this round (G19.508: no `gh pr view` per PR)."""
-    pr = known if remote and known and known.get("headRefOid") and known.get("headRefName") else gh.pr(n)
+def ready(repo, n, gh, pending=None, withdraw=False, remote=False):
+    pr = gh.pr(n)
     rep = {"pr": n, "branch": pr["headRefName"], "head": pr["headRefOid"]}
     if pr.get("state", "OPEN") != "OPEN":
         return dict(rep, ok=False, state="not-open", next="only an open PR can be declared")
@@ -752,6 +751,16 @@ def ready(repo, n, gh, pending=None, withdraw=False, remote=False, known=None):
     if problems:
         return dict(rep, ok=False, state="not-final", error="; ".join(problems), next="nothing was declared")
     return declare(repo, n, gh, head, rep)
+
+
+def ready_known(n, gh, pr):
+    """G19.508: the keeper's declaration from the round's list row of PR n: no `gh pr view` per pull request.
+    The comment names the head of that row, so a head that moved since is never declared."""
+    rep = {"pr": n, "branch": pr["headRefName"], "head": pr["headRefOid"]}
+    ok, err = gh.comment(n, marker("ready", sha=pr["headRefOid"], by=_who()))
+    if not ok:
+        return dict(rep, ok=False, state="refused", error=err, next="the declaration was not written")
+    return _final(n, gh, rep, f"the train merges exactly {pr['headRefOid'][:10]}")
 
 
 def _who():
