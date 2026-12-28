@@ -326,6 +326,13 @@ class GH:
         except (RuntimeError, ValueError):
             return []
 
+    def _check_times(self, sha):
+        rc, out, err = self._gh("api", "--paginate", f"repos/{self.slug}/commits/{sha}/check-runs?per_page=100", "--jq",
+                                ".check_runs[] | {name,started_at,completed_at}")
+        if rc:
+            raise RuntimeError(err.strip())
+        return [json.loads(line) for line in out.splitlines() if line]
+
     def ci_started_after(self, sha, since):
         """True when a CI run for exactly `sha` started after ISO time `since` (main's head commit date): that run
         merged the then-current main, so it tested this combination. Unreadable -> False (fail closed)."""
@@ -340,7 +347,7 @@ class GH:
     def _ci_pages(self, endpoint, key):
         # Emit a JSON object per item. With --paginate, selecting an array would emit a separate array per page.
         rc, out, err = self._gh("api", "--paginate", f"repos/{self.slug}/{endpoint}", "--jq",
-                                f".{key}[] | {{name,status,conclusion,started_at,completed_at}}")
+                                f".{key}[] | {{name,status,conclusion,completed_at}}")
         if rc:
             raise RuntimeError(err.strip())
         return [json.loads(line) for line in out.splitlines() if line]
