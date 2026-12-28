@@ -944,7 +944,7 @@ procedures:
     title: "A test fails on GitHub with StopRefused: program N is older than this test run"
     steps:
       - {id: N1, does: "Read the number in the line, because a test that made up a small program number met a real program of that number on GitHub's machine and the stop guard refused it; give the stand-in the number 2_000_000_001 and take the file off MADE_UP_SMALL in tests/test_package_wide_scans.py.",
-         run: "fieldkit ship ci-wait PR", check: "fieldkit ship ci-wait PR", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_package_wide_scans.py]}
+         run: "fieldkit ship ci-wait {pr}", check: "fieldkit ship ci-wait {pr}", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_package_wide_scans.py]}
 
   - id: a-red-batch-is-searched-one-round-after-the-other
     title: "A red batch holds every green change for an hour"
