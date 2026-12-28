@@ -322,7 +322,7 @@ class GH:
         """G19.484: the unfinished parts of `sha` that run past 3 x the middle of their finished sisters. Unreadable -> []."""
         from fieldkit.method import slowpart
         try:
-            return slowpart.slow_parts(self._ci_pages(f"commits/{sha}/check-runs?per_page=100", "check_runs"), now_ts)
+            return slowpart.slow_parts(self._check_times(sha), now_ts)
         except (RuntimeError, ValueError):
             return []
 
