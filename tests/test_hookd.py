@@ -143,7 +143,9 @@ def test_hookd_ceiling_equals_the_listener_budget_and_drops_strangers():
     from fieldkit.hookd import server
     from pathlib import Path
     data = yaml.safe_load((Path(__file__).resolve().parent.parent / "fieldkit" / "hog" / "budget.yaml").read_text(encoding="utf-8"))
-    assert server.CEILING_MB == data["kinds"]["listener"]["resident_mb"]
+    hookd = next(i for i in data["items"] if i["name"] == "hookd")
+    assert server.CEILING_MB == hookd["resident_mb"] == 80          # G19.518 3b: its own number, not the kind's 50
+    assert data["kinds"]["listener"]["resident_mb"] == 50, "every other listener keeps the 50"
     base = set(sys.modules)
     import colorsys                                   # a pure-Python stranger
     assert "colorsys" in sys.modules
@@ -172,3 +174,11 @@ def test_hookd_e2e_polls_its_port():
     import pathlib
     script = (pathlib.Path(__file__).resolve().parents[1] / ".github" / "e2e" / "hookd.py").read_text(encoding="utf-8")
     assert "time.sleep(5)" not in script and "create_connection" in script
+
+
+def test_g19_518_a_program_with_its_own_memory_number_is_judged_by_it():
+    from fieldkit.hog import budget
+    lim = {"factor": 1.0, "kinds": {"listener": {"resident_mb": 50}}}
+    assert budget.item_mb({"kind": "listener", "resident_mb": 80}, lim) == 80
+    assert budget.item_mb({"kind": "listener"}, lim) == 50
+    assert budget.item_mb({"kind": "listener", "resident_mb": 80}, {**lim, "factor": 0.5}) == 40, "scaled down on a small computer"
