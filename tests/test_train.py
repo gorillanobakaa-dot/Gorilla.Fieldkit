@@ -908,3 +908,45 @@ def test_one_more_commit_then_final_again_goes_back_on_the_train(world):
     gh.markers = lambda n: 1 / 0                         # the comments cannot be read: declared, and said
     got = train.ready(a, 1, gh)
     assert got["state"] == "declared" and "could not be read" in got["next"]
+
+
+def test_g19_517_a_read_that_runs_out_of_its_time_is_asked_again_and_a_write_is_not(capsys):
+    # G19.517 step 4: a read that hit its subprocess limit is asked again after the pause; a write is never asked blind
+    gh = object.__new__(train.GH)
+    gh.repo, gh.slug, gh.calls, gh.waits = ".", "o/r", [], []
+    gh.sleep = gh.waits.append
+    answers = [subprocess.TimeoutExpired(cmd="gh", timeout=120), subprocess.CompletedProcess("gh", 0, "{}", "")]
+
+    def run(cmd, **k):
+        gh.calls.append(cmd)
+        a = answers.pop(0)
+        if isinstance(a, BaseException):
+            raise a
+        return a
+    gh.run = run
+    assert gh._gh("pr", "view", "7", "--json", "state")[:2] == (0, "{}") and gh.waits == [train.RATE_WAITS[0]]
+    assert "ran out of its 120 s" in capsys.readouterr().err
+    gh.calls.clear(), gh.waits.clear(), answers.append(subprocess.TimeoutExpired(cmd="gh", timeout=120))
+    with pytest.raises(subprocess.TimeoutExpired):
+        gh._gh("pr", "merge", "7")
+    assert len(gh.calls) == 1 and gh.waits == [], "a write that timed out is never repeated blind"
+
+
+def test_g19_517_wait_green_looks_again_when_the_pull_request_read_drops(capsys):
+    # G19.517 step 3: the wait for CI reads the pull request through the same look; a dropped read is looked at again
+    class Gh:
+        reads = 0
+
+        def ci_state(self, head):
+            return "green", "all checks passed"
+
+        def pr(self, n):
+            self.reads += 1
+            if self.reads == 1:
+                raise RuntimeError("wsarecv: An existing connection was forcibly closed by the remote host")
+            return {"state": "OPEN", "headRefOid": "abc123", "mergeable": "MERGEABLE"}
+    t = [0.0]
+    gh = Gh()
+    out = train.wait_green(gh, 7, "abc123", 600, sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0])
+    assert out == ("green", "all checks passed") and gh.reads == 2
+    assert "could not be reached" in capsys.readouterr().err

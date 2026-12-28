@@ -250,8 +250,16 @@ class GH:
         # run waited out the back-off again (30 + 90 s each), so the command outran its 300 s limit. Once a call has
         # waited the whole back-off and GitHub still says no, the rest of this run asks once and fails at once.
         for wait in ((None,) if getattr(self, "rate_spent", False) else (*RATE_WAITS, None)):
-            r = self.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
-                         cwd=self.repo, timeout=timeout, env=ship_env())
+            try:
+                r = self.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                             cwd=self.repo, timeout=timeout, env=ship_env())
+            except subprocess.TimeoutExpired:
+                # G19.517 step 4: a read that ran out of its time is asked again like a dropped connection; a write is not
+                if wait is None or not is_read(args):
+                    raise
+                print(f"gh read ran out of its {timeout} s: backing off {wait} s before asking again", file=sys.stderr)
+                self.sleep(wait)
+                continue
             rc, out, err = r.returncode, (r.stdout or ""), (r.stderr or "")
             if rc == 0:
                 _snapshot_write(args, out)
@@ -1213,7 +1221,12 @@ def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
                 sleep(max(0, min(ciwatch.TTL_S, end - clock())))
                 continue
         state, why = gh.ci_state(head)
-        pr = gh.pr(n)
+        pr = read_pr(gh, n)
+        if not pr:                                      # G19.517: GitHub not reached: the wait looks again next round
+            if end - clock() <= 0:
+                return "pending", "GitHub could not be reached until the wait's time limit"
+            sleep(max(0, min(30, end - clock())))
+            continue
         if pr.get("state", "OPEN") != "OPEN" or pr["headRefOid"] != head:
             return "pr-changed", f"PR now reads {pr.get('state')} at {pr['headRefOid'][:10]}"
         if state in ("green", "red"):
@@ -1476,7 +1489,7 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
         state, why = wait_green(gh, n, head, max(0, deadline - clock()), sleep, clock)
         if state != "pr-changed":
             break
-        pr = gh.pr(n)
+        pr = read_pr(gh, n) or gh.pr(n)
         head = pr["headRefOid"]
         r.update(head=head, branch=pr["headRefName"])
         if pr.get("state") != "OPEN":
@@ -1498,7 +1511,7 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
                         next=f"the runner is still down: the same CI locally counts (owner 2026-11-11): "
                              f"fieldkit ship ci-local {n}")
         sleep(strikes.infra_backoff(k))
-        current = gh.pr(n)
+        current = read_pr(gh, n) or gh.pr(n)
         if current.get("state") != "OPEN" or current["headRefOid"] != head:
             return dict(r, ok=False, state="pr-changed", why="the PR changed before the failed jobs could be retried")
         ok, runs, msg = gh.rerun_failed(head)
