@@ -548,7 +548,7 @@ class Ports(HookPorts):
         ask = ("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX), "--json",
                "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels,statusCheckRollup")
         try:                                             # G19.132: one list, `row_requests_listed` reads its files
-            rows = g._json(*ask[:-1], ask[-1] + ",files,commits")
+            rows = g._json(*ask[:-1], ask[-1] + ",files")
             slotfill.round_keep(("open_prs",), {"rows": rows or []})
         except Exception:  # noqa: BLE001 - too much for one answer (1,000 requests with their files): the list as before
             rows = g._json(*ask)
@@ -1075,7 +1075,7 @@ class Ports(HookPorts):
         asked NOW: a start rests on it."""
         g = self.gh()
         return self._rows_held(g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX),
-                                       "--json", "number,title,headRefName,files,commits") or [])
+                                       "--json", "number,title,headRefName,files") or [])
 
     def row_requests_listed(self):
         """The same from the open list this round already read (G19.132); asked when the round keeps none: the read
@@ -1096,7 +1096,9 @@ class Ports(HookPorts):
         return held
 
     def _rows_named(self, rows):
-        """2026-12-27: a request built G19.470 without its file; a second paid job built it again."""
+        """2026-12-27: a request built G19.470 without its file; a second paid job built it again.
+        The list of open requests never asks for commits: with them GitHub refused the whole question (1,000,000
+        nodes, limit 500,000) and no plan row started for 15 minutes on 2026-12-28. A caller that has them may pass them."""
         named = {}
         for r in rows:
             if self.parked(r.get("headRefName") or ""):

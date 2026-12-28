@@ -17,3 +17,27 @@ def test_pr_naming_a_row_holds_it_without_its_file():
     ]
     held = K()._rows_held(rows)
     assert held == {"G19.470": 3703, "G1.2": 5, "G19.471": 5}
+
+
+def test_the_open_list_never_asks_github_for_commits():
+    """2026-12-28 04:06-04:21: `gh pr list --limit 1000 --json ...,files,commits` was refused by GitHub (it counts
+    1,000 requests x 100 commits x authors = 1,000,000 nodes, limit 500,000); every row said "GitHub not read" and
+    seven of eight job places stood free."""
+    asked = []
+
+    class Gh:
+        slug = "o/r"
+
+        def _json(self, *a):
+            asked.append(a[-1])
+            return []
+
+    class Asks(keeper.Ports):
+        def __init__(self):
+            pass
+
+        def gh(self):
+            return Gh()
+
+    assert Asks().row_requests() == {}
+    assert asked and all("commits" not in fields.split(",") for fields in asked), asked
