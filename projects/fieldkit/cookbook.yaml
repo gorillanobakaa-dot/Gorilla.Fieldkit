@@ -810,7 +810,7 @@ procedures:
     title: "A job calls a row blocked: gh is not signed in"
     steps:
       - {id: R1, does: "Plain gh has no sign-in in a job by design; read GitHub with fk gh pr N, fk gh runs, fk gh log RUN, and write need: run N into needs.txt for what the reader cannot read.", say: {es: "Plain gh has no sign-in in a job by design; read GitHub with fk gh pr N, fk gh runs, fk gh log RUN, and write need: run N into needs.txt for what the reader cannot read.", it: "Plain gh has no sign-in in a job by design; read GitHub with fk gh pr N, fk gh runs, fk gh log RUN, and write need: run N into needs.txt for what the reader cannot read.", pt: "Plain gh has no sign-in in a job by design; read GitHub with fk gh pr N, fk gh runs, fk gh log RUN, and write need: run N into needs.txt for what the reader cannot read.", ro: "Plain gh has no sign-in in a job by design; read GitHub with fk gh pr N, fk gh runs, fk gh log RUN, and write need: run N into needs.txt for what the reader cannot read."},
-         run: "fk gh runs", check: "fk gh runs", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_slotfill.py]}
+         run: "fieldkit gh runs", check: "fieldkit gh runs", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_slotfill.py]}
 
   - id: a-live-change-stopped-the-keeper-reading-github
     title: "Every row says GitHub not read after a change went live"
