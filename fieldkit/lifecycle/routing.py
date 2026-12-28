@@ -259,7 +259,8 @@ def machine_now():
     except Exception:  # noqa: BLE001 - no reading is not a hot machine
         temp = None
     return {"cores": psutil.cpu_count() or 1, "ram_gb": v.total / 2 ** 30, "free_gb": v.available / 2 ** 30,
-            "temp_c": temp, "hot": governor.HOT, "cpu": psutil.cpu_percent(interval=0.5), "klass": machine_klass()}
+            "temp_c": temp, "hot": governor.HOT, "cpu": psutil.cpu_percent(interval=0.5), "klass": machine_klass(),
+            "programs": len(psutil.pids())}
 
 
 def machine_klass():
@@ -319,6 +320,12 @@ def full_now(m, par):
     line = (par.get("use_percent") or {}).get(m.get("klass"))
     if line is None:
         return ""
+    if m.get("klass") == "old":           # G19.521: absolute lines for the 2010 class, beside the share
+        ab = par.get("old_absolute") or {}
+        if float(m["free_gb"]) * 1024 < float(ab.get("free_mb_floor", 0)):
+            return f"only {float(m['free_gb']) * 1024:.0f} MB of memory is free (line {ab['free_mb_floor']} MB)"
+        if m.get("programs") is not None and int(m["programs"]) > int(ab.get("programs_max", 10 ** 9)):
+            return f"{m['programs']} programs are alive (line {ab['programs_max']})"
     cpu, ram, free = m.get("cpu"), float(m["ram_gb"]), float(m["free_gb"])
     used = 100 * (1 - free / ram) if ram else 0
     if cpu is not None and float(cpu) >= float(line):
