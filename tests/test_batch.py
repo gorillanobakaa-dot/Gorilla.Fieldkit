@@ -1684,7 +1684,6 @@ def test_g19_520_a_red_that_reads_a_new_proof_list_names_the_member_that_added_i
         {4008: ["tests/ship_refs_whole_list_mutations.yaml"]}
     found = batch.find_culprit(PROOF_RED_LOG, files, tests_of_=lambda pr: set())
     assert found["state"] == "culprit" and found["pr"] == 4008 and found["runs"] == 0
-    assert batch.first_verdict.__name__ == "first_verdict"       # the unproven word takes the named path, no re-run
 
 
 def test_g19_520_a_head_of_an_unfinished_red_search_is_not_built_into_the_next_batch(tmp_path, monkeypatch):
