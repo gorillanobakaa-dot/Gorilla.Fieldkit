@@ -59,6 +59,11 @@ parallel:
   use_percent:
     modern: 80
     old: 50
+  # G19.521: a share of a large laptop says nothing about a 2010 one. For the old class absolute lines join the share:
+  # megabytes still free and programs alive. Not owner numbers: Zero's, from the 4 GB budget in hog/budget.yaml.
+  old_absolute:
+    free_mb_floor: 700
+    programs_max: 120
   solo_allows_peer: false     # solo sends nothing --on another device
 # Risk score of a brief: each distinct high word +2, each distinct low word -1, +1 per 3000 characters, +1 per 8
 # distinct paths. Rung by score: <= haiku_max haiku, <= sonnet_max sonnet, <= opus_max opus, above that fable.

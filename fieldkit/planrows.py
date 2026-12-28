@@ -407,6 +407,23 @@ def place_gate(root, base="main", run=fkproc.run):
             + ". Run `python -m fieldkit plan rows --tidy`, then commit")
 
 
+def mark_gate(root, base="main", run=fkproc.run):
+    """Preflight gate row-marked-in-its-pr: a commit that names a row (G19.458 step 4) also changes that row's file."""
+    rc, log = _git(Path(root), "log", "--no-merges", "--format=%H%x09%s", f"origin/{base}..HEAD")
+    if rc:
+        return None
+    rc, files = _git(Path(root), "diff", "--name-only", "--no-renames", f"origin/{base}...HEAD", "--", FOLDER, DONE_FOLDER)
+    if rc:
+        return None
+    touched = {Path(f).name.split(".md")[0].split("-")[0] for f in files.split()}
+    named = {m for line in log.splitlines() for m in re.findall(r"\bG\d+\.\d+\b", line.partition("\t")[2])}
+    left = sorted(named - touched)
+    if not left:
+        return None
+    return ("NOTE: " + " ".join(left) + " named in a commit subject, but this branch changes no row file for it: the row stays "
+            "open until a later pass marks it (63 % of row commits, 2026-12-28). Write its state line in docs/plan/rows/ID.md")
+
+
 # -- a branch that still edits the tables ------------------------------------------------------------------------------
 def _git(root, *args, run=fkproc.run):
     r = run(["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8", timeout=60)
