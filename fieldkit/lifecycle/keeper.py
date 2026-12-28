@@ -2505,6 +2505,9 @@ def _riding(p, ctx):
     return out
 
 
+CONFLICT_TRIES = 3   # G19.480: a job that ended and left the head unchanged is offered again, up to this many times per head
+
+
 def _conflict_repairs(p, cfg, st, ctx):
     """Keeper item 2 (2026-12-16): a PR that conflicts with main is plan work like a row: a repair job starts from a free
     slot, once per head, and the daily cap of jobs nobody asked for does not apply. A conflict that is gone when the job
@@ -2514,7 +2517,8 @@ def _conflict_repairs(p, cfg, st, ctx):
     for pr in _open_conflicts(p, ctx["prs"]):
         n, head, branch = pr["number"], pr["headRefOid"], pr["headRefName"]
         key = f"conflict:{branch}:{head}"
-        if key in st["done"] or _no_job_needed(p, pr, ctx, conflict=True):
+        tries = st.setdefault("conflict_tries", {})
+        if tries.get(key, 1 if key in st["done"] else 0) >= CONFLICT_TRIES or _no_job_needed(p, pr, ctx, conflict=True):
             continue
         if gone(pr):
             continue
@@ -2525,6 +2529,7 @@ def _conflict_repairs(p, cfg, st, ctx):
         bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
         bp.write_text(conflict_brief(pr, _plan_for(p, cfg, ctx, pr)), encoding="utf-8")
         st["done"][key] = ctx["stamp"]
+        tries[key] = tries.get(key, 0) + 1
         a = _start_repair(p, pr, key, bp, f"repair job for conflicting PR {n} ({branch}, {head[:8]})", ctx)
         out.append(a)
         if a["ok"]:
