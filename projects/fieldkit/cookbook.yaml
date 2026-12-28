@@ -238,9 +238,9 @@ procedures:
   - id: conflicting-change-waits
     title: "Finished changes stand as conflicting with main for hours"
     steps:
-      - {id: C1, does: "Count them and the age of the oldest (the alarm names the count and the minutes): fieldkit ship batch status. Over an hour is the alarm; a count with no alarm is under an hour.", say: {es: "Cuéntalas y la edad de la más antigua con fieldkit ship batch status.", it: "Contale e l'età della più vecchia con fieldkit ship batch status.", pt: "Conte-as e a idade da mais antiga com fieldkit ship batch status.", ro: "Numără-le și vârsta celei mai vechi cu fieldkit ship batch status."},
+      - {id: C1, does: "Count the finished changes that conflict with main and the age of the oldest, with fieldkit ship batch status (an alarm names them when the oldest is over an hour).", say: {es: "Cuéntalas y la edad de la más antigua con fieldkit ship batch status.", it: "Contale e l'età della più vecchia con fieldkit ship batch status.", pt: "Conte-as e a idade da mais antiga com fieldkit ship batch status.", ro: "Numără-le și vârsta celei mai vechi cu fieldkit ship batch status."},
          run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: C2, enforced_by: [ci:test_g19_480_conflicting.py]}
-      - {id: C2, does: "Let the tool join main first, with no model: fieldkit ship update --pr N, or the keeper's conflict rule. Only a head it cannot join goes to a repair job.", say: {es: "Deja que la herramienta una main primero, sin modelo.", it: "Lascia che lo strumento unisca prima main, senza modello.", pt: "Deixe a ferramenta juntar o main primeiro, sem modelo.", ro: "Lasă unealta să unească întâi main, fără model."},
+      - {id: C2, does: "Let the tool join main first, with no model, by fieldkit ship update --pr N (only a head it cannot join goes to a repair job).", say: {es: "Deja que la herramienta una main primero, sin modelo.", it: "Lascia che lo strumento unisca prima main, senza modello.", pt: "Deixe a ferramenta juntar o main primeiro, sem modelo.", ro: "Lasă unealta să unească întâi main, fără model."},
          run: "fieldkit ship update --pr {pr}", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_conflict_join.py]}
 
   - id: job-could-not-push
