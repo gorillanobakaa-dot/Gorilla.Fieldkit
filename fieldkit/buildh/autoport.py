@@ -68,6 +68,7 @@ def _reauthor(t, s, rec):
     rungs never pass one step back and forth. -> True when the step was re-offered."""
     if int(s.get("reauthored") or 0) >= 1:
         s["status"], s["last_why"] = "blocked", list(rec["why"]) + ["already re-authored once: parked"]
+        s["blocked_at"] = time.time()
         return False
     s.update(model=rec["reauthor"], attempts=0, status="failed", reauthored=int(s.get("reauthored") or 0) + 1,
              last_why=list(rec["why"]))
@@ -75,6 +76,26 @@ def _reauthor(t, s, rec):
     task.journal(t, "re-author", step=s["id"], author=rec["author"], reauthor=rec["reauthor"],
                  reviewer=rec["reviewer"], why=rec["why"])
     return True
+
+
+OFFER_AGAIN_S = 86400
+
+
+def offer_blocked_again(t, now=None):
+    """G19.312: a step two rungs refused is not left for a person for ever. After a day it goes back to failed ONCE
+    (journal `offered-again`); a third refusal parks it for good. -> the ids offered again."""
+    now = time.time() if now is None else now
+    out = []
+    for s in t["steps"]:
+        at = s.get("blocked_at")
+        if s["kind"] != "model" or s["status"] != "blocked" or s.get("offered_again") or not at:
+            continue
+        if now - float(at) < OFFER_AGAIN_S:
+            continue
+        s.update(status="failed", attempts=0, offered_again=1)
+        task.journal(t, "offered-again", step=s["id"], why="blocked for a day: offered once more, a third refusal parks it")
+        out.append(s["id"])
+    return out
 
 
 def deferred_to_model(t, pol):
@@ -361,7 +382,7 @@ def sweep(task_id, pol=None, in_flight=None):
         return []
     t = task.load(task_id)
     out = []
-    if deferred_to_model(t, pol):
+    if [*deferred_to_model(t, pol), *offer_blocked_again(t)]:
         task.save(t)
     if not Path(t["workdir"], ".git").exists() or task.changed_files(t):
         return out

@@ -203,3 +203,14 @@ steps:
     check: "fieldkit task status"
     systems: [linux, windows, macos]
     enforced_by: [gap:G19.170]
+  github/next-batch-prepared:
+    does: "When the merge train's machines stand idle while green pull requests wait: read `fieldkit ship batch status` for a `prepared` journal row; a second `fieldkit ship batch run` builds the next batch on the tested batch's branch, and it is sent only when main's tree is the tested batch's tree."
+    say:
+      es: "Si las máquinas del tren de fusión están paradas mientras esperan pull requests verdes: lee `fieldkit ship batch status` y busca una fila `prepared`; un segundo `fieldkit ship batch run` construye el siguiente lote sobre la rama del lote en prueba, y se envía solo si el árbol de main es el del lote probado."
+      it: "Se le macchine del merge train sono ferme mentre aspettano pull request verdi: leggi `fieldkit ship batch status` e cerca una riga `prepared`; un secondo `fieldkit ship batch run` costruisce il lotto successivo sul ramo del lotto in prova, e viene inviato solo se l'albero di main è quello del lotto provato."
+      pt: "Se as máquinas do trem de merge estão paradas enquanto pull requests verdes esperam: leia `fieldkit ship batch status` e procure uma linha `prepared`; um segundo `fieldkit ship batch run` constrói o próximo lote sobre a branch do lote em teste, e ele só é enviado se a árvore do main for a do lote testado."
+      ro: "Dacă mașinile trenului de îmbinare stau goale cât timp așteaptă pull request-uri verzi: citește `fieldkit ship batch status` și caută un rând `prepared`; un al doilea `fieldkit ship batch run` construiește următorul lot pe ramura lotului în test și îl trimite doar dacă arborele lui main este cel al lotului testat."
+    run: "fieldkit ship batch status --json"
+    check: "fieldkit ship batch status --json"
+    systems: [linux, windows, macos]
+    enforced_by: [ci:test_batch_prepared.py]

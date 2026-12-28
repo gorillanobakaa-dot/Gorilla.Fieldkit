@@ -4,6 +4,8 @@
 the owner asked at 21:50 why nobody had put it into the local copy."""
 import subprocess
 
+import json
+
 import pytest
 
 from fieldkit.core import livehere as L
@@ -60,7 +62,7 @@ def test_a_repair_runs_in_the_installed_copy_at_once_and_nothing_is_committed_th
     assert (tree / "fieldkit/keeper.py").read_bytes().decode() == NEW
     assert git(tree, "rev-parse", "HEAD") == head, "main is not moved: the change is uncommitted"
     assert L.status(tree) == ["fix/tries: live here, not on main yet (1 file(s))"]
-    assert L.go_live(work, tree).startswith(f"{L.LIVE}: already"), "a second push of the same change is no fault"
+    assert L.go_live(work, tree).startswith(L.LIVE) and len(L.entries(tree)) == 1, "a second push of the same change is no fault"
 
 
 def test_owner_files_rules_tests_and_merged_lists_wait_for_main(two):
@@ -113,6 +115,68 @@ def test_off_takes_it_out_and_status_forgets_a_change_that_reached_main(two):
 
 def test_only_a_real_push_of_a_repair_branch_goes_live_and_a_fault_never_fails_the_push(two, monkeypatch):
     tree, work = two
+    monkeypatch.setattr(L, "settle", lambda: [])                     # never this computer's own installed copy
     assert L.after_push(work, "fix/tries", False) == "" and L.after_push(work, "feat/new", True) == ""
     monkeypatch.setattr(L, "go_live", lambda *a, **k: 1 / 0)
     assert L.after_push(work, "fix/tries", True).startswith(f". {L.NOT}: ZeroDivisionError")
+
+
+def test_g19_475_a_live_change_whose_tests_went_red_comes_off_and_a_green_one_stays(two):
+    tree, work = two
+    change(work, "fieldkit/keeper.py")
+    L.go_live(work, tree)
+    assert L.settle(tree, look=lambda t, n: "") == [] and len(L.entries(tree)) == 1
+    said = L.settle(tree, look=lambda t, n: "red")
+    assert len(said) == 1 and said[0].startswith("taken off: fix/tries: its tests are red on GitHub")
+    assert (tree / "fieldkit/keeper.py").read_bytes().decode() == OLD and L.entries(tree) == []
+
+
+@pytest.mark.parametrize("checks, want", [
+    ([{"name": "test (ubuntu-latest)", "conclusion": "FAILURE"}], "red"),
+    ([{"name": "test (windows-latest)", "conclusion": "SUCCESS"}, {"name": "shard (ubuntu-latest, 2)", "conclusion": "FAILURE"}], ""),
+    ([{"name": "test (ubuntu-latest)", "conclusion": None}], ""),
+    ([], ""),
+])
+def test_g19_475_only_a_failed_required_test_reads_red_and_an_unread_github_reads_nothing(tmp_path, checks, want):
+    class Out:
+        stdout = json.dumps({"state": "OPEN", "statusCheckRollup": checks})
+
+    class Closed:
+        stdout = json.dumps({"state": "CLOSED", "statusCheckRollup": checks})
+    asked = []
+    assert L._pr_look(tmp_path, "fix/tries", run=lambda cmd, **k: asked.append(cmd) or Out) == want
+    assert asked[0][:4] == ["gh", "pr", "view", "fix/tries"], "the whole list of checks, not the first 100 of `gh pr list`"
+    assert L._pr_look(tmp_path, "fix/tries", run=lambda *a, **k: Closed) == ""
+    assert L._pr_look(tmp_path, "fix/tries", run=lambda *a, **k: 1 / 0) == ""
+
+
+def test_g19_475_live_list_reaches_the_tool_with_its_own_words(monkeypatch):
+    from fieldkit.core import installed
+    got = []
+    monkeypatch.setattr(L, "main", lambda a: got.append(list(a)) or 0)
+    assert installed.main(["live", "--list"]) == 0 and installed.main(["live", "--off", "fix/x"]) == 0
+    assert got == [["--list"], ["--off", "fix/x"]]
+
+
+def test_g19_475_a_change_sent_a_second_time_replaces_its_first_version(two):
+    tree, work = two
+    change(work, "fieldkit/keeper.py")
+    L.go_live(work, tree)
+    change(work, "fieldkit/keeper.py", text="def tries():\n    return 2\n")
+    assert L.go_live(work, tree).startswith(L.LIVE)
+    assert "return 2" in (tree / "fieldkit/keeper.py").read_bytes().decode() and len(L.entries(tree)) == 1
+    assert L.off("fix/tries", tree) == "taken off: fix/tries" and (tree / "fieldkit/keeper.py").read_bytes().decode() == OLD
+
+
+def test_g19_475_a_change_comes_off_after_main_moved_its_lines_and_what_was_there_is_kept(two):
+    tree, work = two
+    change(work, "fieldkit/keeper.py")
+    write(work, "fieldkit/new_tool.py", "X = 1\n")
+    git(work, "add", "-A")
+    git(work, "commit", "-q", "-m", "a new file too")
+    L.go_live(work, tree)
+    write(tree, "fieldkit/keeper.py", "def tries():\n    return 1  # main moved this line\n")   # undoing the lines fails now
+    assert L.off("fix/tries", tree) == "taken off: fix/tries" and L.entries(tree) == []
+    assert (tree / "fieldkit/keeper.py").read_bytes().decode() == OLD and not (tree / "fieldkit/new_tool.py").exists()
+    kept = sorted(p.name for p in L.folder(tree).rglob("*") if p.name.startswith("before-") or p.name == "new_tool.py")
+    assert len(kept) == 3, kept                                    # the patch of the old lines, the folder, the new file in it
