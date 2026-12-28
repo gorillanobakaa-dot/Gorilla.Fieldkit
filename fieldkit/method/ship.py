@@ -158,18 +158,23 @@ def _open_head(run, repo, n):
     return info.get("headRefOid") or "", ""
 
 
+def _waiting_rows(repo):
+    """{pr: row} from base-waits.json, read from files: a quiet round starts no program for this. {} when unreadable."""
+    from ..core import installed
+    common = installed._gitdirs(repo)[1]
+    try:
+        return json.loads((common / "fieldkit" / "base-waits.json").read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError, TypeError):
+        return {}
+
+
 def rearm_base_waits(repo, run=fkproc.run):
     """G19.272: each pull request held for a missing required check is looked at again; when its base now requires both
     OS checks, GitHub's auto-merge (or the train label) is switched on for its head and the wait is cleared.
     Unreadable settings change nothing. -> [line] for each one released."""
     from . import batch
     from .shiprelease import repo_slug
-    from ..core import installed
-    _gd, common = installed._gitdirs(repo)      # read from files: a quiet round starts no program for this
-    try:
-        rows = json.loads((common / "fieldkit" / "base-waits.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError, TypeError):
-        return []
+    rows = _waiting_rows(repo)
     if not rows:
         return []
     out, train = [], batch.train_on(repo_slug(repo)) and batch.keeper_runs_train(repo_slug(repo))
