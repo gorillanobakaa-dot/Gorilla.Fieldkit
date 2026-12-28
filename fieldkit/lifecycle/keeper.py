@@ -1385,6 +1385,22 @@ def _batch_pause(cfg, d):
     return min(pause, float(batch.policy().get("company_min", 0))) if len(d["waiting"]) == 1 else pause
 
 
+def _red_fix_takes(p, pr):
+    """True when rule_red_fix will start a repair job for this red PR (same filter as that rule)."""
+    branch = pr["headRefName"]
+    return not pr.get("isDraft") and branch.startswith(BRANCHES) and not p.parked(branch)
+
+
+def _wake_red(p, ctx, pr, failed):
+    """A red PR no repair job can take (draft, parked, other branch) is said to Zero; rule_red_fix ends the others (wakes.yaml)."""
+    if _red_fix_takes(p, pr):
+        return
+    n, head = pr["number"], pr["headRefOid"]
+    ctx["wake"].append({"key": f"batchred:{n}:{head}", "state": "RED",
+                        "line": f"PR {n} ({pr['headRefName']}) is red at {head[:8]}: {', '.join(sorted(failed))[:140] or 'see its log'}",
+                        "next": f"send it back to its session or `fieldkit strikes check {pr['headRefName']}`"})
+
+
 def rule_batch_join(p, cfg, st, ctx):
     """2+ green PRs wait with auto-merge on and one is BEHIND main: ONE `fieldkit ship batch run` (collect, build, one PR,
     auto-merge, wait) instead of one update-branch and one CI per PR (docs/METHODS.md 45, 46). Never while a batch is in
@@ -1419,9 +1435,7 @@ def rule_batch_join(p, cfg, st, ctx):
         ok, _ = p.comment(n, note(n, head, strikes.failed_tests(log)))
         out.append(_act("batch_join", key, f"PR {n} is red at {head[:8]}: {'not batched' if batching else 'GitHub will not merge it'}, "
                         "its failing tests were posted on the PR", ok))
-        ctx["wake"].append({"key": f"batchred:{n}:{head}", "state": "RED",        # an idle author must not leave it: said to Zero too
-                            "line": f"PR {n} ({pr['headRefName']}) is red at {head[:8]}: {', '.join(sorted(strikes.failed_tests(log)))[:140] or 'see its log'}",
-                            "next": f"send it back to its session or `fieldkit strikes check {pr['headRefName']}`"})
+        _wake_red(p, ctx, pr, strikes.failed_tests(log))
     ghost, looked = st.setdefault("ghost_runs", {}), st.setdefault("ghost_looked", {})
     for h in [h for h in looked if h not in {x["headRefOid"] for x in waiting}]:
         looked.pop(h)                                    # a head no longer waiting is forgotten: the state stays small

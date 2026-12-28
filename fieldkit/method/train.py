@@ -71,6 +71,7 @@ RATE_WAITS = (30, 90)
 NET_DOWN = re.compile(r"forcibly closed|connection reset|wsarecv|wsasend|i/o timeout|TLS handshake timeout|"
                       r"no such host|unexpected EOF|connection refused|HTTP 50[234]|connectex|connection attempt failed|"
                       r"failed to respond|dial tcp|network is unreachable", re.I)
+TIMED_OUT = re.compile(r"ran out of its \d+ s time limit")
 READS = {("pr", "view"), ("pr", "list"), ("pr", "checks"), ("run", "view"), ("run", "list")}
 WRITES = ("-X", "--method", "-f", "-F", "--field", "--raw-field", "--input")
 
@@ -86,6 +87,8 @@ def again_why(args, err):
     connection on a call that only reads."""
     if RATE_LIMITED.search(err):
         return "rate limit"
+    if TIMED_OUT.search(err):
+        return "read ran out of its time" if is_read(args) else ""
     return "dropped connection" if NET_DOWN.search(err) and is_read(args) else ""
 
 
@@ -245,13 +248,11 @@ class GH:
         cached = _snapshot_read(args)
         if cached is not None:
             return 0, cached, ""
-        from .ship import ship_env                    # inside an autopilot run: ship's own credential (inbox #145)
         # 2026-12-14: main red (e2e-ship-batch-collect): the CI token was drained (remaining=0) and every call of one
         # run waited out the back-off again (30 + 90 s each), so the command outran its 300 s limit. Once a call has
         # waited the whole back-off and GitHub still says no, the rest of this run asks once and fails at once.
         for wait in ((None,) if getattr(self, "rate_spent", False) else (*RATE_WAITS, None)):
-            r = self.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
-                         cwd=self.repo, timeout=timeout, env=ship_env())
+            r = self._call(args, timeout)
             rc, out, err = r.returncode, (r.stdout or ""), (r.stderr or "")
             if rc == 0:
                 _snapshot_write(args, out)
@@ -261,6 +262,16 @@ class GH:
                 return rc, out, err
             print(f"gh {again_why(args, err)}: backing off {wait} s before asking again (RATE_WAITS)", file=sys.stderr)   # G19.299: seen, not silent
             self.sleep(wait)                          # GitHub asked us to slow down: back off, then ask again
+
+    def _call(self, args, timeout):
+        """One gh run. G19.517 step 4: a run that ran out of its time comes back as a failed call, so again_why asks a
+        read again and a write is never asked blind."""
+        from .ship import ship_env                    # the same credential as every gh call of ship
+        try:
+            return self.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                            cwd=self.repo, timeout=timeout, env=ship_env())
+        except subprocess.TimeoutExpired:
+            return subprocess.CompletedProcess(args, 1, "", f"gh ran out of its {timeout} s time limit")
 
     def _json(self, *args):
         rc, out, err = self._gh(*args)
@@ -1193,6 +1204,32 @@ def _say_held(gh, said, head="", run_id=None):
         pass
 
 
+def _stuck(pr, n, state, head, since, clock):
+    """The verdict of a wait that can never go green: 'conflict' (GitHub starts no CI on it) or 'no-ci' (no run after
+    the grace). None while the wait may still go on."""
+    if pr.get("mergeable") == "CONFLICTING":
+        return "conflict", f"PR #{n} conflicts with its base: GitHub starts no CI on it"
+    if state == "none" and clock() - since >= NO_CI_GRACE_S:
+        return "no-ci", f"no CI run for {head[:10]} after {NO_CI_GRACE_S // 60} minutes"
+    return None
+
+
+def _pr_now(gh, n):
+    """A read of PR n for a wait: the look that asks again on a dropped connection, else the plain read."""
+    return read_pr(gh, n) or gh.pr(n)
+
+
+def _look(gh, n, end, clock, sleep):
+    """The wait's read of PR n: looked at again each pause while GitHub is not reached; None at the wait's own limit."""
+    while True:
+        pr = read_pr(gh, n)
+        if pr:
+            return pr
+        if end - clock() <= 0:
+            return None
+        sleep(max(0, min(30, end - clock())))
+
+
 def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
     """-> (state, why). Besides green/red/pending/pr-changed it stops AT ONCE with "conflict" when GitHub reads the PR
     as CONFLICTING (no CI ever starts on it), and with "no-ci" when no run exists for the head after NO_CI_GRACE_S.
@@ -1213,15 +1250,16 @@ def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
                 sleep(max(0, min(ciwatch.TTL_S, end - clock())))
                 continue
         state, why = gh.ci_state(head)
-        pr = gh.pr(n)
+        pr = _look(gh, n, end, clock, sleep)            # G19.517: GitHub not reached: looked at again, until the limit
+        if pr is None:
+            return "pending", "GitHub could not be reached until the wait's time limit"
         if pr.get("state", "OPEN") != "OPEN" or pr["headRefOid"] != head:
             return "pr-changed", f"PR now reads {pr.get('state')} at {pr['headRefOid'][:10]}"
         if state in ("green", "red"):
             return state, why
-        if pr.get("mergeable") == "CONFLICTING":
-            return "conflict", f"PR #{n} conflicts with its base: GitHub starts no CI on it"
-        if state == "none" and clock() - start >= NO_CI_GRACE_S:
-            return "no-ci", f"no CI run for {head[:10]} after {NO_CI_GRACE_S // 60} minutes"
+        stuck = _stuck(pr, n, state, head, start, clock)
+        if stuck:
+            return stuck
         if waited:
             sleep(max(0, min(30, end - clock())))
         remaining = end - clock()
@@ -1476,7 +1514,7 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
         state, why = wait_green(gh, n, head, max(0, deadline - clock()), sleep, clock)
         if state != "pr-changed":
             break
-        pr = gh.pr(n)
+        pr = _pr_now(gh, n)
         head = pr["headRefOid"]
         r.update(head=head, branch=pr["headRefName"])
         if pr.get("state") != "OPEN":
@@ -1498,7 +1536,7 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
                         next=f"the runner is still down: the same CI locally counts (owner 2026-11-11): "
                              f"fieldkit ship ci-local {n}")
         sleep(strikes.infra_backoff(k))
-        current = gh.pr(n)
+        current = _pr_now(gh, n)
         if current.get("state") != "OPEN" or current["headRefOid"] != head:
             return dict(r, ok=False, state="pr-changed", why="the PR changed before the failed jobs could be retried")
         ok, runs, msg = gh.rerun_failed(head)
