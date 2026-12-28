@@ -1256,10 +1256,9 @@ def released(p, row, why):
     over = _run_or_commit_over(p, why)
     if over:
         return over
-    ask = getattr(p, "inbox_answered", None)             # G19.231 (8): the owner's yes or a closed item frees the row
-    for n in (RELEASE_INBOX.findall(why) if ask else ()):
-        if ask(n):
-            return f"inbox item {n} is answered"
+    over = _inbox_over(p, why)
+    if over:
+        return over
     named = [i for i in RELEASE_ROW.findall(why) if i != row]
     if not named:
         return ""
