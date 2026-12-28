@@ -69,7 +69,7 @@ def test_reload_on_windows_starts_a_replacement_records_it_and_ends(monkeypatch,
     started, ended = [], []
 
     class P:
-        pid = 4242
+        pid = 2_000_000_001
 
     def popen(argv, **kw):
         started.append((argv, kw["creationflags"]))
@@ -78,5 +78,5 @@ def test_reload_on_windows_starts_a_replacement_records_it_and_ends(monkeypatch,
                 exit=lambda c: ended.append(c))
     assert started and started[0][0][0] == sys.executable
     assert started[0][1] == link.fkproc.BACKGROUND     # a hidden console of its own, never detached (2026-12-08)
-    assert (tmp_path / "serve.pid").read_text() == "4242"
+    assert (tmp_path / "serve.pid").read_text() == "2_000_000_001"
     assert ended == [0]

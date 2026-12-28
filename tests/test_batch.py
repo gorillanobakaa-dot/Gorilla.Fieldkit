@@ -1029,7 +1029,7 @@ def test_the_train_stands_in_the_folder_that_follows_every_merge(monkeypatch, tm
     repo.mkdir()
 
     class Started:
-        pid = 4242
+        pid = 2_000_000_001
 
     def popen(argv, **kw):
         seen.append((argv, kw))
@@ -1039,7 +1039,7 @@ def test_the_train_stands_in_the_folder_that_follows_every_merge(monkeypatch, tm
     monkeypatch.setattr(batchwatch, "_dir", lambda: tmp_path)
     monkeypatch.setattr(batchwatch.fkproc, "Popen", popen)
     monkeypatch.setattr("fieldkit.core.procs.record", lambda *a, **k: None)
-    assert batchwatch.start(repo, now=1.0) == {"ok": True, "pid": 4242}
+    assert batchwatch.start(repo, now=1.0) == {"ok": True, "pid": 2_000_000_001}
     argv, kw = seen[0]
     assert kw["cwd"] == str(inst), "the train runs the merged code"
     assert argv[-2:] == ["--repo", str(repo)], "the repository is named, never taken from the standing folder"

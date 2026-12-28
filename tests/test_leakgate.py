@@ -100,7 +100,7 @@ def test_ensure_ca_stops_only_the_mitmdump_it_started_on_every_platform(tmp_path
     started, calls = [], []
 
     class P:
-        pid = 777001
+        pid = 2_000_000_001
 
         def __init__(self, *a, **k):
             started.append(self)
@@ -131,7 +131,7 @@ def test_ensure_ca_stops_only_the_mitmdump_it_started_on_every_platform(tmp_path
     ca.unlink()
     monkeypatch.setattr(gate.sys, "platform", "win32")
     gate.ensure_ca(tmp_path / "w")
-    assert calls == [777001] and not started[1].terminated
+    assert calls == [2_000_000_001] and not started[1].terminated
     # already exited: nothing is sent to anyone
     calls.clear()
     done = type("Done", (), {"poll": lambda self: 0, "pid": 5})()
