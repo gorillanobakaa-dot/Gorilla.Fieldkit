@@ -15,12 +15,12 @@ kinds:
   rotating: {ends_by: program, how: "the successor session starts the rotation"}
   silent: {ends_by: person, how: "a person checks the silent seat; the inbox holds one item, and the keeper says it once a day"}
   hung: {ends_by: program, code: "fieldkit.lifecycle.keeper:rule_prompt_hung", how: "the stall watch ends the proven-hung tree"}
-  approved: {ends_by: job, how: "a brief file is written for a session, then inbox done"}
-  stale: {ends_by: job, how: "permanence findings get a tidy job"}
+  approved: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_approved_stale", how: "a brief file is written for a session, then inbox done"}
+  stale: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_permanence", how: "permanence findings get a tidy job"}
   tidy: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_tidy", how: "fieldkit tidy plan"}
   price: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_price_check", how: "a plan row re-reads the price page"}
   unpriced: {ends_by: job, how: "a row adds the price"}
-  stuck: {ends_by: job, how: "repair job for the pull request"}
+  stuck: {ends_by: job, code: "fieldkit.lifecycle.keeper:_stuck_look", how: "repair job for the pull request"}
   died: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_died_restart", how: "died_restart rule"}
   unhandled: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_wake", how: "headless wake job when old; no line to Zero while the job can start"}
   stalled: {ends_by: job, how: "headless job when old"}

@@ -1672,6 +1672,8 @@ def slot_look(p=None, cfg=None, now=None):
                "dry": False, "own": st.setdefault("own", {}),
                "model_jobs_per_day": cfg.get("model_jobs_per_day", MODEL_JOBS_PER_DAY)}
         from . import slotfill as _sf
+        from ..hog import registry as _hog
+        ctx["cost_stop_s"] = _hog.spent_s() + _hog.look_allowance_s()   # G19.462 step 4: starts are limited by measured cost
         _sf.round_begin()                    # G19.503: one list of pull request states, not one `gh pr view` per row
         try:                                 # (2026-12-28: 98 of 312 programs of one slot look)
             refill(p, cfg, st, ctx)
@@ -3771,6 +3773,23 @@ def kept_for_repair(p, st, ctx):
     return held
 
 
+def _allowance_spent(name, ctx):
+    """True (and said once in the actions) when a slot look that started a job has used its CPU allowance: one job
+    always starts, more only within the allowance (G19.462 step 4); a pass has no `cost_stop_s`."""
+    if not ctx.get("cost_stop_s") or not started_a_job(ctx["actions"]):
+        return False
+    from ..hog import registry as _hog
+    if _hog.spent_s() < ctx["cost_stop_s"]:
+        return False
+    ctx["actions"].append(_act(name, "refill", "no more jobs in this look: it used its CPU allowance; the next look goes on", True))
+    return True
+
+
+def _starter_on(name, rc, waiting):
+    """A starter that is switched on, is a rule, and (waiting_start) has a saved job to start."""
+    return bool(rc.get("enabled")) and name in RULES and (name != "waiting_start" or bool(waiting.items()))
+
+
 def refill(p, cfg, st, ctx):
     """A pass can last many minutes (git and GitHub answer slowly) and a job can end in the middle of it: that place is
     taken now, not at the next pass (2026-12-22: places stood empty up to 35 minutes). First the jobs `task start`
@@ -3785,8 +3804,10 @@ def refill(p, cfg, st, ctx):
     names = [n for n in turn_order(REFILL_WITH, ctx.get("own"), queue_waits(p, cfg, st)) if n == "waiting_start" or not for_repair]
     for name in names:
         rc = cfg["rules"].get(name) or {}
-        if not rc.get("enabled") or name not in RULES or (name == "waiting_start" and not waiting.items()):
+        if not _starter_on(name, rc, waiting):
             continue
+        if _allowance_spent(name, ctx):
+            return
         had = len(ctx["actions"])
         try:
             ctx["led"] = p.ledger()

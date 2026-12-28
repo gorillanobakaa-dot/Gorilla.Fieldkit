@@ -155,3 +155,15 @@ def test_g19_506_master_plan_prints_the_same_count_from_any_folder(tmp_path):
     here = plan_line(ROOT)
     assert here, "the checkout printed no MASTER PLAN line"
     assert plan_line(tmp_path) == here
+
+
+def test_g19_506_sitrep_shows_its_report_from_any_folder(tmp_path):
+    """Step 3: `fieldkit sitrep` typed in an empty folder shows the report, never "failed its own check"."""
+    import os
+    import subprocess
+    import sys
+    env = dict(os.environ, PYTHONPATH=str(ROOT))
+    out = subprocess.run([sys.executable, "-m", "fieldkit", "sitrep"], cwd=tmp_path, env=env,
+                         capture_output=True, text=True, timeout=300).stdout
+    assert "# One line" in out, "the report was not shown from an empty folder: " + out[:200]
+    assert "failed its own check" not in out
