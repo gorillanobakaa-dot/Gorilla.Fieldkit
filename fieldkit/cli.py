@@ -4726,7 +4726,7 @@ def _main(argv=None):
         return honesty.main(args[1:])
     if args[:1] == ["rules"]:                         # the one core in every agent's rules file; every rules file small
         from . import rules
-        return rules.main(args[1:])
+        return rules.entry(args[1:])           # G19.257: one line, never a traceback
     if args[:1] == ["plan"]:                          # where the harness plan stands: phase, open items, merged ones
         from . import plan
         return plan.main(args[1:])
