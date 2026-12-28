@@ -122,6 +122,12 @@ def test_the_release_page_lists_why_each_explained_tool_exists(tmp_path):
 
 def test_pre_commit_checks_the_rationale_rules_before_ci_does():
     """G12.1: a 4-sentence how_it_works turned every shard red on 2026-12-13; the hook runs the same check at commit."""
+    import re
     from pathlib import Path
+    from fieldkit.method import hookrun
     hook = (Path(__file__).resolve().parents[1] / "hooks" / "pre-commit").read_text(encoding="utf-8")
-    assert "-m fieldkit cards rationale" in hook and "desk/(rationale/|tools" in hook
+    assert "-m fieldkit.method.hookrun head" in hook          # the pre-commit hook runs the gate through hookrun head
+    gate = next(g for g in hookrun.GROUPS["head"] if g["name"] == "cards rationale")
+    assert re.search(gate["staged"], "fieldkit/desk/rationale/x.yaml") and re.search(gate["staged"], "fieldkit/desk/tools.yaml")
+    src = (Path(__file__).resolve().parents[1] / "fieldkit" / "method" / "hookrun.py").read_text(encoding="utf-8")
+    assert '_cli("cards", "rationale")' in src and gate["refuse"]
