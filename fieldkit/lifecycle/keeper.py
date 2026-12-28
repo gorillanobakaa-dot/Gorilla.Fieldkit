@@ -795,6 +795,10 @@ class Ports(HookPorts):
         from ..method import batchwatch
         return batchwatch.start(self.repo)
 
+    def batch_prepare(self):
+        from ..method import batchwatch
+        return batchwatch.start(self.repo, marker=False)
+
     def train_running(self):                             # rule train_run: the train's own lock (a live pid), never an age
         from ..method import train
         return train.running(self.repo)
@@ -1347,9 +1351,24 @@ def rule_batch_join(p, cfg, st, ctx):
     if not batching:
         _green_unmerged(cfg, st, ctx, waiting)
         return out
+    if d["action"] == "prepare":
+        return out + _prepare_go(p, st, d, waiting)
     if d["action"] != "run":
         return out
     return out + _batch_go(p, cfg, st, d, waiting, now)
+
+
+def _prepare_go(p, st, d, waiting):
+    """G19.476: a tested batch is on CI and green pull requests wait: start the second `batch run` once per tested head and
+    green set. It finds the queue held and only joins the next batch (batch.prepare_alone); the marker stays the holder's."""
+    sig = f"{d.get('a_head', '')[:8]}|" + ",".join(f"{x['number']}@{x['headRefOid'][:8]}" for x in sorted(waiting, key=lambda x: x["number"])
+                                                   if x["number"] in d["waiting"])
+    if st.get("prepare_last") == sig or not hasattr(p, "batch_prepare"):
+        return []
+    st["prepare_last"] = sig
+    r = p.batch_prepare()
+    return [_act("batch_join", "prepare:" + sig, f"{d['why']}: second `fieldkit ship batch run` " +
+                 (f"started (pid {r.get('pid')})" if r.get("ok") else f"NOT started ({r.get('error')})"), bool(r.get("ok")))]
 
 
 def _batch_go(p, cfg, st, d, waiting, now):
@@ -1382,7 +1401,8 @@ def train_look(p=None, cfg=None, now=None):
             return []
         st = load_state()
         d, waiting = _green_waiting(p, now)
-        out = _batch_go(p, rc, st, d, waiting, now) if d["action"] == "run" else []
+        out = (_batch_go(p, rc, st, d, waiting, now) if d["action"] == "run"
+               else _prepare_go(p, st, d, waiting) if d["action"] == "prepare" else [])
         if out:
             save_state(st)
             journal(p, out, now)

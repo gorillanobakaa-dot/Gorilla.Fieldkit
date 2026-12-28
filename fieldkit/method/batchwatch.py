@@ -38,6 +38,7 @@ from .. import proc as fkproc
 BEHIND_HINT_S = 15 * 60
 STUCK_AFTER_MIN = 90   # PR CI takes 20-40 min, longer when many PRs share the runners (owner 2026-12-11: runs cancelled at 30 min held every PR)
 INFLIGHT_H = 4
+BATCH_OPEN = "a batch PR is open"
 
 
 def _dir():
@@ -63,7 +64,7 @@ def inflight(prs, now=None, alive=None, red=None):
         # a train batch that FAILED (red, or in conflict) blocks nothing: `batch run` closes it. A queued one waits.
         if batch.is_batch_pr(p) and (p.get("mergeable") == "CONFLICTING" or (red and red(p.get("headRefOid")))):
             continue
-        return "a batch PR is open"
+        return BATCH_OPEN
     try:
         m = json.loads((_dir() / "batch-inflight.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -90,6 +91,10 @@ def decide(prs, *, parked=lambda b: False, now=None, alive=None, eager=False, gr
     if not behind and not eager and not train:
         return dict(rep, action="none", why="none of them is BEHIND main yet")
     busy = inflight(prs, now, alive, red)
+    if busy == BATCH_OPEN:   # G19.476: a tested batch is out: the next one is JOINED now (never opened), not after the merge
+        a = next((p for p in prs if isinstance(p, dict) and batch.is_batch_pr(p)), None)
+        return dict(rep, action="prepare", a_head=(a or {}).get("headRefOid", ""),
+                    why=f"{len(wait)} green PR(s) wait while the tested batch is on CI: the next batch is built now")
     if busy:
         return dict(rep, action="none", why=f"never two batches at once: {busy}")
     if train:
@@ -103,7 +108,7 @@ def command(repo=None):
     return "fieldkit ship batch run" + (f' --repo "{repo}"' if repo else "")
 
 
-def start(repo, spawn=None, now=None):
+def start(repo, spawn=None, now=None, marker=True):
     """Run the batch detached; the marker keeps a second one from starting. -> {"ok", "pid"|"error"}.
     It stands in the folder that follows every merge (installed.updated_folder), never in `repo`: `python -m fieldkit`
     takes the code of the folder it stands in, and on 2026-12-23 the train ran the working folder's code, 81 commits
@@ -136,7 +141,8 @@ def start(repo, spawn=None, now=None):
             with contextlib.suppress(Exception):
                 from ..core import procs
                 procs.record(pid, "batch-run", "fieldkit ship batch run started by the keeper / ship push --auto")
-        (_dir() / "batch-inflight.json").write_text(json.dumps({"pid": pid, "at": now, "repo": str(repo)}), encoding="utf-8")
+        if marker:   # the preparing run never overwrites the marker of the run that holds the queue
+            (_dir() / "batch-inflight.json").write_text(json.dumps({"pid": pid, "at": now, "repo": str(repo)}), encoding="utf-8")
         return {"ok": True, "pid": pid}
     except Exception as e:  # noqa: BLE001 - a courtesy start never breaks the caller
         return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:120]}"}

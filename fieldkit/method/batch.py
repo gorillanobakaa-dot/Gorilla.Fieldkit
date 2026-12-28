@@ -1258,6 +1258,9 @@ def progress_wait(gh, n, chunk_s=3600, ci_wait=None):
         seen = now
 
 
+PREPARE_CLONE = "batch-prepare-clone"
+
+
 # -- the next batch is built while the last one is tested (G19.476) ------------------------------------------------------
 def prepared_row(repo):
     """The newest `prepared` journal row nothing ended yet (not dropped, not opened as a pull request), or None."""
@@ -1297,7 +1300,10 @@ def prepare_next(repo, gh, pol=None, base="main", max_n=None, only=None, builder
         return {"state": "already-prepared", "branch": have["branch"]}
     drop_prepared(repo, "the tested batch changed")
     inside = _members_of(repo, a["number"])
-    take = [m for m in collect_unmerged(repo, gh, pol, max_n, only, base)["take"] if m["pr"] not in inside]
+    bad = _dropped_heads(read_journal(repo), gates_sig(repo))      # the same filter `run` uses: a dropped head is never prepared
+    take = [m for m in collect_unmerged(repo, gh, pol, max_n, only, base)["take"]
+            if m["pr"] not in inside and (m["pr"], m["head"]) not in bad]
+    work = work or train.clone_for(repo, PREPARE_CLONE)            # never the holder's `batch-clone`: two programs, one clone
     return _build_prepared(repo, a, take, pol, builder, push, work) if take else {"state": "nothing-to-prepare"}
 
 
@@ -1340,8 +1346,15 @@ def prepared_for(repo, gh, take, base="main"):
     tree = (getattr(tree, "stdout", tree) or "").strip()
     heads = {(m["pr"], m["head"]) for m in take}
     if tree == x["a_tree"] and {(m["pr"], m["head"]) for m in x["members"]} <= heads:
-        mp._git(x["work"], "fetch", "--quiet", "origin", x["branch"], check=False)
-        mp._git(x["work"], "checkout", "--quiet", "-B", x["branch"], f"refs/remotes/origin/{x['branch']}")
+        ref = f"refs/remotes/origin/{x['branch']}"
+        try:
+            mp._git(x["work"], "fetch", "--quiet", "origin", x["branch"])
+            if mp.rev(x["work"], ref) != x["head"]:
+                raise RuntimeError("the prepared branch is not at the head that was prepared")
+            mp._git(x["work"], "checkout", "--quiet", "-B", x["branch"], ref)
+        except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+            drop_prepared(repo, f"the prepared branch cannot be used: {str(e)[:120]}")
+            return None
         journal(repo, "prepared-used", branch=x["branch"])
         return {"ok": True, "state": "prepared", "branch": x["branch"], "head": x["head"], "members": x["members"],
                 "left": [], "work": x["work"]}
@@ -1497,9 +1510,11 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         found = (finder or find_culprit)(log, files, repo)
         r["culprit"] = {k: v for k, v in found.items() if k != "owners"}
         if found["state"] == "infra":                  # ci-wait already re-ran it: nothing to split
+            drop_prepared(repo, "the tested batch was red by the runner")
             gh.close(n, "Batch CI red by the runner: " + found.get("why", ""))
             release_members(repo, gh, members, n, found.get("why", ""))
             return dict(rep, ok=False, state="infra", error=found.get("why"), next=found.get("next"), log=log[-30:])
+        drop_prepared(repo, "the tested batch was red: its members change")
         if found["state"] != "culprit":
             gh.close(n, "Batch CI red: " + (f"split in halves to find the PR ({found.get('why', '')})"
                                             if len(members) > 1 else found.get("why", found["state"])))
