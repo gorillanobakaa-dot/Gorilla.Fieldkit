@@ -48,6 +48,17 @@ parallel:
   spare_cores: 1
   ram_gib_per_job: 4
   free_gib_floor: 1.5
+  # G19.518, measured 2026-12-28 14:56 to 15:11 with five jobs: 206 programs started in 30 s (commit checks 64, keeper
+  # 53, the jobs' own commands about 90) and the whole processor stood at 94 to 100 %. While the processor or the memory is past
+  # the line below no new job starts beside a running one; the running ones go on, and one job always may run.
+  # Owner 2026-12-28 15:50 (voice): "80% of our laptop's capabilities. That means 80% of the processor, 80% of the RAM"
+  # and "if we try to force 80% on that old computers ... it's just gonna be fast and brutal". The class comes from the
+  # saved profile (core/machine.py: a spinning or unknown disk, four threads or fewer, or 4 GiB or less is old). The 50
+  # for an old computer is Zero's number until the owner names one: an old laptop's fan cannot be trusted (owner
+  # 2026-12-24), so the work itself is held down, never a temperature waited for.
+  use_percent:
+    modern: 80
+    old: 50
   solo_allows_peer: false     # solo sends nothing --on another device
 # Risk score of a brief: each distinct high word +2, each distinct low word -1, +1 per 3000 characters, +1 per 8
 # distinct paths. Rung by score: <= haiku_max haiku, <= sonnet_max sonnet, <= opus_max opus, above that fable.

@@ -344,8 +344,19 @@ def slots_line_safe(now=None):
     """The SLOTS line (slotfill.slots_line); '' when it cannot be read: a hook informs, it never fails."""
     try:
         from . import slotfill
-        return slotfill.slots_line(now=now)
+        return slotfill.slots_line(now=now) + machine_words()
     except Exception:  # noqa: BLE001
+        return ""
+
+
+def machine_words():
+    """G19.518: every AI session is told what computer it stands on and how far to push it, beside the job places
+    (owner 2026-12-28: "the AI should receive the profile of the target computer itself"). One small file read."""
+    try:
+        from ..core import machine
+        from . import routing
+        return " | " + machine.line(machine.profile(), routing.load()["parallel"])
+    except Exception:  # noqa: BLE001 - a hook informs, it never fails
         return ""
 
 
