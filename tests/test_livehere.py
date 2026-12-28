@@ -110,7 +110,7 @@ def test_off_takes_it_out_and_status_forgets_a_change_that_reached_main(two):
     assert (tree / "fieldkit/keeper.py").read_bytes().decode() == OLD and L.entries(tree) == []
     L.go_live(work, tree)
     git(tree, "commit", "-q", "-am", "the merge brought the same lines")
-    assert L.status(tree) == ["fix/tries: on main now"] and L.entries(tree) == []
+    assert L.status(tree, state=lambda t, n: "MERGED") == ["fix/tries: on main now"] and L.entries(tree) == []
 
 
 def test_only_a_real_push_of_a_repair_branch_goes_live_and_a_fault_never_fails_the_push(two, monkeypatch):
@@ -195,3 +195,17 @@ def test_settle_takes_off_only_a_proven_dead_change(two):
     assert said and said[0].startswith("taken off: fix/tries")
     assert (tree / "fieldkit/keeper.py").read_bytes().decode() == OLD
     assert L.entries(tree) == []
+
+
+def test_g19_490_a_sync_keeps_two_unmerged_repairs_and_the_list_calls_neither_merged(two):
+    tree, work = two
+    change(work, "fieldkit/keeper.py")
+    L.go_live(work, tree)
+    assert (tree / "fieldkit/keeper.py").read_bytes().decode() == NEW
+    git(tree, "checkout", "-q", "--", "fieldkit/keeper.py")          # what the sync's move did to it
+    assert (tree / "fieldkit/keeper.py").read_bytes().decode() == OLD
+    out = L.status(tree, state=lambda t, n: "OPEN")
+    assert "NOT live here and not merged" in out[0] and "on main now" not in out[0] and len(L.entries(tree)) == 1
+    assert L.again(tree) == []
+    assert (tree / "fieldkit/keeper.py").read_bytes().decode() == NEW
+    assert L.status(tree, state=lambda t, n: "OPEN")[0].startswith("fix/tries: live here")
