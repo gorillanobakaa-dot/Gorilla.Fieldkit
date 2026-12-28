@@ -91,3 +91,30 @@ def test_an_unhandled_job_sends_no_line_to_zero_while_a_job_can_end_it(tmp_path,
     sent.clear()
     run({"states": ["RED"]}, [])
     assert len(sent) == 1, "no job can start for it: Zero is told"
+
+
+def test_an_unhandled_job_is_not_named_in_the_room_line(tmp_path, monkeypatch):
+    """G19.524: watch.act wrote every finding to the room (Zero reads it); an unhandled job ends by the wake job."""
+    from fieldkit.lifecycle import keeper, watch
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
+    f = {"state": "UNHANDLED", "id": "T-1", "line": "UNHANDLED T-1 failed", "next": "x"}
+    room = []
+    monkeypatch.setattr(watch, "_state_file", lambda: tmp_path / "watch.json")
+    watch.act([f], unsaid=["T-1"], room=lambda *a: room.append(a), inbox_add=lambda *a, **k: None, now=1e6)
+    assert room == [], "no finding a job ends is named in the room"
+    (tmp_path / "watch.json").unlink()
+    watch.act([f], room=lambda *a: room.append(a), inbox_add=lambda *a, **k: None, now=1e6 + 1)
+    assert len(room) == 1, "default: every finding is named (other callers unchanged)"
+    seen = {}
+    class P:
+        wake_zero = staticmethod(lambda note: None)
+        def watch_act(self, found, led, unsaid=()):
+            seen["unsaid"] = list(unsaid)
+            return []
+    st = {"wake": {}, "woken": {}, "done": {}}
+    ctx = {"wake": [], "actions": [], "watch": [f], "led": {}, "now": 1e6, "dry": False, "hours": 24, "stamp": "s"}
+    try:
+        keeper.rule_wake(P(), {"states": ["UNHANDLED"]}, st, ctx)
+    except Exception:  # noqa: BLE001 - only the room names are read here
+        pass
+    assert seen.get("unsaid") == ["unhandled:T-1"], "the keeper leaves the ended kind out of the room line"
