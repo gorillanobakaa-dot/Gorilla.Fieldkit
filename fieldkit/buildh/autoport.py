@@ -81,19 +81,34 @@ def _reauthor(t, s, rec):
 OFFER_AGAIN_S = 86400
 
 
+def _stronger_usable(s):
+    """G19.312: is a rung above the ones that tried this step usable now (the spend guard may have opened one)?
+    Unreadable or none: False, and the day's wait decides."""
+    try:
+        from ..lifecycle import models
+        cur = s.get("model")
+        step = models.climb(cur, int(s.get("attempts") or 0))
+        return bool(step["next"] and not step["same"] and step["next"] not in (s.get("tried") or []))
+    except Exception:  # noqa: BLE001 - no answer is not a stronger model
+        return False
+
+
 def offer_blocked_again(t, now=None):
-    """G19.312: a step two rungs refused is not left for a person for ever. After a day it goes back to failed ONCE
-    (journal `offered-again`); a third refusal parks it for good. -> the ids offered again."""
+    """G19.312: a step two rungs refused is not left for a person for ever. After a day, or at once when a rung that
+    has not tried it is usable, it goes back to failed ONCE (journal `offered-again`); a third refusal parks it for
+    good. -> the ids offered again."""
     now = time.time() if now is None else now
     out = []
     for s in t["steps"]:
         at = s.get("blocked_at")
         if s["kind"] != "model" or s["status"] != "blocked" or s.get("offered_again") or not at:
             continue
-        if now - float(at) < OFFER_AGAIN_S:
+        stronger = _stronger_usable(s)
+        if now - float(at) < OFFER_AGAIN_S and not stronger:
             continue
         s.update(status="failed", attempts=0, offered_again=1)
-        task.journal(t, "offered-again", step=s["id"], why="blocked for a day: offered once more, a third refusal parks it")
+        task.journal(t, "offered-again", step=s["id"], why=("a stronger model is usable" if stronger else "blocked for a day")
+                     + ": offered once more, a third refusal parks it")
         out.append(s["id"])
     return out
 

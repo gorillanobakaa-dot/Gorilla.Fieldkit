@@ -61,7 +61,7 @@
   swap: ["    ok = now - float(r.get(\"last\") or 0) >= window", "    ok = True"]
   why: "one wake per session per window"
 - file: fieldkit/peers/ear_wake.py
-  swap: ["        if len(sent) >= MAX_WAKES_PER_RUN or not allow(target, now, len(ws), rate):", "        if not allow(target, now, len(ws), rate):"]
+  swap: ["        if len(sent) >= MAX_WAKES_PER_RUN or not allow(target, now, len(ws), rate, ids=[x[\"id\"] for x in ws]):", "        if not allow(target, now, len(ws), rate, ids=[x[\"id\"] for x in ws]):"]
   why: "at most a few sessions woken per pass"
 - file: fieldkit/peers/ear_wake.py
   swap: ["        out.setdefault(w[\"host_session\"] or w[\"station\"], []).append(w)", "        out.setdefault(w[\"id\"], []).append(w)"]

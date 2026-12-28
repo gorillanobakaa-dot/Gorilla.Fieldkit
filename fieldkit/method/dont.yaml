@@ -2636,6 +2636,11 @@ rules:
     cost: "2026-12-28: the owner asked at 00:53 which models were in use; Zero knew by 00:55 and answered at 01:05, after a repair, four sends and a log read. The owner asked again by voice."
     do: "Answer in the next message, after at most one look-up; then go on with the work. Row G19.485 makes a hook hold the AI to it."
     proof: "docs/plan/rows/G19.485.md"
+  - id: message.could-not-read-is-not-nothing-there
+    dont: "Turn a failed GitHub read (network, login, server error) into the default value, so a caller says 'absent' or 'not an admin'; or print the total of a listing cut at its page cap as the whole."
+    cost: "2026-12-27 audit W175/W176/W181: the doctor said the account lacked admin rights when the network failed; a cache listing cut at 2000 entries was shown as complete."
+    do: "A read that failed is said as NOT READ with GitHub's own words (engine._try failed list, st not_read); a listing that hit its cap says partial (ghcache.Cut). A 403 or 404 stays GitHub's answer."
+    proof: "tests/test_g19_323_not_read.py"
   - id: loop.a-merged-part-is-no-used-try
     dont: "Count every started job of a plan row as a try against its limit, also the jobs that merged a part of the row."
     cost: "2026-12-28 02:05: 30 rows waited 16 to 24 hours as every try used; in 22 the counted tries had merged parts; 2 of 8 job places were busy with 108 rows open."
