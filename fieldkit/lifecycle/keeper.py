@@ -1823,6 +1823,36 @@ def rule_place_day(p, cfg, st, ctx):
     return [_act("place_day", f"place_day:{int(now // 86400)}", f"job places used {pct} % over 24 h with {rows} open row(s): repair row written")]
 
 
+def _unfinished_check(ctx):
+    """True when the round's open list shows a check that has not ended: only then is GitHub asked about held jobs."""
+    return any(c.get("status") not in (None, "COMPLETED") for r in ctx.get("prs") or [] for c in r.get("statusCheckRollup") or [])
+
+
+def _held_lines(p, st, ctx):
+    """The HELD lines of the unfinished runs not said before; a failed read says nothing (the next round asks again)."""
+    from ..github import ghcore, why
+    gh = ghcore.reader()
+    slug = getattr(p, "slug", None) or why._slug(p.repo)[0]
+    try:
+        d, _w = gh.json("api", f"repos/{slug}/actions/runs?status=in_progress&per_page=30")
+    except Exception:  # noqa: BLE001 - not read: say nothing, ask next round
+        return []
+    seen = {tuple(k) for k in st.get("held_seen", [])}
+    out = []
+    for r in (d or {}).get("workflow_runs") or []:
+        out += why.held_in_run(gh, slug, r["id"], seen, root=p.repo, now=ctx["now"])
+    st["held_seen"] = [list(k) for k in sorted(seen, key=str)][-200:]
+    return out
+
+
+def rule_held_ci(p, cfg, st, ctx):
+    """G19.230: a CI job that is HELD (fieldkit gh why) is said once per job, with its whole line, as the keeper's own
+    action. No unfinished check in the round's open list: no question to GitHub."""
+    if not _unfinished_check(ctx):
+        return []
+    return [_act("held_ci", line, line) for line in _held_lines(p, st, ctx)]
+
+
 def rule_ci_orphans(p, cfg, st, ctx):
     """G19.271: once a day a CI result nobody reads (a wake line untaken for an hour, a handed pull request still open)
     becomes one keeper finding each (`fieldkit gh findings`). A pull request whose state cannot be read is skipped."""
@@ -3457,6 +3487,7 @@ RULES = {
     "lost_prs": rule_lost_prs,
     "launcher_missing": rule_launcher_missing,
     "ci_orphans": rule_ci_orphans,
+    "held_ci": rule_held_ci,
     "park_ends": rule_park_ends,
     "tidy": rule_tidy,
     "inbox_clean": rule_inbox_clean,
