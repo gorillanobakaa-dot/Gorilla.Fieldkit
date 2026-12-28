@@ -727,6 +727,14 @@ procedures:
       - {id: I2, does: "Read the installed copy against main; the update rebuilds it from the folder that has the rules.", say: {es: "Read the installed copy against main; the update rebuilds it from the folder that has the rules.", it: "Read the installed copy against main; the update rebuilds it from the folder that has the rules.", pt: "Read the installed copy against main; the update rebuilds it from the folder that has the rules.", ro: "Read the installed copy against main; the update rebuilds it from the folder that has the rules."},
          run: "fieldkit installed", check: "fieldkit installed", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cookbook_steps.py]}
 
+  - id: a-live-repair-does-not-show-in-the-command
+    title: "A repair is called live here and the command still shows the old behaviour"
+    steps:
+      - {id: V1, does: "List what is live here ahead of main; each line names a repair the installed tree and the command's copy both run.", say: {es: "List what is live here ahead of main; each line names a repair the installed tree and the command's copy both run.", it: "List what is live here ahead of main; each line names a repair the installed tree and the command's copy both run.", pt: "List what is live here ahead of main; each line names a repair the installed tree and the command's copy both run.", ro: "List what is live here ahead of main; each line names a repair the installed tree and the command's copy both run."},
+         run: "fieldkit installed live --list", check: "fieldkit installed live --list", systems: [linux, windows, macos], next: V2, enforced_by: [ci:test_livehere.py]}
+      - {id: V2, does: "Read which commit the installed copy and the command's copy stand on; an update brings both level.", say: {es: "Read which commit the installed copy and the command's copy stand on; an update brings both level.", it: "Read which commit the installed copy and the command's copy stand on; an update brings both level.", pt: "Read which commit the installed copy and the command's copy stand on; an update brings both level.", ro: "Read which commit the installed copy and the command's copy stand on; an update brings both level."},
+         run: "fieldkit installed check", check: "fieldkit installed check", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_livehere.py]}
+
   - id: the-merge-train-stands
     title: "The merge train stands still: read the batch"
     steps:

@@ -2241,6 +2241,11 @@ rules:
     cost: "2026-12-27 05:38-10:37: Fieldkit ran as a copy in site-packages for five hours. `fieldkit rules hooks --held` crashed with FileNotFoundError site-packages/rules/song.yaml, so no session could read the hook notes held back for it. rules.py, rules_lint.py and rules_principles.py had asked rules_root since 2026-12-15 (G15.23); rules_song.py, memory_trace.py and rules_repos.py had not, and no test read the other readers."
     do: "Write `ROOT = rules_root(Path(__file__).resolve().parents[1])` (fieldkit/core/rulesroot.py): a checkout answers itself, a copy answers the folder it was built from. tests/test_rules_readers_wheel.py reads every module and refuses the next reader of rules/ that keeps the folder of its code. Cookbook: rules-crash-from-a-copied-install."
     proof: "tests/test_rules_readers_wheel.py"
+  - id: tool.a-live-repair-reaches-every-copy-that-runs
+    dont: "Call a repair live on this computer when only one of the copies that run here has it."
+    cost: "2026-12-28 10:43: the repair of `fk roadmap` was reported LIVE HERE; the keeper's tree had it, the owner's `fk` (a wheel in site-packages, built 08:48) did not, and showed the old empty page until an update at 10:46. The wheel was also one update behind the tree for 75 minutes."
+    do: "The writer of the installed tree copies each file it changed into the copy the command runs, before it lets the lock go (livehere.run_copy, to_run_copy), only when that copy was built from the tree's own commit; taking a change off sets the file back there too. Cookbook: a-live-repair-does-not-show-in-the-command."
+    proof: "tests/test_livehere.py"
   - id: loop.a-note-is-not-a-release
     dont: "Say a wait to one reader (a note to Zero) and call it ended."
     cost: "2026-12-27: a helper listed about 20 notes and 30 parking states; many were told to one reader only."

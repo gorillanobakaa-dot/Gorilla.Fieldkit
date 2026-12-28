@@ -1,0 +1,17 @@
+# a live repair reaches the copy the fk command runs (G19.505):
+#   fieldkit mutate --plan tests/livehere_run_copy_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_livehere.py
+- file: fieldkit/core/livehere.py
+  swap: ["        _follow(tree, before, git)", "        pass"]
+  why: the copy fk runs keeps the old code until the next update
+- file: fieldkit/core/livehere.py
+  swap: ["    if st.get(\"commit\") != git(tree, \"rev-parse\", \"HEAD\")[1].strip():", "    if False:"]
+  why: one newer file is written among the files of an older wheel
+- file: fieldkit/core/livehere.py
+  swap: ["        elif not src.is_file() and dst.is_file():", "        elif False:"]
+  why: a file a live change added stays in the copy after the change was taken off
+- file: fieldkit/core/livehere.py
+  swap: ["        return to_run_copy(tree, before | _live_files(tree), run_copy(tree, git))", "        return to_run_copy(tree, _live_files(tree), run_copy(tree, git))"]
+  why: a change taken off stays in the copy fk runs
+- file: fieldkit/core/livehere.py
+  swap: ["    apart = (there / \"fieldkit\").is_dir() and there.resolve() != Path(tree).resolve()", "    apart = True"]
+  why: a folder that holds no copy is written to
