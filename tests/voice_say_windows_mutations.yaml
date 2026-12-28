@@ -11,3 +11,10 @@
   - 'out=lambda *_: None) == "spoken" else "spoken"'
   why: a sentence that was not spoken is never called spoken
   tests: [tests/test_voice.py::test_g19_516_say_is_heard_on_windows_through_the_voice_it_already_has]
+- file: fieldkit/voice/doctor.py
+  swap:
+  - '    return f"{x[''text'']}\n[{x[''result'']}] {SAID.get(x[''result''], x[''result''])}"'
+  - '    return f"[{x[''result'']}] {SAID.get(x[''result''], x[''result''])}"'
+  why: the say command writes the sentence for a person who cannot hear
+  tests:
+  - tests/test_voice.py::test_g19_516_the_say_command_writes_the_sentence_too_heard_or_not

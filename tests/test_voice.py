@@ -204,3 +204,14 @@ def test_rubberband_is_in_the_install_list():
         assert "rubberband-cli" in vinstall._apt_missing()
     finally:
         _sh.which = real
+
+
+def test_g19_516_the_say_command_writes_the_sentence_too_heard_or_not(monkeypatch, capsys):
+    """Owner, 2026-12-28: speak AND write, both: a person who cannot hear reads the same words."""
+    from fieldkit import cli
+    for result, word in (("spoken", "spoken aloud"), ("no-voice", "NOT spoken")):
+        monkeypatch.setattr(voice, "speak", lambda text, r=result: r)
+        code = cli.main(["voice", "say", "the", "build", "is", "done"])
+        out = capsys.readouterr().out
+        assert out.splitlines()[0] == "the build is done" and f"[{result}] {word}" in out, out
+        assert code == (0 if result == "spoken" else 3)

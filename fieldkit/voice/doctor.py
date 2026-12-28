@@ -151,6 +151,17 @@ def on_windows(text):
     return "spoken" if herald.say(text, platform="win32", out=lambda *_: None) == "spoken" else "no-voice"
 
 
+SAID = {"spoken": "spoken aloud",
+        "no-voice": "NOT spoken: this computer has no voice for it. The words above are the message",
+        "not-this-platform": "NOT spoken on this system. The words above are the message"}
+
+
+def written(x):
+    """What the say command writes: the sentence itself, every time, then whether it was heard. A person who cannot hear
+    reads it; a person who cannot read hears it (owner, 2026-12-28: speak and write, both)."""
+    return f"{x['text']}\n[{x['result']}] {SAID.get(x['result'], x['result'])}"
+
+
 def speak(text, platform=None):
     """Say one sentence through whatever is configured. -> 'spoken' | 'no-voice'."""
     if (platform or sys.platform) == "win32":
