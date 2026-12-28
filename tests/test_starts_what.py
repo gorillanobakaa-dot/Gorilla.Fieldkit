@@ -40,3 +40,20 @@ def test_the_rest_line_names_the_programs(monkeypatch):
     monkeypatch.setattr(registry, "loops", lambda: [last])
     monkeypatch.setattr(registry, "rest_left", lambda name, now=None, cores=None: 74)
     assert "592 programs it started, most often git rev-parse 300)" in registry.rest_line("keeper tick")
+
+
+def test_each_part_names_the_programs_it_started(monkeypatch):
+    # 2026-12-28: look_between 333 starts and "gh pr view 32" stood in one line, and nobody could say which rule made the call
+    what = {"git log": 1}
+    monkeypatch.setattr(proc, "started_what", what)
+    monkeypatch.setattr(registry, "_PART_WHAT", {})
+    monkeypatch.setattr(registry, "_WHAT_SEEN", {})
+    registry._what_to("start", what)
+    what.update({"gh pr view": 3, "git log": 2})
+    registry._what_to("refill", what)
+    what.update({"gh pr view": 5})
+    registry._what_to("job_truth", what)
+    registry._what_to("quiet", what)
+    assert registry.what_parts() == {"what_parts": {"start": {"git log": 1}, "refill": {"gh pr view": 3, "git log": 1},
+                                                    "job_truth": {"gh pr view": 2}}}
+    assert "what_parts" in registry._named_parts()

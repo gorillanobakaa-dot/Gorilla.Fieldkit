@@ -20,3 +20,9 @@
   - 'f"programs it started); a round costs its share'
   why: the line a person reads while the loop rests names no program
   tests: [tests/test_starts_what.py::test_the_rest_line_names_the_programs]
+- file: fieldkit/hog/registry.py
+  swap:
+  - 'mine[k] = mine.get(k, 0) + v - seen.get(k, 0)'
+  - 'mine[k] = mine.get(k, 0) + v'
+  why: a part is charged every program of the round so far, not only the ones it started
+  tests: [tests/test_starts_what.py::test_each_part_names_the_programs_it_started]

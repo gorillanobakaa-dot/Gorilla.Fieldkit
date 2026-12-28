@@ -244,7 +244,29 @@ def mark(part, value=None):
     begun = int(proc.started)                       # how many programs this part started (G19.132)
     _PART_STARTS[part] = _PART_STARTS.get(part, 0) + begun - _PART_STARTS.pop("", 0)
     _PART_STARTS[""] = begun
+    _what_to(part, proc.started_what)
     return value
+
+
+_PART_WHAT = {}
+PART_WHAT_TOP = 4
+
+
+def _what_to(part, now):
+    """The programs started since the last mark belong to PART, by name (G19.508: the line named the rule, look_between
+    333 starts, and the programs of the whole round, but not which rule started which program)."""
+    seen = _PART_WHAT.setdefault("", {})
+    mine = _PART_WHAT.setdefault(part, {})
+    for k, v in now.items():
+        if v > seen.get(k, 0):
+            mine[k] = mine.get(k, 0) + v - seen.get(k, 0)
+    _PART_WHAT[""] = dict(now)
+
+
+def what_parts():
+    """{"what_parts": {part: {name: n}}}: per part the PART_WHAT_TOP programs it started most ({} when none)."""
+    out = {p: dict(sorted(w.items(), key=lambda kv: (-kv[1], kv[0]))[:PART_WHAT_TOP]) for p, w in _PART_WHAT.items() if p and w}
+    return {"what_parts": out} if out else {}
 
 
 #: "job" is set in a loop whose children are counted. A daemon it starts (the merge queue run, a watcher) is no cost
@@ -327,7 +349,7 @@ def _named_parts():
     kids = {k: v for k, v in _PART_KIDS.items() if k and v >= 1}
     begun = {k: v for k, v in _PART_STARTS.items() if k and v}
     return {**({"parts": own} if _PARTS else {}), **({"kids_parts": kids} if kids else {}),
-            **({"starts_parts": begun} if begun else {}), **starts_what()}
+            **({"starts_parts": begun} if begun else {}), **starts_what(), **what_parts()}
 
 
 _WHAT_SEEN = {}
