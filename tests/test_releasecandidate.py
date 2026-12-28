@@ -429,7 +429,7 @@ def test_g19_339_a_wait_over_an_hour_says_so_and_still_waits(capsys):
     assert gh.api("x") == {"a": 1}
     assert waits == [7200]
     assert "over one hour" in capsys.readouterr().err
-    assert rc.retry_delay(429, {}, "", 0, 9) == rc.BACKOFF_BASE_S * 2 ** rc.BACKOFF_DOUBLINGS
+    assert rc.retry_delay(429, {}, "", 0, 9) == (lambda b: b[0] * 2 ** b[1])(__import__("fieldkit.method.releasegate", fromlist=["x"]).backoff())
 
 
 def test_g19_339_a_failed_hotfix_room_note_is_said_on_stderr(tmp_path, monkeypatch, capsys):

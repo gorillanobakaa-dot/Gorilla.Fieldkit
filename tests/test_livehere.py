@@ -297,3 +297,22 @@ def test_g19_496_taking_off_and_settling_hold_the_same_lock(two, monkeypatch):
     monkeypatch.setattr(L, "alone", spy)
     assert L.settle(tree, look=lambda t, n: "red")[0].startswith("taken off: fix/tries")
     assert seen == [0, 1], seen                                      # settle takes it, off finds it held
+
+
+def test_g19_496_sync_holds_the_writer_lock(two, monkeypatch):
+    from fieldkit.core import installed
+    seen = []
+
+    class Spy:
+        def __init__(self, tree, *a, **k):
+            self.tree = tree
+
+        def __enter__(self):
+            seen.append(("in", str(self.tree)))
+
+        def __exit__(self, *a):
+            seen.append(("out", str(self.tree)))
+    monkeypatch.setattr(L, "alone", Spy)
+    wrapped = installed._one_writer(lambda tree, *a: seen.append(("body", str(tree))))
+    wrapped(two[0])
+    assert [k for k, _ in seen] == ["in", "body", "out"]

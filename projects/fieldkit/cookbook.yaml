@@ -155,7 +155,8 @@ procedures:
       - {id: K3, does: "A CI result nobody waits for (the waiting session ended, or a pull request handed to the verdict stays open) is a finding: list it and start the repair of a red one.", say: {es: "Un resultado de CI que nadie espera es un hallazgo: lístalo.", it: "Un risultato CI che nessuno attende è un reperto: elencalo.", pt: "Um resultado de CI que ninguém espera é uma descoberta: liste-o.", ro: "Un rezultat CI pe care nu-l așteaptă nimeni este o constatare: listează-l."},
          run: "fieldkit gh findings", check: "fieldkit gh findings", systems: [linux, windows], next: K4, enforced_by: [ci:test_g19_271_rule_wired.py]}
       - {id: K4, does: "A resting keeper bills each short look only for its own work: read the loops ledger for the looks (main, merge train, merged rows, red pull requests, free places); two looks a minute apart with the same CPU-seconds mean one look is billed the whole process again.", say: {es: "Un guardián en reposo factura cada mirada corta solo por su propio trabajo: lee el registro de bucles; dos miradas con los mismos segundos de CPU significan que una paga de nuevo todo el proceso.", it: "Un custode a riposo fattura ogni breve sguardo solo per il proprio lavoro: leggi il registro dei cicli; due sguardi con gli stessi secondi di CPU significano che uno paga di nuovo tutto il processo.", pt: "Um guardião em repouso cobra cada olhar curto só pelo seu trabalho: leia o registo de ciclos; dois olhares com os mesmos segundos de CPU significam que um paga de novo todo o processo.", ro: "Un paznic în repaus taxează fiecare privire scurtă doar pentru munca ei: citește registrul buclelor; două priviri cu aceleași secunde CPU înseamnă că una plătește din nou tot procesul."},
-         run: "fieldkit hog check", check: "fieldkit hog check", systems: [linux, windows], next: null, enforced_by: [ci:test_watcher_budget.py]}
+         run: "fieldkit hog check", check: "fieldkit hog check", systems: [linux, windows], next: K6, enforced_by: [ci:test_watcher_budget.py]}
+      - {id: K6, does: "Read how many wake findings wait over the daily cap: the line says N job(s) queued over the daily cap, oldest since a time; each opens again 24 h after it was capped, it is never dropped.", say: {es: "Lee cuántos avisos esperan por encima del tope diario: cada uno se abre de nuevo 24 h después, nunca se pierde.", it: "Leggi quanti avvisi attendono oltre il limite giornaliero: ognuno si riapre dopo 24 h, mai perso.", pt: "Leia quantos avisos esperam acima do limite diário: cada um reabre após 24 h, nunca se perde.", ro: "Citește câte alerte așteaptă peste limita zilnică: fiecare se redeschide după 24 h, nu se pierde."}, run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_zero_autoreport.py]}
 
   - id: computer-slow-after-start
     title: "The computer is slow or loud after it starts: find who starts the programs and repair the cause"
@@ -821,6 +822,12 @@ procedures:
     steps:
       - {id: P1, does: "Recount the parked branch: each recorded red is judged again (own, main's, unproven); a new green head ends the park by the keeper itself.", say: {es: "Recuenta la rama aparcada: cada rojo se juzga de nuevo.", it: "Riconta il ramo parcheggiato: ogni rosso è giudicato di nuovo.", pt: "Recontar o ramo estacionado: cada vermelho é julgado de novo.", ro: "Renumără ramura parcată: fiecare roșu e judecat din nou."},
          run: "fieldkit strikes recount {name}", check: "fieldkit strikes list", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_320_park_ends.py]}
+
+  - id: a-question-waits-behind-the-work
+    title: "A person's question waited while the AI worked: see whether the answer-first mark and refusal ran"
+    steps:
+      - {id: Q1, does: "Run the answer-first tests: the prompt hook marks a mid-work message and the tool router refuses the second tool call until words are written.", say: {es: "Pasa las pruebas de responder primero.", it: "Esegui i test di rispondere prima.", pt: "Execute os testes de responder primeiro.", ro: "Rulează testele de răspuns întâi."},
+         run: "fieldkit testcost staged", check: "fieldkit lessons dont", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_answerfirst.py]}
 
 
   - id: a-merged-part-is-no-used-try

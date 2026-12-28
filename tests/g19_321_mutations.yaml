@@ -5,3 +5,8 @@
   - '    if "connection refused" in low:                    # the network'
   - '    if False:                                          # the network'
   why: G19.321 W190 a network "Connection refused" is taken for a refusal and never retried
+- file: fieldkit/method/ship.py
+  swap:
+  - '    when = note_retry(repo, "tag", tag)'
+  - '    when = "not queued"'
+  why: G19.321 W191 a tag the network failed is lost instead of queued in the retry journal

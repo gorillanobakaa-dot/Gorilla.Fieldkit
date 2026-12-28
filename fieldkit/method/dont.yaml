@@ -2601,6 +2601,11 @@ rules:
     cost: "2026-12-28: main failed at 00:02 on a flaky check; the resting keeper ran it again at 00:26; for 28 minutes only repair branches could be sent."
     do: "keeper.main_look runs mainred.rerun_look in every scheduled run of a resting keeper, under its own loop name; the revert, the fix job and the words to Zero stay with the whole round."
     proof: "tests/keeper_slot_look_mutations.yaml"
+  - id: loop.a-question-asked-mid-work-is-answered-before-the-next-tool-call
+    dont: "Let a person's question that arrives while the AI works wait behind repairs, sends and log reads until the work is done."
+    cost: "2026-12-28 00:53: the owner asked which models were in use; the answer came at 01:05, 12 minutes for two sentences, after the owner asked a second time."
+    do: "The prompt hook marks a mid-work message (answerfirst.mark); the tool router refuses the second tool call after it until the AI has written words to the person (answerfirst.refusal): one look-up call is allowed, then 'Answer the person now, then go on'."
+    proof: "tests/answerfirst_mutations.yaml"
   - id: tool.a-change-that-runs-here-ahead-of-main-comes-off-when-its-tests-fail
     dont: "Let a repair run on this computer ahead of main with nothing that takes it off again when GitHub's tests refuse it."
     cost: "2026-12-27 22:40: eight worker repairs ran in the installed copy by themselves within 20 minutes; one had red tests on GitHub and stayed. The list command of the tool was refused by its own command reader."
@@ -2716,3 +2721,8 @@ rules:
     cost: "2026-12-28 05:48: two live changes were put on within 83 seconds while eight jobs sent repairs; fieldkit/cli.py and fieldkit/review_view.py were gone and every Fieldkit command on this computer failed until Zero put them back by hand (about two minutes)."
     do: "livehere.alone: every writer (go live, take off, settle) holds one system lock and waits for the one before it; when it leaves, each file the commit has and the folder lacks is written back."
     proof: "tests/livehere_mutations.yaml"
+  - id: gate.a-proof-row-stands-with-the-test-that-reaches-its-line
+    dont: "Put a proof row into a list whose tests never run the line it swaps, or leave a row behind when a change moves what its test proves."
+    cost: "2026-12-28 05:41: the proofs run on main was red a fourth time in a row on three such rows (one named a line its test never reached, one stood in the wrong list, one lost its test when the next batch began to be built early); release 0.12.4 cannot be called ready while it is red."
+    do: "Run the row's own list before sending (fieldkit mutate --plan LIST -- the command in the list's first line); a row that survives moves to the list of the test that reaches it, or gets that test."
+    proof: "docs/plan/rows/G19.497.md"

@@ -269,12 +269,27 @@ def source_archive_assets(assets, directory, version, policy=None):
     return assets
 
 
-# Source of the numbers: GitHub's secondary rate limit asks for a wait of "at least one minute" (docs: rate limits for
-# the REST API); the base is that minute, doubling stops after 4 doublings (16 min) so a long limit is polled, not abandoned.
-# No owner order; a measurement would replace them here.
-BACKOFF_BASE_S = 60
-BACKOFF_DOUBLINGS = 4
 LONG_WAIT_S = 3600
+
+
+def wait_line(where, delay):
+    """What a rate-limit wait says; over an hour it says so (G19.339)."""
+    line = f"GitHub rate limited {where}: waiting {delay} s for the reset"
+    return line + ("; over one hour, the release keeps waiting, nothing is cancelled" if delay > LONG_WAIT_S else "")
+
+
+def note_wait(slug, path, delay, now):
+    """Say each rate-limit wait; one over an hour is also stored (state/releasegate/waits.jsonl) for the keeper."""
+    print(wait_line(path or slug, delay), file=sys.stderr)
+    if delay <= LONG_WAIT_S:
+        return
+    from . import releasegate
+    try:
+        ledger = releasegate._log_path().with_name("waits.jsonl")
+        with open(ledger, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"t": now, "repo": slug, "path": path, "wait_s": delay}) + "\n")
+    except OSError as err:
+        print(f"releasecandidate: the wait record could not be written: {err!r}", file=sys.stderr)
 
 
 def retry_delay(status, headers, body, now, attempt):
@@ -290,14 +305,10 @@ def retry_delay(status, headers, body, now, attempt):
     if delays:
         return max(1, max(delays))
     if status == 429 or "rate limit" in body.lower():
-        return BACKOFF_BASE_S * 2 ** min(attempt, BACKOFF_DOUBLINGS)
+        from . import releasegate
+        base, cap = releasegate.backoff()
+        return base * 2 ** min(attempt, cap)
     return None
-
-
-def wait_line(where, delay):
-    """What a rate-limit wait says; over an hour it says so (G19.339)."""
-    line = f"GitHub rate limited {where}: waiting {delay} s for the reset"
-    return line + ("; over one hour, the release keeps waiting, nothing is cancelled" if delay > LONG_WAIT_S else "")
 
 
 class GitHub:
@@ -327,7 +338,7 @@ class GitHub:
             delay = retry_delay(int(status[1]), headers, body, self.now(), attempt) if status else None
             if delay is None:
                 raise Refused((result.stderr or body or "GitHub did not return an HTTP response").strip()[-500:])
-            print(wait_line(path or self.slug, delay), file=sys.stderr)
+            note_wait(self.slug, path, delay, self.now())
             self.pause(delay)  # a rate limit is waited out, never a reason to end the release
 
     def releases(self):
