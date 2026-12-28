@@ -1221,3 +1221,19 @@ signatures:
   source: "proofs run 52164713056 on main, 2026-12-27 21:36, job verdict: PROOFS 169 run: 168 clean, 1 not"
   cause: "Two proof rows take a retry limit of the build runner away (G19.292). The tests' fake model never stopped by itself, so the broken code looped to the time limit: the list ran 855 s and the rows read REFUSED, not CAUGHT."
   fix: "tests/test_emerge.py: the fake model (Fixer) and the fake log (Said) raise NeverEnds past 40 rounds, an error the runner cannot swallow. `fieldkit mutate` on the two rows: 2 caught, 0 survived, 0 refused."
+
+- id: ci-proofs-red-by-rows-never-run
+  pattern: "survived: SURVIVED slotfill\\.py: (a blocked row whose text changed is closed|'the keeper reads GitHub with its own sign-in')"
+  whole_log: true
+  gate: tests/test_slotfill.py
+  source: "proofs run 52182376296 on main, 2026-12-28 00:10, job verdict: two rows survived"
+  cause: "One proof row was added with pull request 3741 and never run: no test read the words it swaps. The other was caught until slotfill.own_request (G19.461) made its old test pass either way. Proof lists run only on main, after the merge."
+  fix: "tests/test_slotfill.py: one assertion for the words, one test for a changed row whose blocked word was a number. `fieldkit mutate` on tests/blocked_rows_mutations.yaml: 12 caught, 0 survived. Row G19.482: the send-off check runs new and touched rows."
+
+- id: ci-hookd-e2e-first-call-cold
+  pattern: "AssertionError: \\('deny', 'hookd: cold"
+  whole_log: true
+  gate: .github/e2e/hookd.py
+  source: "tests run 52191463564 on main (23c3654e), 2026-12-28 00:02, attempt 1: e2e-hookd-windows; attempt 2 green"
+  cause: "The check asked the hook server once, 1.3 s after its port answered. The server was still loading, so the thin client answered itself (cold): the refusal came, the word 'warm' did not. One slow runner made main red for 30 minutes."
+  fix: ".github/e2e/hookd.py asks until the answer is warm (every answer must be the refusal), then goes on; warm never reached is still a failure."

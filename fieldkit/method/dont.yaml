@@ -2576,3 +2576,13 @@ rules:
     cost: "2026-12-28: the owner asked at 00:53 which models were in use; Zero knew by 00:55 and answered at 01:05, after a repair, four sends and a log read. The owner asked again by voice."
     do: "Answer in the next message, after at most one look-up; then go on with the work. Row G19.485 makes a hook hold the AI to it."
     proof: "docs/plan/rows/G19.485.md"
+  - id: gate.a-new-proof-row-is-run-before-it-merges
+    dont: "Merge a proof row that was never run, or change the code under a proof row without running that row."
+    cost: "2026-12-28: the proofs run on main ended red on two slotfill rows no test saw (one added unrun with pull request 3741, one made blind by the change of G19.461); the release gate stood red until Zero wrote the two tests. Third time in two days (3611, 3734)."
+    do: "Run `fieldkit mutate` on the list a change adds a row to, or whose code it edits, before the push; row G19.482 makes the send-off check do it."
+    proof: "tests/blocked_rows_mutations.yaml"
+  - id: ci.a-check-of-a-started-server-asks-until-it-is-ready
+    dont: "Ask a server once right after its port answers and call the fallback answer a failure."
+    cost: "2026-12-28: the hook server check on Windows got the cold answer 1.3 s after the start; main read red for 30 minutes and only repair branches could be sent, until a second attempt passed unchanged."
+    do: "Ask until the wanted answer comes, every answer checked for the part that must always hold (.github/e2e/hookd.py); never reached is the failure."
+    proof: ".github/e2e/hookd.py"
