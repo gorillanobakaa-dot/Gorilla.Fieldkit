@@ -1,5 +1,5 @@
 # fieldkit ship batch + shard balancer: every rule must be CAUGHT (2026-11-12):
-#   fieldkit mutate --plan tests/batch_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_batch.py tests/test_shard.py tests/test_train_fresh.py tests/test_rules_noticed_ship.py
+#   fieldkit mutate --plan tests/batch_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_batch.py tests/test_shard.py tests/test_train_fresh.py tests/test_rules_noticed_ship.py tests/test_batch_prepared.py
 - file: fieldkit/method/batch.py
   swap:
   - '        if len(common) == 1:'
@@ -406,8 +406,10 @@
   - '    if tree == x["a_tree"] and'
   - '    if True and'
   why: a prepared batch is sent only when main is the tree the tested batch had (nothing merges untested)
+  tests: [tests/test_batch_prepared.py::test_main_that_is_not_the_tested_tree_discards_the_prepared_batch]
 - file: fieldkit/method/batch.py
   swap:
   - '        drop_prepared(repo, f"the tested batch is out: {why}")'
   - '        pass'
   why: a red or conflicting tested batch throws the prepared one away
+  tests: [tests/test_batch_prepared.py::test_a_red_tested_batch_throws_the_prepared_one_away_and_it_is_built_again]

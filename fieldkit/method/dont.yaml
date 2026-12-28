@@ -2591,3 +2591,13 @@ rules:
     cost: "2026-12-28: the owner asked at 00:53 which models were in use; Zero knew by 00:55 and answered at 01:05, after a repair, four sends and a log read. The owner asked again by voice."
     do: "Answer in the next message, after at most one look-up; then go on with the work. Row G19.485 makes a hook hold the AI to it."
     proof: "docs/plan/rows/G19.485.md"
+  - id: ci.a-proof-row-names-a-test-that-runs
+    dont: "Add a proof row whose catching test is in a file the list's command does not run, or give a waiting loop under test a sleep that does nothing next to the real clock."
+    cost: "2026-12-28: proofs on main red for the third night: two rows survived (their tests were in another file), two were refused as hangs (a broken loop spun for minutes); release-ready could not pass."
+    do: "Name the test on the row (`tests: [FILE::TEST]`); in a test of a waiting loop, one made-up clock that the sleep moves on (tests/test_ci_wait.py `_clock`)."
+    proof: "tests/batch_mutations.yaml"
+  - id: session.a-proof-run-is-never-cut-short
+    dont: "Wrap `fieldkit mutate` in a time limit of your own (`timeout 500 ...`), or stop it by hand."
+    cost: "2026-12-28 03:44: Zero's limit ended a proof run in the middle of a swap; the swapped line stayed in the work folder's fieldkit/method/batch.py and the next test run read it as a fault of main for five minutes. Not committed, not sent: found by `git diff`."
+    do: "Let it end, in the background if it is long; a slow row gets `tests: [FILE::TEST]`. After any stopped proof run: `git status` and `git diff -- fieldkit/` before the next step."
+    proof: "docs/plan/rows/G19.489.md"
