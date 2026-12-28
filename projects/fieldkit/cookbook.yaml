@@ -770,3 +770,9 @@ procedures:
     steps:
       - {id: A1, does: "Read the admission queue; a drop line names the next step, a slots setting above the limit says so, and a holder gives its slot back at any of its first 30 looks.", say: {es: "Read the admission queue.", it: "Read the admission queue.", pt: "Read the admission queue.", ro: "Read the admission queue."},
          run: "fieldkit admit status", check: "fieldkit admit status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cookbook_steps.py]}
+
+  - id: an-alarm-was-not-seen
+    title: "An alarm was not seen or heard: read the same three lines the screen shows, then say the sentence to the model"
+    steps:
+      - {id: S1, does: "Read the alarm on the screen: what happened, the numbers, and the one sentence to say to the model. The same three lines are in the system notice and in fieldkit keeper status.", say: {es: "Lee la alarma en la pantalla: qué pasó, los números y la frase que dices al modelo.", it: "Leggi l'allarme sullo schermo: cosa è successo, i numeri e la frase da dire al modello.", pt: "Leia o alarme no ecrã: o que aconteceu, os números e a frase para dizer ao modelo.", ro: "Citește alarma de pe ecran: ce s-a întâmplat, cifrele și propoziția pe care o spui modelului."},
+         run: "fieldkit keeper status", check: "fieldkit kpi alarms", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_alarmscreen.py]}
