@@ -1,8 +1,8 @@
-# G19.468: batch.emptied closes a member whose own commits are all in main. Every rule must be CAUGHT:
+# batch.emptied closes a member whose own commits are all in main. Every rule must be CAUGHT:
 #   fieldkit mutate --plan tests/batch_emptied_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_batch_emptied.py
 - file: fieldkit/method/batch.py
   swap:
-  - '        if own:'
-  - '        if False:'
-  why: G19.468: a member with commits of its own is never closed (the merge of main on its branch does not count)
+  - "        if own:\n            continue\n        gh.close(m[\"pr\"], \"Every commit of this request"
+  - "        if False:\n            continue\n        gh.close(m[\"pr\"], \"Every commit of this request"
+  why: a member with commits of its own is never closed (a merge of main on its branch does not count)
   tests: [tests/test_batch_emptied.py::test_member_with_all_commits_in_main_is_closed]

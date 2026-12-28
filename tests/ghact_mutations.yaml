@@ -54,4 +54,4 @@
   swap:
   - '    if b := batch.in_open_batch(".", n):'
   - '    if False:'
-  why: G19.468: no update for a member of a batch still in its tests (a red head on merging work)
+  why: no update for a member of a batch still in its tests (a red head on merging work)
