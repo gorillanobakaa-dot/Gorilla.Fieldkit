@@ -1623,6 +1623,11 @@ def _early_stop(repo, gh, rep, take, rows, pol, base, sig):
     return None
 
 
+def _first_stop(repo, gh, rep, take, rows, pol, base, sig):
+    """Main's state is asked before every other early answer (G19.530): -> the run's answer, or None to build."""
+    return main_red_stop(gh, rep, take, base) or _early_stop(repo, gh, rep, take, rows, pol, base, sig)
+
+
 def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=None, builder=None, waiter=None,
         finder=None, work=None, sleep=time.sleep):
     """collect -> build -> PR -> CI -> merge. Red: the PR the failing tests name is dropped; when they name none or
@@ -1656,7 +1661,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
     pre = _waited_prepared(repo, gh, take, base, sleep) if take else None   # G19.476: built while the last was tested
     builder = _first_prepared(pre, builder)
     sig = sorted(m["head"] for m in take) + [gh.base_head(base) if hasattr(gh, "base_head") else ""]
-    if not pre and (early := main_red_stop(gh, rep, take, base) or _early_stop(repo, gh, rep, take, rows, pol, base, sig)):
+    if not pre and (early := _first_stop(repo, gh, rep, take, rows, pol, base, sig)):
         return early
     waiter = waiter or (lambda n: progress_wait(gh, n))
     queue, rnd, made, stopped, ahead = [(take, 0)], 0, stamp(), [], {}

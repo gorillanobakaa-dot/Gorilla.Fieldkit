@@ -47,10 +47,10 @@ def test_g19_530_a_batch_that_holds_the_repair_of_main_is_built():
     assert batch.main_red_stop(GH(failed={"test (windows-latest)"}), _rep(), almost)["state"] == "main-red"
 
 
-def test_g19_530_the_run_asks_main_before_it_builds_or_waits():
-    """The run's own line: the stop stands before every other early answer, and a prepared batch does not skip main's
-    state being asked when nothing was prepared."""
+def test_g19_530_the_run_asks_main_before_it_builds_or_waits(tmp_path, monkeypatch):
     import inspect
-    src = inspect.getsource(batch.run)
-    assert "main_red_stop(gh, rep, take, base) or _early_stop(" in src
-    assert src.index("main_red_stop(") < src.index("while queue :=")
+    assert "_first_stop(repo, gh, rep, take, rows, pol, base, sig)" in inspect.getsource(batch.run)
+    monkeypatch.setattr(batch, "_early_stop", lambda *a: {"state": "other"})
+    red = batch._first_stop(tmp_path, GH(failed={"test (ubuntu-latest)"}), _rep(), TAKE, [], {}, "main", [])
+    assert red["state"] == "main-red"
+    assert batch._first_stop(tmp_path, GH(), _rep(), TAKE, [], {}, "main", [])["state"] == "other"

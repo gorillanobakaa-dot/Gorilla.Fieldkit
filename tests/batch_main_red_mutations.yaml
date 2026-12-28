@@ -2,8 +2,8 @@
 # G19.530: no batch on a main that fails a check every batch must pass
 - file: fieldkit/method/batch.py
   swap:
-  - main_red_stop(gh, rep, take, base) or _early_stop(repo, gh, rep, take, rows, pol, base, sig)
-  - _early_stop(repo, gh, rep, take, rows, pol, base, sig)
+  - '    return main_red_stop(gh, rep, take, base) or _early_stop(repo, gh, rep, take, rows, pol, base, sig)'
+  - '    return _early_stop(repo, gh, rep, take, rows, pol, base, sig)'
   why: a batch is built and tested on a main that is already red
 - file: fieldkit/method/batch.py
   swap:
@@ -20,3 +20,8 @@
   - 'MAIN_FIX = "fix/main-" '
   - 'MAIN_FIX = "fix/main" '
   why: any branch that starts like fix/maintenance passes as a repair of main
+- file: fieldkit/method/batch.py
+  swap:
+  - early := _first_stop(repo, gh, rep, take, rows, pol, base, sig)
+  - early := _early_stop(repo, gh, rep, take, rows, pol, base, sig)
+  why: the run no longer asks main before it builds
