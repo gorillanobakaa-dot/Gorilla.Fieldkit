@@ -39,4 +39,3 @@ prwake:
   event_wakes_per_15min: 6  # the fan-out guard lets Zero relay at most this many system event wakes per 15 min
 heartbeat:
   stall_min: 45             # main had no merge this long while the dispatcher queue is not empty: wake Zero once
-  job_done: true            # a task reported done since the last pass: wake Zero once (one message for all of them)

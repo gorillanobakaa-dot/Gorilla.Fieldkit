@@ -22,5 +22,6 @@ kinds:
   unpriced: {ends_by: job, how: "a row adds the price"}
   stuck: {ends_by: job, code: "fieldkit.lifecycle.keeper:_stuck_look", how: "repair job for the pull request"}
   died: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_died_restart", how: "died_restart rule"}
+  done: {ends_by: program, code: "fieldkit.lifecycle.slotfill:rule_plan_flip", how: "a finished job is marked on its plan row by the keeper, and the after-action draft records it; no line goes to Zero"}
   unhandled: {ends_by: job, how: "headless job when old"}
   stalled: {ends_by: job, how: "headless job when old"}
