@@ -104,3 +104,14 @@ def groups(table, old_mb=OLD_MB, budget_mb=None) -> dict:
             f"written for that is {share:.0f} % of all its memory")
     return {"rows": [got[g] for g in ORDER], "own_mb": own["mb"], "own_count": own["count"], "old_mb": old_mb,
             "old_share": share, "line": line, **against_budget(mine, own["mb"], budget_mb)}
+
+
+def alarm_words(g) -> str:
+    """-> the plain alarm line when Fieldkit's own group is over its written budget, "" when within it (G19.521 step 4).
+    Names the three largest programs; says megabytes and programs, never a share of this computer."""
+    if not g.get("over_mb"):
+        return ""
+    big = ", ".join(f"{r['name']} {r['mb']:.0f} MB" for r in g["largest"])
+    return (f"Fieldkit's own programs use {g['own_mb']:.0f} MB in {g['own_count']} programs; the written budget for the "
+            f"{g['old_mb'] / 1024:.0f} GB laptop is {g['budget_mb']:.0f} MB, so it is over by {g['over_mb']:.0f} MB. "
+            f"Largest: {big}.")

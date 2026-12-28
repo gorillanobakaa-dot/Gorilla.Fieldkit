@@ -150,6 +150,8 @@ def left_line(root=None, earlier=True):
     from . import planclose
     words = Path(__file__).with_name("master_words.yaml")
     line = uilang.say(words, "left", **{k: c[k] for k in ("left", "done", "dropped", "total")})
+    if earlier and not c["dropped"]:
+        line += uilang.say(words, "zero_dropped")
     life = planclose.lifetime(root or ROOT) if earlier else {"plans": 0}
     return line + (uilang.say(words, "lifetime", **life) if life["plans"] else "")
 
