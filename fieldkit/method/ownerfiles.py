@@ -37,4 +37,10 @@ def gate(root, base="main", run=fkproc.run):
         if r.returncode:
             return f"the changed files could not be read: git {args[0]} said {(r.stderr or '').strip()[:200]}"
         out.append(r.stdout or "")
-    return finding(out[0].splitlines(), out[1])
+    files, messages = out[0].splitlines(), out[1]
+    found = finding(files, messages)
+    mine = [f for f in files if ENFORCING.fullmatch(f) or f in OWNER_LISTS]
+    if mine and not found:
+        items = ", ".join(sorted(set(CITED.findall(messages))))
+        print(f"NOTE owner-files: {', '.join(mine)} has the owner's yes (inbox {items}); the merge train takes it.")
+    return found
