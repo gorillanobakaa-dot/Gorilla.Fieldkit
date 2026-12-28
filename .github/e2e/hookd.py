@@ -47,8 +47,13 @@ try:
             time.sleep(0.2)
     else:
         raise AssertionError("the server did not listen within 30 s")
-    verdict, trace = call()
-    assert verdict == "deny" and "hookd: warm" in trace, (verdict, trace)
+    for _ in range(40):    # a server that listens may still be loading: the client then answers cold, a refusal all the same
+        verdict, trace = call()   # (2026-12-28, main red once: the first call 1.3 s after the start came back cold)
+        assert verdict == "deny", (verdict, trace)
+        if "hookd: warm" in trace:
+            break
+        time.sleep(0.5)
+    assert "hookd: warm" in trace, (verdict, trace)
 finally:
     server.kill()
     server.wait()
