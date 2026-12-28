@@ -162,11 +162,15 @@ def rearm_base_waits(repo, run=fkproc.run):
     """G19.272: each pull request held for a missing required check is looked at again; when its base now requires both
     OS checks, GitHub's auto-merge (or the train label) is switched on for its head and the wait is cleared.
     Unreadable settings change nothing. -> [line] for each one released."""
-    from . import batch, mergeproof
+    from . import batch
     from .shiprelease import repo_slug
+    from ..core import installed
+    _gd, common = installed._gitdirs(repo)      # read from files: a quiet round starts no program for this
     try:
-        rows = json.loads((mergeproof.state_dir(repo) / "base-waits.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        rows = json.loads((common / "fieldkit" / "base-waits.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return []
+    if not rows:
         return []
     out, train = [], batch.train_on(repo_slug(repo)) and batch.keeper_runs_train(repo_slug(repo))
     for n, r in sorted(rows.items()):
