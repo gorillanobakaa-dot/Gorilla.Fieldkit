@@ -25,3 +25,25 @@ def test_slot_look_runs_inside_a_round(monkeypatch):
     keeper.slot_look(P(), {"hours": 1}, 1.0)
     assert seen == [True]
     assert slotfill._ROUND is None
+
+
+def test_eighty_rows_ask_github_once_not_eighty_times():
+    """G19.503 done-when: a round over 80 rows asks for the pull request states once, never one `gh pr view` per row."""
+    calls = {"list": 0, "one": 0}
+
+    class P:
+        def pr_states(self):
+            calls["list"] += 1
+            return {n: "OPEN" for n in range(1, 81)}
+
+        def pr_merged(self, n):
+            calls["one"] += 1
+            return {"state": "OPEN"}
+
+    slotfill.round_begin()
+    try:
+        got = [slotfill.pr_state(P(), n) for n in range(1, 81)] + [slotfill.pr_waits(P(), n) for n in range(1, 81)]
+    finally:
+        slotfill.round_end()
+    assert got[:80] == ["OPEN"] * 80 and all(got[80:])
+    assert calls == {"list": 1, "one": 0}
