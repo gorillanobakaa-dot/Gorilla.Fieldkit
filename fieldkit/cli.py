@@ -4055,14 +4055,16 @@ def cmd_voice(a):
         _emit({"spoken": ok}, a.json, lambda x: print("spoken (did you hear it?)" if x["spoken"] else "silent: no speech program worked"))
         return 0 if ok else 3
     if a.action == "doctor":
-        d = voice.doctor()
-        _emit(d, a.json, lambda x: print("\n".join(voice.lines(x))))
-        return voice.exit_code(d)
+        d, text, code = voice.doctor_for_this_system()
+        _emit(d, a.json, lambda x: print(text))
+        return code
     if a.action == "say":
         if not a.args:
             raise SystemExit('fieldkit voice say "the sentence to speak"')
         r = voice.speak(" ".join(a.args))
-        _emit({"result": r, "text": " ".join(a.args)}, a.json, lambda x: print(voice.written(x)))
+        note = voice.language_note_here()
+        _emit({"result": r, "text": " ".join(a.args), "note": note}, a.json,
+              lambda x: print(voice.written(x) + (("\n" + x["note"]) if x["note"] else "")))
         return 0 if r in ("spoken", "not-this-platform") else 3
     if a.action == "install":
         if a.apply:
