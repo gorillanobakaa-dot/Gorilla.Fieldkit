@@ -1052,6 +1052,11 @@ procedures:
     steps:
       - {id: H1, does: "Run the storm tool and read how often the commit check appears, because each cheap gate of the check used to be its own program and hookrun now runs each group of gates as one program with the same words and exit codes.",
          run: "fieldkit who storm", check: "python -m fieldkit.method.hookrun head", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_hookrun.py]}
+  - id: nothing-merges-and-the-train-says-main-red
+    title: "Nothing merges and the train answers main-red"
+    steps:
+      - {id: M1, does: "Read which check main fails and repair main first on a branch named fix/main-, because the train builds no batch of other changes on a red main and takes the repair at once.",
+         run: "fieldkit ci mainred", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_batch_main_red.py]}
   - id: task-manager-shows-a-name-no-program-carries
     title: "Task Manager shows many lines under a program's name that is not running"
     steps:
