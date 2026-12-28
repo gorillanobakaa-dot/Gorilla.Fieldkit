@@ -2459,6 +2459,25 @@ def _say_unproven(ctx, pr):
                         "next": f"fieldkit strikes check {branch}; read `gh pr checks {n}`"})
 
 
+RED_HOUR_S = 3600
+
+
+def _say_red_hour(st, ctx, pr):
+    """G19.488 step 4: an own-red pull request that stood RED_HOUR_S with no repair job started is written once as a repair
+    row (plain words, one per pull request) that the keeper reads as open work. The clock starts when the head was first
+    seen red here; a new head starts it again. -> True when the row was written."""
+    seen = st.setdefault("red_seen", {})
+    key = f"{pr['number']}:{pr['headRefOid']}"
+    if len(seen) > 500:
+        seen.clear()
+    first = seen.setdefault(key, ctx["now"])
+    if ctx["now"] - first < RED_HOUR_S:
+        return False
+    return write_gap_row(f"G19.488-red-hour-pr{pr['number']}", "OPEN (a red pull request stood an hour with no repair job, NOT started)",
+                         f"PR {pr['number']} ({pr['headRefName']}) has been red for over an hour and no repair job started for it.\n\n"
+                         "Find why the rule red_fix did not start its job and repair the cause. Done when a repair job runs on it.")
+
+
 def rule_red_fix(p, cfg, st, ctx):
     from ..method import strikes
     held, out = _waits_for_main(p, st, ctx)
@@ -2481,6 +2500,7 @@ def rule_red_fix(p, cfg, st, ctx):
                 continue
         if _no_job_needed(p, pr, ctx):
             continue                                     # its own job is at work and sees the red; looked at again next pass
+        _say_red_hour(st, ctx, pr)
         plan = _plan_for(p, cfg, ctx, pr)                # a red PR is plan work: no job row is no reason to wait
         log = p.failed_log(head)
         bp = _brief_dir() / f"fix-pr{n}-{head[:8]}.md"
