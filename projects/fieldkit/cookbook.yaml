@@ -951,3 +951,9 @@ procedures:
     steps:
       - {id: P1, does: "Read the line the keeper prints while it rests; it names the programs the last round started most often, and that call is the one to take out or to ask once for all rows.", say: {es: "Read the line the keeper prints while it rests; it names the programs the last round started most often, and that call is the one to take out or to ask once for all rows.", it: "Read the line the keeper prints while it rests; it names the programs the last round started most often, and that call is the one to take out or to ask once for all rows.", pt: "Read the line the keeper prints while it rests; it names the programs the last round started most often, and that call is the one to take out or to ask once for all rows.", ro: "Read the line the keeper prints while it rests; it names the programs the last round started most often, and that call is the one to take out or to ask once for all rows."},
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_starts_what.py]}
+
+  - id: the-train-stops-on-a-rule-whose-proof-moved
+    title: "The merge train stops with push-refused: a rule's proof is not a file here"
+    steps:
+      - {id: M1, does: "Read the last line of the train's journal, because a batch is refused whole when one change moves or removes a file that a rule in fieldkit/method/dont.yaml names as proof; a plan row that moved to docs/plan/done is found there by mistakes.proof_there, any other moved proof is repaired inside the change that moved it.",
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_dont.py]}
