@@ -14,17 +14,24 @@ from fieldkit.voice.doctor import GRADE
 
 
 # Windows must be untouched. The owner's instruction on 2026-10-13 was explicit:
-# it already works there, leave it alone. Every entry point must refuse.
-@pytest.mark.parametrize("fn", ["doctor", "plan", "apply", "clean", "speak"])
+# it already works there, leave it alone. Every entry point that sets up or changes a voice must refuse.
+@pytest.mark.parametrize("fn", ["doctor", "plan", "apply", "clean"])
 def test_windows_is_never_touched(fn):
     f = getattr(voice, fn, None) or getattr(vinstall, fn)
-    out = f("hello", platform="win32") if fn == "speak" else f(platform="win32")
-    if fn == "speak":
-        assert out == "not-this-platform"
-    else:
-        assert out["status"] == "not-this-platform"
-        assert out["why"]
-        assert not out.get("done") and not out.get("steps") and not out.get("remove")
+    out = f(platform="win32")
+    assert out["status"] == "not-this-platform"
+    assert out["why"]
+    assert not out.get("done") and not out.get("steps") and not out.get("remove")
+
+
+def test_g19_516_say_is_heard_on_windows_through_the_voice_it_already_has(monkeypatch):
+    """Owner, 2026-12-28 (inbox 733): asked to answer aloud, the AI got `not-this-platform` and said nothing."""
+    from fieldkit.buildh import herald
+    said = []
+    monkeypatch.setattr(herald, "say", lambda text, **k: said.append((text, k.get("platform"))) or "spoken")
+    assert voice.speak("hello", platform="win32") == "spoken" and said == [("hello", "win32")]
+    monkeypatch.setattr(herald, "say", lambda text, **k: "printed")
+    assert voice.speak("hello", platform="win32") == "no-voice", "no voice is said, never called spoken"
 
 
 # An engine that merely EXISTS is not good enough. The old check returned ok for
@@ -197,3 +204,14 @@ def test_rubberband_is_in_the_install_list():
         assert "rubberband-cli" in vinstall._apt_missing()
     finally:
         _sh.which = real
+
+
+def test_g19_516_the_say_command_writes_the_sentence_too_heard_or_not(monkeypatch, capsys):
+    """Owner, 2026-12-28: speak AND write, both: a person who cannot hear reads the same words."""
+    from fieldkit import cli
+    for result, word in (("spoken", "spoken aloud"), ("no-voice", "NOT spoken")):
+        monkeypatch.setattr(voice, "speak", lambda text, r=result: r)
+        code = cli.main(["voice", "say", "the", "build", "is", "done"])
+        out = capsys.readouterr().out
+        assert out.splitlines()[0] == "the build is done" and f"[{result}] {word}" in out, out
+        assert code == (0 if result == "spoken" else 3)
