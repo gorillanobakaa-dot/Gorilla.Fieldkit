@@ -719,6 +719,14 @@ procedures:
       - {id: G1, does: "Read the goal status: a goal after planner failures shows waiting with the time of its next try, never blocked for good.", say: {es: "Read the goal status: a goal after planner failures shows waiting with the time of its next try, never blocked for good.", it: "Read the goal status: a goal after planner failures shows waiting with the time of its next try, never blocked for good.", pt: "Read the goal status: a goal after planner failures shows waiting with the time of its next try, never blocked for good.", ro: "Read the goal status: a goal after planner failures shows waiting with the time of its next try, never blocked for good."},
          run: "fieldkit goal status", check: "fieldkit goal status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cookbook_steps.py]}
 
+  - id: where-is-the-roadmap
+    title: "Where the roadmap and the plan are: the same page from the command line and from the file"
+    steps:
+      - {id: W1, does: "Type the roadmap command in any folder; a folder with no project shows the newest job page and the path of its file.", say: {es: "Type the roadmap command in any folder; a folder with no project shows the newest job page and the path of its file.", it: "Type the roadmap command in any folder; a folder with no project shows the newest job page and the path of its file.", pt: "Type the roadmap command in any folder; a folder with no project shows the newest job page and the path of its file.", ro: "Type the roadmap command in any folder; a folder with no project shows the newest job page and the path of its file."},
+         run: "fieldkit roadmap", check: "fieldkit roadmap", systems: [linux, windows, macos], next: W2, enforced_by: [ci:test_roadmap.py]}
+      - {id: W2, does: "List every roadmap with its file and how old each is.", say: {es: "List every roadmap with its file and how old each is.", it: "List every roadmap with its file and how old each is.", pt: "List every roadmap with its file and how old each is.", ro: "List every roadmap with its file and how old each is."},
+         run: "fieldkit roadmap list", check: "fieldkit roadmap list", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_roadmap.py]}
+
   - id: the-installed-copy-runs-old-code
     title: "The installed command runs old code while merges sit unused: check the install stamp"
     steps:

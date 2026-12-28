@@ -168,7 +168,41 @@ def language(code, emit):
                 f"Language: {uilang.NAMES[now]}. To change it: fk roadmap language CODE ({', '.join(uilang.LANGUAGES)})")
 
 
-def view(folder, as_json=False):
+def newest_job_page(folder, jobs=None):
+    """G19.504: a folder with no project of its own (no roadmap.yaml, no plan rows, no checklist) has no page worth
+    showing: `fk roadmap` typed in the home folder printed three empty stages while the real page lay on the Desktop.
+    -> (job name, its file, the lines the keeper last wrote there) of the newest job that has a page, else None."""
+    folder = Path(folder).resolve()
+    if (folder / FILE).exists() or guess_stages(folder)[1] != "empty":
+        return None
+    jobs = load_jobs() if jobs is None else jobs
+    for name in reversed(list(jobs)):
+        out = job_out(name, jobs[name])
+        try:
+            return name, out, out.read_text(encoding="utf-8", errors="replace").splitlines(), core.language(jobs[name])
+        except OSError:
+            continue                                    # a job whose page was never written: the next newest
+    return None
+
+
+def show_job_page(page, as_json=False):
+    name, out, lines, lang = page
+    w = core.words(lang)
+    lines = [w["job_page"].format(name=name), w["job_file"].format(file=out), w["job_list"], ""] + lines
+    if as_json:
+        print(json.dumps({"name": name, "job": name, "out": str(out), "lines": lines}, ensure_ascii=False))
+    elif sys.stdout.isatty():
+        from fieldkit.ui import layout
+        layout.show(f"roadmap: {name}", lines, "fk roadmap list: every roadmap and its file")
+    else:
+        print("\n".join(lines))
+    return 0
+
+
+def view(folder, as_json=False, typed=True):
+    page = None if typed else newest_job_page(folder)   # only when no folder was typed: a typed folder is shown as it is
+    if page:
+        return show_job_page(page, as_json)
     cfg = project_cfg(folder)
     first_time(cfg, as_json)
     m = core.model(cfg, Path(folder).resolve())
@@ -269,4 +303,4 @@ def main(args):
         target = Path(folder).resolve() / (cfg.get("out") or "ROADMAP.md")
         text = core.write(cfg, Path(folder).resolve(), target)
         return emit({"ok": True, "out": str(target), "stale": core.STALE_MARK in text}, f"written {target}")
-    return view(folder, js)
+    return view(folder, js, typed=any(not a.startswith("-") for a in rest))

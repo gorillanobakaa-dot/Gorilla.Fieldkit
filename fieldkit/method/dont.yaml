@@ -2241,6 +2241,11 @@ rules:
     cost: "2026-12-27 05:38-10:37: Fieldkit ran as a copy in site-packages for five hours. `fieldkit rules hooks --held` crashed with FileNotFoundError site-packages/rules/song.yaml, so no session could read the hook notes held back for it. rules.py, rules_lint.py and rules_principles.py had asked rules_root since 2026-12-15 (G15.23); rules_song.py, memory_trace.py and rules_repos.py had not, and no test read the other readers."
     do: "Write `ROOT = rules_root(Path(__file__).resolve().parents[1])` (fieldkit/core/rulesroot.py): a checkout answers itself, a copy answers the folder it was built from. tests/test_rules_readers_wheel.py reads every module and refuses the next reader of rules/ that keeps the folder of its code. Cookbook: rules-crash-from-a-copied-install."
     proof: "tests/test_rules_readers_wheel.py"
+  - id: message.a-command-shows-the-same-data-from-any-folder
+    dont: "Let a status command answer from the folder it is typed in when that folder has nothing, and print an empty template as if it were the state."
+    cost: "2026-12-28 10:19: the owner typed `fk roadmap` in the home folder and got three empty stages (First step, Second step, Done) while the real page (135 of 221 done) lay in a Desktop folder nobody had named. On a computer with no desktop the command line is the only door."
+    do: "A folder with no project of its own shows the newest job page the keeper wrote, with the path of its file in the second line (roadmap.cli.newest_job_page); a typed folder and a real project are shown as they are. Cookbook: where-is-the-roadmap."
+    proof: "tests/test_roadmap.py"
   - id: loop.a-note-is-not-a-release
     dont: "Say a wait to one reader (a note to Zero) and call it ended."
     cost: "2026-12-27: a helper listed about 20 notes and 30 parking states; many were told to one reader only."
