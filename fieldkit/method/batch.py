@@ -2053,16 +2053,20 @@ def red_to_merge_minutes(rows):
     first (`read_journal`); a batch with no `opened` row has no members to follow and is left out."""
     members, red_at, out = {}, {}, []
     for r in rows:
-        k, n = r.get("kind"), r.get("pr")
+        k = r.get("kind")
         if k == "opened":
-            members[n] = list(r.get("members") or [])
-        elif k == "ci" and r.get("state") == "red" and n in members:
-            red_at.setdefault(n, r["at"])
-        elif k == "merged" and n not in red_at:
-            for red_pr, at in list(red_at.items()):
-                for m in set(r.get("members") or []) & set(members[red_pr]):
-                    out.append((m, _minutes_between(at, r["at"])))
+            members[r.get("pr")] = list(r.get("members") or [])
+        elif k == "ci" and r.get("state") == "red" and r.get("pr") in members:
+            red_at.setdefault(r["pr"], r["at"])
+        elif k == "merged" and r.get("pr") not in red_at:
+            out += _after_red(r, members, red_at)
     return out
+
+
+def _after_red(merged, members, red_at):
+    """The (member, minutes) pairs one `merged` row gives: its members that sat in a red batch."""
+    return [(m, _minutes_between(at, merged["at"])) for red_pr, at in red_at.items()
+            for m in set(merged.get("members") or []) & set(members[red_pr])]
 
 
 def _minutes_between(a, b):
