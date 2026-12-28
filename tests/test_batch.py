@@ -203,7 +203,7 @@ def test_collect_with_only_reads_no_ci_of_a_pr_not_asked_for(world):
     asked = []
     real = gh.required_ok
     gh.required_ok = lambda head, need: asked.append(head) or real(head, need)
-    assert batch.collect(gh, POL, parked=no_parked, only=[0]) == {"take": [], "left": []}
+    assert batch.collect(gh, POL, parked=no_parked, only=[0]) == {"take": [], "left": [], "reads": 0, "unread": 0}
     assert asked == []
     assert [m["pr"] for m in batch.collect(gh, POL, parked=no_parked, only=[3])["take"]] == [3] and len(asked) == 1
 
@@ -240,6 +240,7 @@ def test_collect_reads_no_ci_once_the_batch_is_full_and_stops_at_its_read_budget
     got = batch.collect(gh, POL, 1, parked=no_parked)
     assert got["take"] == [] and len(asked) == 4                             # budget max(2 x 1, 4)
     assert sum("read budget" in x["why"] for x in got["left"]) == 4
+    assert (got["reads"], got["unread"]) == (4, 4)                           # G19.288 W22: the reads left are said
 
 
 # -- 1. collect: only PRs green at their own head ----------------------------------------------------------------------
