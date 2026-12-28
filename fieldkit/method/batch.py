@@ -2045,3 +2045,22 @@ def main(argv=None, prog="fieldkit ship batch"):
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def red_to_merge_minutes(rows):
+    """G19.507 step 2: from the journal, the minutes from a batch's red verdict to the merge of each member that was
+    green: [(member, minutes)]. A member counts when a later `merged` row of ANOTHER batch holds it. Rows come oldest
+    first (`read_journal`); a batch with no `opened` row has no members to follow and is left out."""
+    fmt, members, red_at, out = "%Y-%m-%d %H:%M:%S", {}, {}, []
+    for r in rows:
+        k, n = r.get("kind"), r.get("pr")
+        if k == "opened":
+            members[n] = list(r.get("members") or [])
+        elif k == "ci" and r.get("state") == "red" and n in members:
+            red_at.setdefault(n, r["at"])
+        elif k == "merged" and n not in red_at:
+            for red_pr, at in list(red_at.items()):
+                for m in set(r.get("members") or []) & set(members[red_pr]):
+                    out.append((m, round((time.mktime(time.strptime(r["at"], fmt)) -
+                                          time.mktime(time.strptime(at, fmt))) / 60, 1)))
+    return out
