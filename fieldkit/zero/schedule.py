@@ -339,13 +339,18 @@ def follow_update(apply_fn=None):
     py, root = python_exe(), settings.state_root()
     state = Path(root) / "state" / "coordination"
     out = []
-    ls = task_listing() if sys.platform == "win32" else None   # one ask for all five timers
+    memo = {}
+
+    def ls():   # one ask for all five timers, and only when a timer may need writing (a quiet round starts nothing)
+        if "v" not in memo:
+            memo["v"] = task_listing() if sys.platform == "win32" else None
+        return memo["v"]
     for name, steps, on in (
-            (NET["task"], plan(python=py, root=root, state=state), lambda: scheduled(listing=ls)[0]),
+            (NET["task"], plan(python=py, root=root, state=state), lambda: scheduled(listing=ls())[0]),
             (hog.TASK, hog.plan(python=py, root=root), lambda: hog.scheduled()[0]),
-            (card["task"], plan(python=py, root=root, state=state, job=card), lambda: scheduled(job=card, listing=ls)[0]),
-            (CAPTURE_JOB["task"], plan(python=py, root=root, state=state, job=CAPTURE_JOB), lambda: enabled(CAPTURE_JOB, listing=ls)),
-            (thermal.TASK, thermal.steps(py, root), lambda: enabled(thermal.JOB, listing=ls))):
+            (card["task"], plan(python=py, root=root, state=state, job=card), lambda: scheduled(job=card, listing=ls())[0]),
+            (CAPTURE_JOB["task"], plan(python=py, root=root, state=state, job=CAPTURE_JOB), lambda: enabled(CAPTURE_JOB, listing=ls())),
+            (thermal.TASK, thermal.steps(py, root), lambda: enabled(thermal.JOB, listing=ls()))):
         if differs(steps) and on():
             rc = (apply_fn or (lambda s: apply(s, say=lambda *_: None)))(steps)
             out.append(name + ("" if rc == 0 else " NOT written"))

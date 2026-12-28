@@ -101,7 +101,7 @@ def test_the_other_timers_follow_an_update_only_when_they_are_on(tree, tmp_path,
     monkeypatch.setattr(hog_install, "plan", lambda **kw: [("write", tmp_path / "hog.txt", str(kw["root"]))])
     monkeypatch.setattr(schedule, "plan", lambda **kw: [("write", tmp_path / ("card.txt" if kw.get("job") else "net.txt"),
                                                          str(kw["root"]))])
-    monkeypatch.setattr(schedule, "scheduled", lambda job=None: (on, ""))
+    monkeypatch.setattr(schedule, "scheduled", lambda job=None, listing=None: (on, ""))
     monkeypatch.setattr(hog_install, "scheduled", lambda: (on, ""))
     monkeypatch.setattr(schedule, "enabled", lambda job, **kw: False)     # capture and thermal: own test below
     for f in ("hog.txt", "net.txt", "card.txt"):        # the weekly scorecard too: its older task had a logon trigger
