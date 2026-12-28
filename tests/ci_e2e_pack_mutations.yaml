@@ -27,8 +27,8 @@
   why: a red e2e script leaves the run green
 - file: .github/ci_e2e_run.py
   swap:
-  - 'rc = call(argv_of(command), env=own_env(Path(root) / f"{k:02d}"))'
-  - 'rc = call(argv_of(command), env=own_env(Path(root)))'
+  - 'rc = call(argv_of(command), env=pack_env(Path(root) / f"{k:02d}", command))'
+  - 'rc = call(argv_of(command), env=pack_env(Path(root), command))'
   why: every script shares one HOME and one temp folder
 - file: .github/ci_e2e_run.py
   swap:
