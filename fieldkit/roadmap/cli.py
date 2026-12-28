@@ -116,6 +116,17 @@ def project_cfg(folder):
 
 # ---- commands --------------------------------------------------------------------------------------------------
 
+def _refresh_plan_copy(job):
+    """G19.504: write the master plan copy named by the job's `plan_copy` key. -> {plan_copy} or {plan_copy_error}.
+    A failure is said in the result, never raised: the roadmap page itself is already written."""
+    from fieldkit import masterplan
+    try:
+        path, _note = masterplan.write_copy(job_repo(job), job["plan_copy"])
+        return {"plan_copy": str(path)} if path else {"plan_copy_error": "no copy path"}
+    except OSError as e:
+        return {"plan_copy_error": str(e)}
+
+
 def tick(force=False, now=None, jobs=None):
     """Refresh each job that is due (every 15 min at most). Reads only. -> list of {job, out, refreshed, stale}."""
     res = []
@@ -127,7 +138,10 @@ def tick(force=False, now=None, jobs=None):
             except OSError as e:                      # one page that cannot be written never stops the other pages
                 res.append({"job": name, "out": str(out), "refreshed": True, "stale": True, "error": str(e)})
                 continue
-            res.append({"job": name, "out": str(out), "refreshed": True, "stale": core.STALE_MARK in text})
+            row = {"job": name, "out": str(out), "refreshed": True, "stale": core.STALE_MARK in text}
+            if job.get("plan_copy"):                  # G19.504: the master plan copy beside the page, in the same pass
+                row.update(_refresh_plan_copy(job))
+            res.append(row)
         else:
             res.append({"job": name, "out": str(out), "refreshed": False, "stale": False})
     return res
