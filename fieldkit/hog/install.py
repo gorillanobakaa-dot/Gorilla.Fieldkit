@@ -164,12 +164,16 @@ def main(apply=False, remove=False):
     return rc
 
 
+def _listed(listing):
+    return TASK in listing, (f"{TASK} {listing[TASK]}" if TASK in listing else f"{TASK} not installed")
+
+
 def scheduled(platform=None, run=fkproc.run, listing=None):
     """`listing` (zero.schedule.task_listing, G19.511) answers a Windows ask from one `schtasks /Query` read earlier."""
     platform = platform or sys.platform
+    if platform == "win32" and listing is not None:
+        return _listed(listing)
     try:
-        if platform == "win32" and listing is not None:
-            return TASK in listing, (f"{TASK} {listing[TASK]}" if TASK in listing else f"{TASK} not installed")
         if platform == "win32":
             r = run(["schtasks", "/Query", "/TN", TASK], capture_output=True, text=True, timeout=20)
         elif platform.startswith("linux"):
