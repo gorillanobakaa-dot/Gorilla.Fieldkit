@@ -272,8 +272,11 @@ def source_archive_assets(assets, directory, version, policy=None):
 LONG_WAIT_S = 3600
 
 
-def note_long_wait(slug, path, delay, now):
-    """A wait over one hour is said and stored (state/releasegate/waits.jsonl) so the keeper can read it again."""
+def note_wait(slug, path, delay, now):
+    """Say each rate-limit wait; one over an hour is also stored (state/releasegate/waits.jsonl) for the keeper."""
+    print(f"GitHub rate limited {path or slug}: waiting {delay} s for the reset", file=sys.stderr)
+    if delay <= LONG_WAIT_S:
+        return
     print(f"GitHub rate limit: this release waits more than one hour ({delay} s); the wait goes on and is recorded "
           f"in state/releasegate/waits.jsonl", file=sys.stderr)
     from . import releasegate
@@ -331,9 +334,7 @@ class GitHub:
             delay = retry_delay(int(status[1]), headers, body, self.now(), attempt) if status else None
             if delay is None:
                 raise Refused((result.stderr or body or "GitHub did not return an HTTP response").strip()[-500:])
-            print(f"GitHub rate limited {path or self.slug}: waiting {delay} s for the reset", file=sys.stderr)
-            if delay > LONG_WAIT_S:
-                note_long_wait(self.slug, path, delay, self.now())
+            note_wait(self.slug, path, delay, self.now())
             self.pause(delay)  # a rate limit is waited out, never a reason to end the release
 
     def releases(self):
