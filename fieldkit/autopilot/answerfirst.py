@@ -33,9 +33,15 @@ def _kind(e):
     """'text' (the AI wrote words), 'tool' (a tool call or its result), or ''."""
     content = (e.get("message") or {}).get("content")
     parts = [c for c in content if isinstance(c, dict)] if isinstance(content, list) else []
-    if e.get("type") == "assistant" and (isinstance(content, str) and content or any(c.get("text", "").strip() for c in parts)):
+    if e.get("type") == "assistant" and _has_words(content, parts):
         return "text"
     return "tool" if {c.get("type") for c in parts} & {"tool_use", "tool_result"} else ""
+
+
+def _has_words(content, parts):
+    if isinstance(content, str):
+        return bool(content.strip())
+    return any(str(c.get("text", "")).strip() for c in parts)
 
 
 def _mid_work(path):
