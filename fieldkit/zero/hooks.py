@@ -214,7 +214,9 @@ def receive(agent, event, raw, receive_line=None):
     zero_on = switch.enabled()
     text = receive_line(call, event) if zero_on else ""
     from . import anchor                              # the Zero seat holder gets its anchor back
-    text = "\n".join(x for x in (text, anchor.inject_for(sid, agent, event) if zero_on else "") if x)
+    from .listen import hook_order                    # G19.477 step 3: the alarm's three lines, every agent with hooks
+    text = "\n".join(x for x in (text, anchor.inject_for(sid, agent, event) if zero_on else "",
+                                  hook_order() if zero_on else "") if x)
     from ..tokens import goal_cost                    # the cost warning before /goal or /loop (G15.38), every agent
     goal = goal_cost.hook_line({**call, "prompt": prompt if isinstance(prompt, str) else "",
                                 "model": raw.get("model")}, event, agent)
