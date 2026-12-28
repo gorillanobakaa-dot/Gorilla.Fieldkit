@@ -120,3 +120,11 @@ def test_the_hook_starts_one_program_per_gate_group():
     for old in ("-m fieldkit docs assign", "-m fieldkit mutate --staged", "-m fieldkit privacy scan",
                 "-m fieldkit integration check", "-m fieldkit plan master check", "-m fieldkit.method.identity"):
         assert old not in text
+
+
+def test_g19_518_the_hook_has_no_more_python_start_sites_than_written_down():
+    """G19.518 step 5: a ceiling on the places the commit hook starts Python (29 on 2026-12-28, after step 2)."""
+    import pathlib
+    text = (pathlib.Path(__file__).resolve().parents[1] / "hooks" / "pre-commit").read_text(encoding="utf-8")
+    code = "\n".join(ln for ln in text.splitlines() if not ln.lstrip().startswith("#"))
+    assert code.count('"$PY"') <= 29
