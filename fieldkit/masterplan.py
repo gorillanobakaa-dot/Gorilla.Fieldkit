@@ -121,6 +121,25 @@ def counts(root=None, rows=None):
             "private": sum(1 for r in rows.values() if r["private"])}
 
 
+def merged_waiting():
+    """G19.458 step 5: -> how many open rows are merged and wait for the keeper's mark (read from the keeper's own
+    record of its last pass, no GitHub call); None when that record cannot be read."""
+    try:
+        from .lifecycle import keeper, slotfill
+        waits = (keeper.load_state() or {}).get("slot_waits") or {}
+        return sum(1 for why in waits.values() if why == slotfill.WAITS_MARK)
+    except Exception:  # noqa: BLE001 - unreadable: the count is not said, never guessed
+        return None
+
+
+def _left_text(root, as_json):
+    """The answer of `fk master left`: the count line, and how many merged rows wait for the mark (G19.458)."""
+    w = merged_waiting()
+    if as_json:
+        return json.dumps({**counts(root), "merged_waiting_mark": w})
+    return left_line(root) + (f"; {w} of them merged, waiting for the mark" if w else "")
+
+
 def left_line(root=None, earlier=True):
     """The open plan first, in one line; earlier plans from the counts stored in docs/plan/OPEN.md (G19.167).
     earlier=False: the line every hook and brief carries names the open plan only (a closed plan costs no words there)."""
@@ -605,7 +624,7 @@ def main(argv=None):
     root = Path(a.repo)
     try:
         if a.verb == "left":
-            print(json.dumps(counts(root)) if a.json else left_line(root))
+            print(_left_text(root, a.json))
             print("NEXT: fk master render (the owner's copy), fk master check (a second list?)")
             return 0
         if a.verb in ("close", "closed", "verify"):
