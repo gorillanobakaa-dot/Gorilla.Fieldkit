@@ -268,6 +268,15 @@ def _status_notes(led, port):
     return left_marked_line(led, live) + unread_rows_line(_row_files(getattr(port, "repo", None)))
 
 
+def capped_line(st):
+    """G19.263: how many wake findings wait over the daily cap, and since when (each opens again 24 h after it was capped)."""
+    w, at = st.get("woken") or {}, st.get("capped_at") or {}
+    t = sorted(at[k] for k, v in w.items() if v == "capped" and k in at)
+    if not t:
+        return ""
+    return f"{len(t)} job(s) queued over the daily cap, oldest since {time.strftime('%H:%M', time.localtime(t[0]))}\n"
+
+
 def place_use(led, now, cap, hours=2.0, live=None):
     """Pure: -> (used, offered) place-minutes of the last `hours`. A job counts from its start to its report; a job
     still marked started counts to `now` only when it holds a place (`live`: its ids), so the older jobs the ledger
@@ -3954,7 +3963,7 @@ def _status(as_json):
          "last": last_actions(5), "rest": _hog.rest_line("keeper tick")}
     print(json.dumps(d, indent=1, ensure_ascii=False) if as_json else
           f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n" +
-          alarm_screen_lines() + _status_notes(led, port) +
+          alarm_screen_lines() + _status_notes(led, port) + capped_line(load_state()) +
           (d["rest"] + "\n" if d["rest"] else "") +
           "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
     return 0
