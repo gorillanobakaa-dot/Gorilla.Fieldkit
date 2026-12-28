@@ -709,7 +709,7 @@ def github_unread_said(st, waits):
     if n != 2:
         return ""
     line = ("Every plan row says GitHub was not read, twice in a row. Look first at the changes live on this computer: "
-            "`fieldkit livehere status`.")
+            "`fieldkit installed live --list`.")
     st["github_unread_line"] = line
     print(line, file=__import__("sys").stderr)
     return line
