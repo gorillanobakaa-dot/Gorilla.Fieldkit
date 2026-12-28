@@ -293,3 +293,59 @@ def test_g19_288_ship_status_shows_the_hotfix_limit_in_force(tmp_path, monkeypat
     monkeypatch.setattr(releasegate, "hotfix_limit", lambda: 7)
     rep = ship.status(str(tmp_path), fetch=False)
     assert rep["branch"] == "work" and rep["hotfix_limit"] == 7
+
+
+def test_g19_338_a_broken_hotfix_limit_fails_closed_not_to_one(monkeypatch):
+    from fieldkit.method import releasegate as rg
+    monkeypatch.setattr(rg, "_cfg", lambda: {"hotfix_limit": "ten"})
+    with pytest.raises(rg.ConfigUnreadable, match="hotfix_limit"):          # the case is there: the value is broken
+        rg.hotfix_limit()
+    r = rg.guard("o/r", tag="v1", hotfix="why", last=("v0", 0), now=10.0, hours=24)
+    assert r["ok"] is False and r["state"] == "gate-config-unreadable"
+
+
+def test_g19_338_a_failed_publish_gives_its_hotfix_slot_back_and_both_paths_name_their_source(monkeypatch, tmp_path):
+    _state(monkeypatch, tmp_path)
+    ledger = tmp_path / "releasegate" / "hotfixes.jsonl"
+    assert rg.guard("o/r", "v2-linux", "fix", last=("v1-linux", NOW - H), now=NOW)["ok"]
+    assert rg.guard("o/r", "v3-linux", "fix", last=("v1-linux", NOW - H), now=NOW)["ok"]
+    assert len(ledger.read_text().splitlines()) == 2
+    assert rg.give_back_hotfix("o/r", "v2-linux") is True
+    rows = [json.loads(l) for l in ledger.read_text().splitlines()]
+    assert [r["tag"] for r in rows] == ["v3-linux"]
+    assert rg.give_back_hotfix("o/r", "v9-linux") is False
+    recent = [("v1-linux", NOW)]
+    for i in range(4, 13):
+        rg.guard("o/r", f"v{i}-linux", "fix", last=recent, now=NOW)
+    local = rg.guard("o/r", "v99-linux", "x", last=recent, now=NOW)
+    assert local["state"] == "hotfix-used" and "local ledger" in local["error"]
+    pub = [(f"v{i}-linux", NOW - i) for i in range(11)]   # the first of a chain is no hotfix: 11 releases = 10 hotfixes
+    hist = rg.guard("o/r", "v99-linux", "x", last=pub, now=NOW, published_only=True)
+    assert hist["state"] == "hotfix-used" and "GitHub history" in hist["error"]
+
+
+def test_g19_339_a_release_wait_past_an_hour_says_so_and_a_failed_room_note_is_logged(tmp_path, monkeypatch, capsys):
+    import json
+    import sys
+    import types
+
+    from fieldkit.method import releasecandidate as rc, releasegate
+
+    monkeypatch.setenv("FIELDKIT_STATE_DIR", str(tmp_path))
+    boom = types.ModuleType("fieldkit.zero.net")
+    boom.append = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("room down"))
+    monkeypatch.setitem(sys.modules, "fieldkit.zero.net", boom)
+    monkeypatch.setattr("fieldkit.zero.net", boom, raising=False)
+    releasegate._record("o/r", "v1", "why", 1.0)
+    said = capsys.readouterr().err
+    assert "room down" in said and "the room note of the hotfix v1 failed" in said, said     # what failed, of which release
+    failed = (tmp_path / "releasegate" / "hotfix-note-failures.jsonl").read_text(encoding="utf-8")
+    assert json.loads(failed.splitlines()[0])["failed"] == "room note"
+    assert len((tmp_path / "releasegate" / "hotfixes.jsonl").read_text(encoding="utf-8").splitlines()) == 1
+
+    assert releasegate.backoff() == (60, 4)
+    assert rc.retry_delay(429, {}, "", 0, 9) == 960
+    rc.note_wait("o/r", "releases", 7200, 5.0)
+    assert "over one hour" in capsys.readouterr().err
+    wait = json.loads((tmp_path / "releasegate" / "waits.jsonl").read_text(encoding="utf-8"))
+    assert wait["wait_s"] == 7200

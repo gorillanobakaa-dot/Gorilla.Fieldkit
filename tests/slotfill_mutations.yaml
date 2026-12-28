@@ -94,7 +94,7 @@
   swap: ["    if known:\n        return known", "    if False:\n        return known"]
   why: G18.107 - a pass asks GitHub about every pull request alone again
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["ask Zero through the net, `fieldkit zero send", "ask the owner, `fieldkit inbox add"]
+  swap: ["the keeper reads GitHub with its own sign-in", "Zero reads GitHub with its own sign-in"]
 - file: fieldkit/lifecycle/slotfill.py
   swap: ['        return said_alone(ended[1], row)', '        return ""']
   why: a row whose only job ended blocked gets the same job again five minutes later
@@ -130,3 +130,6 @@
   swap: ["    return mine.get(\"answered_mark\") == mark and now - mine.get(\"answered_at\", now) < AGAIN_AFTER_TRIES_S", "    return mine.get(\"answered_mark\") == mark"]
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["ROWS: ID=done verified: merge commit HASH on main, or ROWS: ID=open:<what is missing>.", "Say what you found."]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    if rec.get(\"pr_closed\") == n:\n        return {}", "    if False:\n        return {}"]
+  tests: [tests/test_row_own_proof.py::test_g19_132_a_closed_unmerged_request_is_asked_once_not_every_round]

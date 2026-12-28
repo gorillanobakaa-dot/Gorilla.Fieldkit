@@ -85,6 +85,10 @@ rules:
   job_folders:            # G18.2: the folders of finished jobs go, also in a run nobody looks at (585 of them on 2026-12-22)
     enabled: true
     every_min: 10
+  job_needs:              # G19.265: the keeper makes the GitHub reads a job asked for (needs.txt), no job waits for Zero
+    enabled: true
+  push_retry:             # G19.273: a push the network refused is sent again here, through the same gates
+    enabled: true
   settings_doctor:        # G11.45: `ship doctor --all` in the background, once a day (desk/github-settings.yaml)
     enabled: true
   gaps:                   # G11.45: once a day, what this computer has that a fresh install would not (fieldkit gaps);
@@ -93,7 +97,15 @@ rules:
     enabled: true
   lost_prs:               # G19.295: once a day each closed pull request main lacks gets one repair row (batch.lost_heads)
     enabled: true
+  launcher_missing:       # G19.238: a missing launcher with a held copy beside it is said once (launcher_guard.held_problems)
+    enabled: true
+  ci_orphans:             # G19.271: once a day a CI result nobody reads is written as a finding (ci_wake.orphans)
+    enabled: true
+  park_ends:              # G19.320: a parked branch with a new green head leaves the park by program (strikes.release_green)
+    enabled: true
   half_written:           # once a day: NAME.PID.tmp files of programs that died while writing are taken away (core/heldfile.py)
+    enabled: true
+  held_builds:            # G19.276: a build refused for heat or fan is started again once the governor is up (thermal/buildguard.ready)
     enabled: true
   mandate_ask:            # G19.268: the renewal of a mandate nothing else covers is asked once, inside the warning window
     enabled: true

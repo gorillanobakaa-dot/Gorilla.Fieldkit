@@ -134,11 +134,23 @@ def test_signed_in_user_is_asked_once_per_run():
     import pytest
     mp = pytest.MonkeyPatch()
     try:
-        mp.setattr(engine, "_try", lambda m, p, b=None: fake(m, p, b))
+        mp.setattr(engine, "_try", lambda m, p, b=None, failed=None: fake(m, p, b))
         for repo in ("me/a", "me/b"):
             rd = audit.Reader.__new__(audit.Reader)
-            rd.owner, rd.shared = "me", shared
+            rd.owner, rd.shared, rd.failed = "me", shared, []
             assert "pro" in rd.concurrency({"free": 1, "pro": 3})[1]
     finally:
         mp.undo()
     assert calls == ["user"]
+
+
+def test_g19_323_a_failed_read_is_reported_as_not_read(monkeypatch):
+    # G19.323 W176: a read that failed (HTTP 503) is kept as NOT READ with GitHub's words, never as an empty answer.
+    def boom(method, path, body=None):
+        raise GhError("HTTP 503: upstream down", status=503)
+
+    monkeypatch.setattr(engine, "api", boom)
+    rd = audit.Reader.__new__(audit.Reader)
+    rd.repo, rd.st, rd.owner, rd._cache, rd.failed = REPO, {"default": "main"}, "me", {}, []
+    assert rd.get("repos/{repo}/rulesets") is None
+    assert rd.failed and "HTTP 503: upstream down" in rd.failed[0]

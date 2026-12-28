@@ -1,0 +1,56 @@
+# G19.476 second round: fieldkit mutate --plan tests/batch_prepare_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_batch_prepared.py tests/test_batch_prepare_start.py
+- file: fieldkit/method/batch.py
+  swap:
+  - '    work = work or train.clone_for(repo, PREPARE_CLONE) '
+  - '    work = work or None; _ = (PREPARE_CLONE,) '
+  why: the preparer never shares the holder's clone
+- file: fieldkit/method/batch.py
+  swap:
+  - '    return [m for m in green if m["pr"] not in inside and (m["pr"], m["head"]) not in _dropped_heads(rows, gates_sig(repo))]'
+  - '    return [m for m in green if m["pr"] not in inside]'
+  why: a member dropped at its head is not prepared again
+- file: fieldkit/method/batch.py
+  swap:
+  - '            drop_prepared(repo, f"the prepared branch cannot be used: {str(e)[:120]}")'
+  - '            raise'
+  why: an unusable prepared branch is dropped and the batch is built as before
+- file: fieldkit/method/batch.py
+  swap:
+  - '            drop_prepared(repo, "the tested batch was red by the runner")'
+  - '        pass'
+  why: a tested batch found red by the runner inside run drops the prepared one (G19.495, the row named a line its test never reached and survived)
+- file: fieldkit/method/batchwatch.py
+  swap:
+  - '    if busy != BATCH_OPEN:'
+  - '    if True:'
+  why: an open tested batch lets the keeper start the next one's preparation
+- file: fieldkit/method/batchwatch.py
+  swap:
+  - '    if marker:   #'
+  - '    if True:   #'
+  why: the preparing run leaves the holder's in-flight marker alone
+- file: fieldkit/method/batch.py
+  swap:
+  - '    while not lock.take():'
+  - '    while False:'
+  why: G19.495 a run that starts while the next batch is still being prepared builds a second one (17 minutes with nothing at GitHub, 2026-12-28)
+- file: fieldkit/method/batch.py
+  swap:
+  - '    lock.release()                                       # only looked: the preparer''s lock is never kept'
+  - '    pass'
+  why: G19.495 the run keeps the preparer's lock and no next batch is prepared again
+- file: fieldkit/method/batch.py
+  swap:
+  - '    return bool(have) and have.get("a_head") == a["headRefOid"] and not turned_green_since(have, take)'
+  - '    return bool(have) and have.get("a_head") == a["headRefOid"]'
+  why: G19.498 a prepared batch is built again when more pull requests turned green since
+- file: fieldkit/method/batch.py
+  swap:
+  - '    tried = have.get("tried") or [[m["pr"], m["head"]] for m in have.get("members") or []]'
+  - '    tried = [[m["pr"], m["head"]] for m in have.get("members") or []]'
+  why: G19.498 a member left out for a conflict was tried and never builds the batch again by itself
+- file: fieldkit/method/batch.py
+  swap:
+  - '    return "-next" + (str(n + 1) if n else "")'
+  - '    return "-next"'
+  why: G19.498 a batch built again within the minute gets a branch name of its own

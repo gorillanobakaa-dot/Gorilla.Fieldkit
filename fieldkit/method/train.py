@@ -318,6 +318,21 @@ class GH:
         except (RuntimeError, ValueError):
             return None
 
+    def slow_parts(self, sha, now_ts):
+        """G19.484: the unfinished parts of `sha` that run past 3 x the middle of their finished sisters. Unreadable -> []."""
+        from fieldkit.method import slowpart
+        try:
+            return slowpart.slow_parts(self._check_times(sha), now_ts)
+        except (RuntimeError, ValueError):
+            return []
+
+    def _check_times(self, sha):
+        rc, out, err = self._gh("api", "--paginate", f"repos/{self.slug}/commits/{sha}/check-runs?per_page=100", "--jq",
+                                ".check_runs[] | {name,started_at,completed_at}")
+        if rc:
+            raise RuntimeError(err.strip())
+        return [json.loads(line) for line in out.splitlines() if line]
+
     def ci_started_after(self, sha, since):
         """True when a CI run for exactly `sha` started after ISO time `since` (main's head commit date): that run
         merged the then-current main, so it tested this combination. Unreadable -> False (fail closed)."""
@@ -1237,7 +1252,23 @@ def _base_and_job(gh, head, base):
 
 
 REQUIRED_POLL_S = 15
-RERUN_POLLS, RERUN_POLL_S = 20, 15                     # P9: up to 5 min for a re-run to leave the red state
+RERUN_SETTLE_S = 300                                   # longest wait for a re-run to leave red (a time, never a count)
+RERUN_POLL_S = 15                                      # first look after a re-run; doubles to 120 s, then until the deadline
+
+
+def rerun_started(gh, head, sleep, clock, deadline, n=None):
+    """G19.299 W120: wait until the re-run has put the head's run back to queued (red left), with a growing pause
+    and no typed count: only the caller's deadline ends the wait. -> False when the PR changed (n given)."""
+    pause = RERUN_POLL_S
+    while True:
+        if n is not None:
+            cur = gh.pr(n)
+            if cur.get("state") != "OPEN" or cur["headRefOid"] != head:
+                return False
+        if gh.ci_state(head)[0] != "red" or clock() >= deadline:
+            return True
+        sleep(pause)
+        pause = min(120, pause * 2)
 NOT_REGISTERED = re.compile(r"required status check|are expected|expected\b.*\bcheck", re.I)
 
 
@@ -1419,11 +1450,11 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
         if not inf or not hasattr(gh, "rerun_failed"):
             break
         k = strikes.infra_reruns(r["branch"], head) + 1
-        if k > strikes.INFRA_RERUNS:
+        if clock() + strikes.infra_backoff(k) >= deadline:   # G19.299 W126: only the budget ends the re-runs, never a count
             strikes.record_infra(r["branch"], head, f"gave up: {inf}", pr=n, gave_up=True)
             return dict(r, ok=False, state="infra", log=log, reruns=reruns,
-                        why=f"runner infrastructure, not counted: {inf} ({strikes.INFRA_RERUNS} automatic re-runs "
-                            f"used on this head)",
+                        why=f"runner infrastructure, not counted: {inf} ({k - 1} automatic re-runs used; the wait "
+                            f"budget ends before the next one)",
                         next=f"the runner is still down: the same CI locally counts (owner 2026-11-11): "
                              f"fieldkit ship ci-local {n}")
         sleep(strikes.infra_backoff(k))
@@ -1437,13 +1468,8 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
             return dict(r, ok=False, state="infra", log=log, reruns=reruns,
                         why=f"runner infrastructure, not counted: {inf}; the re-run was refused: {msg}",
                         next=f"re-run the failed jobs by hand, then ci-wait {n} again")
-        for _ in range(RERUN_POLLS):                    # the re-run puts the workflow run back to queued
-            sleep(RERUN_POLL_S)
-            current = gh.pr(n)
-            if current.get("state") != "OPEN" or current["headRefOid"] != head:
-                return dict(r, ok=False, state="pr-changed", why="the PR changed during the runner retry")
-            if gh.ci_state(head)[0] != "red":
-                break
+        if not rerun_started(gh, head, sleep, clock, min(deadline, clock() + RERUN_SETTLE_S), n=n):
+            return dict(r, ok=False, state="pr-changed", why="the PR changed during the runner retry")
         state, why = wait_green(gh, n, head, max(0, deadline - clock()), sleep, clock)   # G19.299: the rest, not the whole
     r.update(state=state, why=why)
     if reruns:

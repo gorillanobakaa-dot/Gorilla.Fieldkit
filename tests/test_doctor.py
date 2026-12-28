@@ -198,3 +198,14 @@ def test_patch_is_found_next_to_git_and_is_only_a_later_note_on_a_lean_first_run
     assert row["ok"] and "later" in row["detail"] and r["install"] == []
     r = doctor.check(None, pp, req, have_dist=lambda n: "1", which=lambda n: None, h=WIN)
     assert not r["ok"]                                    # a full (not lean) run still asks for it
+
+
+def test_a_missing_launcher_with_a_held_copy_is_a_fail_line_with_the_fix(tmp_path):
+    from fieldkit.core import launcher_guard as lg
+    name = lg.LAUNCHERS[0]
+    (tmp_path / (name + ".held")).write_text("x")
+    assert not (tmp_path / name).exists()
+    lines = lg.held_problems(tmp_path)
+    assert len(lines) == 1 and lines[0].startswith("FAIL " + name) and "Fix:" in lines[0]
+    (tmp_path / name).write_text("x")
+    assert lg.held_problems(tmp_path) == []

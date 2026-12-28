@@ -324,6 +324,21 @@ def restart_policy_finding(registry=None, platform=None):
             "fieldkit wintweak update-no-restart --apply (administrator)")
 
 
+def _launcher_lines():
+    """Print the launcher findings; -> True when a launcher is missing with a held copy beside it."""
+    try:
+        from . import launcher_guard
+        bad = launcher_guard.path_problem()
+        if bad:
+            print(bad)
+        held = launcher_guard.held_problems()
+    except Exception:  # noqa: BLE001 - the doctor must still run
+        return False
+    for line in held:
+        print(line)
+    return bool(held)
+
+
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(prog="python -m fieldkit.core.doctor")
@@ -350,13 +365,9 @@ def main(argv=None):
                 print(line)
         except Exception:  # noqa: BLE001 - informational, never fails the doctor
             pass
-        try:
-            from . import launcher_guard
-            bad = launcher_guard.path_problem()
-            if bad:
-                print(bad)
-        except Exception:  # noqa: BLE001 - informational
-            pass
+        held = _launcher_lines()
+        if held:
+            return 3
         try:                                          # the copy every hook runs from: a plain line when behind main
             from . import installed
             row = installed.inspect_cached(installed.locate_cached())

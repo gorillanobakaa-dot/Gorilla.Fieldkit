@@ -33,11 +33,12 @@ class Reader:
         self.vals = engine.values(self.st)
         self.owner = repo.split("/")[0]
         self._cache = {}
+        self.failed = []   # G19.323: each read that failed, with GitHub's words (said as NOT READ, never as absent)
 
     def get(self, path):
         path = path.format(repo=self.repo, default=self.st["default"], owner=self.owner)
         if path not in self._cache:
-            self._cache[path] = engine._try("GET", path)
+            self._cache[path] = engine._try("GET", path, failed=self.failed)
         return self._cache[path]
 
     def rule(self, typ):
@@ -78,11 +79,13 @@ class Reader:
 
     def concurrency(self, table):
         if "user" not in self.shared:
-            self.shared["user"] = engine._try("GET", "user")
+            self.shared["user"] = engine._try("GET", "user", failed=self.failed)
         me = self.shared["user"]
         if isinstance(me, dict) and me.get("login") == self.owner:
             plan = ((me.get("plan") or {}).get("name") or "free").lower()
             return table.get(plan, table["free"]), f"plan '{plan}'"
+        if self.failed and me is None:   # G19.323: a failed read is NOT READ, not "not readable"
+            return table["free"], "at least; NOT READ (GitHub did not answer for the signed-in user; retry next pass)"
         return table["free"], "at least; this owner's plan is not readable"
 
 

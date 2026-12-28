@@ -1290,6 +1290,15 @@ def _breaker(call):
         return None
 
 
+def _answer_first(call):
+    """G19.485: a person's question that arrived mid-work gets its words before a second tool call (answerfirst.py)."""
+    try:
+        from . import answerfirst
+        return answerfirst.refusal(call) or None
+    except Exception:  # noqa: BLE001 - fails open
+        return None
+
+
 def _retire(call):
     """Zero retires only into a new Zero (fieldkit/zero/retire.py): archive_session on Zero's session is refused until
     the seat was handed over to an UP station and HANDOFF.md was written. Fails open."""
@@ -1736,7 +1745,7 @@ GATES = (("worker-ask", _worker_ask), ("screen-guard", _screen), ("no-card", _no
          ("proof-tamper", _proof_tamper), ("worktree-force", _worktree_force), ("hold", _hold), ("archive-nested", _nested),
          ("archive-permanence", _permanence), ("zero-retire", _retire), ("fanout", _fanout),
          ("cold-wake", _coldwake), ("archive-sitrep", _sitrep), ("stop-jobstate", _jobstate_stop), ("archive-unread", _unread),
-         ("rotate-stop", _rotate_stop), ("breaker", _breaker))
+         ("rotate-stop", _rotate_stop), ("breaker", _breaker), ("answer-first", _answer_first))
 #: teaching refusals: overridable, but the refusal does not advertise the override (a route is almost always right)
 QUIET_GATES = {"tool-router", "search-route", "missing-path"}
 HINT = "\nIf this gate is wrong here "          # hook() keeps this line when say.guard_line rewords the refusal

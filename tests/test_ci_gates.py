@@ -106,7 +106,7 @@ def test_push_is_refused_before_git_when_a_gate_fails(monkeypatch, tmp_path):
     monkeypatch.setattr(ship, "sync", lambda repo, base: {"ok": True, "state": "ahead", "branch": "b", "local": "1"})
     from fieldkit.method import strikes
     from fieldkit.integration import gate
-    monkeypatch.setattr(strikes, "parked_for", lambda b: None)
+    monkeypatch.setattr(strikes, "parked_for", lambda b, **k: None)
     monkeypatch.setattr(gate, "guard", lambda repo, base: {"ok": True})
     pushed = []
     monkeypatch.setattr(ship, "git", lambda *a, **k: pushed.append(a) or SimpleNamespace(returncode=0, stdout="", stderr=""))

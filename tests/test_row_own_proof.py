@@ -214,3 +214,57 @@ def test_the_keeper_closes_the_judged_rows_and_sends_none_twice(tmp_path):
     acts = slotfill.rule_plan_flip(P(), {}, {"rows": {}}, {"led": {}, "now": 1})
     assert sorted(shipped) == ["docs/plan/rows/G1.1.md"] and "every finding below has its verdict" in shipped["docs/plan/rows/G1.1.md"]
     assert [a["key"] for a in acts] == ["row:G1.1", "ship:G1.1"]
+
+
+# --- G19.486: a job of several rows, one pull request each: each row is decided by its own ---------------------------
+
+def test_g19_486_a_row_is_ticked_by_its_own_pull_request_not_by_the_jobs_last_one(tmp_path):
+    """2026-12-28: G19.317's pull request merged at 22:09; the job's pr field named 3637, open; the row waited 3 hours."""
+    folder = tmp_path / "docs" / "plan" / "rows"
+    folder.mkdir(parents=True)
+    for r in ("G1.1", "G1.2"):
+        (folder / f"{r}.md").write_text("---\nstate: OPEN\nplan: a\n---\nText.\n", encoding="utf-8")
+    asked = []
+
+    class P:
+        repo = str(tmp_path)
+
+        def plan_files(self):
+            return "", ""
+
+        def pr_merged(self, n):
+            asked.append(n)
+            return {101: {"merged": True, "state": "MERGED", "sha": "abcdef1234", "text": "G1.1: the first step"}}.get(
+                n, {"merged": False, "state": "OPEN", "sha": "", "text": "G1.2"})
+
+        def ship_flips(self, files, names):
+            return True, "pr"
+
+    st = {"rows": {r: {"job": "J1"} for r in ("G1.1", "G1.2")}}
+    ctx = {"led": {"J1": {"status": "done", "pr": "https://github.com/o/r/pull/102",
+                          "note": "ROWS: G1.1=partly:101 G1.2=done:102"}}, "now": 1}
+    out = slotfill.rule_plan_flip(P(), {}, st, ctx)
+    assert st["rows"]["G1.1"]["job"] == "", "its own pull request is merged: the row is work again"
+    assert any("G1.1" in a["what"] and "PR 101" in a["what"] for a in out), out
+    assert st["rows"]["G1.2"]["job"] == "J1", "the other row still waits on its own, open one"
+    assert slotfill.flip_request({"status": "done", "pr": "x/pull/102", "note": "ROWS: G1.1=blocked:why G1.2=done"}, "G1.2") == 102
+
+
+def test_g19_132_a_closed_unmerged_request_is_asked_once_not_every_round():
+    asked = []
+
+    class P:
+        repo = "."
+
+        def plan_files(self):
+            return "", ""
+
+        def pr_merged(self, n):
+            asked.append(n)
+            return {"merged": False, "state": "CLOSED", "sha": "", "text": ""}
+
+    st = {"rows": {"G1.1": {"job": "J1"}}}
+    ctx = {"led": {"J1": {"status": "done", "pr": "https://github.com/o/r/pull/2665", "note": "ROWS: G1.1=done:2665"}}, "now": 1}
+    for _ in range(3):
+        slotfill.rule_plan_flip(P(), {}, st, ctx)
+    assert len(asked) == 1

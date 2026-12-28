@@ -357,3 +357,20 @@ def test_g19_317_the_next_run_moves_the_new_file_in_place(tmp_path):
     assert heldfile.settle_parked() == 1
     assert target.read_text() == "new" and not (tmp_path / "LIST.md.new").exists()
     assert '"settled"' in (tmp_path / "log.jsonl").read_text()
+
+
+def test_g19_276_a_held_build_starts_when_the_governor_is_up(tmp_path, monkeypatch):
+    from fieldkit.lifecycle import keeper
+    from fieldkit.thermal import buildguard
+    rec = tmp_path / "b.json"
+    rec.write_text("{}", encoding="utf-8")
+    started = []
+    monkeypatch.setattr(keeper, "detached", lambda argv, cwd: started.append((argv, cwd)) or 7)
+    ready = [{"label": "b", "argv": ["x", "y"], "cwd": str(tmp_path), "path": str(rec)}]
+    down = SimpleNamespace(held_builds=lambda: [])
+    up = SimpleNamespace(held_builds=lambda: ready)
+    assert keeper.RULES["held_builds"](down, {}, {}, {"now": 1.0}) == [] and not started
+    acts = keeper.RULES["held_builds"](up, {}, {}, {"now": 1.0})
+    assert started == [(["x", "y"], str(tmp_path))] and not rec.exists() and "started" in acts[0]["what"]
+    assert yaml.safe_load(keeper.DATA.read_text(encoding="utf-8"))["rules"]["held_builds"]["enabled"]
+    assert buildguard.ready(home=tmp_path, refusal_fn=lambda: "hot") == []

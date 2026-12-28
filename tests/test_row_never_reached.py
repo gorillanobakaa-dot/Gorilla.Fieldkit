@@ -66,9 +66,12 @@ def test_the_whole_reason_is_kept_up_to_the_next_rows_word():
     assert batchrows.outcomes(REPORT)["G17.62"] == ("partly", "2164")
 
 
-def test_a_reason_is_cut_at_a_length_the_state_file_can_carry():
-    said = batchrows.whole("ROWS: F4=blocked:" + "word " * 100)
-    assert len(said["F4"][1]) <= batchrows.WHY_MAX and said["F4"][1].startswith("word word")
+def test_a_long_reason_is_kept_whole_so_its_last_part_still_decides():
+    # G19.288 W95: a cut at WHY_MAX lost the end of a reason, where "not started" is read
+    long = "word " * 100 + ", not started"
+    said = batchrows.whole("ROWS: F4=blocked:" + long)
+    assert said["F4"][1] == long.strip()
+    assert batchrows.reached(*said["F4"]) is False
 
 
 @pytest.mark.parametrize("row", ["G18.7", "G18.20"])
@@ -92,3 +95,26 @@ def test_a_row_whose_sentence_says_not_started_loses_no_try_and_is_not_closed_as
     assert (tries, done_no_pr) == (0, False)
     assert slotfill.ledger_look(led, "G18.10")[1] == 1
 
+
+# ---------------------------------------------------------------- G19.494: a job that said nothing about a row gave no answer
+
+SAID_NOTHING = "Nothing was finished in this session. The worktree is clean and I did not change any code or push."
+
+
+def test_g19_494_a_job_of_several_rows_that_names_none_answered_none():
+    """2026-12-28 04:10: rows G19.132, G19.229 and G19.246 shared one job that ended with these words and no pull
+    request; each was read as "nothing left to do" and waited for a change in its own text."""
+    led = {"J1": {"status": "done", "at": "2026-12-27 21:53:56", "brief": "row-F4-F5-F6.md", "note": SAID_NOTHING}}
+    live, tries, done_no_pr, ended = slotfill.ledger_look(led, "F4")
+    assert (tries, done_no_pr) == (1, False), "it used a try; it is no answer that main has the work"
+
+
+def test_g19_494_a_job_of_one_row_that_ends_done_with_no_request_answered_it():
+    led = {"J1": {"status": "done", "at": "2026-12-27 21:53:56", "brief": "row-F4.md",
+                  "note": "F4 is already on main, so this job needed no code and no pull request."}}
+    assert slotfill.ledger_look(led, "F4")[2] is True
+
+
+def test_g19_494_a_row_named_done_in_the_rows_line_is_answered():
+    led = {"J1": {"status": "done", "at": "2026-12-27 21:53:56", "brief": "row-F4-F5.md", "note": "ROWS: F4=done F5=partly:9"}}
+    assert slotfill.ledger_look(led, "F4")[2] is True

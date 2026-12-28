@@ -6,6 +6,12 @@
 # (v1.2.3) counts as its own kind, so a plain project still gets one release per batch. `--hotfix WHY` is the logged
 # escape inside one system's window. The owner raised the logged hotfix limit on 2026-11-18.
 min_hours: 24      # G19.251: owner rule, value kept
+# G19.339: the wait on GitHub's rate limit with no reset header is base_s * 2^min(attempt, max_doublings) seconds
+# (60 s, doubling up to 960 s). Source: the code's own values since the first release, kept as they were
+# (no owner order or measurement beside them; change them here with a measured reason).
+rate_limit_backoff:
+  base_s: 60
+  max_doublings: 4
 hotfix_limit: 10   # G19.251: owner rule (2026-11-18), value kept
 # suffix word -> system; a word not listed is its own system
 systems:

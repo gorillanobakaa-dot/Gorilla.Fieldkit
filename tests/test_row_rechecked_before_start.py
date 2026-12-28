@@ -182,8 +182,9 @@ def test_a_request_opened_while_the_pass_ran_holds_its_row(env, monkeypatch):
 
 def test_github_down_holds_no_row(env):
     env.row_requests = lambda: 1 / 0
-    run(env, {}, {})
-    assert [b.name for b, _ in env.started] == ["row-F4.md"], "the ledger decides alone, as before"
+    st = run(env, {}, {})
+    assert env.started == [], "G19.481: a list that could not be read starts no row"
+    assert "GitHub not read" in st["slot_waits"]["F4"]
 
 
 def test_the_list_names_the_rows_of_every_open_request_but_a_parked_one(monkeypatch):
@@ -385,6 +386,36 @@ def test_g19_472_a_job_that_died_before_a_model_ran_used_no_try(tmp_path):
     assert slotfill.real_tries(led, "F5", {"tries": slotfill.MAX_TRIES}, 0) == slotfill.MAX_TRIES - 1
 
 
+def test_g19_472_the_idle_line_tells_real_tries_from_starts(env, tmp_path):
+    """Step 4: the line says "all tries used" only for rows whose real tries are used up."""
+    led = {"J1": passed(tmp_path, "14:01:00"), "J2": passed(tmp_path, "14:31:00"), "J3": passed(tmp_path, "15:01:00"),
+           "J4": passed(tmp_path, "15:31:00")}
+    full = {"tries": slotfill.MAX_TRIES}
+    rows = {r["row"] for r in slotfill.startable(env.plan_rows())}
+    assert {"F4", "F5"} <= rows, "the case is there: both rows are open"
+    msg = slotfill.idle_reasons(env, {"rows": {"F4": full, "F5": full}}, {"now": NOW, "led": led})
+    assert "1 all tries used" in msg and "1 tries counted by starts" in msg
+
+
+def test_g19_500_the_idle_line_never_says_starts_again_for_a_row_with_no_try_left(env, tmp_path):
+    """2026-12-28 08:26: "20 rows start again" with 0 of 8 places busy; each had four or more jobs that worked on it."""
+    worked = {f"J{i}": job(tmp_path, f"14:0{i}:00", rows="F5", note="ROWS: F5=blocked:the test is red") for i in range(1, 5)}
+    led = {**worked, "J5": passed(tmp_path, "15:01:00"), "J6": passed(tmp_path, "15:31:00")}
+    full = {"tries": slotfill.MAX_TRIES}                             # the starter already wrote the real count
+    assert slotfill._tries_word(led, "F5", full) == "all tries used", "four jobs worked on F5; two more only passed it"
+    assert "starts again" in slotfill._tries_word({k: led[k] for k in ("J1", "J5", "J6")}, "F5", full)
+
+
+def test_g19_500_the_order_shows_no_done_answer_the_keeper_refuses():
+    """2026-12-28: G19.329, G19.336 and G19.287 were merged a day before; their jobs answered a bare `=done`, the form
+    the order itself showed, the keeper asked for proof, and each row used every try."""
+    head = slotfill.BATCH_HEAD
+    assert "{first}=done:PR_NUMBER" in head and "=done {" not in head
+    taught = "ROWS: F4=done verified: commit 1a2b3c4d on main"
+    assert "done verified: commit HASH on main" in head and slotfill.done_evidence(taught, "F4", ["F4"])
+    assert not slotfill.done_evidence("ROWS: F4=done", "F4", ["F4"])
+
+
 def test_g19_472_the_row_is_started_again_not_left_for_a_day(env, tmp_path):
     note = "ROWS: F4=done:2722 F5=blocked:not-reached"
     env.led = {f"J{i}": job(tmp_path, f"14:0{i}:00", rows="F4-F5", pr=PR, note=note) for i in (1, 2, 3)}
@@ -392,3 +423,45 @@ def test_g19_472_the_row_is_started_again_not_left_for_a_day(env, tmp_path):
     st = run(env, {"F5": {"tries": slotfill.MAX_TRIES, "at": NOW}}, env.led)
     assert [b.name for b, _ in env.started] == ["row-F5.md"], (st["slot_waits"], st["rows"])
     assert st["slot_waits"]["F4"] == slotfill.WAITS_MERGE, "the row the jobs did keeps waiting for its merge"
+
+
+# --- G19.487: a try that merged a part of the row is progress, not a used try ----------------------------------------
+
+def test_g19_487_a_job_that_merged_a_part_used_no_try(tmp_path):
+    """2026-12-28 02:05: 30 rows waited 16 to 24 hours as "every try used"; in 22 the tries had merged parts
+    (G19.233: partly:3563, partly:3563, partly:3685, partly:3704, all merged, and the row locked for 19 hours)."""
+    led = {f"J{i}": job(tmp_path, f"1{i}:01:00", rows="F5", note=f"ROWS: F5=partly:{n}")
+           for i, n in enumerate((3563, 3685, 3704, 9999))}
+    full = {"tries": slotfill.MAX_TRIES}
+    merged = lambda n: n != 9999                                                                   # noqa: E731
+    assert slotfill.real_tries(led, "F5", full, 4, merged) == 1, "three jobs merged a part: one try is used"
+    assert slotfill.real_tries(led, "F5", full, 4, lambda n: False) == slotfill.MAX_TRIES, "an open part is no progress yet"
+    assert slotfill.real_tries(led, "F5", full, 4) == slotfill.MAX_TRIES, "nobody to ask about pull requests: nothing is given back"
+    assert slotfill.merged_a_part({"note": "ROWS: F5=blocked:3563"}, "F5", merged) is False, "a blocked job merged nothing"
+    assert slotfill.merged_a_part({"note": "ROWS: F4=partly:3563"}, "F5", merged) is False, "another row's part is not this row's"
+
+
+def test_g19_501_the_same_merged_part_named_again_is_a_used_try(tmp_path):
+    """2026-12-28 08:03 to 08:18: four jobs on G19.483, each `partly:3909`, each free, the row started again at once."""
+    led = {f"J{i}": job(tmp_path, f"1{i}:01:00", rows="F5", note="ROWS: F5=partly:3909") for i in range(4)}
+    full = {"tries": slotfill.MAX_TRIES}
+    assert slotfill.parts_moved(list(led.values()), "F5", lambda n: True) == 1
+    assert slotfill.real_tries(led, "F5", full, 4, lambda n: True) == 3, "one step moved; three jobs added nothing"
+    led["J4"] = job(tmp_path, "15:01:00", rows="F5", note="ROWS: F5=partly:3909")
+    assert slotfill.real_tries(led, "F5", full, 5, lambda n: True) == slotfill.MAX_TRIES, "the fifth such job ends it"
+
+
+def test_g19_458_the_plan_count_says_how_many_rows_wait_for_their_mark(tmp_path, monkeypatch):
+    from fieldkit import masterplan
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path / "k"))
+    keeper.save_state({"slot_waits": {"A": slotfill.WAITS_MARK, "B": slotfill.WAITS_MARK, "C": "other"}})
+    assert masterplan.merged_waiting() == 2
+
+
+def test_g19_492_the_brief_names_the_github_reader_that_works_in_a_job():
+    """2026-12-28: five open rows stood "blocked: gh not signed in" for up to a day. A job has no GitHub sign-in by
+    design; `fk gh` reads with Fieldkit's own and worked in the job's environment all along. The brief never said so."""
+    brief = slotfill.brief_text({"row": "F4", "repo": "Fieldkit", "what": "a row", "state": "OPEN"})
+    assert "`fk gh pr N`" in brief and "`fk gh log RUN`" in brief, "the reader is named with what it reads"
+    assert "never a reason to call a row blocked" in brief
+    assert brief.index("`fk gh log RUN`") < brief.index("needs.txt"), "the reader first, the request file for the rest"

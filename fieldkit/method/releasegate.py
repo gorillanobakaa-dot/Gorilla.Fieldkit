@@ -12,6 +12,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 from fieldkit import proc as fkproc
 import time
 from contextlib import contextmanager
@@ -79,9 +80,33 @@ def min_hours():
         return DEFAULT_HOURS
 
 
+def backoff():
+    """(base seconds, doublings cap) of the rate-limit wait, from releasegate.yaml; 60 and 4 when absent."""
+    cfg = _cfg().get("rate_limit_backoff") or {}
+    base, cap = cfg.get("base_s", 60), cfg.get("max_doublings", 4)
+    if type(base) is not int or base <= 0 or type(cap) is not int or cap < 0:
+        raise ConfigUnreadable("rate_limit_backoff in releasegate.yaml needs a positive base_s and a max_doublings of 0 or more")
+    return base, cap
+
+
 def hotfix_limit():
     limit = _cfg().get("hotfix_limit")
-    return limit if type(limit) is int and limit > 0 else 1
+    if type(limit) is not int or limit <= 0:
+        raise ConfigUnreadable("hotfix_limit in releasegate.yaml is not a positive whole number: "
+                               "fix the hotfix_limit value in releasegate.yaml, then retry")
+    return limit
+
+
+def _cap_for(hotfix):
+    return hotfix_limit() if hotfix else 0
+
+
+def limit_in_force():
+    """The hotfix limit for a status line: the number, or the words that say the setting is broken."""
+    try:
+        return hotfix_limit()
+    except ConfigUnreadable as exc:
+        return f"unreadable: {exc}"
 
 
 def system_of(tag, systems=None):
@@ -179,13 +204,23 @@ def _record(slug, tag, why, now, systems=None):
     try:                                                              # the room and the ledger; never silent, never raises
         from ..zero import net
         net.append("note", os.environ.get("CLAUDE_SESSION_ID", "releasegate"), text=text)
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as exc:  # noqa: BLE001
+        _note_failed(p, row, "room note", exc)
     try:
         from .. import refusals
         refusals.record("releasegate-hotfix", text)
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as exc:  # noqa: BLE001
+        _note_failed(p, row, "refusals record", exc)
+
+
+def _note_failed(ledger, row, what, exc):
+    """The hotfix line is already written; say on stderr and in a ledger beside it that its courtesy note failed."""
+    print(f"releasegate: the {what} of the hotfix {row['tag']} failed: {exc!r}", file=sys.stderr)
+    try:
+        with open(ledger.with_name("hotfix-note-failures.jsonl"), "a", encoding="utf-8") as f:
+            f.write(json.dumps({**row, "failed": what, "error": repr(exc)}) + "\n")
+    except OSError as err:
+        print(f"releasegate: the failure line could not be written either: {err!r}", file=sys.stderr)
 
 
 @contextmanager
@@ -217,7 +252,30 @@ def record_hotfix_attempt(slug, tag, why, systems):
     _record(slug, tag, why, time.time(), systems)
 
 
-def _reserve_hotfix(slug, tag, why, systems, now, hours, *, candidate_platforms=()):
+def give_back_hotfix(slug, tag):
+    """A publish that failed gives its reserved slot back (W223): the newest ledger line of this repo and tag goes.
+    -> True when a line was removed. A ledger that cannot be read or written is said on stderr and left as it is."""
+    from .. import admission
+    try:
+        slot = admission.try_take(1, kind="releasegate", label="hotfix ledger", root=_log_path().parent)
+        if slot is None:
+            print("releasegate: the hotfix ledger is busy; the slot of a failed publish stays used", file=sys.stderr)
+            return False
+        try:
+            rows = _hotfixes()
+            for i in range(len(rows) - 1, -1, -1):
+                if rows[i].get("repo", "").casefold() == slug.casefold() and rows[i].get("tag") == tag:
+                    del rows[i]
+                    _log_path().write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+                    return True
+        finally:
+            slot.release()
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print(f"releasegate: the hotfix slot was not given back ({type(e).__name__}: {e})", file=sys.stderr)
+    return False
+
+
+def _reserve_hotfix(slug, tag, why, systems, now, hours, *, limit, candidate_platforms=()):
     from .. import admission
 
     try:
@@ -228,7 +286,6 @@ def _reserve_hotfix(slug, tag, why, systems, now, hours, *, candidate_platforms=
         try:
             window = now - hours * 3600
             history = [h for h in _hotfixes() if h["repo"].casefold() == slug.casefold() and h["t"] > window]
-            limit = hotfix_limit()
             aliases = _cfg().get("systems") or {}
             known_systems = set(aliases.values()) | set(candidate_platforms)
             reserve = set()
@@ -245,7 +302,7 @@ def _reserve_hotfix(slug, tag, why, systems, now, hours, *, candidate_platforms=
                     continue
                 if len(used) >= limit:
                     return {"ok": False, "state": "hotfix-used", "tag": tag,
-                            "error": f"{slug} used {len(used)} of {limit} hotfixes in the last {hours:g} h for "
+                            "error": f"{slug} used {len(used)} of {limit} hotfixes (local ledger) in the last {hours:g} h for "
                                      f"{system or 'tags without an operating-system suffix'}",
                             "next": "wait for a hotfix to age out or for the regular release window"}
                 reserve.add(system)
@@ -264,13 +321,14 @@ def guard(slug, tag="", hotfix="", last=None, now=None, hours=None, *, platforms
     them, or None for tests; otherwise gh is asked. Only a release for the SAME system counts. A gh failure fails
     closed."""
     now = time.time() if now is None else now
+    hotfix = hotfix or os.environ.get("FIELDKIT_HOTFIX", "")
     try:
         hours = min_hours() if hours is None else hours
         aliases = _cfg().get("systems") or {}
+        hotfix_cap = _cap_for(hotfix)                           # W221: a broken limit fails closed, never becomes 1
     except ConfigUnreadable as exc:
         return {"ok": False, "state": "gate-config-unreadable", "tag": tag, "error": str(exc),
                 "next": "fail closed: restore fieldkit/method/releasegate.yaml, then retry"}
-    hotfix = hotfix or os.environ.get("FIELDKIT_HOTFIX", "")
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", slug or ""):      # a local or non-GitHub remote has no GitHub releases to count
         return {"ok": True, "state": "gate-not-github", "tag": tag}
     if last is None:
@@ -303,15 +361,16 @@ def guard(slug, tag="", hotfix="", last=None, now=None, hours=None, *, platforms
     if hotfix:
         if published_only:
             counts = _published_hotfix_quota(rows, blocked, aliases, requested, now, hours)
-            limit = hotfix_limit()
+            limit = hotfix_cap
             for system, count in sorted(counts.items()):
                 if count >= limit:
                     return {"ok": False, "state": "hotfix-used", "tag": tag,
-                            "error": f"{slug} published {count} of {limit} hotfixes in the last {hours:g} h for "
+                            "error": f"{slug} published {count} of {limit} hotfixes (GitHub history) in the last {hours:g} h for "
                                      f"{system or 'tags without an operating-system suffix'}",
                             "next": "wait for a hotfix to age out or for the regular release window"}
             return {"ok": True, "state": "hotfix", "tag": tag, "hotfix": hotfix, "systems": blocked}
-        return _reserve_hotfix(slug, tag, hotfix, blocked, now, hours, candidate_platforms=requested)
+        return _reserve_hotfix(slug, tag, hotfix, blocked, now, hours, limit=hotfix_cap,
+                               candidate_platforms=requested)
     affected = ", ".join(sorted(blocked)) or "releases without a system in the tag"
     return {"ok": False, "state": "batch-window", "tag": tag,
             "error": f"{slug} published {last[0]} {age:.1f} h ago (window {hours:g} h for {affected})",

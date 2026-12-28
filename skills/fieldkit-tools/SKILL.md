@@ -235,3 +235,5 @@ SECOND.BRAIN and one-tool-from-many scripts (G9.3, G9.15): `references/more-tool
 `fieldkit tester-path "fk next"`: runs commands from an empty home; HAND OVER only when no message leaves an open question.
 
 `fieldkit aiclean map|slate|tidy|leftovers|uninstall [--preview] [--only ID]`: clean the files of 83 AI tools (`fk ai-slate`).
+
+`fieldkit funcs BEFORE AFTER`: the functions of a file or folder (or `REF:PATH` from git) before and after an edit, SAME / MOVED / CHANGED (with the parts) / LOST / ADDED (`fk funcs`).

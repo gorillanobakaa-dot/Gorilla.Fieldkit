@@ -442,9 +442,22 @@ def alarm_text(r):
     return f"KPI ALARM {r['name']}: {r['text']}. Responsible: {r['actor']}. `fk kpi` shows all nine."
 
 
+def _untold_again(state, r, d):
+    """G19.478: an alarm that stands for weeks was sent once; the ladder opens a new episode each time the owner is
+    due to hear of it, and that episode had no note: the owner heard "the AI could not be told". An open episode with
+    no note is sent again."""
+    try:
+        from . import alarmladder
+        if r["status"] == "alarm" and alarmladder.untold(r["id"], d):
+            state[r["id"]].pop("sent", None)
+    except Exception:  # noqa: BLE001 - an unreadable ladder changes nothing: the alarm keeps its one send
+        pass
+
+
 def send_alarms(res, state, send, now, d):
     """Send each new alarm to Zero once; the ladder (alarmladder.py) follows the note. A failed send waits for the next pass."""
     for r in res["kpis"]:
+        _untold_again(state, r, d)
         if r["status"] == "alarm" and not state[r["id"]].get("sent"):
             try:
                 from . import alarmladder
@@ -502,7 +515,8 @@ def ladder_tick(res, now, d, say=None, inbox_add=None):
             inbox_add = alarmladder.owner_item
         alarms = {r["id"]: r["text"] for r in res["kpis"] if r["status"] == "alarm"}
         green = {r["id"] for r in res["kpis"] if r["status"] == "green"}
-        return alarmladder.tick(alarms, now, say, inbox_add, d, green=green)
+        from . import alarmscreen
+        return alarmladder.tick(alarms, now, say, inbox_add, d, green=green, show=alarmscreen.show_alarm)
     except Exception:  # noqa: BLE001 - the nine KPIs are saved whatever the ladder does
         return []
 

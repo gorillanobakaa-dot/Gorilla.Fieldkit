@@ -6904,6 +6904,13 @@ commands:
       flag: --facts
       proof: tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same
       proven_by: tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same
+    - id: kpi:fn:kpi._untold_again
+      kind: routine
+      what: fieldkit/github/kpi.py::_untold_again
+      status: keep-python
+      wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.alarm_text
       kind: routine
       what: fieldkit/github/kpi.py::alarm_text

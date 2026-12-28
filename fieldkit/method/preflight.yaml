@@ -50,6 +50,14 @@ gates:
   timeout: 20
   reads: ["fieldkit/**/*.py", "hooks/*.py"]
 
+- id: proven-funcs
+  what: "a change to a proven tool's file changes only the functions it means to (SAME or MOVED), or cites Funcs-changed"
+  fn: fieldkit.method.funcdiff:gate
+  when: ["fieldkit/aiclean/*.py", "fieldkit/aiclean/*/*.py", "fieldkit/psua/*.py", "fieldkit/psua/*/*.py"]
+  fix: "run `fieldkit funcs origin/main:FOLDER FOLDER`; undo what is not meant, or add the commit line `Funcs-changed: WHY` (second commit, never amend)"
+  source: "G19.204, owner 2026-12-26: two jobs rewrote 98 functions of the AI cleaner to pass a limit; 830 parts changed unseen"
+  timeout: 20
+
 - id: owner-files
   what: the branch changes no file that only the owner changes (the guards that stop an agent), or cites the owner's yes
   fn: fieldkit.method.ownerfiles:gate
@@ -127,6 +135,16 @@ gates:
   fix: "repair the test the finding names (or the code it tests), commit, push again; a test that cannot run on this computer is not refused: CI decides"
   source: "PR 3324 (2026-12-25): tests saying `2 == 1` and `34 > 14 + 30` were sent three times by repair jobs; CI needed half an hour each time. Owner's yes the same day (plan G19.159 part 4)"
   timeout: 75
+
+- id: printed-commands
+  what: every `fieldkit ...` or `fk ...` command a changed fieldkit/*.py file prints (NEXT:, hint, warning) names a real command
+  fn: fieldkit.core.cmdtree:printed_gate
+  at: push
+  when: ["fieldkit/*.py", "fieldkit/*/*.py", "fieldkit/*/*/*.py"]
+  reads: ["fieldkit/**/*.py"]
+  fix: "type the printed line yourself; use the real verb (`fieldkit cmd check TEXT` names the closest one), then push again"
+  source: "G19.464, 2026-12-27: the code printed an ack command under `net`, a command that does not exist; Zero typed it and was refused. The count ran in CI only (tests/test_command_strings.py)"
+  timeout: 20
 
 - id: short-waits
   what: a test file the change adds or edits has no more fixed waits of 10 seconds or less than tests/test_slow_first_sign.py allows it
@@ -539,12 +557,15 @@ ci_steps:
 # file_only_reasons: a CI test file that only reads repository files and has no push gate says here why none exists
 # (G19.159 part 2); `fk preflight-audit` fails (exit 3) on a file with neither a gate nor a reason here.
 file_only_reasons:
+  test_g19_288_brakes_reasons.py: "reads four source files for the comment beside each brake number; a missing note misleads and stops nothing, and the test runs in under a second in CI"
   test_g19_267_degrade_not_park.py: "reads one skill page and tasks.py for the words of the degrade rule; a wrong sentence misleads and stops nothing, and the test runs in under a second in CI"
   test_g19_328_lookup_backoff.py: "reads release.yml for the retry words; a missing backoff only costs machines and stops nothing, and the test runs in under a second in CI"
+  test_g19_304_snapshot.py: "reads one workflow file for the snapshot step: a red or green word, no run; it takes under a second in CI and a gate would repeat it"
   test_wakes.py: "reads two lifecycle sources and wakes.yaml, one second in CI; a new wake kind is added in the same change as its line in wakes.yaml, a gate would repeat the test"
   test_g19_327_pip_cache.py: "reads two workflow files for a cache line; a missing line only slows CI and the test runs in under a second in CI"
   test_g19_330_cost_numbers.py: "reads three source files for the words beside each cost number; a missing note misleads and stops nothing, and the test runs in under a second in CI"
   test_g19_279_fallbacks.py: "reads four workflow and script files for the warning line text; the workflow-files gate already reads those files and the test runs in under a second in CI"
+  test_g19_281_nightly.py: "reads tests.yml for the nightly skip words; a wrong line only costs machines or one missed night and the test runs in under a second in CI"
   test_g19_329_cost_refusals.py: "reads three source files for the words of a refusal; a missing sentence misleads and stops nothing, and the test runs in under a second in CI"
   test_wakes_named.py: "reads keeper and wakes.yaml source files only; a new wake kind is added in the same change as the rule that sends it, and the test runs in under a second in CI"
   test_one_catalog_of_ai_folders.py: "compares the cleaner profiles with the AI catalog; both are edited rarely and the test runs in under a second in CI, a gate would repeat it"

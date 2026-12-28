@@ -45,7 +45,7 @@ SILENT_S = 30 * POLL_S                        # a waiter that has not looked for
 NESTED = "FIELDKIT_ADMITTED"                  # set while a slot is held; children inherit it
 UNIT = "FIELDKIT_ADMITTED_UNIT"               # set while one test or proof run goes in a slot: nothing inside it takes turns
 TURN_KINDS = ("test", "mutate")               # runs that do not need each other; the stages of one build belong together
-GIVE_LOOKS = 5                                # looks for the holder to give the slot back; then the run goes on in it
+GIVE_LOOKS = 30                               # looks (about 60 s) for the holder to give the slot back; then the run goes on in it
 
 
 def home():
@@ -338,7 +338,7 @@ def _let_waiters_go(holder, root, say, sleep):
     free = Path(root or home()) / f"rest-{holder}.free"
     with resting("its next turn, one test or proof run per turn", root, say, sleep) as asked:
         for _ in range(GIVE_LOOKS if asked else 0):
-            if free.exists():
+            if free.exists() or not waiting(root):   # the slot came back, or nobody waits any more: the waiter's own look ends it
                 break
             sleep(POLL_S)
 
