@@ -216,21 +216,23 @@ def _tail_lines(patch):
     context after the added lines), else None. G19.490 step 4: such lines are appended, not patched by place."""
     out, cur, hunks = {}, None, 0
     for ln in Path(patch).read_text(encoding="utf-8", errors="replace").splitlines():
+        if ln.startswith(("new file", "deleted file", "GIT binary", "rename ")):
+            return None
         if ln.startswith("diff --git "):
             cur, hunks = ln.split(" b/", 1)[-1], 0
         elif ln.startswith("@@"):
             hunks += 1
-            if hunks > 1:
-                return None
             out[cur] = []
-        elif cur in out and ln[:1] in "+- ":
-            if ln[0] == "-" or (ln[0] == " " and out[cur]):   # a deleted line, or context after the added ones
-                return None
-            if ln[0] == "+":
-                out[cur].append(ln[1:])
-        elif ln.startswith(("new file", "deleted file", "GIT binary", "rename ")):
+        elif cur in out and not _tail_line(ln, out[cur]):
             return None
-    return out if out and all(out.values()) else None
+    return out if out and hunks <= 1 and all(out.values()) else None
+
+
+def _tail_line(ln, added):
+    """Take one hunk line: True when it is an added line or a header; False for a deleted line or context after the added."""
+    if ln[:1] == "+" and not ln.startswith("+++"):
+        added.append(ln[1:])
+    return not (ln[:1] == "-" and not ln.startswith("---")) and not (ln[:1] == " " and added)
 
 
 def _appended(tree, patch):
