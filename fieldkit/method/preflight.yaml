@@ -51,7 +51,7 @@ gates:
   reads: ["fieldkit/**/*.py", "hooks/*.py"]
 
 - id: proven-funcs
-  what: a change to a proven tool's file changes only the functions it means to (SAME or MOVED), or cites `Funcs-changed: WHY`
+  what: "a change to a proven tool's file changes only the functions it means to (SAME or MOVED), or cites Funcs-changed"
   fn: fieldkit.method.funcdiff:gate
   when: ["fieldkit/aiclean/*.py", "fieldkit/aiclean/*/*.py", "fieldkit/psua/*.py", "fieldkit/psua/*/*.py"]
   fix: "run `fieldkit funcs origin/main:FOLDER FOLDER`; undo what is not meant, or add the commit line `Funcs-changed: WHY` (second commit, never amend)"
