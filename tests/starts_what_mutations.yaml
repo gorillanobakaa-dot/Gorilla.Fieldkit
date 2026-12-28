@@ -1,0 +1,22 @@
+- file: fieldkit/proc.py
+  swap:
+  - '    _count(args)'
+  - '    pass'
+  why: no start is counted by name and the cost line names no program
+  tests: [tests/test_starts_what.py::test_every_start_through_the_module_is_counted_by_name]
+- file: fieldkit/proc.py
+  swap:
+  - 'k = k if k in started_what or len(started_what) < WHAT_KEYS else "other"'
+  - 'k = k'
+  why: the names grow without a limit in a loop that runs for months
+- file: fieldkit/hog/registry.py
+  swap:
+  - 'new = {k: v - _WHAT_SEEN.get(k, 0) for k, v in now.items() if v > _WHAT_SEEN.get(k, 0)}'
+  - 'new = dict(now)'
+  why: every line is billed all the starts of the process so far
+- file: fieldkit/hog/registry.py
+  swap:
+  - 'f"programs it started{most_started(last)}); a round costs its share'
+  - 'f"programs it started); a round costs its share'
+  why: the line a person reads while the loop rests names no program
+  tests: [tests/test_starts_what.py::test_the_rest_line_names_the_programs]

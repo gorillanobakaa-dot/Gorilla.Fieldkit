@@ -2771,3 +2771,8 @@ rules:
     cost: "G19.304 audit W131 (2026-12-27): e2e-l15.yml snap step was green on failure; every job then made its own GitHub reads, with no red on the run."
     do: "The producer step fails red; only the consumers keep continue-on-error, and their warning step runs on that outcome only (if: failure() && steps.snap.outcome == 'failure')."
     proof: "tests/test_g19_304_snapshot.py"
+  - id: loop.a-cost-line-names-the-program-not-only-the-count
+    dont: "Write down how many programs a loop started without their names: the count says the round was costly and not which call to take out."
+    cost: "2026-12-28 09:53: a keeper round started 1,340 programs, cost 546 CPU-seconds and rested up to an hour with job places free. The log named the rule (333 starts in the look between rules) and no program; finding the call meant reading the code of every rule."
+    do: "proc counts every start under its program and first words; hog/registry.starts_what writes the top 12 into the loop's line and the rest line says the top 3. Cookbook: a-keeper-round-starts-too-many-programs."
+    proof: "tests/test_starts_what.py"
