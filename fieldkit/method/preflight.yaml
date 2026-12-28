@@ -549,6 +549,7 @@ ci_steps:
 file_only_reasons:
   test_g19_267_degrade_not_park.py: "reads one skill page and tasks.py for the words of the degrade rule; a wrong sentence misleads and stops nothing, and the test runs in under a second in CI"
   test_g19_328_lookup_backoff.py: "reads release.yml for the retry words; a missing backoff only costs machines and stops nothing, and the test runs in under a second in CI"
+  test_g19_304_snapshot.py: "reads one workflow file for the snapshot step: a red or green word, no run; it takes under a second in CI and a gate would repeat it"
   test_wakes.py: "reads two lifecycle sources and wakes.yaml, one second in CI; a new wake kind is added in the same change as its line in wakes.yaml, a gate would repeat the test"
   test_g19_327_pip_cache.py: "reads two workflow files for a cache line; a missing line only slows CI and the test runs in under a second in CI"
   test_g19_330_cost_numbers.py: "reads three source files for the words beside each cost number; a missing note misleads and stops nothing, and the test runs in under a second in CI"

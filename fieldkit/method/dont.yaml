@@ -2751,3 +2751,8 @@ rules:
     cost: "Batch 3791: 15 of 16 parts done in 1 to 13 min; part 2 on Windows took 52 min and held 13 changes (2026-12-28)."
     do: "A part that runs over 3x the middle value of its finished sisters gets a second copy on a fresh machine; the first to end with a result counts. The wait line names the part in plain words."
     proof: "tests/test_g19_278_progress_wait.py"
+  - id: ci.a-failed-snapshot-step-is-red-not-green
+    dont: "Mark a snapshot step continue-on-error: its failure then reads green and the jobs quietly fall back to live GitHub reads."
+    cost: "G19.304 audit W131 (2026-12-27): e2e-l15.yml snap step was green on failure; every job then made its own GitHub reads, with no red on the run."
+    do: "The producer step fails red; only the consumers keep continue-on-error, and their warning step runs on that outcome only (if: failure() && steps.snap.outcome == 'failure')."
+    proof: "tests/test_g19_304_snapshot.py"
