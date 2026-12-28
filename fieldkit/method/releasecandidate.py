@@ -272,13 +272,17 @@ def source_archive_assets(assets, directory, version, policy=None):
 LONG_WAIT_S = 3600
 
 
+def wait_line(where, delay):
+    """What a rate-limit wait says; over an hour it says so (G19.339)."""
+    line = f"GitHub rate limited {where}: waiting {delay} s for the reset"
+    return line + ("; over one hour, the release keeps waiting, nothing is cancelled" if delay > LONG_WAIT_S else "")
+
+
 def note_wait(slug, path, delay, now):
     """Say each rate-limit wait; one over an hour is also stored (state/releasegate/waits.jsonl) for the keeper."""
-    print(f"GitHub rate limited {path or slug}: waiting {delay} s for the reset", file=sys.stderr)
+    print(wait_line(path or slug, delay), file=sys.stderr)
     if delay <= LONG_WAIT_S:
         return
-    print(f"GitHub rate limit: this release waits more than one hour ({delay} s); the wait goes on and is recorded "
-          f"in state/releasegate/waits.jsonl", file=sys.stderr)
     from . import releasegate
     try:
         ledger = releasegate._log_path().with_name("waits.jsonl")
