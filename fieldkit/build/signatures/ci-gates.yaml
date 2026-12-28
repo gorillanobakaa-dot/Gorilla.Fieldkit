@@ -1245,3 +1245,11 @@ signatures:
   source: "tests run 52191463564 on main (23c3654e), 2026-12-28 00:02, attempt 1: e2e-hookd-windows; attempt 2 green"
   cause: "The check asked the hook server once, 1.3 s after its port answered. The server was still loading, so the thin client answered itself (cold): the refusal came, the word 'warm' did not. One slow runner made main red for 30 minutes."
   fix: ".github/e2e/hookd.py asks until the answer is warm (every answer must be the refusal), then goes on; warm never reached is still a failure."
+
+- id: ci-proofs-four-rows-hang-or-not-run
+  pattern: "SURVIVED batch.py: a prepared batch is sent only when main is the tree"
+  whole_log: true
+  gate: tests/test_batch_prepared.py
+  source: "proofs run 52201647587 on main, 2026-12-28 03:01, job verdict: two rows survived, two refused"
+  cause: "Two rows of tests/batch_mutations.yaml were added with the prepared batch (pull request 3772); the tests that catch them are in tests/test_batch_prepared.py, which the list's command did not run. Two rows of tests/ci_wait_mutations.yaml were refused as hangs: their tests gave ci_wait a sleep that does nothing and the real clock, so a broken re-run loop spun for minutes of real time."
+  fix: "Each of the two batch rows names its test (`tests:`), and the list's command runs the file. The two ci_wait tests use one made-up clock that a sleep moves on. `fieldkit mutate` on the four rows: 5 caught, 0 survived, 0 refused."
