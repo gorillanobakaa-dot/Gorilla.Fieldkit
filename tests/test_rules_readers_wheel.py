@@ -139,3 +139,19 @@ def test_g19_506_the_plan_counted_from_a_wheel_is_the_checkouts_plan(tmp_path, m
         importlib.reload(planrows)
         importlib.reload(masterplan)
 
+
+
+def test_g19_506_master_plan_prints_the_same_count_from_any_folder(tmp_path):
+    """Step 3: `fieldkit plan master` typed in an empty folder gives the checkout's own MASTER PLAN line."""
+    import os
+    import subprocess
+    import sys
+    env = dict(os.environ, PYTHONPATH=str(ROOT))
+
+    def plan_line(cwd):
+        out = subprocess.run([sys.executable, "-m", "fieldkit", "plan", "master"], cwd=cwd, env=env,
+                             capture_output=True, text=True, timeout=300).stdout
+        return [ln for ln in out.splitlines() if ln.startswith("MASTER PLAN:")]
+    here = plan_line(ROOT)
+    assert here, "the checkout printed no MASTER PLAN line"
+    assert plan_line(tmp_path) == here
