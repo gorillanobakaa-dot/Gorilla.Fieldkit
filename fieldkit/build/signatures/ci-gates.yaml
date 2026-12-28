@@ -1261,3 +1261,11 @@ signatures:
   source: "proofs run 52244817887 on main, 2026-12-28 08:17, job verdict: PROOFS 197 run: 195 clean, 2 not"
   cause: "The breaker row took the answer-first gate out of the tool router instead of the breaker, so the breaker tests passed either way. The release gate row changes the words of the room note; its test read only 'room down'."
   fix: "tests/breaker_mutations.yaml: the swap removes the breaker gate. tests/test_releasegate.py reads the whole sentence. `fieldkit mutate`: breaker list 4 caught, release gate list 6 caught, 0 survived, 0 refused."
+
+- id: ci-e2e-words-moved-out-of-the-file-the-script-reads
+  pattern: "AssertionError: '[^']+' missing in \\S*(hooks|workflows|rules)\\S*"
+  whole_log: true
+  gate: .github/e2e/one_master_plan.py
+  source: "tests run on main 92e2c9151 and batch pull request 4135, 2026-12-28 19:53 to 20:35, job e2e-one-master-plan-linux"
+  cause: "A merged change made hooks/pre-commit call fieldkit.method.hookrun for its cheap gates; the plan check moved into fieldkit/method/hookrun.py. The e2e script still looked for the words in the hook, and no pull request ran that script."
+  fix: "The script reads the check where it runs. Row G19.529 step 2: a pull request that changes a git hook runs the e2e scripts that name that hook."
