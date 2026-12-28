@@ -65,14 +65,13 @@ E2E_L15, BATCH_READERS = "e2e-l15.yml", "e2e-ship-batch-"      # those jobs read
 
 def pass_lists(root):
     """-> ({(file, job): why}, own workflow names) of .github/token_jobs.yaml."""
-    import yaml
-    doc = yaml.safe_load((Path(root) / PASS_LIST).read_text(encoding="utf-8")) or {}
+    from ..core.settings import load_yaml
+    doc = load_yaml((Path(root) / PASS_LIST).read_text(encoding="utf-8")) or {}
     return ({(a["file"], a["job"]): a["why"] for a in doc.get("allowed") or []}, tuple(doc.get("own_workflows") or ()))
 
 
 def holds_pass(job):
-    import yaml
-    text = yaml.safe_dump(job)
+    text = str(job)
     return "github.token" in text or "GITHUB_TOKEN" in text
 
 
@@ -86,9 +85,9 @@ def unknown_pass_jobs(jobs, allowed, own):
 def pass_gate(root):
     """The push gate `pass-holders`: None, or each job that holds the job pass without a listed reason. 2026-12-28: a
     change gave a job the pass; only tests/test_ci_gh_budget.py knew the list, so five shards went red after the push."""
-    import yaml
+    from ..core.settings import load_yaml
     allowed, own = pass_lists(root)
     jobs = [(f.name, n, job) for f in sorted((Path(root) / ".github" / "workflows").glob("*.yml"))
-            for n, job in ((yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("jobs") or {}).items()]
+            for n, job in ((load_yaml(f.read_text(encoding="utf-8")) or {}).get("jobs") or {}).items()]
     found = unknown_pass_jobs(jobs, allowed, own)
     return (", ".join(f"{f}: {n}" for f, n in found) + f" hold(s) the job pass and stand(s) in no line of {PASS_LIST}") if found else None
