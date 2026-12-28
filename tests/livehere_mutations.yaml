@@ -23,8 +23,8 @@
 
 - file: fieldkit/core/livehere.py
   swap:
-  - '            for r in entries(tree) if look(tree, r["name"]) == "red"]'
-  - '            for r in entries(tree) if False]'
+  - '        if why == "red":'
+  - '        if False:'
   why: G19.475 a live change whose tests went red stays on this computer
 - file: fieldkit/core/livehere.py
   swap:
@@ -51,3 +51,8 @@
   - '        git(tree, "checkout", "HEAD", "--", *known)'
   - '        pass'
   why: G19.475 a change whose lines main moved stays in the installed copy while its note is removed
+- file: fieldkit/core/livehere.py
+  swap:
+  - '        elif why == "closed":'
+  - '        elif False:'
+  why: G19.475 a change whose pull request was closed unmerged stays on this computer
