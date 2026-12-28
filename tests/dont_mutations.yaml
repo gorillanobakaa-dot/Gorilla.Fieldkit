@@ -2,7 +2,7 @@
 #   fieldkit mutate --plan tests/dont_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_dont.py
 - file: fieldkit/method/mistakes.py
   swap:
-  - "        if proof and not proof.lower().startswith(\"open:\") and not (root / proof).is_file():"
+  - "        if proof and not proof.lower().startswith(\"open:\") and not _proof_file(root, proof):"
   - "        if False:"
   why: a proof that names no file is no proof
 - file: fieldkit/method/mistakes.py
