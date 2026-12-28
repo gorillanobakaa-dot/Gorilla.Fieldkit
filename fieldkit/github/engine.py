@@ -170,6 +170,21 @@ def check_runs(reader, repo, sha):
         page += 1
 
 
+def _files_state(read, repo):
+    return {"license_file": read("GET", f"repos/{repo}/contents/LICENSE") is not None,
+            "security_policy": read("GET", f"repos/{repo}/contents/SECURITY.md") is not None,
+            "code_owners_file": any(read("GET", f"repos/{repo}/contents/{p}") is not None
+                                    for p in (".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"))}
+
+
+def _say_not_read(st, failed):
+    """G19.323 W176: a read that failed is not "absent": it is kept in st and said in the notes."""
+    st["not_read"] = failed
+    if failed:
+        st["notes"].append(f"{len(failed)} read(s) failed, so what they show is NOT READ, not absent: retry next pass ("
+                           + "; ".join(failed[:3]) + ")")
+
+
 def read_state(repo):
     """Everything the checks need, as plain JSON-able data. Raises GhError when the repository itself cannot be read."""
     info = api("GET", f"repos/{repo}")
@@ -218,14 +233,8 @@ def read_state(repo):
     st["dependabot_alerts"] = _try_("GET", f"repos/{repo}/vulnerability-alerts") is not None
     acts = _try_("GET", f"repos/{repo}/actions/permissions")
     st["actions_enabled"] = acts.get("enabled") if isinstance(acts, dict) else None
-    st["files"] = {"license_file": _try_("GET", f"repos/{repo}/contents/LICENSE") is not None,
-                   "security_policy": _try_("GET", f"repos/{repo}/contents/SECURITY.md") is not None,
-                   "code_owners_file": any(_try_("GET", f"repos/{repo}/contents/{p}") is not None
-                                           for p in (".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"))}
-    st["not_read"] = failed                                   # G19.323 W176: a read that failed is not "absent"
-    if failed:
-        st["notes"].append(f"{len(failed)} read(s) failed, so what they show is NOT READ, not absent: retry next pass ("
-                           + "; ".join(failed[:3]) + ")")
+    st["files"] = _files_state(_try_, repo)
+    _say_not_read(st, failed)
     return st
 
 
