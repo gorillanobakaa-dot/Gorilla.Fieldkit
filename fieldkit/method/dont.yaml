@@ -2386,6 +2386,11 @@ rules:
     cost: "2026-12-28 18:37: the SLOTS IDLE alarm said 25 blocked; eight waited for an owner answer, seven for the public release, four for one green proofs run. The owner had to paste the alarm back before Zero read each row's reason; five approved inbox items had stood undone for four hours."
     do: "slotfill.blocked_on reads the last job's own words and the idle line counts the rows apart: waits for the owner, waits for the public release, waits for a green proofs run on main; a reason that names no door keeps the old words."
     proof: "tests/test_slotfill.py"
+  - id: loop.a-memory-limit-below-what-the-program-needs-restarts-it
+    dont: "Give a long-lived helper the memory number of its kind when it measurably needs more: it ends itself and is started again, over and over."
+    cost: "2026-12-28: the hook helper needs 51 to 59 MB and ended itself at the 50 MB of every listener; 82 starts in ten minutes helped fill the processor to 100 %."
+    do: "A program that needs its own number carries it on its own line of fieldkit/hog/budget.yaml (hookd resident_mb 80, owner yes inbox 735); budget.item_mb judges it by that number, the kind's number and the 300 MB total stay."
+    proof: "tests/test_hookd.py"
   - id: message.a-refusal-names-the-way-out
     dont: "Refuse a model without the one fact it needs next: the folder of its own job, why every push reads as mandated, where a limit is written."
     cost: "2026-12-27 audit (W137, W138, W146): a model stopped at a wrong-checkout refusal, an unreadable covered list and a subagent limit with no path to change it."

@@ -35,6 +35,14 @@ def factor(ram=None, data=None):
     return min(1.0, (ram or ram_bytes()) / base)
 
 
+def item_mb(it, lim):
+    """The memory one program may hold: its own written number (scaled like the rest on a small computer), else its kind's.
+    G19.518 step 3b (owner yes, inbox 735): the hook helper needs 51 to 59 MB and ended itself at the 50 of its kind,
+    82 starts in ten minutes; it carries its own 80."""
+    own = it.get("resident_mb")
+    return round(own * lim["factor"], 1) if own else lim["kinds"][it["kind"]]["resident_mb"]
+
+
 def limits(ram=None, data=None):
     """-> per-kind and total limits for this machine, scaled down on a small one (never up)."""
     d = data or load()
@@ -90,9 +98,10 @@ def evaluate(procs, ram=None, data=None):
             continue
         total += mb
         groups.setdefault(it["name"], []).append(pid)
-        if mb > k["resident_mb"]:
+        cap = item_mb(it, lim)
+        if mb > cap:
             findings.append({"verdict": "OVER", "item": it["name"], "pid": pid,
-                             "why": f"{mb:.0f} MB resident, budget {k['resident_mb']:.0f} MB"})
+                             "why": f"{mb:.0f} MB resident, budget {cap:.0f} MB"})
     for name, pids in groups.items():
         it = next(i for i in d["items"] if i["name"] == name)
         if it.get("station") != "session" and len(pids) > lim["kinds"][it["kind"]]["max_copies"]:
