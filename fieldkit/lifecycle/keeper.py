@@ -586,20 +586,24 @@ class Ports(HookPorts):
     def _whole_rollups(self, g, rows):
         """G19.479: a list answer of CUT checks is a cut answer; read that one pull request whole (`gh pr view`).
         G19.508: a settled whole answer is kept by head (13 `gh pr view` a round came from here), the newest WHOLE_KEEP."""
-        kept_file = state_dir() / "rollups-whole.json"
-        try:
-            kept = json.loads(kept_file.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            kept = {}
-        n0 = len(kept)
+        kept = self._kept_whole()
+        before = list(kept)
         for r in (r for r in rows if len(r.get("statusCheckRollup") or ()) >= Ports.CUT):
             oid = str(r.get("headRefOid") or "")
             r["statusCheckRollup"] = kept.pop(oid, None) or self._read_whole(g, r)
             if oid and self._settled(r["statusCheckRollup"]):
                 kept[oid] = r["statusCheckRollup"]          # newest last
-        if len(kept) != n0 or kept:
+        if list(kept) != before:
             with contextlib.suppress(OSError):
-                kept_file.write_text(json.dumps(dict(list(kept.items())[-self.WHOLE_KEEP:])), encoding="utf-8", newline="\n")
+                (state_dir() / "rollups-whole.json").write_text(
+                    json.dumps(dict(list(kept.items())[-self.WHOLE_KEEP:])), encoding="utf-8", newline="\n")
+
+    @staticmethod
+    def _kept_whole():
+        try:
+            return json.loads((state_dir() / "rollups-whole.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
 
     def pr_now(self, n):
         """-> how the pull request stands at this moment (state, head, mergeable), {} when GitHub does not say."""
