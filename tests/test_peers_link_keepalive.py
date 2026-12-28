@@ -98,8 +98,8 @@ def test_linux_admin_prerequisites_run_in_one_pkexec_runner(monkeypatch, tmp_pat
     t = machine.runner_text_sh([e], root=tmp_path)
     assert "sha256sum" in t and "FAILED sha256 changed, not run" in t and "'apply' '10.77.0.1'" in t
     monkeypatch.setattr(machine, "sha_ok", lambda e, root=None: (True, "ok"))
-    monkeypatch.setattr(machine, "_attempted_recently", lambda now=None: False)
-    monkeypatch.setattr(machine, "_mark_attempt", lambda now=None: None)
+    monkeypatch.setattr(machine, "_attempted_recently", lambda now=None, sig=None: False)
+    monkeypatch.setattr(machine, "_mark_attempt", lambda now=None, sig=None: None)
     monkeypatch.setattr(machine, "here", lambda e, platform=None: True)
     state = {"present": False}
     got = []

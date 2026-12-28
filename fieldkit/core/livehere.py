@@ -72,6 +72,8 @@ def _taken(work, tree, base, git):
     name = git(work, "rev-parse", "--abbrev-ref", "HEAD")[1] or "work"
     files = [f for f in git(work, "diff", "--name-only", f"{base}...HEAD")[1].splitlines() if takes(f)]
     patch = folder(tree) / (re.sub(r"[^A-Za-z0-9._-]+", "-", name) + ".patch")
+    if any(r["name"] == name for r in entries(tree)):  # sent a second time: the first comes out before its patch file is written over
+        off(name, tree, git)
     if files:
         git(work, "diff", "--binary", f"--output={patch}", f"{base}...HEAD", "--", *files)   # git writes it: no byte is lost
     return name, files, patch
@@ -122,15 +124,45 @@ def go_live(work, tree=None, base="origin/main", git=installed._git, smoke=_star
     return _noted(tree, name, files, patch, now, fit)
 
 
+def _set_back(tree, files, git):
+    """Every file a live change touched goes back to the commit the tree stands on. What was there is kept first: the
+    changed lines as one patch beside the notes, a file main does not have as itself in a folder there."""
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    known = [f for f in files if not git(tree, "cat-file", "-e", f"HEAD:{f}")[0]]
+    if known:
+        git(tree, "diff", "--binary", f"--output={folder(tree) / f'before-{stamp}.patch'}", "HEAD", "--", *known)
+        git(tree, "checkout", "HEAD", "--", *known)
+    for f in sorted(set(files) - set(known)):
+        src, dst = Path(tree) / f, folder(tree) / f"before-{stamp}-new" / f
+        if src.is_file():
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            src.replace(dst)
+
+
+def _rebuilt(tree, rows, git):
+    """The installed copy = the commit it stands on + `rows`, put back in their order. No change is taken out by undoing
+    its own lines: that fails once main or a later change moved them (2026-12-27 23:12: 'patch does not apply', the note
+    was removed and the lines stayed). -> lines for the ones that no longer fit; they wait for main."""
+    _set_back(tree, sorted({f for r in entries(tree) for f in r["files"]}), git)
+    kept, said = [], []
+    for r in rows:
+        fit = _fits(tree, r["patch"], git)
+        if fit == "yes":
+            git(tree, "apply", str(r["patch"]))
+            kept.append(r)
+        elif fit != "already":
+            said.append(f"{r['name']} no longer fits without it and waits for main")
+    _keep(tree, kept)
+    return said
+
+
 def off(name, tree=None, git=installed._git):
     """Take one live change off again. -> one line."""
     tree = installed.locate() if tree is None else tree
-    mine = [r for r in entries(tree) if r["name"] == name]
-    if not mine:
+    if not any(r["name"] == name for r in entries(tree)):
         return f"nothing live under the name {name}"
-    code, _, err = git(tree, "apply", "--reverse", mine[0]["patch"])
-    _keep(tree, [r for r in entries(tree) if r["name"] != name])
-    return f"taken off: {name}" if not code else f"{name} is no longer in the files as it was applied ({err[:120]}); the note is removed"
+    said = _rebuilt(tree, [r for r in entries(tree) if r["name"] != name], git)
+    return "; ".join([f"taken off: {name}"] + said)
 
 
 def status(tree=None, git=installed._git):
@@ -145,25 +177,50 @@ def status(tree=None, git=installed._git):
     return out or ["nothing is live here ahead of main"]
 
 
-def settle(state_of, tree=None, git=installed._git):
-    """Take off each live change whose pull request is PROVEN dead: state_of(branch) -> 'closed' (unmerged) or 'red'
-    (its own tests ended failure). Any other answer (open, merged, unknown, None) leaves it: never time alone.
-    -> one line per change taken off; said once, because the note is gone afterwards."""
+def _pr_look(tree, name, run=None):
+    """-> "red" when GitHub's required tests failed on the open pull request of this branch; "" for everything else
+    (green, running, merged, closed, unreadable): nothing comes off without proof."""
+    try:
+        from fieldkit import proc as fkproc
+        # `gh pr view`, never `gh pr list`: the list cuts the checks at 100 (2026-12-27: 280 checks, the two required
+        # ones were past the cut and a red change read as not red)
+        r = (run or fkproc.run)(["gh", "pr", "view", name, "--json", "state,statusCheckRollup"], cwd=str(tree),
+                                capture_output=True, text=True)
+        pr = json.loads(r.stdout or "{}")
+        if pr.get("state") == "CLOSED":              # closed, not merged: proof its change will never arrive
+            return "closed"
+        checks = pr.get("statusCheckRollup") or [] if pr.get("state") == "OPEN" else []
+    except Exception:  # noqa: BLE001 - GitHub not read: the change stays
+        return ""
+    return "red" if any(str(c.get("name", "")).startswith("test (") and c.get("conclusion") == "FAILURE" for c in checks) else ""
+
+
+def settle(tree=None, look=_pr_look, git=installed._git):
+    """G19.475 step 4: a live change whose tests went red on GitHub comes off this computer. -> one line each."""
     tree = installed.locate() if tree is None else tree
     out = []
     for r in entries(tree):
-        why = state_of(r["name"])
-        if why in ("closed", "red"):
-            out.append(f"{off(r['name'], tree, git)} (its pull request is {why}, not merged)")
+        why = look(tree, r["name"])
+        if why == "red":
+            out.append(off(r["name"], tree, git) + ": its tests are red on GitHub; it runs here again when the repaired change is sent")
+        elif why == "closed":
+            out.append(off(r["name"], tree, git) + ": its pull request is closed, not merged")
     return out
+
+
+def _settled():
+    try:
+        return "".join(". " + x for x in settle())
+    except Exception:  # noqa: BLE001 - the push and the pull request stand
+        return ""
 
 
 def after_push(work, branch, real):
     """The line `fieldkit ship push --auto` adds for a repair branch. Any fault here never fails the push."""
     if not real or not branch.startswith("fix/"):
-        return ""
+        return _settled() if real else ""
     try:
-        return ". " + go_live(work, smoke=installed._smoke)
+        return _settled() + ". " + go_live(work, smoke=installed._smoke)
     except Exception as e:  # noqa: BLE001 - the push and the pull request stand
         return f". {NOT}: {type(e).__name__}: {str(e)[:120]}"
 
@@ -174,7 +231,7 @@ def main(argv=None):
         print(off(a[1]))
         return 0
     if a[:1] == ["--list"] or not a:
-        print("\n".join(status()))
+        print("\n".join(settle() + status()))
         return 0
     said = go_live(a[0], smoke=installed._smoke)
     print(said)

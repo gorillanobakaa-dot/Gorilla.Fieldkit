@@ -1000,6 +1000,11 @@ rules:
     cost: "2026-12-25: the stall alarm said no merge for 474 min and started a paid diagnosis job; the only PR waiting was minutes old, the rest of the time the queue was empty."
     do: "Start the clock when the waiting work was first seen ready, never before the last finish. An empty queue is no stall."
     proof: tests/test_flaky_auto.py
+  - id: loop.blocked-names-what-starts-it-again
+    dont: "Set a step to blocked with no timer and no later offer, so it waits for a person for ever."
+    cost: "2026-12-27 audit W153: a port step that two rungs refused sat blocked in autoport._reauthor with nothing to start it."
+    do: "After 24 h the step goes back to failed once and the journal says offered-again; a third refusal parks it."
+    proof: tests/test_buildh_autoport.py
   - id: data.a-cut-list-is-not-a-whole
     dont: "Divide what a capped listing returned by the whole period, or let two commands count the same thing."
     cost: "2026-12-24: `ship numbers` read 400 closed requests, divided by 7 days and said 44.7 merges a day; GitHub counted 314 on the last whole day and `fk kpi` was right."
@@ -2416,6 +2421,11 @@ rules:
     cost: "2026-12-27 18:11: the look started five jobs (183 CPU-seconds, 531 programs: the jobs' work folders) and rested 25 minutes for it. The jobs ended at 18:17; one of eight places worked until 18:36. Looks that started nothing cost 6 CPU-seconds each."
     do: "keeper._resting_part bills a look that started a job under 'keeper slot look: jobs started' (hog check still sees the cost); the look itself rests only for what looking costs."
     proof: "tests/test_keeper_train_look.py"
+  - id: owner.an-alarm-reaches-more-than-one-sense
+    dont: "Tell the person of an alarm by voice alone, or in words only a developer reads."
+    cost: "Owner, 2026-12-27: the spoken alarm reaches nobody who cannot hear or has the sound off; the alarm of 20:44 was seen by the owner only because they looked. The text was the keeper's own line, not a sentence a person can act on."
+    do: "fieldkit/github/alarmscreen.py shows the same alarm by the system's own notice in three plain lines (what, the numbers, the sentence to say to the AI), five languages, words in alarmscreen.yaml; the alarm ladder writes owner-shown or owner-not-shown on its diary line."
+    proof: "tests/test_alarmscreen.py"
   - id: session.an-alarm-must-be-able-to-start-a-stopped-session
     dont: "Write an alarm for a session only where that session reads it when its next turn starts."
     cost: "2026-12-27 20:44: the keeper raised SLOTS IDLE (2 of 8 job places busy, 116 rows open). Zero had ended its turn at 20:37 to wait for GitHub; the alarm sat in the room and the hook file, nothing started a turn, and the owner asked at 20:46 why the warning was ignored."
@@ -2426,6 +2436,16 @@ rules:
     cost: "2026-12-27: a job got seven rows, did one and said blocked:not-reached for six. All seven stood behind its pull request 3634 as 'waits for the merge'. At 19:30, 48 of 117 open rows waited on a pull request that was not theirs; 1 to 2 of 8 job places worked for hours."
     do: "slotfill.own_request(job, row): the job's word about THAT row counts first (done or partly with a number waits on that number; blocked waits on nothing); the job's one pr field counts only when the job said nothing about the row."
     proof: "tests/test_row_rechecked_before_start.py"
+  - id: message.a-keep-reason-names-the-way-out
+    dont: "Keep a parked row with a reason that names no way out, or wait twelve hours for an admin prerequisite the owner already fixed."
+    cost: "2026-12-27 whole-code audit W161, W162: the owner had to sign again without being told how; a fixed prerequisite waited half a day."
+    do: "The keep reason names the row pattern to add and the sign command; the 12-hour prompt cap is lifted at once when the missing set or its pinned script hash changed."
+    proof: "tests/test_mandate_machine.py"
+  - id: loop.gone-needs-proof-silent-is-not-gone
+    dont: "Let a live session's ear end after 12 hours with nothing that starts it again, or call a silent station gone."
+    cost: "2026-12-27 whole-code audit W88: a quiet session went deaf after 12 h until its next check-in."
+    do: "The comms check renews the ear of a station that checked in on this computer and whose ear has ended (net.renew_ear); gone is proven by the process, never by silence."
+    proof: "tests/test_zero_net.py"
   - id: loop.a-timeout-follows-progress-not-a-ceiling
     dont: "Kill a build or an install at a typed hour while it still writes output, or refuse a limit with no numbers and no way past."
     cost: "2026-12-27 whole-code audit W154, W155, W157, W166: a 12 hour kill of the full browser build, a 20 GB floor and a 128 MiB unpack cap that named no number and no way past."
@@ -2536,3 +2556,18 @@ rules:
     cost: "2026-12-27 22:17: red share (sent 2026-12-13), queue time (sent 2026-12-24) and old findings (sent 2026-12-17) were said to the owner as 'the AI could not be told' after 42 minutes; Zero had no note of any of them that day."
     do: "kpi._untold_again asks alarmladder.untold: an open episode with no note is sent again, once."
     proof: "tests/test_kpi.py"
+  - id: loop.a-refused-queue-gets-a-repair-row
+    dont: "Tell a refused merge queue to one Zero session and start nothing that repairs it."
+    cost: "2026-12-27 audit W34: with no Zero the stuck queue was a file only."
+    do: "batch.told_zero_once writes one gap row per refused state (G19.270-queue-refused-STATE) with keeper.write_gap_row; the keeper starts it like any open row."
+    proof: "tests/test_g19_270_refusal_status.py"
+  - id: tool.a-change-that-runs-here-ahead-of-main-comes-off-when-its-tests-fail
+    dont: "Let a repair run on this computer ahead of main with nothing that takes it off again when GitHub's tests refuse it."
+    cost: "2026-12-27 22:40: eight worker repairs ran in the installed copy by themselves within 20 minutes; one had red tests on GitHub and stayed. The list command of the tool was refused by its own command reader."
+    do: "livehere.settle reads the open pull request of each live change; failed required tests take it off, an unread GitHub takes nothing off. It runs at each real ship push --auto and at fieldkit installed live --list."
+    proof: "tests/test_livehere.py"
+  - id: loop.the-next-batch-is-built-while-the-last-is-tested
+    dont: "Build the next merge batch only after the last one merged, so GitHub's machines stand idle between two batches."
+    cost: "2026-12-27: 7 to 12 minutes of every 25 to 30 the train had nothing at GitHub; at 22:17 nine green pull requests waited and the machines in use fell to 8 of 34."
+    do: "A second `batch run` while the queue is held prepares the next batch on the tested batch's branch (journal row prepared, no pull request). It is sent only when main's tree is the tested batch's tree and every member head is unchanged; a red or changed first batch deletes the row (batch.prepared_for, batch.drop_prepared)."
+    proof: "tests/test_batch_prepared.py"
