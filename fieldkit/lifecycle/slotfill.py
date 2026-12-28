@@ -698,6 +698,11 @@ def not_in_a_request(p, open_rows, waits, again=False):
     return [r for r in open_rows if r["row"] not in held]
 
 
+def _note_held(st, ready):
+    """G19.481 step 1: what the held list said for each row the round starts (a double build is read from this line)."""
+    st["start_held"] = {r["row"]: "held list read: no open pull request holds it" for r in ready}
+
+
 def ledger_says(led, row, since=0):
     """-> (live, tries, done_without_pr) for a row, from the ledger alone. Any job of the row makes it live; only the
     slot filler's own row briefs count as tries (a job Zero started by hand with --plan is not a used try)."""
@@ -1378,7 +1383,7 @@ def rule_slot_fill(p, cfg, st, ctx):
         # nothing had changed in between. A row whose text changed (a job wrote what is missing) is new work again.
         ready += _fresh_looks(p, ctx, exhausted, rows, waits, max(1, n_free) * per_job)
     ready = _gaps_still_there(p, ready, waits)
-    st["start_held"] = {r["row"]: "held list read: no open pull request holds it" for r in ready}   # G19.481 step 1: what the list said at each start
+    _note_held(st, ready)
     st["slots_next"] = next_words(True, "", ready, len(open_rows_now))   # G12.3: the hook shows it every turn
     if ready and n_free > 1:                         # owner 2026-12-14: few rows are split over every free slot,
         per_job = max(1, min(per_job, len(ready) // n_free))   # one row per slot while rows last: a refused brief must not leave a slot idle
