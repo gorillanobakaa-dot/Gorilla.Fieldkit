@@ -1146,7 +1146,7 @@ def idle_reasons(p, st, ctx):
     request waited in the merge train behind a red main; the rest waited for a change in their own text. "Other" sent
     Zero to look for a fault in the slot keeper when the queue to look at was the merge train. The rule that passes a
     row over writes down why (st["slot_waits"]); this line repeats it: no second reading of GitHub, no second opinion."""
-    c = {}
+    c, marked = {}, 0
     said = st.get("slot_waits") or {}
     for r in startable(p.plan_rows()):
         m = (st.get("rows") or {}).get(r["row"]) or {}
@@ -1164,7 +1164,10 @@ def idle_reasons(p, st, ctx):
             k = _waits_release(r)
         k = _reason_group(k)
         c[k] = c.get(k, 0) + 1
-    return ", ".join(f"{n} {k}" for k, n in sorted(c.items(), key=lambda x: -x[1]))
+        marked += bool(r.get("open")) and k != "has a job"
+    out = ", ".join(f"{n} {k}" for k, n in sorted(c.items(), key=lambda x: -x[1]))
+    # G19.515 step 4: the row files that mark steps OPEN are named, so a reader sees the cause of the wait
+    return f"{out}; {marked} of the waiting rows mark steps open in their file" if marked else out
 
 
 def outside_stops(led, row, cfg=None):
