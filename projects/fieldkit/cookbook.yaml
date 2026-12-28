@@ -727,6 +727,12 @@ procedures:
       - {id: I2, does: "Read the installed copy against main; the update rebuilds it from the folder that has the rules.", say: {es: "Read the installed copy against main; the update rebuilds it from the folder that has the rules.", it: "Read the installed copy against main; the update rebuilds it from the folder that has the rules.", pt: "Read the installed copy against main; the update rebuilds it from the folder that has the rules.", ro: "Read the installed copy against main; the update rebuilds it from the folder that has the rules."},
          run: "fieldkit installed", check: "fieldkit installed", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cookbook_steps.py]}
 
+  - id: the-plan-number-differs-by-folder
+    title: "The plan command gives another number in another folder"
+    steps:
+      - {id: N1, does: "Read the one plan number in any folder; it is the checkout's plan, never the count of the folder the code is in.", say: {es: "Read the one plan number in any folder; it is the checkout's plan, never the count of the folder the code is in.", it: "Read the one plan number in any folder; it is the checkout's plan, never the count of the folder the code is in.", pt: "Read the one plan number in any folder; it is the checkout's plan, never the count of the folder the code is in.", ro: "Read the one plan number in any folder; it is the checkout's plan, never the count of the folder the code is in."},
+         run: "fieldkit plan master", check: "fieldkit plan master", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_rules_readers_wheel.py]}
+
   - id: the-merge-train-stands
     title: "The merge train stands still: read the batch"
     steps:

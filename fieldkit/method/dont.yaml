@@ -2241,6 +2241,11 @@ rules:
     cost: "2026-12-27 05:38-10:37: Fieldkit ran as a copy in site-packages for five hours. `fieldkit rules hooks --held` crashed with FileNotFoundError site-packages/rules/song.yaml, so no session could read the hook notes held back for it. rules.py, rules_lint.py and rules_principles.py had asked rules_root since 2026-12-15 (G15.23); rules_song.py, memory_trace.py and rules_repos.py had not, and no test read the other readers."
     do: "Write `ROOT = rules_root(Path(__file__).resolve().parents[1])` (fieldkit/core/rulesroot.py): a checkout answers itself, a copy answers the folder it was built from. tests/test_rules_readers_wheel.py reads every module and refuses the next reader of rules/ that keeps the folder of its code. Cookbook: rules-crash-from-a-copied-install."
     proof: "tests/test_rules_readers_wheel.py"
+  - id: code.a-reader-of-the-plan-asks-the-resolver
+    dont: "Read the master plan (docs/plan, the plan tables) from the folder the code is in: from a copied install that is site-packages and holds no plan."
+    cost: "2026-12-28 10:53: `fk master` typed in the home folder said 10 left, 1 done, 11 rows; the plan stood at 88 left, 135 done, 223 rows. The owner's command read site-packages; four modules kept the folder of their code (masterplan, planrows, plan, plan_progress)."
+    do: "Write `ROOT = rules_root(Path(__file__).resolve().parents[1])`; tests/test_rules_readers_wheel.py reads every module and refuses the next plan reader that keeps the folder of its code. Cookbook: the-plan-number-differs-by-folder."
+    proof: "tests/test_rules_readers_wheel.py"
   - id: loop.a-note-is-not-a-release
     dont: "Say a wait to one reader (a note to Zero) and call it ended."
     cost: "2026-12-27: a helper listed about 20 notes and 30 parking states; many were told to one reader only."
