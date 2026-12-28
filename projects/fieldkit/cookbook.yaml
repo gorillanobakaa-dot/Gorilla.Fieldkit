@@ -1001,3 +1001,9 @@ procedures:
     steps:
       - {id: T1, does: "Read the refusal's words in the train's journal, because a change that is green alone can break the joined batch (it moved a file another change or a rule names); the train leaves that change out by itself when the words name one of its files, and when they name none the change that causes it is found by reading which batch member touches the thing the words are about.",
          run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_batch.py]}
+
+  - id: job-places-stand-free-and-rows-say-nothing-left-to-do
+    title: "Job places stand free while open rows say their last job found nothing left to do"
+    steps:
+      - {id: O1, does: "Read the Steps of each such row, because a job that checked only the merged commit says nothing is left while the row's file still marks steps OPEN; the keeper gives such a row one more job with the steps in its order, and a row whose steps are really done gets them marked DONE in its file.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_slotfill.py]}

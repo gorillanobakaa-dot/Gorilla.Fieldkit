@@ -2836,6 +2836,11 @@ rules:
     cost: "2026-12-28 12:11 to 12:34: one change moved a plan row that a rule on main named as proof; each of 16 changes was green alone, the batch was refused three times, 56 minutes passed with no merge and 34 finished rows waited."
     do: "batch.only_together: the change whose file the refusal names leaves at its head and is told so on its own pull request; the rest is built again and merged. Nobody leaves when the refusal names every change or an ask got no clean answer."
     proof: "tests/batch_together_mutations.yaml"
+  - id: loop.nothing-left-is-not-believed-while-the-row-file-marks-steps-open
+    dont: "Let a row wait a day because its job said nothing is left to do while the row's file marks steps OPEN."
+    cost: "2026-12-28 13:39: 4 of 8 job places stood free and the idle alarm fired; 12 rows waited on a job's 'nothing left to do' and seven of them listed open steps (code or tests). Zero gave them a new try by hand."
+    do: "slotfill._once_more: such a row gets one more job and the order lists the open steps (slotfill.open_text); the same answer a second time waits as before. A step that is on main is marked DONE in the row file. A job that only says 'stays PARTLY, not complete' and names nothing that blocks did not block its row (slotfill.only_partly)."
+    proof: "tests/slotfill_open_steps_mutations.yaml"
   - id: data.a-copy-refreshed-with-its-page
     dont: "Write a copy of a roadmap or master plan for the owner once and never again, or leave its refresh to a separate command."
     cost: "2026-12-28 10:15: the owner's MASTER-PLAN.md copy beside ROADMAP.md still said 130 left while the plan stood at 88 left; the keeper refreshed only the page."
