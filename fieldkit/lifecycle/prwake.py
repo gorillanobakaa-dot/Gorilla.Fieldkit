@@ -12,7 +12,7 @@ Two keeper rules (fieldkit/lifecycle/keeper.yaml), no model, no daemon of their 
                   - a hold or red with no warm owner becomes one fresh Sonnet fix job (the keeper's job cap applies).
                   The dispatcher's drain logic is not touched: this only reads what it already writes.
   zero_heartbeat  Zero is turn-based too. One net note to Zero when main had no merge for stall_min while the queue is
-                  not empty, and when a job reported done since the last pass (one note for all of them). An inbox item
+                  not empty. A finished job is no note: the keeper's plan_flip marks its row (G19.525). An inbox item
                   approved and not done for 1 h is the keeper's approved_stale rule already.
 
 Deduplicated by event key in ~/.fieldkit/nextorder/prwake.json. Same on Windows and Linux.
@@ -34,7 +34,7 @@ def _state_path():
 
 def load_state():
     st = no._read(_state_path(), {})
-    for k in ("sent", "offsets", "done_jobs", "stalls"):
+    for k in ("sent", "offsets", "stalls"):
         st.setdefault(k, {})
     return st
 
@@ -363,12 +363,10 @@ def heartbeat_messages(lines, limit=1500):
 
 
 def rule_zero_heartbeat(p, cfg, st_keeper, ctx, ports=None, pol=None):
-    """Keeper rule: one note to Zero for a merge stall or for jobs that finished (see the module text)."""
+    """Keeper rule: one note to Zero for a merge stall (a finished job sends nothing)."""
     from . import keeper
     ports = ports or Ports()
     pol = pol or (no.load().get("heartbeat") or {})
-    if "_seeded" not in load_state()["done_jobs"]:
-        seed_done_jobs(ctx["led"], ctx["now"])
     st = load_state()
     lines, keys = [], []
     stall_s = float(pol.get("stall_min", 45)) * 60
@@ -384,13 +382,6 @@ def rule_zero_heartbeat(p, cfg, st_keeper, ctx, ports=None, pol=None):
         keys.append(key)
         lines.append(f"STALL {slug.replace('__', '/')}: no merge for {int((ctx['now'] - last) / 60)} min with {n} PR(s) "
                      "queued (`fk train`)")
-    if pol.get("job_done", True):
-        for t in ctx["led"].values():
-            if t.get("status") != "done" or t.get("id", "_seeded") in st["done_jobs"]:
-                continue
-            st["done_jobs"][t["id"]] = ctx["now"]
-            keys.append(f"done:{t['id']}")
-            lines.append(f"DONE {t['id']}" + (f" PR {t['pr']}" if t.get("pr") else "") + f": {str(t.get('note') or '')[:120]}")
     out = []
     if lines and not ctx["dry"]:
         zero = ports.zero()
@@ -406,17 +397,3 @@ def rule_zero_heartbeat(p, cfg, st_keeper, ctx, ports=None, pol=None):
             out.append(keeper._act("zero_heartbeat", keys[0], f"note to Zero NOT sent ({e})"[:200], False))
     save_state(st)
     return out
-
-
-def seed_done_jobs(led, now=None):
-    """First run on a computer: every job already done is history, not a heartbeat (no flood on install)."""
-    st = load_state()
-    if st["done_jobs"]:
-        return 0
-    now = time.time() if now is None else now
-    for t in led.values():
-        if t.get("status") == "done":
-            st["done_jobs"][t["id"]] = now
-    st["done_jobs"].setdefault("_seeded", now)
-    save_state(st)
-    return len(st["done_jobs"]) - 1
