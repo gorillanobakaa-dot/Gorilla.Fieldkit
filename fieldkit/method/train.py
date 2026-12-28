@@ -66,6 +66,38 @@ STALE_H = 24
 RATE_LIMITED = re.compile(r"secondary rate limit|API rate limit exceeded|abuse detection|scraping GitHub|HTTP 429",
                           re.I)
 RATE_WAITS = (30, 90)
+# G19.517 (28 Dec 2026): one dropped connection ("wsarecv: An existing connection was forcibly closed by the remote
+# host") ended a background wait on a pull request with exit 3; nobody was woken at the merge. The network's own words:
+NET_DOWN = re.compile(r"forcibly closed|connection reset|wsarecv|wsasend|i/o timeout|TLS handshake timeout|"
+                      r"no such host|unexpected EOF|connection refused|HTTP 50[234]", re.I)
+READS = {("pr", "view"), ("pr", "list"), ("pr", "checks"), ("run", "view"), ("run", "list")}
+WRITES = ("-X", "--method", "-f", "-F", "--field", "--raw-field", "--input")
+
+
+def is_read(args):
+    """A gh call that changes nothing at GitHub: asking it twice does no harm. A write is never asked again blind."""
+    a = [str(x) for x in args]
+    return tuple(a[:2]) in READS or (a[:1] == ["api"] and not any(x in WRITES for x in a))
+
+
+def again_why(args, err):
+    """-> why this failed gh call is asked again after a pause ("" = it is not): GitHub's rate limit, or a dropped
+    connection on a call that only reads."""
+    if RATE_LIMITED.search(err):
+        return "rate limit"
+    return "dropped connection" if NET_DOWN.search(err) and is_read(args) else ""
+
+
+def read_pr(gh, n):
+    """A wait's look at PR `n`: {} when GitHub could not be reached, so the wait looks again at its next interval and
+    only its own time limit ends it. Every other error is raised as before."""
+    try:
+        return gh.pr(n) or {}
+    except RuntimeError as e:
+        if not NET_DOWN.search(str(e)):
+            raise
+        print(f"GitHub could not be reached, the wait goes on and looks again: {str(e)[-120:]}", file=sys.stderr)
+        return {}
 
 FAILURE_MODES = [
     {"name": "merged-before-final", "happened": "#126 merged on green CI at 18:51 while its session still had a commit "
@@ -222,11 +254,11 @@ class GH:
             rc, out, err = r.returncode, (r.stdout or ""), (r.stderr or "")
             if rc == 0:
                 _snapshot_write(args, out)
-            if not rc or wait is None or not RATE_LIMITED.search(err):
+            if not rc or wait is None or not again_why(args, err):
                 if rc and wait is None and RATE_LIMITED.search(err):
                     self.rate_spent = True
                 return rc, out, err
-            print(f"gh rate limit: backing off {wait} s before asking again (RATE_WAITS)", file=sys.stderr)   # G19.299: seen, not silent
+            print(f"gh {again_why(args, err)}: backing off {wait} s before asking again (RATE_WAITS)", file=sys.stderr)   # G19.299: seen, not silent
             self.sleep(wait)                          # GitHub asked us to slow down: back off, then ask again
 
     def _json(self, *args):
@@ -1728,7 +1760,7 @@ def wait_merged(gh, n, max_wait_s=3600, sleep=time.sleep, clock=time.monotonic):
     train merges it, nobody else wakes the session). ok only on MERGED. Only the waiter gives up (state pending)."""
     end = clock() + max_wait_s
     while True:
-        pr = gh.pr(n) or {}
+        pr = read_pr(gh, n)
         state = str(pr.get("state") or "")
         if state in ("MERGED", "CLOSED") or clock() >= end:
             break

@@ -978,6 +978,12 @@ procedures:
       - {id: M1, does: "Read the last line of the train's journal, because a batch is refused whole when one change moves or removes a file that a rule in fieldkit/method/dont.yaml names as proof; a plan row that moved to docs/plan/done is found there by mistakes.proof_there, any other moved proof is repaired inside the change that moved it.",
          run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_dont.py]}
 
+  - id: a-background-wait-ended-with-a-network-error
+    title: "A background wait on a pull request ended with a network error and nobody was woken"
+    steps:
+      - {id: W1, does: "Read the last line of the wait, because words such as forcibly closed, connection reset or i/o timeout mean the network dropped one question and the pull request itself is fine; a wait from a release that has train.read_pr goes on by itself, an older one is started again in the background.",
+         run: "fieldkit ship ci-wait {pr} --merged", check: "fieldkit ship ci-wait {pr} --merged", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_ci_wait_merged.py]}
+
   - id: the-job-check-asks-github-about-every-job
     title: "A keeper round makes dozens of GitHub questions for jobs that ended days ago"
     steps:
