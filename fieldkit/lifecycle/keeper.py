@@ -3727,6 +3727,11 @@ def _allowance_spent(name, ctx):
     return True
 
 
+def _starter_on(name, rc, waiting):
+    """A starter that is switched on, is a rule, and (waiting_start) has a saved job to start."""
+    return bool(rc.get("enabled")) and name in RULES and (name != "waiting_start" or bool(waiting.items()))
+
+
 def refill(p, cfg, st, ctx):
     """A pass can last many minutes (git and GitHub answer slowly) and a job can end in the middle of it: that place is
     taken now, not at the next pass (2026-12-22: places stood empty up to 35 minutes). First the jobs `task start`
@@ -3741,7 +3746,7 @@ def refill(p, cfg, st, ctx):
     names = [n for n in turn_order(REFILL_WITH, ctx.get("own"), queue_waits(p, cfg, st)) if n == "waiting_start" or not for_repair]
     for name in names:
         rc = cfg["rules"].get(name) or {}
-        if not rc.get("enabled") or name not in RULES or (name == "waiting_start" and not waiting.items()):
+        if not _starter_on(name, rc, waiting):
             continue
         if _allowance_spent(name, ctx):
             return
