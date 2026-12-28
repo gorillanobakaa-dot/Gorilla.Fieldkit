@@ -540,7 +540,7 @@ rules:
     dont: "Ask the owner to approve a rule, limit or check and say only what it is meant to improve."
     cost: "2026-12-23 the 10-branch limit was approved as a way to prune code. Nobody said it would refuse the owner's own proven cleaner; on 2026-12-26 it did, and a night went into rewriting a tool that worked. A person who is handed a list of approvals cannot see that on their own."
     do: "Every rule put to the owner names, counted, which of their existing tools and files it will refuse the day it lands, and what happens to them. No count, no approval item. Plan row G19.205 makes the inbox refuse such an item."
-    proof: "docs/plan/rows/G19.205.md"
+    proof: "tests/inbox_refuses_mutations.yaml"
   - id: code.standard-library-first
     dont: "Add a package or a crate for what the standard library does in under 50 lines, or leave a crate's default features on."
     cost: "What it protects, measured 2026-12-23: 6 of the 7 Rust tools have no outside crate and build with no network. Every dependency is download and build minutes on every CI run and one more party that can change what runs (rules: THREAT MODEL)."
