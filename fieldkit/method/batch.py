@@ -1787,6 +1787,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
             return dict(rep, ok=False, state="infra", error=found.get("why"), next=found.get("next"), log=log[-30:])
         drop_prepared(repo, "the tested batch was red: its members change")
         note_search(repo, n, members, found)
+        if found["state"] != "culprit":
             gh.close(n, "Batch CI red: " + (f"split in halves to find the PR ({found.get('why', '')})"
                                             if len(members) > 1 else found.get("why", found["state"])))
             if len(members) > 1:
