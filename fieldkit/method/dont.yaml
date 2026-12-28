@@ -2801,6 +2801,11 @@ rules:
     cost: "G19.304 audit W131 (2026-12-27): e2e-l15.yml snap step was green on failure; every job then made its own GitHub reads, with no red on the run."
     do: "The producer step fails red; only the consumers keep continue-on-error, and their warning step runs on that outcome only (if: failure() && steps.snap.outcome == 'failure')."
     proof: "tests/test_g19_304_snapshot.py"
+  - id: loop.a-list-read-whole-has-no-count-where-it-falls-apart
+    dont: "Give a list that is read in one call a count past which every item is asked alone."
+    cost: "2026-12-28: the pull request list was asked up to 5000; the repository stood at 4,007 and grows by some 400 a day. Two days later ship status, prune and the keeper would have asked each of 638 remote branches alone: 638 GitHub calls where one call of 18 s does it."
+    do: "shiprefs.BULK_LIMIT is a mark of a cut list, not a working limit: gh pages the whole list in one call. The per-branch way stays only for a list GitHub itself cut."
+    proof: "tests/ship_refs_whole_list_mutations.yaml"
   - id: loop.a-cost-line-names-the-program-not-only-the-count
     dont: "Write down how many programs a loop started without their names: the count says the round was costly and not which call to take out."
     cost: "2026-12-28 09:53: a keeper round started 1,340 programs, cost 546 CPU-seconds and rested up to an hour with job places free. The log named the rule (333 starts in the look between rules) and no program; finding the call meant reading the code of every rule."
