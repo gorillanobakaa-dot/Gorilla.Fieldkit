@@ -239,6 +239,11 @@ rules:
     cost: "2026-12-24: 22 pull requests 'conflicted'; 5 joined main on this computer in 0.3 s each, one had a new head already and still got a job."
     do: "Right before the start: one fetch, the branch's head, and `git merge-tree` against main with our own merge rules. Clean means no job: the batch takes it."
     proof: tests/test_one_job_per_pr.py
+  - id: loop.a-conflicting-change-is-joined-by-a-tool-before-a-model
+    dont: "Start a repair job (a model) for a finished change that conflicts with main, before a tool has tried to bring main in."
+    cost: "2026-12-27: nine finished changes conflicted for six hours; six of nine needed no thinking, and a tool joins main in seconds."
+    do: "conflictjoin.join runs first (scratch folder, main joined the train's way, ship push --auto); only a head it cannot join gets a repair job, offered again for a changed head only (G19.480)."
+    proof: tests/test_conflict_join.py
   - id: loop.what-is-switched-on-is-switched-off
     dont: "Switch something on (a recording, a hold, a lock, a pause, a changed setting) and trust the same program to switch it off."
     cost: "A build died before its last step (2026-12-23): recording stayed on for 17 hours and would have for a week. 37 programs a minute, about 10 s after every command of every session, processor 95 %. Nobody was told."
