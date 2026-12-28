@@ -1607,8 +1607,6 @@ def main_red_stop(gh, rep, take, base="main"):
 def _early_stop(repo, gh, rep, take, rows, pol, base, sig):
     """The answers that end a run before anything is built: the same refusal again, a lone PR (company wait, solo),
     fewer than two PRs. -> the run's answer, or None when the group is built."""
-    if red := main_red_stop(gh, rep, take, base):       # G19.530: before anything is built or waited for
-        return red
     last = next((x for x in reversed(rows) if x["kind"] in ("stopped", "built")), {})
     if take and last.get("heads") == sig:              # G18.94: the same heads on the same main get the same refusal
         return dict(rep, ok=False, state="refused-unchanged", next="the push gates refused these same PR heads on this same "
@@ -1658,7 +1656,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
     pre = _waited_prepared(repo, gh, take, base, sleep) if take else None   # G19.476: built while the last was tested
     builder = _first_prepared(pre, builder)
     sig = sorted(m["head"] for m in take) + [gh.base_head(base) if hasattr(gh, "base_head") else ""]
-    if not pre and (early := _early_stop(repo, gh, rep, take, rows, pol, base, sig)):
+    if not pre and (early := main_red_stop(gh, rep, take, base) or _early_stop(repo, gh, rep, take, rows, pol, base, sig)):
         return early
     waiter = waiter or (lambda n: progress_wait(gh, n))
     queue, rnd, made, stopped, ahead = [(take, 0)], 0, stamp(), [], {}

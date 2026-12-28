@@ -2,8 +2,8 @@
 # G19.530: no batch on a main that fails a check every batch must pass
 - file: fieldkit/method/batch.py
   swap:
-  - "    if red := main_red_stop(gh, rep, take, base):       # G19.530: before anything is built or waited for\n        return red\n"
-  - ''
+  - main_red_stop(gh, rep, take, base) or _early_stop(repo, gh, rep, take, rows, pol, base, sig)
+  - _early_stop(repo, gh, rep, take, rows, pol, base, sig)
   why: a batch is built and tested on a main that is already red
 - file: fieldkit/method/batch.py
   swap:
