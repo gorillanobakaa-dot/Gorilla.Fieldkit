@@ -49,3 +49,19 @@ def test_idle_note_counts_its_repeats_of_one_reason():
         slotfill._idle(P, st, {"now": 1e6 + i * 7200})
     assert "Said" not in sent[0], "the case must be there: the first note has no count"
     assert "Said 2 times" in sent[1] and st["slots_idle_n"] == 2
+
+
+# kinds marked program or job whose ending code is not yet named in wakes.yaml (G19.253 step 4): the list only shrinks
+NO_CODE_YET = {"batchred", "ghost", "unmerged", "rotating", "approved", "stale", "unpriced", "stuck", "unhandled", "stalled"}
+
+
+def test_a_program_or_job_kind_names_the_code_that_ends_it():
+    import importlib
+    named = _kinds()
+    with_code = {k for k, v in named.items() if v.get("code")}
+    assert len(with_code) >= 7, "the case must be there: kinds that name their code"
+    for k in with_code:
+        mod, _, fn = named[k]["code"].partition(":")
+        assert callable(getattr(importlib.import_module(mod), fn, None)), f"{k}: {named[k]['code']} is not a function"
+    open_ = {k for k, v in named.items() if v["ends_by"] != "person" and not v.get("code")}
+    assert open_ == NO_CODE_YET, f"kinds with no code: {sorted(open_ ^ NO_CODE_YET)} (name the code, then shrink NO_CODE_YET)"
