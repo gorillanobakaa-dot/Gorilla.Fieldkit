@@ -2631,3 +2631,8 @@ rules:
     cost: "2026-12-28 02:05: 30 rows waited 16 to 24 hours as every try used; in 22 the counted tries had merged parts; 2 of 8 job places were busy with 108 rows open."
     do: "slotfill.real_tries gives back each try whose job named a merged pull request for the row (merged_a_part); only a job that moved nothing uses a try."
     proof: "tests/row_rechecked_before_start_mutations.yaml"
+  - id: session.a-job-reads-github-with-the-reader
+    dont: "End a row as blocked because plain gh has no sign-in in a job."
+    cost: "2026-12-28 04:20: rows G19.132, G19.281, G19.452, G19.455 and G19.148 stood blocked up to a day on 'gh not signed in'; `fk gh pr N` and `fk gh log RUN` worked in the job's environment all along."
+    do: "The row brief names the reader (`fk gh pr N`, `fk gh runs`, `fk gh log RUN`) before the request file; a job reads GitHub with it."
+    proof: "tests/row_rechecked_before_start_mutations.yaml"
