@@ -2726,3 +2726,8 @@ rules:
     cost: "2026-12-28 05:41: the proofs run on main was red a fourth time in a row on three such rows (one named a line its test never reached, one stood in the wrong list, one lost its test when the next batch began to be built early); release 0.12.4 cannot be called ready while it is red."
     do: "Run the row's own list before sending (fieldkit mutate --plan LIST -- the command in the list's first line); a row that survives moves to the list of the test that reaches it, or gets that test."
     proof: "docs/plan/rows/G19.497.md"
+  - id: loop.a-process-number-given-to-another-program-is-no-train-run
+    dont: "Call a run alive because its process number is in use; the system gives a number away as soon as its program ends."
+    cost: "2026-12-28 07:58 to 08:20: the merge train's run (pid 7860, marked 07:46) stopped on a refused push; at 08:03 a job window got number 7860, the keeper read the train as running and started no batch run. Nothing merged for 35 minutes with 15 green changes waiting, and the marker would have held for four hours."
+    do: "batchwatch.another_program: the marker's number counts only when its program was started before the marker was written (core.proc.create_time); a start time that cannot be read changes nothing."
+    proof: "tests/batchwatch_pid_mutations.yaml"

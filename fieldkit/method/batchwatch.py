@@ -54,7 +54,22 @@ def waiting_of(prs, parked=lambda b: False):
             and not str(p.get("headRefName") or "").startswith("night/batch-") and not parked(p.get("headRefName") or "")]
 
 
-def inflight(prs, now=None, alive=None, red=None):
+BORN_SLACK_S = 2    # not a wait: the marker is written right after the run starts, so the run is never born later
+
+
+def another_program(m, born=None):
+    """The marker's process number now belongs to a program started AFTER the marker was written: the run is gone and
+    the system gave its number away. 2026-12-28: the run marked at 07:46 (pid 7860) stopped at 07:58; at 08:03 a job
+    window got number 7860. "Alive" was true, so no batch run was started; it would have stayed so for INFLIGHT_H."""
+    try:
+        from ..core import proc as coreproc
+        b = (born or coreproc.create_time)(int(m.get("pid")))
+    except (OSError, ValueError, TypeError):
+        return False                                     # not read: never called gone on a guess
+    return b is not None and b > float(m.get("at") or 0) + BORN_SLACK_S
+
+
+def inflight(prs, now=None, alive=None, red=None, born=None):
     """-> why a batch is already running ('' when none): an open batch PR, or our own marker with a live process."""
     now = time.time() if now is None else now
     from . import batch
@@ -72,7 +87,7 @@ def inflight(prs, now=None, alive=None, red=None):
     if alive is None:
         from . import ci_wake
         alive = ci_wake.pid_alive
-    if now - float(m.get("at") or 0) < INFLIGHT_H * 3600 and alive(m.get("pid")):
+    if now - float(m.get("at") or 0) < INFLIGHT_H * 3600 and alive(m.get("pid")) and not another_program(m, born):
         return f"batch run pid {m.get('pid')} started {time.strftime('%H:%M', time.localtime(float(m.get('at') or 0)))}"
     return ""
 
