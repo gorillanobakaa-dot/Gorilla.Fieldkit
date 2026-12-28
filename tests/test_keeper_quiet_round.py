@@ -207,6 +207,12 @@ class _World:
     def answer(self, argv):
         """-> (exit code, bytes)."""
         a = argv[3:] if argv[1:2] == ["-C"] else argv[1:]
+        if argv[0] == "schtasks" and "/TN" not in a:     # the one listing of Task Scheduler: all five timers are installed
+            from fieldkit.capture.switch import CAPTURE_JOB
+            from fieldkit.lifecycle.scorecard import JOB as card
+            from fieldkit.thermal import keeper as thermal
+            from fieldkit.zero import schedule
+            return 0, "".join(f'"\\{t}","N/A","Ready"\n' for t in (schedule.TASK, card["task"], CAPTURE_JOB["task"], thermal.TASK)).encode()
         if argv[0] == "gh":
             if self.refuse and self.refuse in " ".join(a):
                 return 1, b""

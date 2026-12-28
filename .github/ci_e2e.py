@@ -248,6 +248,16 @@ def verb_readers(folder=".github/e2e"):
     return out
 
 
+def hook_readers(paths, have=()):
+    """A change of a git hook (hooks/NAME) selects the e2e scripts that name that hook: they read its text.
+    2026-12-28 19:53: the commit hook's plan check moved into one program (fieldkit/method/hookrun.py); the pull request
+    was green, because one_master_plan.py, which looked for the old words in hooks/pre-commit, ran only on main. Main
+    turned red and every batch behind it with it."""
+    names = [f'"{p.split("/", 1)[1]}"' for p in paths or [] if p.startswith("hooks/")]
+    return [s.as_posix() for s in (sorted(Path(".github/e2e").glob("*.py")) if names else ())
+            if s.as_posix() not in have and any(n in s.read_text(encoding="utf-8") for n in names)]
+
+
 def select(paths):
     """A pull request runs the e2e jobs whose own script it adds or changes, so a new proof proves itself before the
     merge, and the ones whose script imports a file it changes or runs a command that file answers (verb_code). Every other e2e job runs on main after the merge and
@@ -276,6 +286,7 @@ def select(paths):
     for script in sorted(Path(".github/e2e").glob("*.py")) if data else ():
         if script.as_posix() not in scripts and any(p in script.read_text(encoding="utf-8") for p in data):
             scripts.append(script.as_posix())
+    scripts += hook_readers(paths, scripts)
     own = ".github/e2e/gorilla_audit.py"
     if own not in scripts and not twins().isdisjoint(paths or []):
         scripts.append(own)

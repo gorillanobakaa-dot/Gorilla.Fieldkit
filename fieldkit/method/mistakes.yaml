@@ -503,3 +503,22 @@ entries:
     - fieldkit
     ships_in: '0.12.4'
     status: barrier-built
+  - id: ci.a-moved-file-is-searched-in-the-e2e-scripts
+    seen:
+    - '2026-12-28 19:53 a job moved the commit hook plan check into fieldkit/method/hookrun.py (row G19.519 step 2); its pull request was green; .github/e2e/one_master_plan.py, run only on main, looked for the old words in hooks/pre-commit; main and batch 4135 (11 changes) turned red; Zero read it at 20:33'
+    - '2026-12-26 04:15 the plan close-out moved a finished row; .github/e2e/fast_path.py still used the old path; main red over three hours'
+    what_happened: 'A green change moved words a whole-system check reads; the check ran only after the merge and turned main red, the second time in three days.'
+    cost: '40 minutes of red main, one batch of 11 finished changes held, the plan count stood still for an hour'
+    rule_that_existed: 'ci.a-moved-file-is-searched-in-the-e2e-scripts: search .github/e2e before the push (text only; nothing ran the script before the merge)'
+    why_it_was_skipped: rule-only-in-text
+    barriers:
+      in_command: '.github/ci_e2e.py hook_readers: a pull request that changes hooks/NAME runs every e2e script that names that hook, before the merge'
+      hook: 'n/a: the choice of checks is made in CI, not on the computer'
+      fail_fast: 'the pull request itself goes red on the e2e script, minutes after the push'
+      ci_test: 'tests/test_fastpath.py::test_a_change_of_a_git_hook_runs_the_e2e_that_reads_that_hook'
+      mutation: 'tests/fastpath_mutations.yaml'
+      signature: 'n/a: an assertion of an e2e script, read by fk mainred'
+    every_project:
+    - fieldkit
+    ships_in: '0.12.4'
+    status: barrier-built

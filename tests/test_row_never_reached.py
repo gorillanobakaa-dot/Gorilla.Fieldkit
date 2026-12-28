@@ -140,3 +140,11 @@ def test_g19_494_a_row_waiting_for_the_release_is_counted_apart():
                     {"row": "A2", "state": "PARTLY", "what": "plain work"}]
     assert slotfill.idle_reasons(P(), {}, {"led": {}, "now": 0}) == "1 other, 1 waits for the release" or \
         slotfill.idle_reasons(P(), {}, {"led": {}, "now": 0}) == "1 waits for the release, 1 other"
+
+
+def test_g19_515_idle_line_counts_rows_marking_steps_open():
+    class P:
+        def plan_rows(self):
+            return [{"row": "F1", "state": "OPEN", "open": ["4. OPEN: x"]}, {"row": "F2", "state": "OPEN"}]
+    out = slotfill.idle_reasons(P(), {}, {"led": {}, "now": 0})
+    assert out.endswith("; 1 of the waiting rows mark steps open in their file")

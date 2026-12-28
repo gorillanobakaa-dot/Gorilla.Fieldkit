@@ -192,6 +192,15 @@ gates:
   source: "PR 2711 (2026-12-23): a proof file green alone made a batch of 35 red twice; 2026-12-22: cmdtree_mutations.yaml"
   timeout: 20
 
+- id: proof-list-test
+  what: every changed proof list names a test that exists (the comment line with its command, or the test of its name)
+  fn: fieldkit.method.proofcmd:proof_list_gate
+  when: ["tests/*mutations*.yaml", "*/*mutations*.yaml", "fieldkit/method/proofcmd.py"]
+  reads: ["tests/*mutations*.yaml", "*/*mutations*.yaml", "fieldkit/method/proofcmd.py"]
+  fix: "add the command line of the list as its first comment: # fieldkit mutate --plan LIST -- python -m pytest tests/test_X.py"
+  source: "G19.520, 2026-12-28: PR 4008 added a list with no command; its tests were green, batch PR 4077 went red"
+  timeout: 20
+
 - id: registry
   what: a new command has a short name, a man page with every section, and a line in docs/METHODS.md
   fn: fieldkit.method.shippreflight:registry_gate
