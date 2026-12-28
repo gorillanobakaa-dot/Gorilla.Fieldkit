@@ -370,33 +370,41 @@ def only_adds(base, side):
     return all(tag in ("equal", "insert") for tag, *_ in ops)
 
 
+def _stages(repo, path):
+    """-> [base, ours, theirs] bytes of a conflicted file from the index, or None when a stage is missing."""
+    got = [_git(repo, "show", f":{n}:{path}", check=False, text=False) for n in (1, 2, 3)]
+    return None if any(r.returncode for r in got) else [r.stdout for r in got]
+
+
+def _union(base, ours, theirs):
+    """git merge-file --union of the three texts -> bytes, or None when git failed."""
+    with tempfile.TemporaryDirectory() as td:
+        files = []
+        for name, data in (("ours", ours), ("base", base), ("theirs", theirs)):
+            (Path(td) / name).write_bytes(data)
+            files.append(str(Path(td) / name))
+        r = fkproc.run(["git", "merge-file", "-p", "--union", *files], capture_output=True, cwd=td)
+    return None if r.returncode < 0 or r.returncode > 127 else r.stdout
+
+
 def _keep_both(repo, path):
     """G19.480 step 2: a conflict in a test file or a list file where both sides only ADD lines is joined by keeping
     both (git merge-file --union); the tests on GitHub judge the result. Anything else stays a conflict. -> True when joined."""
-    if not path.endswith((".py", ".yaml", ".yml", ".txt", ".md")):
+    got = _stages(repo, path) if path.endswith((".py", ".yaml", ".yml", ".txt", ".md")) else None
+    if not got:
         return False
-    got = []
-    for stage in (1, 2, 3):
-        r = _git(repo, "show", f":{stage}:{path}", check=False, text=False)
-        if r.returncode:
-            return False
-        got.append(r.stdout)
-    base, ours, theirs = got
     lines = [x.decode("utf-8", "replace").splitlines() for x in got]
-    if not (only_adds(lines[0], lines[1]) and only_adds(lines[0], lines[2])):
+    merged = _union(*got) if only_adds(lines[0], lines[1]) and only_adds(lines[0], lines[2]) else None
+    if merged is None:
         return False
-    with tempfile.TemporaryDirectory() as td:
-        files = []
-        for name, data in zip(("ours", "base", "theirs"), (ours, base, theirs)):
-            f = Path(td) / name
-            f.write_bytes(data)
-            files.append(str(f))
-        r = fkproc.run(["git", "merge-file", "-p", "--union", *files], capture_output=True, cwd=td)
-        if r.returncode < 0 or r.returncode > 127:
-            return False
-        (Path(repo) / path).write_bytes(r.stdout)
+    (Path(repo) / path).write_bytes(merged)
     _git(repo, "add", "--", path)
     return True
+
+
+def _resolve(repo, path):
+    """A conflicted file: main's merge driver first, then keep-both for lines both sides only added."""
+    return _resolve_with_driver(repo, path) or _keep_both(repo, path)
 
 
 def add_path(repo, path):
@@ -445,7 +453,7 @@ def update(repo=".", base="main", gens=None, ci=None, commit=True, fetch=True):
     for path in conflicted:
         if path in gens:
             _git(repo, "checkout", "--theirs", "--", path, check=False)   # replaced by the generator below
-        elif not (_resolve_with_driver(repo, path) or _keep_both(repo, path)):
+        elif not _resolve(repo, path):
             unresolved.append(path)
     if m.returncode and not conflicted:
         _git(repo, "merge", "--abort", check=False)
