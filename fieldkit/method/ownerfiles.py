@@ -19,6 +19,10 @@ def approved_text(numbers):
     return "\n".join(str(it) for it in inbox.items(None) if it.get("n") in numbers and it.get("approved") is True)
 
 
+def _guarded(f):
+    return bool(ENFORCING.fullmatch(f)) or f in OWNER_LISTS
+
+
 def finding(files, messages, text_of=approved_text):
     """-> None, or the line that names every owner-only file no approved item names."""
     mine = [f for f in files if ENFORCING.fullmatch(f) or f in OWNER_LISTS]
@@ -39,7 +43,7 @@ def gate(root, base="main", run=fkproc.run):
         out.append(r.stdout or "")
     files, messages = out[0].splitlines(), out[1]
     found = finding(files, messages)
-    mine = [f for f in files if ENFORCING.fullmatch(f) or f in OWNER_LISTS]
+    mine = [f for f in files if _guarded(f)]
     if mine and not found:
         items = ", ".join(sorted(set(CITED.findall(messages))))
         print(f"NOTE owner-files: {', '.join(mine)} has the owner's yes (inbox {items}); the merge train takes it.")
