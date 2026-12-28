@@ -63,6 +63,14 @@ Nothing here asks you a question. A cap is refused before it can reach GitHub; y
 
 These are in the plan (row G19.229). Until they are built, this page does not claim them.
 
+## A coordinator that stopped early
+
+On 27 December 2026 from 18:54 to 19:26 the coordinating AI (Zero) ended its turn to wait for a check, with two steps
+of its own task list not begun. The owner had asked for a guard against this for two months.
+
+Now the stop hook reads that list. A turn that would end with steps left is refused once, and the refusal names the
+steps. A second stop passes. The rule is G19.460 in the master plan.
+
 ## For developers
 
 See [DONT-BE-A-CUNT.developer.md](DONT-BE-A-CUNT.developer.md).

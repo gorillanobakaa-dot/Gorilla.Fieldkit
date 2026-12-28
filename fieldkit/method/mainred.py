@@ -556,6 +556,26 @@ def _say_cap_reached(r, seen, ctx, max_jobs):
                         "next": "fieldkit ship status; then a revert pull request of the culprit or `fk queue retry`"})
 
 
+def _rerun(p, r, rid, seen, ctx):
+    from ..lifecycle import keeper
+    seen[f"rerun:{rid}"] = ctx["now"]
+    ok, _ids, why = p.rerun_failed(r["newest_red"])
+    return [keeper._act("main_red", f"rerun:{rid}", f"main red at {r['newest_red'][:8]}: failed jobs re-run once "
+                        f"(a pass on the same commit is a flake, not a fix job): {why}", bool(ok))]
+
+
+def rerun_look(p, cfg, st, ctx):
+    """What a resting keeper still does for a red main: the one re-run of its failed part, nothing else of the rule
+    (the revert, the fix job and the words to Zero stay with the whole pass). 2026-12-28: main failed at 00:02 on a
+    check that passed unchanged on the second attempt; the keeper rested, the re-run came at 00:26, and for those
+    minutes only repair branches could be sent. -> the actions taken."""
+    if not cfg.get("rerun_once", True) or not (hasattr(p, "main_state") and hasattr(p, "rerun_failed")):
+        return []
+    r = p.main_state()
+    rid = rerun_due(r, st.setdefault("mainred", {}))
+    return _rerun(p, r, rid, st["mainred"], ctx) if rid else []
+
+
 def rule_main_red(p, cfg, st, ctx):
     """Keeper rule: one fix job per red streak of main."""
     from ..lifecycle import keeper
@@ -573,10 +593,7 @@ def rule_main_red(p, cfg, st, ctx):
             pass
     rid = rerun_due(r, seen) if cfg.get("rerun_once", True) else ""
     if rid and hasattr(p, "rerun_failed"):                     # the one re-run comes BEFORE a revert: a pass on the same
-        seen[f"rerun:{rid}"] = ctx["now"]                      # commit proves no merge broke main (2026-12-26)
-        ok, _ids, why = p.rerun_failed(r["newest_red"])
-        return [keeper._act("main_red", f"rerun:{rid}", f"main red at {r['newest_red'][:8]}: failed jobs re-run once "
-                            f"(a pass on the same commit is a flake, not a fix job): {why}", bool(ok))]
+        return _rerun(p, r, rid, seen, ctx)                    # commit proves no merge broke main (2026-12-26)
     if cfg.get("revert_one", True) and r["state"] == "red" and not r["pending"]:
         got = rule_main_revert(p, r, ctx, seen)
         if got:

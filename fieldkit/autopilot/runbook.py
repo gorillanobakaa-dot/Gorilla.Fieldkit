@@ -113,9 +113,6 @@ def done_if(cond, cwd):
     return False, f"unknown done_if {cond}"
 
 
-STEP_CAP_S = 12 * 3600               # a command step with no timeout of its own still has a wall deadline
-
-
 def _run_step(step, log, say, run=fkproc.Popen, env=None):
     cmd = step["run"]
     cwd = os.path.expandvars(step.get("cwd") or os.getcwd())
@@ -133,10 +130,11 @@ def _run_step(step, log, say, run=fkproc.Popen, env=None):
               "else { exit 1 } }; exit $LASTEXITCODE")
         shell = ["powershell", "-NoProfile", "-Command", ps] if os.name == "nt" else ["bash", "-lc", cmd]
         if run is subprocess.Popen or run is fkproc.Popen:
-            # in a container with a wall deadline (none given: STEP_CAP_S): the whole tree stops on expiry, and what
+            # in a container; only a deadline the step names itself stops it (a step with none runs until it ends:
+            # slow is not dead, G19.252). The whole tree stops on expiry, and what
             # the step leaves running when it ends is stopped too (fieldkit/core/contain.py, FM-1/FM-2)
             from ..core import contain, liveness
-            deadline = None if timeout == 0 else liveness.deadline_for((), timeout, cap=max(STEP_CAP_S, timeout or 0))
+            deadline = liveness.deadline_for((), timeout, cap=timeout) if timeout else None
             lf.close()
             o = contain.run(shell, label=f"runbook step {step.get('id')}", deadline_s=deadline, cwd=cwd, env=env,
                             stdout_path=log, merge=True)

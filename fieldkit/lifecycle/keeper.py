@@ -552,9 +552,23 @@ class Ports(HookPorts):
             slotfill.round_keep(("open_prs",), {"rows": rows or []})
         except Exception:  # noqa: BLE001 - too much for one answer (1,000 requests with their files): the list as before
             rows = g._json(*ask)
+        self._whole_rollups(g, rows or [])
         self._rollups = {r.get("headRefOid"): r.get("statusCheckRollup") for r in rows or []}
         self.train_green = self._train_green(g, rows or [])
         return rows
+
+    CUT = 100                      # `gh pr list` gives at most this many checks per request: a list this long was cut
+
+    def _whole_rollups(self, g, rows):
+        """G19.479: a list answer of CUT checks is a cut answer; read that one pull request whole (`gh pr view`)."""
+        for r in rows:
+            if len(r.get("statusCheckRollup") or ()) < Ports.CUT:
+                continue
+            try:
+                whole = g._json("pr", "view", str(r["number"]), "-R", g.slug, "--json", "statusCheckRollup") or {}
+                r["statusCheckRollup"] = whole.get("statusCheckRollup") or []
+            except Exception:  # noqa: BLE001 - not known: no verdict from a cut list, never green
+                r["statusCheckRollup"] = []
 
     def pr_now(self, n):
         """-> how the pull request stands at this moment (state, head, mergeable), {} when GitHub does not say."""
@@ -934,6 +948,11 @@ class Ports(HookPorts):
         """What the scan of the work folders found, read by a process of its own (permscan); None = no new answer yet."""
         from . import permscan
         return permscan.findings(self.repo, lambda argv: detached(argv, updated_folder(self.repo)))
+
+    def join_conflict(self, pr):
+        """Main joined into the branch of `pr` and sent, by a program (G19.480). -> (ok, plain words)."""
+        from . import conflictjoin
+        return conflictjoin.join(self.repo, pr)
 
     def ship_flips_now(self, files, rows):
         """The rows no open Plan PR names yet go to flip_pr: one pull request from a scratch worktree. -> (ok, plain line)."""
@@ -1407,6 +1426,107 @@ def _green_waiting(p, now):
     return d, batchwatch.waiting_of(prs, p.parked)
 
 
+MAIN_LOOK = "keeper main look"        # its own loop in loops.jsonl: its cost rests only itself
+
+
+def main_look(p=None, cfg=None, now=None):
+    """What a resting keeper still does for main: a red main whose failed part was not run again yet -> the one re-run
+    (mainred.rerun_look), nothing else of a round. -> the actions taken."""
+    from ..method import mainred
+    rc = (cfg or load())["rules"].get("main_red", {})
+    now = time.time() if now is None else now
+    p = p or Ports()
+    if not rc.get("enabled"):
+        return []
+    with lock(now) as held:
+        if not held:
+            return []
+        st = load_state()
+        out = mainred.rerun_look(p, rc, st, {"now": now})
+        if out:
+            save_state(st)                 # the re-run is remembered: one per red run, never one per look
+            journal(p, out, now)
+        return out
+
+
+RED_LOOK = "keeper red look"          # its own loop in loops.jsonl: its cost rests only itself
+
+
+def _ci_once(p):
+    """-> ci(sha) -> (state, why): each head's checks are read once per look; a failed read is "none", never red."""
+    cache = {}
+
+    def ci(sha):
+        if sha not in cache:
+            try:
+                cache[sha] = p.ci_state(sha)
+            except Exception as e:  # noqa: BLE001 - not read is not red
+                cache[sha] = ("none", str(e)[:80])
+        return cache[sha]
+    return ci
+
+
+def _red_rule(p, rc, cfg, now):
+    """The rule red_fix for the red pull requests of now, under the keeper's lock. -> the actions taken."""
+    st, led = load_state(), p.ledger()
+    prs, ci = p.prs(), _ci_once(p)
+    if not any(ci(pr["headRefOid"])[0] == "red" for pr in prs):
+        return []
+    ctx = {"led": led, "prs": prs, "ci": ci, "now": now, "stamp": _stamp(now), "hours": cfg["hours"], "wake": [],
+           "retry": [], "actions": [], "watch": [], "dry": False, "own": st.setdefault("own", {}),
+           "model_jobs_per_day": cfg.get("model_jobs_per_day", MODEL_JOBS_PER_DAY)}
+    out = rule_red_fix(p, rc, st, ctx) or []
+    for k in ctx["retry"]:
+        st["done"].pop(k, None)
+    save_state(st)                               # a judged head is remembered: judged once, never once per look
+    if out:
+        journal(p, out, now)
+    return out
+
+
+def red_look(p=None, cfg=None, now=None):
+    """What a resting keeper still does for a red pull request: the rule red_fix (whose red it is, then its repair job;
+    a conflicting one is joined with main), when a job place is free. 2026-12-28 02:45: 14 finished changes stood red
+    for up to 16 hours; a round came once in 45 minutes and no shorter look read them. -> the actions taken."""
+    cfg = cfg or load()
+    rc = cfg["rules"].get("red_fix", {})
+    now = time.time() if now is None else now
+    p = p or Ports()
+    if not rc.get("enabled") or not getattr(p, "free_slots", None):
+        return []
+    with lock(now) as held:
+        if not held:
+            return []
+        if not p.free_slots(p.ledger()) > 0:         # no place for a repair job: GitHub is not even asked
+            return []
+        return _red_rule(p, rc, cfg, now)
+
+
+FLIP_LOOK = "keeper flip look"        # its own loop in loops.jsonl: its cost rests only itself
+
+
+def flip_look(p=None, cfg=None, now=None):
+    """What a resting keeper still does for the plan: a row whose job ended with a merged pull request is ticked off,
+    or noted as a part, so the row is work again (rule plan_flip, nothing else of a round). 2026-12-28 01:08: twelve
+    rows stood as "waits for the merge" behind pull requests merged up to three hours before, six of eight job places
+    were free, and the keeper rested 32 minutes more. -> the actions taken."""
+    cfg = cfg or load()
+    rc = cfg["rules"].get("plan_flip", {})
+    now = time.time() if now is None else now
+    p = p or Ports()
+    if not rc.get("enabled"):
+        return []
+    with lock(now) as held:
+        if not held:
+            return []
+        st = load_state()
+        out = rule_plan_flip(p, rc, st, {"led": p.ledger(), "now": now}) or []
+        if out:
+            save_state(st)                 # a ticked row is remembered: the free-place look after it starts its next step
+            journal(p, out, now)
+        return out
+
+
 SLOT_LOOK = "keeper slot look"        # its own loop in loops.jsonl: its cost rests only itself
 
 
@@ -1469,8 +1589,12 @@ def _resting_part(name, look, work=""):
 
 
 def _resting_look():
-    """The scheduled run of a resting keeper: green pull requests and free job places never wait for the rest to end."""
+    """The scheduled run of a resting keeper: a red main, green pull requests, merged plan rows and free job places never
+    wait for the rest to end."""
+    _resting_part(MAIN_LOOK, lambda: main_look())
     _resting_part(TRAIN_LOOK, lambda: train_look())
+    _resting_part(FLIP_LOOK, lambda: flip_look())     # before the free-place look: a row it frees starts in this same run
+    _resting_part(RED_LOOK, lambda: red_look())       # before the free-place look: a finished change's repair goes first
     _resting_part(SLOT_LOOK, lambda: slot_look(), SLOT_START)
 
 
@@ -2219,17 +2343,38 @@ HELD = ("If git says the branch is already used by another folder, make no secon
         "second pull request): `fieldkit task report` blocked, with that folder's path.")
 
 
+def _let_go(pr, ctx):
+    """The folders of ended jobs that still stand on the branch of `pr` let it go: only HEAD is written there."""
+    from . import worktrees
+    for t in ctx["led"].values():
+        d = t.get("worktree")
+        if d and _branch_in(d) == pr["headRefName"] and not tasks.is_live(t, ctx["now"], None):
+            worktrees._git(d, "update-ref", "--no-deref", "HEAD", "HEAD")
+
+
+def _joined_by_tool(p, pr, key, st, ctx):
+    """G19.480: before any repair job, a program brings main into the branch and sends it (conflictjoin.join), once per
+    head. 2026-12-27 23:39: of nine conflicting finished changes two needed only `ship update` and `ship push --auto`;
+    each had been given a paid job. -> (sent, the action to write down or None)."""
+    join = getattr(p, "join_conflict", None)
+    if not join or "join:" + key in st["done"]:
+        return False, None
+    _let_go(pr, ctx)
+    if _held_in(p, pr["headRefName"]):
+        return False, None                               # a session's folder has the branch: asked again next round
+    st["done"]["join:" + key] = ctx["stamp"]
+    ok, said = join(pr)
+    what = f"PR {pr['number']} ({pr['headRefName']}) conflicts with main: " + (said if ok else f"no program could join it ({said}); a repair job is next")
+    return ok, _act("conflict_join", key, what, True)
+
+
 def _start_repair(p, pr, key, bp, what, ctx, **kw):
     """Start a job on the branch of `pr`. The folders of ended jobs that still stand on it let it go first: git gives a
     branch to one folder at a time. 2026-12-24: the job could not take the branch, made up `repair/...`, about 15 pushes
     were refused in five hours and some fixes came back as a second pull request. Only HEAD is written: the files, the
     index and the commits of that folder stay as they are. A branch still held (a session's folder) starts no job: 28 of
     185 repair jobs in a week were paid to say only that. It is looked at again each round."""
-    from . import worktrees
-    for t in ctx["led"].values():
-        d = t.get("worktree")
-        if d and _branch_in(d) == pr["headRefName"] and not tasks.is_live(t, ctx["now"], None):
-            worktrees._git(d, "update-ref", "--no-deref", "HEAD", "HEAD")
+    _let_go(pr, ctx)
     if folder := _held_in(p, pr["headRefName"]):
         ctx["retry"].append(key)
         return _act("red_fix", key, f"{what}: not started, {folder} has this branch open; there: `fk ship update`, then "
@@ -2319,6 +2464,10 @@ def _conflict_repairs(p, cfg, st, ctx):
             continue
         if gone(pr):
             continue
+        sent, said = _joined_by_tool(p, pr, key, st, ctx)
+        out += [said] if said else []
+        if sent:
+            continue                                     # the new head is read by the next round like any other
         bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
         bp.write_text(conflict_brief(pr, _plan_for(p, cfg, ctx, pr)), encoding="utf-8")
         st["done"][key] = ctx["stamp"]
