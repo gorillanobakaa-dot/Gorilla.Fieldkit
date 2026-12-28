@@ -91,6 +91,11 @@
   - '        _missing_back(tree, git)'
   - '        pass'
   why: G19.496 a file the commit has stays missing after a writer left
+- file: fieldkit/core/livehere.py
+  swap:
+  - '    held = alone(tree, git)                                  # G19.496 step 4: the sync is a writer too'
+  - '    held = contextlib.nullcontext()'
+  why: G19.496 step 4, a sync that puts repairs on again holds the writer lock like every other writer
 - file: fieldkit/core/installed.py
   swap:
   - '        with livehere.alone(tree):'
