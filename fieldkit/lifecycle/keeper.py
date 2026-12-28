@@ -1623,7 +1623,12 @@ def slot_look(p=None, cfg=None, now=None):
                "stamp": _stamp(now), "hours": cfg["hours"], "wake": [], "retry": [], "actions": [], "watch": [],
                "dry": False, "own": st.setdefault("own", {}),
                "model_jobs_per_day": cfg.get("model_jobs_per_day", MODEL_JOBS_PER_DAY)}
-        refill(p, cfg, st, ctx)
+        from . import slotfill as _sf
+        _sf.round_begin()                    # G19.503: one list of pull request states, not one `gh pr view` per row
+        try:                                 # (2026-12-28: 98 of 312 programs of one slot look)
+            refill(p, cfg, st, ctx)
+        finally:
+            _sf.round_end()
         if ctx["actions"]:
             save_state(st)
             journal(p, ctx["actions"], now)
