@@ -124,6 +124,24 @@ def load_yaml(text):
     return yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
 
 
+SLOW_READER_MAY = ("fieldkit/core/settings.py", "fieldkit/repair/ps_compat_check.py")   # one names it, one runs alone
+
+
+def slow_readers(root):
+    """-> the modules under fieldkit/ that read YAML with the slow reader and are not in SLOW_READER_MAY."""
+    root, mark = Path(root), ".safe_" + "load("
+    found = (f.relative_to(root).as_posix() for f in sorted((root / "fieldkit").rglob("*.py"))
+             if mark in f.read_text(encoding="utf-8", errors="replace"))
+    return [f for f in found if f not in SLOW_READER_MAY]
+
+
+def slow_reader_gate(root):
+    """The push gate `fast-yaml`: None, or the modules to change. 2026-12-28: the rule stood only in a test, so a push
+    went out and every shard went red a minute later on a check that reads files."""
+    slow = slow_readers(root)
+    return ("read it with fieldkit.core.settings.load_yaml: " + ", ".join(slow[:5])) if slow else None
+
+
 def read_file(path):
     """Parse .json / .yaml / .yml / .toml into Python data."""
     path = Path(path)

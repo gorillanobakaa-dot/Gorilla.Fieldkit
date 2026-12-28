@@ -438,6 +438,15 @@ gates:
   fix: "write the full commit SHA of the action the finding names and keep the tag as a comment: uses: OWNER/NAME@SHA # v4 (copy the line another workflow already uses)"
   source: "main run 50907954789, 2026-12-21: two e2e jobs used moving tags. The gate of tests/test_actions_pinned.py and tests/test_workflow_actions_pinned.py (G19.159)"
 
+- id: fast-yaml
+  what: no module under fieldkit/ reads YAML with the slow reader (yaml.safe_load); load_yaml is 9 times faster
+  fn: fieldkit.core.settings:slow_reader_gate
+  when: ["fieldkit/*.py"]
+  reads: ["fieldkit/**/*.py"]
+  timeout: 30
+  fix: "in the module the finding names: from fieldkit.core.settings import load_yaml, and read the text with load_yaml(TEXT)"
+  source: "pull request 4164, 2026-12-28: a new function read YAML the slow way; every shard went red a minute after the push on tests/test_cmdtree.py (G18.19), a check that only reads files"
+
 - id: pass-holders
   what: every workflow job that holds GitHub's job pass (github.token) is listed with its reason
   fn: fieldkit.method.workflowgates:pass_gate

@@ -1,5 +1,5 @@
-#   fieldkit mutate --plan tests/pass_holders_mutations.yaml -- python -m pytest -q -x tests/test_ci_gh_budget.py
-# G19.531: a workflow job that holds GitHub's job pass is listed with its reason, checked before the push
+#   fieldkit mutate --plan tests/pass_holders_mutations.yaml -- python -m pytest -q -x tests/test_ci_gh_budget.py tests/test_cmdtree.py
+# G19.531: a check that only reads files (who holds the job pass, who reads YAML slowly) runs before the push
 - file: fieldkit/method/workflowgates.py
   swap:
   - if holds_pass(job) and (f, n) not in allowed and f not in own
@@ -15,3 +15,13 @@
   - stand(s) in no line of {PASS_LIST}") if found else None
   - stand(s) in no line of {PASS_LIST}") if not found else None
   why: the push gate passes a job that holds the pass unlisted and refuses a clean tree
+- file: fieldkit/core/settings.py
+  swap:
+  - return [f for f in found if f not in SLOW_READER_MAY]
+  - return [f for f in found if f in SLOW_READER_MAY]
+  why: a new module that reads YAML the slow way is not named and the push goes out
+- file: fieldkit/core/settings.py
+  swap:
+  - '", ".join(slow[:5])) if slow else None'
+  - '", ".join(slow[:5])) if not slow else None'
+  why: the push gate passes a slow reader and refuses a clean tree
