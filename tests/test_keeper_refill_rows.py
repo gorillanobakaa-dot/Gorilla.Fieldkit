@@ -186,3 +186,9 @@ def test_g19_456_dry_slot_fill_starts_nothing(monkeypatch):
     monkeypatch.setattr(slotfill, "rule_slot_fill", lambda *a: (_ for _ in ()).throw(AssertionError("started")))
     out = keeper.rule_slot_fill(None, {}, {}, {"dry": True})
     assert out and out[0]["key"] == "dry"
+
+
+def test_g19_456_status_says_why_the_repair_was_refused():
+    st = {"repair_waits": True, "repair_why": "4 jobs run, the mode allows 4"}
+    assert "4 jobs run, the mode allows 4" in keeper.repair_wait_line(st)
+    assert keeper.repair_wait_line({"repair_waits": False, "repair_why": "old"}) == ""

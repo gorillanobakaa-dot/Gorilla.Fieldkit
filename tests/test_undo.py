@@ -606,7 +606,7 @@ def test_a_stopped_process_is_started_again_from_its_journal(root, monkeypatch):
         started = []
 
         class Fake:
-            pid = 4242
+            pid = 2_000_000_001
         monkeypatch.setattr("fieldkit.proc.Popen", lambda cmd, **kw: started.append((cmd, kw["cwd"])) or Fake())
         undo.undo(e, run=lambda argv, **kw: __import__("types").SimpleNamespace(returncode=relaunch.main(argv[3:]), stdout="", stderr=""))
         assert started and started[0][0][0] == sys.executable and started[0][1] == str(root)

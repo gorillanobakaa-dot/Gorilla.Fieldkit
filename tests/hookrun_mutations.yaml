@@ -1,0 +1,42 @@
+- file: fieldkit/method/hookrun.py
+  swap:
+  - '        if rc and not step.get("never"):'
+  - '        if False:'
+  why: a gate that fails refuses the commit
+  tests:
+  - tests/test_hookrun.py
+- file: fieldkit/method/hookrun.py
+  swap:
+  - '    return step.get("code", 1)'
+  - '    return 0'
+  why: a refusal exits with the gate's code, never 0
+  tests:
+  - tests/test_hookrun.py
+- file: fieldkit/method/hookrun.py
+  swap:
+  - '        if not wanted(step, names):'
+  - '        if False:'
+  why: a gate about other files is not started for this commit
+  tests:
+  - tests/test_hookrun.py
+- file: fieldkit/method/hookrun.py
+  swap:
+  - '        return 1'
+  - '        return 0'
+  why: a gate that breaks refuses the commit, it verified nothing
+  tests:
+  - tests/test_hookrun.py
+- file: fieldkit/method/hookrun.py
+  swap:
+  - '        os.dup2(f.fileno(), 1)'
+  - '        pass'
+  why: the words of a program the gate started are caught, not spilled
+  tests:
+  - tests/test_hookrun.py
+- file: fieldkit/method/hookrun.py
+  swap:
+  - '"call": _identity, "code": 2,'
+  - '"call": _identity,'
+  why: a stranger's email refuses with exit 2 as the hook did
+  tests:
+  - tests/test_hookrun.py

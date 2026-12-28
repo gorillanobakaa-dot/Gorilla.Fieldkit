@@ -407,6 +407,29 @@ def test_a_member_the_push_gates_refuse_alone_leaves_and_the_rest_merges(world, 
     assert "alone on today's main" in (mp.state_dir(w["repo"]) / "batch-brief-2.md").read_text(encoding="utf-8")
 
 
+def test_a_member_refused_only_in_the_joined_batch_leaves_and_the_rest_merges(world, monkeypatch):
+    """G19.510, 2026-12-28 12:11: 16 changes, each green alone; one moved a file a rule named; nothing merged, 3 times."""
+    w, gh = world, world["gh"]
+    for i, c in enumerate(["a", "mover", "c"], 1):
+        w["pr"](i, f"feat/{c}", card=f"{c}.txt")
+    both = lambda work: all((Path(work) / "cards" / f"{c}.txt").exists() for c in ("a", "mover"))   # noqa: E731
+    push, asked = _gated(w, monkeypatch, both, "rule x: proof cards/mover.txt is not a file here")
+    r = batch.run(w["repo"], gh, pol=POL, push=push, waiter=lambda n: {"ok": True})
+    assert r["ok"] and sorted(r["merged"]) == [1, 3] and [x["pr"] for x in r["dropped"]] == [2], r
+    assert len(asked) == 1 and "feat/mover" in asked[0], "only the member the refusal names is asked alone"
+    said = [body for n, body in gh.comments if n == 2]
+    assert len(said) == 1 and "proof cards/mover.txt is not a file here" in said[0], gh.comments
+    assert "joined with the other changes" in (mp.state_dir(w["repo"]) / "batch-brief-2.md").read_text(encoding="utf-8")
+
+
+def test_a_refusal_that_names_every_member_or_got_no_clean_answer_puts_nobody_out():
+    a, b = {"pr": 1}, {"pr": 2}
+    assert batch.only_together([a, b], [a, b], [(a, ""), (b, "")], "said") == []
+    assert batch.only_together([], [a, b], [(a, ""), (b, "")], "said") == []
+    assert batch.only_together([a], [a, b], [(a, "slow: TimeoutExpired")], "said") == []
+    assert [m["pr"] for m, why in batch.only_together([a], [a, b], [(a, "")], "said")] == [1]
+
+
 def test_a_push_gate_that_ran_out_of_time_puts_nobody_out(world, monkeypatch):
     """G18.130, 2026-12-23 20:01: a slow answer from GitHub put three good members out and the batch was built twice."""
     w, gh = world, world["gh"]
@@ -1029,7 +1052,7 @@ def test_the_train_stands_in_the_folder_that_follows_every_merge(monkeypatch, tm
     repo.mkdir()
 
     class Started:
-        pid = 4242
+        pid = 2_000_000_001
 
     def popen(argv, **kw):
         seen.append((argv, kw))
@@ -1039,7 +1062,7 @@ def test_the_train_stands_in_the_folder_that_follows_every_merge(monkeypatch, tm
     monkeypatch.setattr(batchwatch, "_dir", lambda: tmp_path)
     monkeypatch.setattr(batchwatch.fkproc, "Popen", popen)
     monkeypatch.setattr("fieldkit.core.procs.record", lambda *a, **k: None)
-    assert batchwatch.start(repo, now=1.0) == {"ok": True, "pid": 4242}
+    assert batchwatch.start(repo, now=1.0) == {"ok": True, "pid": 2_000_000_001}
     argv, kw = seen[0]
     assert kw["cwd"] == str(inst), "the train runs the merged code"
     assert argv[-2:] == ["--repo", str(repo)], "the repository is named, never taken from the standing folder"
@@ -1344,6 +1367,9 @@ class ClosedGH:
         return [{"number": n, "headRefOid": head, "headRefName": (r[2] if len(r) > 2 else f"fix/x{n}"),
                  "title": (r[3] if len(r) > 3 else f"x{n}")}
                 for r in self.rows for n, head in [r[:2]]]
+
+    def batch_prs(self):
+        return []
 
     def pr(self, n):
         return {"state": self.states.get(n, "CLOSED")}

@@ -98,6 +98,17 @@ def test_reinstall_only_when_packaging_changed(pair):
     assert sync.reinstall(here, new, newer, run=run, installed_from=here)[0] and "--no-deps" in calls[0]
 
 
+def test_packaging_change_from_another_folder_still_checks_the_wheel(pair, monkeypatch, tmp_path):
+    here, _ = pair
+    from fieldkit.core import installed
+    seen = []
+    monkeypatch.setattr(installed, "_wheel_level", lambda run, tree=None: seen.append(tree) or "; wheel rebuilt (x)")
+    old = git(here, "rev-parse", "HEAD")
+    new = commit(here, "pyproject.toml")
+    assert sync.reinstall(here, old, new, run=None, installed_from=tmp_path) == (True, "wheel rebuilt (x)")
+    assert seen == [here]
+
+
 def test_auto_update_starts_once(tmp_path, monkeypatch):
     monkeypatch.delenv("FIELDKIT_AUTO_UPDATE", raising=False)
     monkeypatch.delenv("FIELDKIT_AUTOPILOT", raising=False)
