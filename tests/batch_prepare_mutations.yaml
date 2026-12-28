@@ -39,3 +39,18 @@
   - '    lock.release()                                       # only looked: the preparer''s lock is never kept'
   - '    pass'
   why: G19.495 the run keeps the preparer's lock and no next batch is prepared again
+- file: fieldkit/method/batch.py
+  swap:
+  - '    return bool(have) and have.get("a_head") == a["headRefOid"] and not turned_green_since(have, take)'
+  - '    return bool(have) and have.get("a_head") == a["headRefOid"]'
+  why: G19.498 a prepared batch is built again when more pull requests turned green since
+- file: fieldkit/method/batch.py
+  swap:
+  - '    tried = have.get("tried") or [[m["pr"], m["head"]] for m in have.get("members") or []]'
+  - '    tried = [[m["pr"], m["head"]] for m in have.get("members") or []]'
+  why: G19.498 a member left out for a conflict was tried and never builds the batch again by itself
+- file: fieldkit/method/batch.py
+  swap:
+  - '    return "-next" + (str(n + 1) if n else "")'
+  - '    return "-next"'
+  why: G19.498 a batch built again within the minute gets a branch name of its own

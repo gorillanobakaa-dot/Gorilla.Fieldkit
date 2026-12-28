@@ -86,8 +86,8 @@ jobs:
       e2e: ${{ steps.plan.outputs.e2e }}
       e2e_l15: ${{ steps.plan.outputs.e2e_l15 }}
       e2e_pack: ${{ steps.plan.outputs.e2e_pack }}
-      n_windows: ${{ steps.runners.outputs.n_windows }}
-      n_ubuntu: ${{ steps.runners.outputs.n_ubuntu }}
+      n_windows: ${{ steps.unchanged.outputs.skip == '1' && '0' || steps.runners.outputs.n_windows }}
+      n_ubuntu: ${{ steps.unchanged.outputs.skip == '1' && '0' || steps.runners.outputs.n_ubuntu }}
       matrix_windows: ${{ steps.runners.outputs.matrix_windows }}
       matrix_ubuntu: ${{ steps.runners.outputs.matrix_ubuntu }}
     steps:
@@ -120,6 +120,18 @@ jobs:
             pull_request|merge_group)
               python -m fieldkit ci covmap fetch --out "$RUNNER_TEMP/covmap.json" --repo "${{ github.repository }}" || echo "::warning::coverage map not fetched: the tests are chosen by the import rule alone" ;;
           esac
+      - name: Nightly on an unchanged main (G19.281; W84) - skip all but the Sunday run
+        id: unchanged
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          skip=0
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$(date -u +%u)" != 7 ]; then
+            last="$(gh run list --repo "${{ github.repository }}" --workflow tests.yml --event schedule --status success --limit 1 --json headSha --jq '.[0].headSha' 2>/dev/null || true)"
+            if [ -n "$last" ] && [ "$last" = "$GITHUB_SHA" ]; then skip=1; echo "::notice::main is unchanged since the last green nightly run ($last): no runners today; Sunday runs in full"; fi
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
       - name: Select the tests once for this checkout
         id: plan
         shell: bash
@@ -132,6 +144,9 @@ jobs:
           esac
           python .github/ci_tests.py "$base" --write-selection "$RUNNER_TEMP/fieldkit-selection.json" --durations "$RUNNER_TEMP/durations.json"
           python .github/ci_e2e.py "$base"
+          if [ "${{ steps.unchanged.outputs.skip }}" = 1 ]; then    # the last value of an output wins
+            printf '%s\n' "e2e=[]" "e2e_l15=[]" "e2e_pack=[]" >> "$GITHUB_OUTPUT"
+          fi
       - name: Plan the runners (N follows the work; .github/ci.yaml; fails if a test is dropped or the split is lopsided)
         id: runners
         shell: bash
