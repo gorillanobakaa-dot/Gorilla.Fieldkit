@@ -116,7 +116,7 @@ def test_a_brief_quoting_a_fenced_log_survives_the_runbook_round_trip(tmp_path):
 
 class _FakeProc:
     waited = []
-    pid = 0
+    pid = 2_000_000_001
 
     def __init__(self, *a, **k):
         pass

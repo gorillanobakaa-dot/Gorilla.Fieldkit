@@ -123,8 +123,8 @@
   why: a row whose job says it is still open would never be worked on again
 - file: fieldkit/lifecycle/slotfill.py
   swap:
-  - "or _unmerged_request(p, led, r[\"row\"]):"
-  - "or False:"
+  - "or _unmerged_request(p, led, r[\"row\"]) or _once_more"
+  - "or False or _once_more"
   why: a row whose pull request is still open or was closed would be read as finished work
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["    return mine.get(\"answered_mark\") == mark and now - mine.get(\"answered_at\", now) < AGAIN_AFTER_TRIES_S", "    return mine.get(\"answered_mark\") == mark"]

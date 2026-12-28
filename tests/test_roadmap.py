@@ -399,3 +399,16 @@ def test_g19_504_a_job_without_a_plan_copy_writes_none(toy, tmp_path):
     row = cli.tick(now=time.time(), jobs=jobs)[0]
     assert "plan_copy" not in row and "plan_copy_error" not in row
     assert not (tmp_path / "MASTER-PLAN.md").exists()
+
+
+def test_g19_512_every_count_line_has_a_line_that_explains_its_zero():
+    words = core.load_yaml((core.Path(core.__file__).parent / "words.yaml").read_text(encoding="utf-8"))
+    count_lines = ("running", "plan_line")          # lines that can print 0 for a person
+    explains = {k for k in words["en"] if k.startswith(("idle_", "why_"))}
+    assert {"idle_moment", "idle_do", "why_nothing"} <= explains
+    for lang in ("en", "es", "it", "pt", "ro"):
+        for k in count_lines:
+            assert "{" in words[lang][k], (lang, k)
+        assert explains <= set(words[lang]), (lang, sorted(explains - set(words[lang])))
+        for k in explains:
+            assert words[lang][k].strip(), (lang, k)
