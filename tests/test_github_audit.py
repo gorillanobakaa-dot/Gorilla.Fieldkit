@@ -134,10 +134,10 @@ def test_signed_in_user_is_asked_once_per_run():
     import pytest
     mp = pytest.MonkeyPatch()
     try:
-        mp.setattr(engine, "_try", lambda m, p, b=None: fake(m, p, b))
+        mp.setattr(engine, "_try", lambda m, p, b=None, failed=None: fake(m, p, b))
         for repo in ("me/a", "me/b"):
             rd = audit.Reader.__new__(audit.Reader)
-            rd.owner, rd.shared = "me", shared
+            rd.owner, rd.shared, rd.failed = "me", shared, []
             assert "pro" in rd.concurrency({"free": 1, "pro": 3})[1]
     finally:
         mp.undo()

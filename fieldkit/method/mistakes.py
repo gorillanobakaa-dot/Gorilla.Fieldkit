@@ -115,11 +115,16 @@ def dont_load(path=None):
     return (settings.read_file(Path(path or DONT)) or {}).get("rules") or []
 
 
-def _proof_file(root, proof):
-    """The proof is a file here; a plan row that moved from docs/plan/rows to docs/plan/done is the same proof."""
-    if (root / proof).is_file():
-        return True
-    return proof.startswith("docs/plan/rows/") and (root / "docs/plan/done" / proof.rsplit("/", 1)[1]).is_file()
+ROW_OPEN, ROW_DONE = "docs/plan/rows/", "docs/plan/done/"
+
+
+def proof_there(root, proof):
+    """-> True when the proof file is there. A plan row named as proof is the same file after the row is done: it only
+    moved from docs/plan/rows to docs/plan/done (2026-12-28 12:11: a batch of 16 changes was refused and the merge
+    train stopped because one change moved row G19.493 and a rule on main named it; 07:58 the same with G19.205)."""
+    p = proof.replace("\\", "/")
+    moved = p.replace(ROW_OPEN, ROW_DONE, 1) if p.startswith(ROW_OPEN) else p
+    return (Path(root) / p).is_file() or (Path(root) / moved).is_file()
 
 
 def dont_check(rules=None, root=None, projects=None):
@@ -139,7 +144,7 @@ def dont_check(rules=None, root=None, projects=None):
             if not str(r.get(k) or "").strip():
                 out.append({"id": i, "why": f"{k} is blank: a rule says what not to do, what it cost, what works, and its proof"})
         proof = str(r.get("proof") or "").strip()
-        if proof and not proof.lower().startswith("open:") and not _proof_file(root, proof):
+        if proof and not proof.lower().startswith("open:") and not proof_there(root, proof):
             out.append({"id": i, "why": f"proof {proof} is not a file here (write 'open: WHAT IS MISSING' until it is)"})
     if projects is None:
         projects = sorted((root / "projects").glob("*/project.yaml"))

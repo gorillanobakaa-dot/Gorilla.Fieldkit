@@ -79,11 +79,13 @@ class Reader:
 
     def concurrency(self, table):
         if "user" not in self.shared:
-            self.shared["user"] = engine._try("GET", "user")
+            self.shared["user"] = engine._try("GET", "user", failed=self.failed)
         me = self.shared["user"]
         if isinstance(me, dict) and me.get("login") == self.owner:
             plan = ((me.get("plan") or {}).get("name") or "free").lower()
             return table.get(plan, table["free"]), f"plan '{plan}'"
+        if self.failed and me is None:   # G19.323: a failed read is NOT READ, not "not readable"
+            return table["free"], "at least; NOT READ (GitHub did not answer for the signed-in user; retry next pass)"
         return table["free"], "at least; this owner's plan is not readable"
 
 

@@ -338,7 +338,7 @@ def _let_waiters_go(holder, root, say, sleep):
     free = Path(root or home()) / f"rest-{holder}.free"
     with resting("its next turn, one test or proof run per turn", root, say, sleep) as asked:
         for _ in range(GIVE_LOOKS if asked else 0):
-            if free.exists():
+            if free.exists() or not waiting(root):   # the slot came back, or nobody waits any more: the waiter's own look ends it
                 break
             sleep(POLL_S)
 

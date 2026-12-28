@@ -326,6 +326,12 @@ class GH:
         except (RuntimeError, ValueError):
             return []
 
+    def start_copy(self, branch, spec):
+        """G19.484 step 2: a run of tests.yml for the one part `spec` ('windows:2') on a fresh machine. The first copy is
+        never cancelled. -> True when GitHub took it."""
+        rc, _, _ = self._gh("workflow", "run", "tests.yml", "--ref", branch, "-f", f"only_part={spec}")
+        return rc == 0
+
     def _check_times(self, sha):
         rc, out, err = self._gh("api", "--paginate", f"repos/{self.slug}/commits/{sha}/check-runs?per_page=100", "--jq",
                                 ".check_runs[] | {name,started_at,completed_at}")

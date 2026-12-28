@@ -26,27 +26,44 @@ def _sibling(env):
     return installed._sibling_installed(env)
 
 
-def rules_root(code_root=None, env=None, stamp=None, sibling=_sibling):
-    """-> the folder holding rules/rules.yaml: `code_root` when it has it, else the checkout the install came from."""
-    code_root = Path(code_root or CODE_ROOT)
-    if has_rules(code_root):
-        return code_root
-    env = os.environ if env is None else env
-    cands = [env.get("FIELDKIT_CHECKOUT")]
+def _asked(code_root, env, stamp, sibling):
+    """Every folder asked for rules/, in order; the sibling folder last and only when reached (it imports more)."""
+    yield code_root
+    yield env.get("FIELDKIT_CHECKOUT")
     try:
         from . import editable
-        cands.append((stamp if stamp is not None else editable.read_stamp()).get("source"))
-        m = editable.main_checkout(code_root)
-        cands.append(m)
+        yield (stamp if stamp is not None else editable.read_stamp()).get("source")
+        yield editable.main_checkout(code_root)
     except Exception:
         pass
-    for c in cands:
+    try:
+        yield (sibling or _sibling)(env)     # looked up at the call: a test swaps `_sibling`
+    except Exception:
+        pass
+
+
+def rules_root(code_root=None, env=None, stamp=None, sibling=None):
+    """-> the folder holding rules/rules.yaml: `code_root` when it has it, else the checkout the install came from."""
+    code_root = Path(code_root or CODE_ROOT)
+    env = os.environ if env is None else env
+    for c in _asked(code_root, env, stamp, sibling):
         if has_rules(c):
             return Path(c)
-    try:
-        c = sibling(env)                    # asked last and only now: it imports more than the three above
-    except Exception:
-        c = None
-    if has_rules(c):
-        return Path(c)
-    return code_root                        # nothing found: callers see the usual missing-file error
+    return code_root                        # nothing found: `missing_line` says so in one line (G19.257)
+
+
+def missing_line(code_root=None, env=None, stamp=None, sibling=None):
+    """-> None when a folder holds rules/rules.yaml, else ONE plain line naming every folder asked (G19.257).
+
+    A command a hook names (`fieldkit rules hooks --held`) says this line and ends with code 1; it never ends in a
+    traceback under site-packages."""
+    code_root = Path(code_root or CODE_ROOT)
+    env = os.environ if env is None else env
+    seen = []
+    for c in _asked(code_root, env, stamp, sibling):
+        if has_rules(c):
+            return None
+        if c and str(c) not in seen:
+            seen.append(str(c))
+    return ("fieldkit rules: no folder holds rules/rules.yaml. Asked: " + "; ".join(seen)
+            + ". Set FIELDKIT_CHECKOUT to the Fieldkit folder, or run: fieldkit installed")

@@ -1594,3 +1594,42 @@ def test_g19_301_a_not_collected_row_is_written_once_per_reason(world, monkeypat
     for i in range(5):
         batch.journal(repo, "x", i=i)
     assert batch.company_wait(repo, 9, {"company_min": 10}, now=1000.0 + 300) == 5          # 10 min wait, 5 min gone
+
+
+def _halves_world(w, monkeypatch, n, bad):
+    make_red_world(w, n, bad)
+    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None, only=None: _collect(g))
+    seen, red = [], red_waiter(w)
+
+    def wait(pr):
+        seen.append((pr, sorted(k for k, p in w["gh"].prs_.items() if k >= 100 and p["state"] == "OPEN")))
+        return red(pr)
+    tmap = {i: {"tests/test_bad.py"} for i in range(1, n + 1)}
+    r = batch.run(w["repo"], w["gh"], pol=POL, push=w["push"], waiter=wait, finder=finder_with(tmap))
+    return r, seen, [x for x in batch.read_journal(w["repo"]) if x["kind"] in ("half-ahead", "half-in-turn")]
+
+
+def test_both_halves_of_a_red_batch_are_open_at_once_and_the_green_half_merges_first(world, monkeypatch):
+    """G19.507 (2026-12-28): a red batch was searched one small round after the other, 20 minutes each, while the half
+    that was green all along waited behind the search and every job place stood."""
+    r, seen, rows = _halves_world(world, monkeypatch, 4, 1)
+    assert r["ok"] and sorted(r["merged"]) == [2, 3, 4] and [d["pr"] for d in r["dropped"]] == [1], json.dumps(r, default=str)
+    first_half, open_then = seen[1]
+    assert len(open_then) == 2, seen                               # the other half has its pull request before the wait
+    other = [n for n in open_then if n != first_half][0]
+    assert rows[0]["kind"] == "half-ahead" and rows[0]["pr"] == other and rows[0]["members"] == [3, 4]
+    assert seen[2][0] == other, seen                               # tested already and green: it goes before the search
+    assert r["merged"][:2] == [3, 4] and world["gh"].merged[0] == other
+    assert not [c for n, c in world["gh"].closed if n == other]    # the batch built ahead is the one that merged
+
+
+def test_a_batch_built_ahead_is_built_again_when_main_moved_under_it(world, monkeypatch):
+    w, gh = world, world["gh"]
+    made = []
+    hit = {"ahead_pr": 7, "base_was": "old", "members": [{"pr": 3}]}
+    gh.prs_[7] = {"number": 7, "headRefName": "main", "state": "OPEN"}
+    got = batch.built_ahead(gh, {(3,): hit}, [{"pr": 3}], lambda g: made.append(g) or {"new": True})
+    assert got == {"new": True} and made and gh.closed[0][0] == 7 and "main moved" in gh.closed[0][1]
+    same = dict(hit, base_was=gh.base_head("main"))
+    assert batch.built_ahead(gh, {(3,): same}, [{"pr": 3}], lambda g: pytest.fail("built again")) is same
+    assert batch.after_ahead({(3,): same}, [([{"pr": 3}], 1)]) == 1 and batch.after_ahead({(3,): None}, [([{"pr": 3}], 1)]) == 0

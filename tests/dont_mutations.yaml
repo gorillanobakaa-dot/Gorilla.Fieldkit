@@ -2,7 +2,7 @@
 #   fieldkit mutate --plan tests/dont_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_dont.py
 - file: fieldkit/method/mistakes.py
   swap:
-  - "        if proof and not proof.lower().startswith(\"open:\") and not _proof_file(root, proof):"
+  - "        if proof and not proof.lower().startswith(\"open:\") and not proof_there(root, proof):"
   - "        if False:"
   why: a proof that names no file is no proof
 - file: fieldkit/method/mistakes.py
@@ -65,3 +65,9 @@
   - '  fn: fieldkit.method.mistakes:dont_gate'
   - '  fn: fieldkit.method.ciwatch:main_red_gate'
   why: the don't-list gate of the push asks the don't-list check
+- file: fieldkit/method/mistakes.py
+  swap:
+  - '    return (Path(root) / p).is_file() or (Path(root) / moved).is_file()'
+  - '    return (Path(root) / p).is_file()'
+  why: a row that moved to done takes the rule's proof with it, and the merge train stops on the whole batch
+  tests: [tests/test_dont.py::test_a_plan_row_named_as_proof_is_still_the_proof_after_the_row_is_done]

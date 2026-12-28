@@ -1072,12 +1072,19 @@ class Ports(HookPorts):
         g = self.gh()
         with self._asking:
             if self._newest is None:
-                try:
-                    self._newest = g._json("pr", "list", "-R", g.slug, "--state", "all", "--limit", "1000", "--json",
-                                           "url,state,number,headRefOid,headRefName") or []
-                except Exception:  # noqa: BLE001 - gh down: each is asked alone, as before
-                    self._newest = []
+                self._newest, self._newest_whole = self._prs_changed(g)
             return self._newest
+
+    _newest_whole = False
+
+    @staticmethod
+    def _prs_changed(g):
+        """-> (rows, whole): the kept copy after ONE question for what changed (lifecycle/prmirror.py)."""
+        from . import prmirror
+        try:
+            return prmirror.refresh(g._json, g.slug)
+        except Exception:  # noqa: BLE001 - gh down or the copy unreadable: each is asked alone, as before
+            return [], False
 
     def pr_states(self):
         """-> {number: OPEN, MERGED or CLOSED} of `newest_prs`."""
@@ -1085,7 +1092,9 @@ class Ports(HookPorts):
 
     def truth_lookup(self, t):                           # rule job_truth
         from . import jobtruth
-        return jobtruth.lookup(t, {r["url"]: r for r in self.newest_prs()})
+        from . import prmirror
+        rows = self.newest_prs()
+        return jobtruth.lookup(t, prmirror.known(rows, self.gh().slug, self._newest_whole))
 
     def row_requests(self):
         """-> {plan row: number of the open pull request that changes its file}; one question (1.1 s for 39 of them),
@@ -3357,6 +3366,23 @@ def cfg_rules(cfg):
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 # The order is the priority. A red main first, then the jobs already ordered: they stood 20th, so a free slot stayed empty
 # for 18 minutes while the pass looked after everything else (2026-12-22).
+def rule_launcher_missing(p, cfg, st, ctx):
+    """G19.238: a launcher (fk, fieldkit, pfind) missing with its .held copy beside it is said ONCE as an inbox item per
+    missing set; the set is remembered in st, so an unchanged state is never written again."""
+    from ..autopilot import inbox
+    from ..core import launcher_guard
+    lines = launcher_guard.held_problems()
+    key = "|".join(lines)
+    if key == st.get("launcher_missing", ""):
+        return []
+    st["launcher_missing"] = key
+    if not lines:
+        return []
+    inbox.add("A launcher is missing from the Python scripts folder", "\n".join(lines),
+              lines[0].split("Fix: ", 1)[-1], kind="hardline")
+    return [_act("launcher_missing", "launcher_missing", lines[0])]
+
+
 RULES = {
     "main_red": rule_main_red,
     "waiting_start": rule_waiting_start,
@@ -3398,6 +3424,7 @@ RULES = {
     "mandate_ask": rule_mandate_ask,
     "place_day": rule_place_day,
     "lost_prs": rule_lost_prs,
+    "launcher_missing": rule_launcher_missing,
     "ci_orphans": rule_ci_orphans,
     "park_ends": rule_park_ends,
     "tidy": rule_tidy,

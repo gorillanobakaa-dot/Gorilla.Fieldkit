@@ -97,6 +97,8 @@ rules:
     enabled: true
   lost_prs:               # G19.295: once a day each closed pull request main lacks gets one repair row (batch.lost_heads)
     enabled: true
+  launcher_missing:       # G19.238: a missing launcher with a held copy beside it is said once (launcher_guard.held_problems)
+    enabled: true
   ci_orphans:             # G19.271: once a day a CI result nobody reads is written as a finding (ci_wake.orphans)
     enabled: true
   park_ends:              # G19.320: a parked branch with a new green head leaves the park by program (strikes.release_green)

@@ -249,7 +249,7 @@ def kill_tree(pid):
     return [p.pid for p in procs]
 
 
-IDLE_MINUTES = 10                     # FM-9: no output and no CPU for this long = a silent stall, stopped
+IDLE_MINUTES = 10                     # FM-9: no output and no CPU for this long is SAID once (contain.run, 'left running, slow is not stuck'); nothing is stopped on silence alone, only the wall deadline or a spinning process (proof) ends a run
 
 
 def parse_result(text):
