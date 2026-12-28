@@ -1169,13 +1169,26 @@ def drop_member(repo, gh, rep, bad, n, found, log):
     """One member leaves the train at this head: brief, comment on its PR, journal. It joins again after a new commit."""
     brief = mp.state_dir(repo) / f"batch-brief-{bad['pr']}.md"
     brief.write_text(brief_for(bad["pr"], bad["branch"], found, log), encoding="utf-8", newline="\n")
+    row = _drop_repair_row(bad, found)
     gh.comment(bad["pr"], f"Dropped from {f'batch PR #{n}' if n else 'the batch being built'}: "
-                          f"{found.get('what') or 'it fails joined with the others'} ({found.get('how')}). Push a fix and it "
-                          f"joins a later batch. Brief: {brief.name} in the clone's git folder (fieldkit/)"   # never a local path
+                          f"{found.get('what') or 'it fails joined with the others'} ({found.get('how')}). "
+                          f"The keeper starts a repair job for it (row {row}); its new commit joins a later batch. Brief: {brief.name} in the clone's git folder (fieldkit/)"   # never a local path
                           "\n\n```\n" + "\n".join(log[-25:]) + "\n```")
     rep["dropped"].append({"pr": bad["pr"], "how": found.get("how"), "runs": found.get("runs", 0), "brief": str(brief)})
     journal(repo, "dropped", pr=bad["pr"], head=bad["head"], batch=n, how=found.get("how"), runs=found.get("runs", 0),
             gates=gates_sig(repo))
+
+
+def _drop_repair_row(bad, found):
+    """G19.270 (W36): a pull request dropped at its head gets a repair row, so a job (not nobody) makes the new commit.
+    -> the row's name; one row per pull request, never a second."""
+    from ..lifecycle import keeper
+    name = f"G19.270-dropped-pr-{bad['pr']}"
+    keeper.write_gap_row(name, "OPEN (a pull request dropped from the merge batch, NOT started)",
+                         f"Pull request {bad['pr']} ({bad['branch']}) was dropped from the merge batch: "
+                         f"{found.get('what') or 'it fails joined with the others'} ({found.get('how')}).\n\n"
+                         "Repair the cause on its branch and push; it joins the next batch. Done when it merges.")
+    return name
 
 
 def journal_left(repo, rows, left):
@@ -1427,6 +1440,11 @@ def _solo(gh, rep, take, base):
                 next=f"#{take[0]['pr']} goes alone: GitHub merges it" if ok else said)
 
 
+def _last_refusal(last):
+    """G19.270 (W87): the same-heads line names what was refused last, whole, on one line."""
+    return f" (last refusal: {' '.join(str(last.get('why') or last.get('state') or '').split())})"
+
+
 def _early_stop(repo, gh, rep, take, rows, pol, base, sig):
     """The answers that end a run before anything is built: the same refusal again, a lone PR (company wait, solo),
     fewer than two PRs. -> the run's answer, or None when the group is built."""
@@ -1434,7 +1452,7 @@ def _early_stop(repo, gh, rep, take, rows, pol, base, sig):
     if take and last.get("heads") == sig:              # G18.94: the same heads on the same main get the same refusal
         return dict(rep, ok=False, state="refused-unchanged", next="the push gates refused these same PR heads on this same "
                     "main and no PR is refused alone: nothing is built until one of them or main changes "
-                    "(`fieldkit ship batch status` shows the refusal)")
+                    + _last_refusal(last))
     fresh, early = _lone_wait(repo, gh, rep, take, pol, base)
     if early:
         return early
