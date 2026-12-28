@@ -1973,6 +1973,20 @@ def rule_half_written(p, cfg, st, ctx):
                  f"{size / 1e6:.0f} MB")] if n else []
 
 
+def rule_own_load(p, cfg, st, ctx):
+    """G19.521 step 4: when Fieldkit's own programs pass the written megabyte budget, say so once, with the three largest.
+    One table read per 30 minutes; said again only after it was within the budget and went over again."""
+    now = ctx["now"]
+    if now - st.get("own_load_at", 0) < 1800:
+        return []
+    st["own_load_at"] = now
+    from ..who import footprint
+    from ..who.started import live_table
+    words = footprint.alarm_words(footprint.groups(live_table()))
+    was, st["own_load_over"] = st.get("own_load_over", False), bool(words)
+    return [_act("own_load", f"own_load:{int(now // 86400)}", words)] if words and not was else []
+
+
 def rule_held_builds(p, cfg, st, ctx):
     """G19.276: a build the heat guard or the fan check refused was written down (thermal/buildguard.write_hold). Once
     the governor is up and the fan status fresh, it is started again, detached, with its own command and folder; the
@@ -3555,6 +3569,7 @@ RULES = {
     "base_waits": rule_base_waits,
     "gaps": rule_gaps,
     "half_written": rule_half_written,
+    "own_load": rule_own_load,
     "held_builds": rule_held_builds,
     "mandate_ask": rule_mandate_ask,
     "place_day": rule_place_day,
