@@ -247,8 +247,9 @@ def _past_limit(t, now):
 
 
 def machine_now():
-    """-> {cores, ram_gb, free_gb, temp_c, hot, cpu}: what this computer has now. `hot` is the owner's pause line,
-    `cpu` the share of the whole processor in use over half a second (every program on the machine, not Fieldkit's)."""
+    """-> {cores, ram_gb, free_gb, temp_c, hot, cpu, klass}: what this computer has now. `hot` is the owner's pause
+    line, `cpu` the share of the whole processor in use over half a second (every program on the machine, not only
+    Fieldkit's), `klass` the saved profile's class (core/machine.py: "old" or "modern")."""
     import psutil
     from ..thermal import governor
     v = psutil.virtual_memory()
@@ -258,7 +259,17 @@ def machine_now():
     except Exception:  # noqa: BLE001 - no reading is not a hot machine
         temp = None
     return {"cores": psutil.cpu_count() or 1, "ram_gb": v.total / 2 ** 30, "free_gb": v.available / 2 ** 30,
-            "temp_c": temp, "hot": governor.HOT, "cpu": psutil.cpu_percent(interval=0.5)}
+            "temp_c": temp, "hot": governor.HOT, "cpu": psutil.cpu_percent(interval=0.5), "klass": machine_klass()}
+
+
+def machine_klass():
+    """The class of this computer from its saved profile (measured once, at the first start); "old" when it cannot be
+    read: the weakest machine is the safe guess."""
+    try:
+        from ..core import machine
+        return machine.klass(machine.profile())
+    except Exception:  # noqa: BLE001
+        return "old"
 
 
 MACHINE = machine_now                      # the one reader `places` asks; tests/conftest.py puts a fixed machine here
@@ -292,18 +303,27 @@ def held_to_one(m, par):
         return f"the processor is at {temp:.0f} C (pause line {hot:.0f} C): one job at a time until it cools"
     if free < float(par.get("free_gib_floor", 0)):
         return f"{free:.1f} GiB of memory is free (floor {par['free_gib_floor']} GiB): one job at a time"
-    if full_now(m, par):
-        return (f"the processor is {m['cpu']:.0f} % in use (full line {par['full_cpu_percent']} %): no new job starts "
-                f"beside a running one until it has room")
+    full = full_now(m, par)
+    if full:
+        return (f"{full} and this {m['klass']}-class computer may be used up to {par['use_percent'][m['klass']]} %: no new job "
+                f"starts beside a running one until it has room")
     return ""
 
 
 def full_now(m, par):
     """G19.518 (28 Dec 2026): five jobs, the keeper and the commit checks started 7 programs a second and held a
-    12-core laptop at 94 to 100 %; the place number looked at heat and memory only. True when the whole processor is
-    at the full line of routing.yaml: a new job would only slow every running one. No reading is not a full machine."""
-    cpu, line = m.get("cpu"), par.get("full_cpu_percent")
-    return cpu is not None and line is not None and float(cpu) >= float(line)
+    12-core laptop at 94 to 100 %; the place number looked at heat and memory only. -> why the machine is full now
+    ("" = it has room): the whole processor, or the memory, is past the share its class may use (routing.yaml
+    parallel.use_percent; owner: 80 % on a modern laptop, less on an old one). Read fresh at every job start: the
+    answer moves with the load. No reading, or a machine of no known class, is not a full machine."""
+    line = (par.get("use_percent") or {}).get(m.get("klass"))
+    if line is None:
+        return ""
+    cpu, ram, free = m.get("cpu"), float(m["ram_gb"]), float(m["free_gb"])
+    used = 100 * (1 - free / ram) if ram else 0
+    if cpu is not None and float(cpu) >= float(line):
+        return f"the processor is {cpu:.0f} % in use"
+    return f"the memory is {used:.0f} % in use" if used >= float(line) else ""
 
 
 def admit(tasks, on=None, now=None, data=None, ch=None, alive=None, window=None, machine=None):
@@ -593,6 +613,8 @@ def main(argv=None):
         print(f"MODE  {ch['mode']}  strongest {ch['ceiling']}  accept {ch['accepted'] or 'none (cheap defaults)'}"
               f"{'' if ch['fresh'] else '  (not confirmed today; stays in force)'}")
         print(f"ROOM  {why}")
+        from ..core import machine
+        print(machine.line(machine.profile(), d["parallel"]))
         from . import sessionmode
         sm = sessionmode.current(sessionmode.session_id({}))
         print(f"SESSION MODE  {sm['mode']} ({sm['speed']}), sub-agent cap {sm['cap']}"

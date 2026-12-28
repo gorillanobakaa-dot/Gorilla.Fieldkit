@@ -988,7 +988,9 @@ procedures:
     title: "Task Manager shows the processor full while every program in the list reads 0 %"
     steps:
       - {id: S1, does: "Run the storm tool, because many programs that each live under a second fill the processor while none shows a number; it names who started the most programs on the whole laptop, and the place number then starts no new job while the processor is full.",
-         run: "fieldkit who storm", check: "fieldkit route status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_routing.py]}
+         run: "fieldkit who storm", check: "fieldkit route status", systems: [linux, windows, macos], next: S2, enforced_by: [ci:test_routing.py]}
+      - {id: S2, does: "Read the line THIS COMPUTER of the status, because it says what the machine was measured as at first start and the share of it work may fill (80 % on a modern laptop, less on an old one), and past that share a new job is refused with the live numbers.",
+         run: "fieldkit route status", check: "fieldkit route status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_machine.py]}
 
   - id: the-job-check-asks-github-about-every-job
     title: "A keeper round makes dozens of GitHub questions for jobs that ended days ago"

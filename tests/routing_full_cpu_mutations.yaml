@@ -1,21 +1,63 @@
 - file: fieldkit/lifecycle/routing.py
   swap:
-  - '    return cpu is not None and line is not None and float(cpu) >= float(line)'
-  - '    return False'
-  why: a full processor starts no new job beside a running one
+  - '    if cpu is not None and float(cpu) >= float(line):'
+  - '    if False:'
+  why: a processor past the share of its class starts no new job beside a running one
   tests:
   - tests/test_routing.py
 - file: fieldkit/lifecycle/routing.py
   swap:
-  - '    return cpu is not None and line is not None and float(cpu) >= float(line)'
-  - '    return line is not None and float(cpu or 100) >= float(line)'
+  - '    if cpu is not None and float(cpu) >= float(line):'
+  - '    if float(cpu or 100) >= float(line):'
   why: no reading of the processor is not a full machine
   tests:
   - tests/test_routing.py
 - file: fieldkit/lifecycle/routing.py
   swap:
-  - '"temp_c": temp, "hot": governor.HOT, "cpu": psutil.cpu_percent(interval=0.5)}'
-  - '"temp_c": temp, "hot": governor.HOT}'
-  why: the real reader measures the whole processor
+  - '    return f"the memory is {used:.0f} % in use" if used >= float(line) else ""'
+  - '    return ""'
+  why: memory past the share counts like the processor
   tests:
   - tests/test_routing.py
+- file: fieldkit/lifecycle/routing.py
+  swap:
+  - '    line = (par.get("use_percent") or {}).get(m.get("klass"))'
+  - '    line = (par.get("use_percent") or {}).get("modern")'
+  why: the line is the one of the machine's own class
+  tests:
+  - tests/test_routing.py
+- file: fieldkit/core/machine.py
+  swap:
+  - '    return "old" if slow or small else "modern"'
+  - '    return "old" if small else "modern"'
+  why: a spinning or unknown disk makes the machine old
+  tests:
+  - tests/test_machine.py
+- file: fieldkit/core/machine.py
+  swap:
+  - '    return "old" if slow or small else "modern"'
+  - '    return "old" if slow else "modern"'
+  why: few threads or little memory make the machine old
+  tests:
+  - tests/test_machine.py
+- file: fieldkit/core/machine.py
+  swap:
+  - '        os.replace(tmp, p)'
+  - '        pass'
+  why: the profile is saved so it is measured once
+  tests:
+  - tests/test_machine.py
+- file: fieldkit/core/machine.py
+  swap:
+  - '        disks, ram_type = [], "unknown"'
+  - '        disks, ram_type = ["nvme"], "DDR4"'
+  why: a failed reading is an unknown disk never a guess
+  tests:
+  - tests/test_machine.py
+- file: fieldkit/lifecycle/watch.py
+  swap:
+  - '        return " | " + machine.line(machine.profile(), routing.load()["parallel"])'
+  - '        return ""'
+  why: every session is told what computer it stands on
+  tests:
+  - tests/test_machine.py
