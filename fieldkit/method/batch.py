@@ -1329,6 +1329,10 @@ def after_ahead(ahead, queue):
     return int(bool(queue and ahead.get(_key(queue[0][0]))))
 
 
+def _red_ahead(gh, hit):
+    return bool(hit and hit.get("head") and hasattr(gh, "ci_state") and gh.ci_state(hit["head"])[0] == "red")
+
+
 def built_ahead(gh, ahead, group, mk, base="main"):
     """-> the batch of this group: the one opened ahead when its members are the same and main stands where it stood,
     else a new build. Main moved: the batch built ahead may conflict with it and was tested without it, so it is
@@ -1338,7 +1342,7 @@ def built_ahead(gh, ahead, group, mk, base="main"):
     now = _base_head(gh, base)
     if hit and now and hit["base_was"] == now:
         return hit
-    if hit and hit.get("head") and hasattr(gh, "ci_state") and gh.ci_state(hit["head"])[0] == "red":
+    if _red_ahead(gh, hit):
         return hit             # G19.507 step 3: its red run is the verdict (main moving cannot turn it green): no second run
     mine = set(_key(group))
     for b in [hit] + [ahead.pop(k) for k in [k for k, b in ahead.items() if b and mine & set(k)]]:
