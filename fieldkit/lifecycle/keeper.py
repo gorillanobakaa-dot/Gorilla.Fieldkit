@@ -2857,6 +2857,8 @@ def rule_waiting_start(p, cfg, st, ctx):
 
 def rule_slot_fill(p, cfg, st, ctx):
     from . import slotfill
+    if ctx.get("dry"):                               # G19.456 step 5: a dry look starts no job
+        return [_act("slot_fill", "dry", "dry run: the slot-fill rule starts nothing", False)]
     return slotfill.rule_slot_fill(p, cfg, st, ctx)
 
 def rule_plan_flip(p, cfg, st, ctx):
