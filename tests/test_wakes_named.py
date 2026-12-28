@@ -117,4 +117,4 @@ def test_an_unhandled_job_is_not_named_in_the_room_line(tmp_path, monkeypatch):
         keeper.rule_wake(P(), {"states": ["UNHANDLED"]}, st, ctx)
     except Exception:  # noqa: BLE001 - only the room names are read here
         pass
-    assert seen.get("unsaid") == ["UNHANDLED"], "the keeper leaves the ended kind out of the room line"
+    assert seen.get("unsaid") == ["unhandled:T-1"], "the keeper leaves the ended kind out of the room line"

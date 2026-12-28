@@ -3164,6 +3164,11 @@ def _ended_by_job(f, cfg):
     return f["state"] == "UNHANDLED" and "UNHANDLED" in (cfg.get("states") or ())
 
 
+def _unsaid(found, cfg):
+    """G19.524: the keys of the findings a job ends: the room line does not name them."""
+    return [f["key"] for f in found if _ended_by_job(f, cfg)]
+
+
 def _zero_poke(p, new, cfg):
     """G19.524: the call that tells Zero, or None. Findings a headless wake job ends are not said."""
     told = [f for f in new if not _ended_by_job(f, cfg)]
@@ -3188,7 +3193,7 @@ def rule_wake(p, cfg, st, ctx):
         with contextlib.suppress(Exception):
             p.watch_act([{"state": f["state"] if f["state"] in ("UNHANDLED", "DIED", "STALLED") else "STALLED", "id": f["key"],
                           "line": f["line"], "next": f["next"]} for f in found], ctx["led"],
-                        unsaid=[f["key"] for f in found if _ended_by_job(f, cfg)])  # G19.524: the room line names what Zero is told
+                        unsaid=_unsaid(found, cfg))  # G19.524: the room line names what Zero is told
         out += [_act("wake", f["key"], "needs a model, said in the room and Zero's hook file: " + f["line"][:160]) for f in new]
         # G19.524: an unhandled job is ended by the headless wake job below (wakes.yaml ends_by: job): no line to Zero for it
         poke = _zero_poke(p, new, cfg)  # item 3: a hook file is read only when Zero takes a turn; the net note starts one
