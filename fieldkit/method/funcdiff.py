@@ -308,8 +308,10 @@ def gate(root, base="main"):
 
     folders = codegate.proven_folders(Path(root) / "fieldkit" / "method" / codegate.PROVEN.name)
     names = _gate_names(git, folders, base) if folders else []
-    if isinstance(names, str) or not names or "Funcs-changed:" in git("log", f"origin/{base}..HEAD", "--format=%B").stdout:
-        return names or None
+    if isinstance(names, str):
+        return names
+    if not names or "Funcs-changed:" in git("log", f"origin/{base}..HEAD", "--format=%B").stdout:
+        return None
     return _gate_finding(root, git, names, base)
 
 
