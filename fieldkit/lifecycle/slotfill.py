@@ -1922,7 +1922,14 @@ def _judged_once(p, row, rec, n):
     from . import rowproof
     if rec.get("pr_closed") == n:
         return {}
-    m = rowproof.judged(p, row, _merged(p, n))     # G19.232: main's own newer word (PARTLY) counts before the PR
+    kept = rec.get("merged_pr") or {}
+    if kept.get("n") == n and kept.get("sha"):     # G19.132: MERGED never changes: one `gh pr view` per pull request, not per round
+        asked = {"merged": True, "state": "MERGED", "sha": kept["sha"], "text": kept.get("text") or ""}
+    else:
+        asked = _merged(p, n)
+        if asked.get("merged") and asked.get("sha"):
+            rec["merged_pr"] = {"n": n, "sha": asked["sha"], "text": asked.get("text") or ""}
+    m = rowproof.judged(p, row, asked)     # G19.232: main's own newer word (PARTLY) counts before the PR
     if not m.get("merged") and m.get("state") == "CLOSED":
         rec["pr_closed"] = n
     return m
