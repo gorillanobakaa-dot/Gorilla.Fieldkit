@@ -1708,7 +1708,7 @@ def test_g19_527_step3_rows_waiting_only_outside_raise_no_idle_alarm():
             return [{"row": n, "state": "PARTLY", "what": "x"} for n in ("A1", "A2")]
     def counts(why):
         st = {"slot_waits": {n: slotfill.WAITS_BLOCKED for n in why}, "rows": {n: {"blocked_why": w} for n, w in why.items()}}
-        return slotfill._idle_counts(P(), st, {"led": {}, "now": 0})[1]
+        return (slotfill.idle_reasons(P(), st, {"led": {}, "now": 0}), st["idle_counts"])[1]
     assert slotfill.only_outside(counts({"A1": "owner-inbox-1", "A2": "waits for a public release"}))
     assert not slotfill.only_outside(counts({"A1": "owner-inbox-1", "A2": "needs-windows-run"}))
     assert not slotfill.only_outside({})

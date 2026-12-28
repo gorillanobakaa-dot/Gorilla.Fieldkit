@@ -1194,7 +1194,8 @@ def _idle_counts(p, st, ctx):
         k = _reason_group(k)
         c[k] = c.get(k, 0) + 1
         marked.append((r, k))
-    return ", ".join(f"{n} {k}" for k, n in sorted(c.items(), key=lambda x: -x[1])) + _open_note(marked), c
+    st["idle_counts"] = c                                # G19.527 step 3: _idle reads the groups
+    return ", ".join(f"{n} {k}" for k, n in sorted(c.items(), key=lambda x: -x[1])) + _open_note(marked)
 
 
 def _open_note(marked):
@@ -1724,6 +1725,12 @@ def _idle_repeats(p, st, ctx, msg):
     why = idle_reasons(p, st, ctx) or "queue is empty"
     again = st.get("slots_idle_n", 0) + 1 if st.get("slots_idle_why") == why else 1
     return why, again, msg + (f" Said {again} times with the same reason." if again > 1 else "")
+
+
+def _only_outside_now(p, st, ctx):
+    """G19.527 step 3: no alarm when every open row waits for the owner, the release or a proofs run; said once in the state."""
+    st["slots_idle_outside"] = idle_reasons(p, st, ctx)
+    return only_outside(st["idle_counts"])
 
 
 def _idle(p, st, ctx, cfg=None):
