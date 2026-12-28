@@ -38,8 +38,8 @@
   why: G19.475 fieldkit installed live --list never reaches the tool
 - file: fieldkit/core/livehere.py
   swap:
-  - '["gh", "pr", "view", name, "--json", "state,statusCheckRollup"]'
-  - '["gh", "pr", "list", "--head", name, "--json", "state,statusCheckRollup"]'
+  - '["gh", "pr", "view", name, "--json", "state,headRefOid,statusCheckRollup"]'
+  - '["gh", "pr", "list", "--head", name, "--json", "state,headRefOid,statusCheckRollup"]'
   why: G19.475 the list cuts the checks at 100 and a red change reads as not red
 - file: fieldkit/core/livehere.py
   swap:
@@ -53,8 +53,8 @@
   why: G19.475 a change whose lines main moved stays in the installed copy while its note is removed
 - file: fieldkit/core/livehere.py
   swap:
-  - '        return "closed"'
-  - '        return ""'
+  - '    return "" if _in_main(tree, pr.get("headRefOid")) else "closed"'
+  - '    return ""'
   why: G19.475 a live change whose pull request was closed unmerged stays on this computer
 - file: fieldkit/core/livehere.py
   swap:

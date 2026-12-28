@@ -342,6 +342,20 @@ def again_line(tree):
         return f"; live repairs not put on again ({str(e)[:80]})"
 
 
+def _in_main(tree, head, git=installed._git):
+    """True when the pull request's head commit is already in origin/main (closed by the merge train = merged); a head
+    that is missing or cannot be asked counts as in main: nothing comes off without proof."""
+    if not head:
+        return True
+    rc, _, _ = git(tree, "merge-base", "--is-ancestor", head, "origin/main")
+    return rc != 1
+
+
+def _closed(tree, pr):
+    """"closed" for a pull request closed unmerged; the merge train closes merged ones too, so a head in main reads ""."""
+    return "" if _in_main(tree, pr.get("headRefOid")) else "closed"
+
+
 def _pr_look(tree, name, run=None):
     """-> "red" when GitHub's required tests failed on the open pull request of this branch, "closed" when it was
     closed and not merged; "" for everything else (green, running, merged, unreadable): nothing comes off without proof."""
@@ -349,14 +363,14 @@ def _pr_look(tree, name, run=None):
         from fieldkit import proc as fkproc
         # `gh pr view`, never `gh pr list`: the list cuts the checks at 100 (2026-12-27: 280 checks, the two required
         # ones were past the cut and a red change read as not red)
-        r = (run or fkproc.run)(["gh", "pr", "view", name, "--json", "state,statusCheckRollup"], cwd=str(tree),
+        r = (run or fkproc.run)(["gh", "pr", "view", name, "--json", "state,headRefOid,statusCheckRollup"], cwd=str(tree),
                                 capture_output=True, text=True)
         pr = json.loads(r.stdout or "{}")
         checks = pr.get("statusCheckRollup") or [] if pr.get("state") == "OPEN" else []
     except Exception:  # noqa: BLE001 - GitHub not read: the change stays
         return ""
     if pr.get("state") == "CLOSED":                    # MERGED is another word: `installed sync` settles that one
-        return "closed"
+        return _closed(tree, pr)
     return "red" if any(str(c.get("name", "")).startswith("test (") and c.get("conclusion") == "FAILURE" for c in checks) else ""
 
 
