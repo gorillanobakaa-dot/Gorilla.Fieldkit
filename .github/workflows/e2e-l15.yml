@@ -40,7 +40,6 @@ jobs:
         run: python .github/ci_rate.py start
       - name: record the open-PR reads once
         id: snap
-        continue-on-error: true      # a failed snapshot only means the jobs read GitHub live
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -55,7 +54,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
       - name: say it when the snapshot failed
-        if: steps.snap.outcome == 'failure'
+        if: failure() && steps.snap.outcome == 'failure'   # G19.304: a failed snapshot is a red step, and this line says the fallback
         shell: bash
         run: |
           echo "::warning title=fallback::gh-snapshot failed; every job reads GitHub live"
