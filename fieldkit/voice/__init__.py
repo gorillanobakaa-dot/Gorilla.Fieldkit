@@ -5,9 +5,10 @@
     fieldkit voice say TEXT          speak one sentence through whatever is configured
     fieldkit voice clean [--apply]   remove voice models that are not the chosen one
 
-Windows is deliberately untouched. It already sounds fine through System.Speech
-and nothing here runs there: every command reports `not-this-platform` and
-changes nothing. See WHY_LINUX_ONLY below.
+Windows is deliberately untouched. It already sounds fine through System.Speech:
+doctor, install and clean report `not-this-platform` and change nothing. Only
+`say` is heard there, through the voice Windows already has (owner, 2026-12-28).
+See WHY_LINUX_ONLY below.
 
 # WHY THIS EXISTS
 

@@ -1,0 +1,13 @@
+# G19.516: `fieldkit voice say` is heard on Windows; setup still refuses there.
+- file: fieldkit/voice/doctor.py
+  swap:
+  - '        return on_windows(text)'
+  - '        return "not-this-platform"'
+  why: an AI asked to answer aloud on Windows is heard
+  tests: [tests/test_voice.py::test_g19_516_say_is_heard_on_windows_through_the_voice_it_already_has]
+- file: fieldkit/voice/doctor.py
+  swap:
+  - 'out=lambda *_: None) == "spoken" else "no-voice"'
+  - 'out=lambda *_: None) == "spoken" else "spoken"'
+  why: a sentence that was not spoken is never called spoken
+  tests: [tests/test_voice.py::test_g19_516_say_is_heard_on_windows_through_the_voice_it_already_has]

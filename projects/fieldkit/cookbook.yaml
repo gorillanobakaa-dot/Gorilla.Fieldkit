@@ -977,3 +977,9 @@ procedures:
     steps:
       - {id: J1, does: "Read what_parts of the newest keeper line in state/hog/loops.jsonl, because job_truth should show one gh pr list and no gh pr view: lifecycle/prmirror.py keeps the pull requests in state/keeper/pr-mirror.json and asks only what changed since the last look.",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_prmirror.py]}
+
+  - id: a-spoken-answer-is-asked-for-and-nothing-is-heard
+    title: "A person asks for a spoken answer and nothing is heard"
+    steps:
+      - {id: V1, does: "Say one short sentence with the say command and read its one-word answer, because 'spoken' means a voice said it and 'no-voice' means this computer has no voice for it (on Windows a language needs its own voice, added by the person in Settings, Time and language, Speech).",
+         run: "fieldkit voice say hello", check: "fieldkit voice say hello", systems: [linux, windows], next: null, enforced_by: [ci:test_voice.py]}

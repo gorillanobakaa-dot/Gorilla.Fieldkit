@@ -143,10 +143,18 @@ def doctor(platform=None):
             "grade": grade, "checks": checks, "missing": missing, "ok": ok}
 
 
+def on_windows(text):
+    """Windows speaks through the voice it already has (System.Speech, offline: buildh/herald.py). Nothing is installed
+    and no setting changes. The owner's decision of 2026-10-13 stands for install, doctor and clean; the owner's yes of
+    2026-12-28 (inbox 733) lets the say command be heard: an AI asked to answer aloud could not. -> 'spoken' | 'no-voice'."""
+    from ..buildh import herald
+    return "spoken" if herald.say(text, platform="win32", out=lambda *_: None) == "spoken" else "no-voice"
+
+
 def speak(text, platform=None):
-    """Say one sentence through whatever is configured. -> 'spoken' | 'not-this-platform' | 'no-voice'."""
+    """Say one sentence through whatever is configured. -> 'spoken' | 'no-voice'."""
     if (platform or sys.platform) == "win32":
-        return "not-this-platform"
+        return on_windows(text)
     if not shutil.which("spd-say"):
         return "no-voice"
     rc, _ = _run(["spd-say", "--wait", text], timeout=120)
