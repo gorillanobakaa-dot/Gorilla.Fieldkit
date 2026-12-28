@@ -1618,7 +1618,7 @@ def test_g19_241_a_green_run_or_a_commit_on_main_frees_the_row(env):
 def test_g19_246_a_repeated_idle_note_runs_the_alarm_ladder_and_a_working_pool_closes_it(env, monkeypatch):
     from fieldkit.github import alarmladder
     seen, closed = [], []
-    monkeypatch.setattr(alarmladder, "tick", lambda alarms, now, say, add, d=None, cfg=None: seen.append(dict(alarms)))
+    monkeypatch.setattr(alarmladder, "tick", lambda alarms, now, say, add, d=None, cfg=None, **more: seen.append(dict(alarms)))
     monkeypatch.setattr(alarmladder, "cleared", lambda cause, now, d=None: closed.append(cause))
     env.wake_zero = lambda text: None
     st, ctx = {}, {"now": NOW, "led": env.led}

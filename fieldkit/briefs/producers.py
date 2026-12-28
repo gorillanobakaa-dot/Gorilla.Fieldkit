@@ -65,12 +65,14 @@ class Context:
         self.owner = Path(owner) if owner else None
         self.workdir = workdir or (self.t or {}).get("workdir")
         self.steps = steps if steps is not None else (self.t or {}).get("steps", [])
+        self.install_error = ""
         if install_dir is None and find_install:
             try:
                 from ..buildh import install
                 install_dir = install.find_install()
-            except Exception:                           # no install is a fact the briefs report, not a crash
+            except Exception as e:                      # no install is a fact the briefs report, not a crash
                 install_dir = None
+                self.install_error = f"{type(e).__name__}: {e}"      # G19.318 W172: the cause stays beside the fact
         self.install = install_dir
         self._dec, self._claims = decisions_res, claims_res
         self._texts = {}

@@ -524,11 +524,28 @@ def escalate_seat(now=None, inbox_add=None):
            "Zero knows. Read them: fieldkit peers unread list. Who holds the seat: fieldkit zero.")
     try:
         if (inbox_add or _owner_line)(SEAT_TITLE, why, "") is False:
+            _seat_failed(rows, now, "inbox refused the line")
             return []
-    except Exception:  # noqa: BLE001 - not marked, so tried again next round
+    except Exception as e:  # noqa: BLE001 - not marked, so tried again next round
+        _seat_failed(rows, now, f"{type(e).__name__}: {e}")
         return []
     _stamp({"owner": rows})
     return rows
+
+
+def _seat_failed(rows, now, error):
+    """G19.266 W79: a failed owner write is one event line with the age of the oldest unwritten note and a count,
+    so a lost wake is seen, and the next round tries again."""
+    import json
+    path = store_path().parent / "seat-events.jsonl"
+    line = {"ts": int(now), "event": "seat-owner-write-failed", "notes": len(rows),
+            "oldest_min": age_min(rows[0], now), "error": error}
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(line) + "\n")
+    except OSError:
+        pass
 
 
 def escalate(now=None, notify_zero=None, inbox_add=None):
