@@ -382,7 +382,52 @@ def src_running(cfg, repo):
     and the ones waiting for a place. Reads only."""
     from fieldkit.lifecycle import waiting
     live = [{"what": _job_title(t), "since": str(t.get("at") or "")[:16]} for t in sorted(_live_jobs(), key=lambda t: str(t.get("at")))]
-    return {"running": live, "waiting": [{"what": _job_title(t)} for t in waiting.items()]}, ""
+    idle = {} if live else {"idle_at": time.strftime("%H:%M"), "idle_why": idle_why(), "testing": train_testing(repo)}
+    return {"running": live, "waiting": [{"what": _job_title(t)} for t in waiting.items()], **idle}, ""
+
+
+#: the keeper's own reason for a row it did not start (lifecycle/slotfill.py, st["slot_waits"]) -> the plain line of the page
+WHY_PLAIN = (("done: its pull request waits", "why_merge"), ("blocked", "why_first"), ("its last job found nothing", "why_nothing"))
+
+
+def idle_why():
+    """-> {word key: rows}: why no job runs, from the reasons the keeper wrote down at its last look; {} when unreadable.
+    2026-12-28 (owner): the page said "Working right now: 0 / none yet" with no reason. A reader with no IT background
+    takes a bare zero for a fault and has their AI search the whole code for it, which costs real money."""
+    try:
+        from fieldkit.lifecycle import keeper
+        said = keeper.load_state().get("slot_waits") or {}
+    except Exception:  # noqa: BLE001 - the page is written without the reasons, never not written
+        return {}
+    out = {}
+    for v in said.values():
+        k = next((key for start, key in WHY_PLAIN if str(v).startswith(start)), "why_other")
+        out[k] = out.get(k, 0) + 1
+    return out
+
+
+def train_testing(repo):
+    """-> {"n": changes, "since": "HH:MM"} when the merge train's newest batch is in GitHub's tests, else {}."""
+    try:
+        from fieldkit.method import batch
+        rows = batch.read_journal(repo, last=60)
+    except Exception:  # noqa: BLE001 - no journal here: the page says nothing about it
+        return {}
+    sent = [r for r in rows if r.get("kind") == "opened"]
+    ended = {str(r.get("pr")) for r in rows if r.get("kind") in ("merged", "ci", "closed-batch")}
+    if not sent or str(sent[-1].get("pr")) in ended:
+        return {}
+    return {"n": len(sent[-1].get("members") or ()), "since": str(sent[-1].get("at") or "")[11:16]}
+
+
+def idle_lines(w, f, pre):
+    """The lines under "Working right now: 0": it is one moment, what GitHub tests meanwhile, why, and what to do."""
+    out = [pre + w["idle_moment"].format(at=f.get("idle_at") or "")]
+    if f.get("testing"):
+        out.append(pre + w["idle_testing"].format(**f["testing"]))
+    why = sorted((f.get("idle_why") or {}).items(), key=lambda kv: -kv[1])
+    out += [pre + w["idle_why_head"]] * bool(why) + [pre + "  " + w[k].format(n=n) for k, n in why]
+    return out + [pre + w["idle_do"]]
 
 
 def _job_title(t):
@@ -625,7 +670,7 @@ def render(m, lang, now=None, since=None, text=False):
     if "running" in f:
         pre = "  " if text else "- "
         out += [h2 + w["running"].format(n=len(f["running"])), ""]
-        out += [pre + w["running_since"].format(what=j["what"], since=j["since"]) for j in f["running"]] or [pre + w["none_yet"]]
+        out += [pre + w["running_since"].format(what=j["what"], since=j["since"]) for j in f["running"]] or idle_lines(w, f, pre)
         out += [pre + w["waits"].format(what=j["what"]) for j in f.get("waiting") or []] + [""]
     out += [h2 + w["stages"], ""]
     if not m["stages"]:

@@ -314,6 +314,40 @@ def test_stages_read_the_master_plan_titles_and_skip_dropped(tmp_path):
     assert [(s["id"], s["title"]) for s in stages] == [("E8", "the page names each stage")]
 
 
+def test_a_zero_of_working_jobs_says_it_is_one_moment_why_and_what_to_do(toy, monkeypatch):
+    """2026-12-28 (owner): "Working right now: 0 / none yet" with no reason sends a reader to have their AI audit the code."""
+    from fieldkit.lifecycle import keeper, tasks, waiting
+    from fieldkit.method import batch
+    monkeypatch.setattr(tasks, "ledger", lambda: {})
+    monkeypatch.setattr(waiting, "items", lambda: [])
+    monkeypatch.setattr(keeper, "load_state", lambda: {"slot_waits": {
+        "A": "done: its pull request waits for the merge", "B": "done: its pull request waits for the merge",
+        "C": "blocked, said twice: looked at again once a day", "D": "its last job found nothing left to do", "E": "refused"}})
+    journal = [{"kind": "opened", "pr": "7", "members": [1, 2, 3], "at": "2026-12-28 12:37:26"}]
+    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0: journal)
+    cfg = dict(CFG, sources={"git": True, "running": True})
+    page = core.write(cfg, toy, toy / "R.md")
+    assert "Working right now: 0" in page and "none yet" not in page
+    assert "one moment in time, not a fault" in page
+    assert "GitHub is testing 3 finished changes together since 12:37" in page
+    assert page.index("2 rows are finished and wait to be merged") < page.index("1 rows wait for something else first")
+    assert "1 rows have nothing a job can do right now" in page and "1 rows are paused" in page
+    assert "no search or audit is needed" in page and "fieldkit keeper status" in page
+    journal.append({"kind": "merged", "pr": 7})                      # the batch ended: the page no longer says it is tested
+    assert "GitHub is testing" not in core.write(cfg, toy, toy / "R.md")
+    monkeypatch.setattr(keeper, "load_state", lambda: 1 / 0)         # the reasons cannot be read: still the moment and what to do
+    page = core.write(cfg, toy, toy / "R.md")
+    assert "one moment in time" in page and "Why no job runs now" not in page and "no search or audit" in page
+
+
+def test_every_language_explains_the_zero():
+    words = core.load_yaml((core.Path(core.__file__).parent / "words.yaml").read_text(encoding="utf-8"))
+    for lang in ("en", "es", "it", "pt", "ro"):
+        for k in ("idle_moment", "idle_testing", "idle_why_head", "why_merge", "why_first", "why_nothing", "why_other", "idle_do"):
+            assert words[lang][k].strip(), (lang, k)
+        assert "{at}" in words[lang]["idle_moment"] and "{n}" in words[lang]["idle_testing"] and "fieldkit keeper status" in words[lang]["idle_do"]
+
+
 def _jobs_with_a_page(tmp_path):
     page = tmp_path / "desk" / "ROADMAP.md"
     page.parent.mkdir()
