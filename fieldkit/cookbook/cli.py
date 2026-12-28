@@ -125,8 +125,8 @@ def hook(stdin_text):
     try:                      # G12.6: a project with an empty vision.yaml starts with the short interview (or a draft)
         from ..project import starter
         vision = starter.hook_line(cwd) if cwd else ""
-    except Exception:  # noqa: BLE001 - a hook never fails a session
-        pass
+    except Exception as e:  # noqa: BLE001 - a hook never fails a session
+        print(f"fieldkit: project vision line skipped: {type(e).__name__}: {e}", file=sys.stderr)   # G19.318 W173
     if not proj:
         if vision:
             print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": vision}}))

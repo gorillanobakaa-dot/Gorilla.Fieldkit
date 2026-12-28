@@ -1247,6 +1247,18 @@ def test_a_program_that_can_wait_waits_as_long_as_it_says(monkeypatch, tmp_path)
         monkeypatch.undo()
 
 
+def test_g19_275_a_gone_station_is_set_off_on_proof_and_a_new_note_wakes_at_once():
+    """First stage (W88): the comms check renews the ear of a live session whose ear ended; no proof of life, no start."""
+    started = []
+    ended = lambda s: {"state": "stopped"}  # noqa: E731
+    go = lambda s: started.append(s) or {"pid": 7}  # noqa: E731
+    assert net.renew_ear("claude:a@" + net.machine(), (0, False, "OK"), ended, go) == ["claude:a@" + net.machine() + " ear renewed (pid 7)"]
+    assert net.renew_ear("claude:a@" + net.machine(), (2, False, "OK"), ended, go) == []            # silent is not live
+    assert net.renew_ear("claude:a@" + net.machine(), (0, False, "OK"), lambda s: {"state": "running"}, go) == []
+    assert net.renew_ear("claude:a@" + net.machine(), (0, False, "OK"), lambda s: {"state": "never"}, go) == []
+    assert len(started) == 1
+
+
 def test_g19_274_a_send_over_the_cap_is_queued_and_delivered_in_order(monkeypatch):
     opened()
     monkeypatch.setattr(ch, "default", lambda: [FakeChannel()])
