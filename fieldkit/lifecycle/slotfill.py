@@ -525,6 +525,17 @@ def merged_a_part(t, row, merged):
     return word in ("partly", "done") and (n or "").isdigit() and bool(merged(int(n)))
 
 
+def _jobs_of(led, row, since):
+    """The jobs of the ledger that named `row` in their brief and started after `since`."""
+    return [t for t in led.values() if row in _row_ids_cached(str(t.get("brief") or "")) and _epoch(t.get("at")) > since]
+
+
+def _unused(jobs, row):
+    """How many of `jobs` never used their try on `row`: died before a model ran, or passed the row over."""
+    from . import batchrows
+    return sum(1 for t in jobs if died_before_model(t) or batchrows.passed_over(t.get("note") or "", row))
+
+
 def real_tries(led, row, mine, ltries, merged=None):
     """The tries a row really used. The keeper counts a try at every START; a job that never reached the row, or that
     died before a model ran, used none. 2026-12-27: 27 open rows stood for a day as "all tries used" with one to three
@@ -536,11 +547,9 @@ def real_tries(led, row, mine, ltries, merged=None):
     kept = mine.get("tries", 0)
     if max(kept, ltries) < MAX_TRIES or (kept <= ltries and not merged):   # the rare case only: one more pass per stuck row
         return max(kept, ltries)
-    from . import batchrows
-    since = mine.get("reset_at", 0)
-    mine_now = [t for t in led.values() if row in _row_ids_cached(str(t.get("brief") or "")) and _epoch(t.get("at")) > since]
+    mine_now = _jobs_of(led, row, mine.get("reset_at", 0))
     moved = sum(1 for t in mine_now if merged and merged_a_part(t, row, merged))
-    spared = sum(1 for t in mine_now if died_before_model(t) or batchrows.passed_over(t.get("note") or "", row))
+    spared = _unused(mine_now, row)
     return max(ltries - moved, kept - spared - moved, 0)
 
 
