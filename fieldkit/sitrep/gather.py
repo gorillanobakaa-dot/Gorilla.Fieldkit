@@ -337,6 +337,11 @@ def roadmap_line():
     return f"Roadmap and plan copy: {outs[0].parent}" if outs else None
 
 
+def _roadmap_lines(f):
+    x = f.get("roadmap")
+    return [x] if isinstance(x, str) and x else []
+
+
 def _roadmap_fact(kw, real):
     return kw.get("roadmap", _try(roadmap_line) if real else None)
 
@@ -553,7 +558,7 @@ def build_text(f, lang="en", order="ask-first"):
                       or "0"))
     if isinstance(f.get("slots"), str) and f["slots"]:
         now_.append(f["slots"])
-    now_ += [x for x in [f.get("roadmap")] if isinstance(x, str) and x]
+    now_ += _roadmap_lines(f)
     now_ += not_read(f, s)
     if isinstance(f["watchers"], list) and f["watchers"]:
         now_.append(s("watchers", n=len(f["watchers"])))
