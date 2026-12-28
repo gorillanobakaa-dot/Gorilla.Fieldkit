@@ -200,3 +200,13 @@
   - '"gh is not signed in" is never a reason to call a row blocked.'
   - '"gh is not signed in".'
   why: G19.492 a job may again end a row as blocked for a sign-in it never needed
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "    if max(reached, real_tries(led, row, mine, 0)) >= MAX_TRIES:"
+  - "    if real_tries(led, row, mine, 0) >= MAX_TRIES:"
+  "why": "G19.500 the idle line said 20 rows start again while each had four jobs that worked on it (2026-12-28)"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "End your report note with one line naming every row: `ROWS: {first}=done:PR_NUMBER {second}=partly:PR_NUMBER` (done"
+  - "End your report note with one line naming every row: `ROWS: {first}=done {second}=partly:PR_NUMBER` (done"
+  "why": "G19.500 the order showed a bare done, the answer the keeper refuses; three merged rows used every try (2026-12-28)"
