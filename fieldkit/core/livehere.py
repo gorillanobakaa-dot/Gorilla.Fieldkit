@@ -62,6 +62,22 @@ def _unreadable(tree, files):
                 py_compile.compile(str(p), doraise=True, cfile=str(folder(tree) / "check.pyc"))
             except py_compile.PyCompileError as e:
                 return f"{f}: {str(e.msg).strip().splitlines()[-1][:120]}"
+            if name := _undefined(p):
+                return f"{f}: the name {name} is not defined"
+    return ""
+
+
+def _undefined(path):
+    """-> the first name a Python file uses and never defines (G19.493 step 4), or ''. Uses pyflakes when it is there."""
+    try:
+        from pyflakes import checker
+        import ast
+        text = Path(path).read_text(encoding="utf-8", errors="replace")
+        for m in checker.Checker(ast.parse(text), str(path)).messages:
+            if type(m).__name__ == "UndefinedName":
+                return m.message_args[0]
+    except Exception:  # noqa: BLE001 - no pyflakes here: the compile check above still stands
+        return ""
     return ""
 
 

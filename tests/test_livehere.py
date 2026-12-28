@@ -316,3 +316,20 @@ def test_g19_496_sync_holds_the_writer_lock(two, monkeypatch):
     wrapped = installed._one_writer(lambda tree, *a: seen.append(("body", str(tree))))
     wrapped(two[0])
     assert [k for k, _ in seen] == ["in", "body", "out"]
+
+
+def test_a_name_a_changed_file_no_longer_defines_is_found(tmp_path):
+    pytest.importorskip("pyflakes")
+    (tmp_path / "a.py").write_text("def f():\n    return gone_name\n")
+    assert L._undefined(tmp_path / "a.py") == "gone_name"
+    (tmp_path / "b.py").write_text("def f():\n    return 1\n")
+    assert L._undefined(tmp_path / "b.py") == ""
+
+
+def test_every_row_unread_twice_says_where_to_look():
+    from fieldkit.lifecycle import slotfill
+    st, w = {}, {"R1": "GitHub not read, no row started: X", "R2": "GitHub not read, no row started: X"}
+    assert slotfill.github_unread_said(st, w) == ""
+    assert "changes live on this computer" in slotfill.github_unread_said(st, w)
+    assert slotfill.github_unread_said(st, w) == ""
+    assert slotfill.github_unread_said(st, {"R1": "has a job"}) == "" and st["github_unread"] == 0
