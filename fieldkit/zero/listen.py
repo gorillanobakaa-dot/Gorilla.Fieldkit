@@ -112,6 +112,9 @@ def unshown(tp):
 def hook_order():
     """G19.477 step 3: an agent with hooks (Codex, Gemini CLI, Antigravity, Gorilla OpenCode) gets the three lines at its
     next turn start, once, even when it never ran the listener. '' when nothing is waiting."""
+    from . import switch
+    if not switch.enabled():
+        return ""
     try:
         f = _dir() / SHOWN
         st = json.loads(f.read_text(encoding="utf-8"))
