@@ -214,3 +214,23 @@ def test_the_keeper_closes_the_judged_rows_and_sends_none_twice(tmp_path):
     acts = slotfill.rule_plan_flip(P(), {}, {"rows": {}}, {"led": {}, "now": 1})
     assert sorted(shipped) == ["docs/plan/rows/G1.1.md"] and "every finding below has its verdict" in shipped["docs/plan/rows/G1.1.md"]
     assert [a["key"] for a in acts] == ["row:G1.1", "ship:G1.1"]
+
+
+def test_g19_132_a_closed_unmerged_request_is_asked_once_not_every_round():
+    asked = []
+
+    class P:
+        repo = "."
+
+        def plan_files(self):
+            return "", ""
+
+        def pr_merged(self, n):
+            asked.append(n)
+            return {"merged": False, "state": "CLOSED", "sha": "", "text": ""}
+
+    st = {"rows": {"G1.1": {"job": "J1"}}}
+    ctx = {"led": {"J1": {"status": "done", "pr": "https://github.com/o/r/pull/2665", "note": "ROWS: G1.1=done:2665"}}, "now": 1}
+    for _ in range(3):
+        slotfill.rule_plan_flip(P(), {}, st, ctx)
+    assert asked == ["2665"] or asked == [2665]
