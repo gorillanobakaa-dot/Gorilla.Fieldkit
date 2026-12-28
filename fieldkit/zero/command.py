@@ -122,6 +122,14 @@ def repos_of(area, git=_git):
 
 # ---------------------------------------------------------------- orders
 
+def _fits_mode(text):
+    """G19.332: an order never asks for more readers at once than the mode lets run."""
+    from ..lifecycle import sessionmode
+    why = sessionmode.order_refusal(text, sessionmode.current(sessionmode.session_id({})).get("mode"))
+    if why:
+        raise N.Refused(why)
+
+
 def task(me, station, objective, area, done, epoch=None, drift_min=None, idle_min=None, now=None, git=_git,
          channels=None, done_cmd=None):
     now = time.time() if now is None else now
@@ -131,11 +139,7 @@ def task(me, station, objective, area, done, epoch=None, drift_min=None, idle_mi
     paths = [claims.norm(a) for a in area if str(a).strip()]
     if not (objective or "").strip() or not paths or not (done or "").strip():
         raise N.Refused("an order needs --objective, --area and --done (what done looks like)")
-    from ..lifecycle import sessionmode           # G19.332: an order never asks for more readers at once than the mode lets run
-    mode = sessionmode.current(sessionmode.session_id({})).get("mode")
-    why = sessionmode.order_refusal(f"{objective} {done}", mode)
-    if why:
-        raise N.Refused(why)
+    _fits_mode(f"{objective} {done}")
     repos = repos_of(paths, git)
     with N._Lock():
         st = N.load_stations()
