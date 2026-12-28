@@ -364,6 +364,15 @@ gates:
   source: "G19.166 (owner 2026-12-25 23:50): the folder a person opens holds only unfinished rows"
   timeout: 30
 
+- id: row-marked-in-its-pr
+  what: a commit that names a plan row also changes the row's file (one merge, no second pull request to mark it)
+  fn: fieldkit.planrows:mark_gate
+  when: ["**"]
+  at: push
+  fix: "write the row's state line in docs/plan/rows/ID.md in the same branch (a partly done row says what merged and what is left), commit"
+  source: "G19.458 step 4: 963 row-naming commits since 2026-12-26, 353 (37 %) changed their row file"
+  timeout: 30
+
 - id: pages-check
   what: the site pages and llms.txt match what the generator writes
   cmd: [python, -m, fieldkit, pages, check]
