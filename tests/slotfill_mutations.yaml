@@ -130,3 +130,6 @@
   swap: ["    return mine.get(\"answered_mark\") == mark and now - mine.get(\"answered_at\", now) < AGAIN_AFTER_TRIES_S", "    return mine.get(\"answered_mark\") == mark"]
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["ROWS: ID=done verified: merge commit HASH on main, or ROWS: ID=open:<what is missing>.", "Say what you found."]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    if rec.get(\"pr_closed\") == n:\n        return {}", "    if False:\n        return {}"]
+  tests: [tests/test_row_own_proof.py::test_g19_132_a_closed_unmerged_request_is_asked_once_not_every_round]
