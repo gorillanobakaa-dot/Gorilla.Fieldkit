@@ -393,3 +393,4 @@ items:
   workflow:tests.yml:desktop-file-validate for fieldkit insta:
     reason: desktop-file-validate checks .desktop launchers, which exist only on a Linux desktop; Windows verifies its shortcuts in the installer test
     status: NATIVE-ONLY
+  "module:fieldkit/voice/doctor.py": {status: NATIVE-ONLY, reason: "G19.516: the Windows branch of the voice reads the voices System.Speech already has (windows_doctor, say); Linux speaks through spd-say in the same file"}
