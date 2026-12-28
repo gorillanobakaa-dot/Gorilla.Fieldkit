@@ -799,3 +799,8 @@ procedures:
       - {id: W1, does: "When job places stand free and rows wait, read why each row waits before anything else.", say: {es: "When job places stand free and rows wait, read why each row waits before anything else.", it: "When job places stand free and rows wait, read why each row waits before anything else.", pt: "When job places stand free and rows wait, read why each row waits before anything else.", ro: "When job places stand free and rows wait, read why each row waits before anything else."},
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_slotfill.py]}
 
+  - id: something-was-stopped-on-time
+    title: "Something was stopped on time alone: read what ended it"
+    steps:
+      - {id: T1, does: "When something was stopped on time alone, read what ended it with the hog status.", say: {es: "Something was stopped on time alone: read what ended it.", it: "Something was stopped on time alone: read what ended it.", pt: "Something was stopped on time alone: read what ended it.", ro: "Something was stopped on time alone: read what ended it."},
+         run: "fieldkit hog status", check: "fieldkit hog status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_hog.py]}
