@@ -50,6 +50,11 @@ def _gb(b):
     return f"{(b or 0) / 1e9:.1f} GB"
 
 
+def _lent_lines(r):
+    for x in r.get("lent_by") or []:
+        print(f"  lent name: {x['line']}")
+
+
 def _started_lines(r):
     if not r["live"]:
         print(f"{r['target']}: not running now")

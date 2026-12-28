@@ -1049,5 +1049,5 @@ procedures:
   - id: task-manager-shows-a-name-no-program-carries
     title: "Task Manager shows many lines under a program's name that is not running"
     steps:
-      - {id: L1, does: "Run who started with the name: a shortcut whose target is conhost.exe lends its name and icon to every console helper of Windows. Before changing that shortcut read the installer's check (verify-candidate-install.ps1): the target is conhost on purpose, so the taskbar shows the program's own icon.",
-         run: "fieldkit who started NAME", check: "fieldkit who started NAME", systems: [windows], next: null, enforced_by: [ci:test_who_started_lenders.py]}
+      - {id: L1, does: "Run who started with the name, and read the installer's own check before changing any shortcut it names as the lender.",
+         run: "fieldkit who started {name}", check: "fieldkit who started {name}", systems: [windows], next: null, enforced_by: [ci:test_who_started_lenders.py]}

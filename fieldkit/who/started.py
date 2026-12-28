@@ -383,6 +383,10 @@ def shortcuts(name) -> list[dict]:
     return shortcut_lenders(name, (r.stdout or "").splitlines())
 
 
+def _is_name(target) -> bool:
+    return sys.platform == "win32" and not str(target).isdigit()
+
+
 def answer(target, cfg=None, table=None, with_history=True) -> dict:
     cfg = cfg or config()
     table = table if table is not None else live_table()
