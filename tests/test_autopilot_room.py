@@ -420,3 +420,12 @@ def test_append_makes_one_try_and_never_sleeps_on_a_held_lock(monkeypatch):
         assert room.append("x\ty") is False
     assert sleeps == []
     assert room.append("x\ty") is True
+
+
+def test_g19_333_a_failed_hog_watch_leaves_a_log_line(tmp_path, monkeypatch):
+    from fieldkit.autopilot import hardlines, room
+    import fieldkit.hog as hog
+    monkeypatch.setattr(hardlines, "STATE", tmp_path)
+    monkeypatch.setattr(hog, "hook_line", lambda: (_ for _ in ()).throw(RuntimeError("hog boom")))
+    assert room._hog({"tool_name": "x", "session_id": "s"}, "UserPromptSubmit", "ctx") == "ctx"
+    assert "RuntimeError: hog boom" in (tmp_path / "hook.log").read_text(encoding="utf-8")

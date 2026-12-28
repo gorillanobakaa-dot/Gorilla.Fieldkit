@@ -269,6 +269,14 @@ def source_archive_assets(assets, directory, version, policy=None):
     return assets
 
 
+# Source of the numbers: GitHub's secondary rate limit asks for a wait of "at least one minute" (docs: rate limits for
+# the REST API); the base is that minute, doubling stops after 4 doublings (16 min) so a long limit is polled, not abandoned.
+# No owner order; a measurement would replace them here.
+BACKOFF_BASE_S = 60
+BACKOFF_DOUBLINGS = 4
+LONG_WAIT_S = 3600
+
+
 def retry_delay(status, headers, body, now, attempt):
     if status not in (403, 429):
         return None
@@ -282,8 +290,14 @@ def retry_delay(status, headers, body, now, attempt):
     if delays:
         return max(1, max(delays))
     if status == 429 or "rate limit" in body.lower():
-        return 60 * 2 ** min(attempt, 4)
+        return BACKOFF_BASE_S * 2 ** min(attempt, BACKOFF_DOUBLINGS)
     return None
+
+
+def wait_line(where, delay):
+    """What a rate-limit wait says; over an hour it says so (G19.339)."""
+    line = f"GitHub rate limited {where}: waiting {delay} s for the reset"
+    return line + ("; over one hour, the release keeps waiting, nothing is cancelled" if delay > LONG_WAIT_S else "")
 
 
 class GitHub:
@@ -313,7 +327,7 @@ class GitHub:
             delay = retry_delay(int(status[1]), headers, body, self.now(), attempt) if status else None
             if delay is None:
                 raise Refused((result.stderr or body or "GitHub did not return an HTTP response").strip()[-500:])
-            print(f"GitHub rate limited {path or self.slug}: waiting {delay} s for the reset", file=sys.stderr)
+            print(wait_line(path or self.slug, delay), file=sys.stderr)
             self.pause(delay)  # a rate limit is waited out, never a reason to end the release
 
     def releases(self):

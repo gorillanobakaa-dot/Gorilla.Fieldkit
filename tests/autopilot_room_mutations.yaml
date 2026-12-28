@@ -1,0 +1,3 @@
+- file: fieldkit/autopilot/room.py
+  swap: ['        note_failure("hog watch / leak line (room._hog)", e)', '        pass']
+  why: A failed hog watch leaves a line in the hook log (G19.333).

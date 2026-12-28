@@ -2691,3 +2691,8 @@ rules:
     cost: "2026-12-27 audit W9-W17: a repaired branch with a new commit still answered parked and pushed nothing until the owner typed `fieldkit strikes unpark`."
     do: "A new head is judged anew (parked_for with head); the keeper's rule park_ends ends the park of a branch whose newest head is new and green (strikes.release_green) and writes the ledger line; the texts say so."
     proof: "tests/test_g19_320_park_ends.py"
+  - id: gate.no-verdict-on-a-read-that-failed
+    dont: "Let a failed status read or an unreadable commit list stand for 'no such check', so a required check is proposed for removal."
+    cost: "2026-12-27 audit W177-W180: a sample of 20 commits and an empty set on a failed read made a required check look absent."
+    do: "A failed read judges nothing and says so (engine._judgeable); a name unseen in the first 20 commits is searched in up to 100 before it is called unreported."
+    proof: "tests/test_g19_323_324_read_errors.py"
