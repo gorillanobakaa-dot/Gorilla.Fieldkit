@@ -781,6 +781,12 @@ procedures:
       - {id: F1, does: "Read the CI board; each fallback a run took shows as a fallback warning line on the run page.", say: {es: "Read the CI board; each fallback a run took shows as a fallback warning line on the run page.", it: "Read the CI board; each fallback a run took shows as a fallback warning line on the run page.", pt: "Read the CI board; each fallback a run took shows as a fallback warning line on the run page.", ro: "Read the CI board; each fallback a run took shows as a fallback warning line on the run page."},
          run: "fieldkit ship ci-board", check: "fieldkit ship ci-board", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cookbook_steps.py]}
 
+  - id: one-slow-machine-holds-a-batch
+    title: "One slow GitHub machine holds a whole batch: read the wait line and which copy gave the result"
+    steps:
+      - {id: M1, does: "Read which part of the batch's test run is on a slow machine: the wait line names it, a second copy of that one part runs, and the first copy to end with a result counts.", say: {es: "Read which part of the batch's test run is on a slow machine: the wait line names it, a second copy of that one part runs, and the first copy to end with a result counts.", it: "Read which part of the batch's test run is on a slow machine: the wait line names it, a second copy of that one part runs, and the first copy to end with a result counts.", pt: "Read which part of the batch's test run is on a slow machine: the wait line names it, a second copy of that one part runs, and the first copy to end with a result counts.", ro: "Read which part of the batch's test run is on a slow machine: the wait line names it, a second copy of that one part runs, and the first copy to end with a result counts."},
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_slowpart.py]}
+
   - id: the-coordinator-went-quiet-with-work-left
     title: "The coordinating session ended its turn with steps left: the stop hook sends it back once and names them"
     steps:
