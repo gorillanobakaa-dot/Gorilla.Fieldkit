@@ -294,6 +294,12 @@ def retry_delay(status, headers, body, now, attempt):
     return None
 
 
+def wait_line(where, delay):
+    """What a rate-limit wait says; over an hour it says so (G19.339)."""
+    line = f"GitHub rate limited {where}: waiting {delay} s for the reset"
+    return line + ("; over one hour, the release keeps waiting, nothing is cancelled" if delay > LONG_WAIT_S else "")
+
+
 class GitHub:
     def __init__(self, slug, run=fkproc.run, now=time.time, pause=time.sleep):
         self.slug = slug
@@ -321,10 +327,7 @@ class GitHub:
             delay = retry_delay(int(status[1]), headers, body, self.now(), attempt) if status else None
             if delay is None:
                 raise Refused((result.stderr or body or "GitHub did not return an HTTP response").strip()[-500:])
-            print(f"GitHub rate limited {path or self.slug}: waiting {delay} s for the reset", file=sys.stderr)
-            if delay > LONG_WAIT_S:
-                print(f"GitHub asks for a wait over one hour ({delay} s) on {path or self.slug}; the release keeps waiting, "
-                      f"nothing is cancelled", file=sys.stderr)
+            print(wait_line(path or self.slug, delay), file=sys.stderr)
             self.pause(delay)  # a rate limit is waited out, never a reason to end the release
 
     def releases(self):
