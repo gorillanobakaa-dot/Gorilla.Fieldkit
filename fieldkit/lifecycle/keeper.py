@@ -106,7 +106,7 @@ def load_state():
         d = json.loads(_state_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         d = {}
-    for k in ("done", "restarts", "roots", "wake", "woken", "queue", "parked", "own", "owner_wait"):
+    for k in ("done", "restarts", "roots", "wake", "woken", "capped_at", "queue", "parked", "own", "owner_wait"):
         d.setdefault(k, {})
     return d
 
@@ -2495,6 +2495,7 @@ def _conflict_repairs(p, cfg, st, ctx):
 
 
 MODEL_JOBS_PER_DAY = 4  # not measured (G19.250); a cost limit on wake jobs, config key model_jobs_per_day
+WAKE_PER_DAY_DEFAULT = 0      # G19.263: a missing key means none (a model costs money); said in the log, never silent
 OWN_TITLE = "Decide what only a model can:"                # the title of a wake job, also of one started before `own` was kept
 UNASKED = ("died_restart", "job_truth", "wake", "pr_events", "throughput", "stale_checkout")  # model jobs nobody asked for; queue_start is work the owner queued
 
@@ -2967,7 +2968,7 @@ def rule_wake(p, cfg, st, ctx):
                                 "a headless job starts when the finding is old enough", False))
     after = float(cfg.get("headless_after_min", 45)) * 60
     red_after = float(cfg.get("red_after_min", 5)) * 60  # item 3: a red PR waits one keeper tick for Zero, then the keeper acts
-    day = int(cfg.get("max_per_day", 0))                  # no number means none: a model costs money
+    day = _wake_day(cfg, st, ctx, out)
     spent = sum(1 for v in st["woken"].values() if ctx["now"] - (watch._t(v) or 0) < 86400)
     for f in found:
         age = ctx["now"] - st["wake"][f["key"]]
@@ -2988,6 +2989,7 @@ def rule_wake(p, cfg, st, ctx):
         if spent >= day and not red:                      # a model costs money: the cap is per day, the rest stays said, not started
             out.append(_act("wake", f["key"], f"{day} headless wake jobs in 24 h: {f['key']} stays for Zero or the owner", False))
             st["woken"][f["key"]] = "capped"
+            st.setdefault("capped_at", {})[f["key"]] = ctx["now"]
             continue
         spent += 0 if red else 1
         bp = _brief_dir() / f"wake-{re.sub(r'[^A-Za-z0-9._-]+', '_', f['key'])}.md"
@@ -2999,6 +3001,21 @@ def rule_wake(p, cfg, st, ctx):
         out.append(_start(p, "red_fix" if red else "wake", f["key"], bp, f"woke a headless {cfg.get('model', 'sonnet')} job for {f['key']}", ctx,
                           model=cfg.get("model", "sonnet")))
     return out
+
+
+def _wake_day(cfg, st, ctx, out):
+    """G19.263: the daily wake limit (a missing key means none (fail closed), said once per pass) and the reopening of
+    findings capped more than 24 h ago: a cap queues a finding for the next window, it never drops it."""
+    if "max_per_day" in cfg:
+        day = int(cfg["max_per_day"])
+    else:
+        day = WAKE_PER_DAY_DEFAULT
+        out.append(_act("wake", "config", f"max_per_day is missing in keeper.yaml: using the default {day}: no headless wake job starts until it is set", False))
+    at = st.setdefault("capped_at", {})
+    for k in [k for k, v in st["woken"].items() if v == "capped" and ctx["now"] - at.get(k, 0) >= 86400]:
+        del st["woken"][k]
+        at.pop(k, None)
+    return day
 
 
 def _last_place_for_main(st, ctx, reserve):
