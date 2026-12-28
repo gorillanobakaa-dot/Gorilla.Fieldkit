@@ -994,6 +994,13 @@ WAITS_ANSWERED = "its last job found nothing left to do: waits for a change in t
 WAITS_GAP_GONE = "closed: this computer no longer has the gap"
 
 
+def _tries_word(led, row, mine):
+    """G19.472: the idle line says "all tries used" only when the real tries (not the starts) are used."""
+    if real_tries(led, row, mine, 0) >= MAX_TRIES:
+        return "all tries used"
+    return "tries counted by starts, real tries fewer: starts again"
+
+
 def idle_reasons(p, st, ctx):
     """G15.20: why the open rows could not start, in counts, for the SLOTS IDLE line.
     G17.87 (2026-12-23): the line said "51 other" of 80 open rows. Most were rows whose job was DONE and whose pull
@@ -1009,7 +1016,7 @@ def idle_reasons(p, st, ctx):
         elif m.get("closed"):
             k = {"nopr": "closed: done with no PR", "done": "closed: already done"}.get(m.get("kind"), "closed: plan_flip")
         elif m.get("tries", 0) >= MAX_TRIES:
-            k = "all tries used"
+            k = _tries_word(ctx["led"], r["row"], m)
         elif _live(ctx["led"], r["row"]) or (ctx["led"].get(m.get("job") or "") or {}).get("status") == "started":
             k = "has a job"
         elif ctx["now"] - m.get("refused", -REFUSED_AGAIN_S) < REFUSED_AGAIN_S:

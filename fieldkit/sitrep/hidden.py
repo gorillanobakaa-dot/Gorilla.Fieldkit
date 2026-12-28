@@ -28,7 +28,12 @@ def job_row(x):
 def _mentions(lines, job):
     """One line names the job and its pull request (a number, or that there is none)."""
     jid = str(job.get("id") or "")
-    return bool(jid) and any(jid[-6:] in x and re.search(r"\bPR\b|/pull/\d|#\d", x) for x in lines)
+    return bool(jid) and any(jid[-6:] in x and re.search(PR_WORDS, x) for x in lines)
+
+
+# The accepted forms of "its pull request": the short form, a link, a number, or the plain words (any case).
+PR_WORDS = r"(?i)\bPR\b|/pull/\d|#\d|\bpull request\b"
+PR_FORMS = "PR, /pull/N, #N or the words 'pull request'"
 
 
 def hidden_problems(sections, jobs):
@@ -42,7 +47,8 @@ def hidden_problems(sections, jobs):
     for j in jobs:
         if not _mentions(mine, j):
             out.append(f"FAIL running job {str(j.get('id'))[-6:]} is not listed under '{SECTION}': "
-                       f"one line with its id, its rows in plain words, its state and its PR")
+                       f"one line with its id, its rows in plain words, its state and its PR "
+                       f"(write it as {PR_FORMS}; 'none' or 'no pull request yet' also pass)")
     return out
 
 
