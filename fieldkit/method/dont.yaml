@@ -2886,3 +2886,8 @@ rules:
     cost: "2026-12-27 run 52050328670: a worker's test served on the port the other test had only checked, and the unanswering device replied 'bad signature'; the batch ran again and merged 25 minutes late."
     do: "Bind the port (and the one after it) in the test and keep it, never listening, until the test ends: a connect is refused and nobody can serve there."
     proof: "tests/test_orchestrate.py"
+  - id: owner.read-the-installers-check-before-changing-what-it-wrote
+    dont: "Change a shortcut, a setting or a file an installer wrote because it looks wrong, without reading why the installer made it so."
+    cost: "2026-12-28 18:15: both Gorilla OpenCode shortcuts were changed to the program itself on 'repair shortcuts'; the taskbar then showed Windows Terminal's icon. The shortcut targets conhost on purpose (.github/verify-candidate-install.ps1 in the Gorilla OpenCode repository); it was put back at 18:18."
+    do: "Read the installer's own check (verify-*.ps1, the recipe) first and `fieldkit who started NAME`, which says which shortcut lends a name to which program. Change it only when the check agrees, and change the check in the same step."
+    proof: "tests/test_who_started_lenders.py"
