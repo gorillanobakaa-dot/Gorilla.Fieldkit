@@ -1140,6 +1140,18 @@ def _waits_release(r):
     return "waits for the release" if WAITS_RELEASE.search(text) else "other"
 
 
+BLOCKED_ON = ((re.compile(r"(?i)owner|inbox"), "blocked, said twice: waits for the owner (an inbox answer or the owner's words)"),
+              (re.compile(r"(?i)release"), "blocked, said twice: waits for the public release"),
+              (re.compile(r"(?i)proofs? (audit )?run|waits for run"), "blocked, said twice: waits for a green proofs run on main"))
+
+
+def blocked_on(why):
+    """G19.527: WHO a blocked row waits for, from the words of its last job; no model asked.
+    2026-12-28 18:37: the alarm said "25 blocked, said twice". Eight waited for an owner answer, seven for the public
+    release, four for one green proofs run: three different doors, and the line named none of them."""
+    return next((word for rx, word in BLOCKED_ON if rx.search(why or "")), WAITS_BLOCKED)
+
+
 def idle_reasons(p, st, ctx):
     """G15.20: why the open rows could not start, in counts, for the SLOTS IDLE line.
     G17.87 (2026-12-23): the line said "51 other" of 80 open rows. Most were rows whose job was DONE and whose pull
@@ -1152,6 +1164,7 @@ def idle_reasons(p, st, ctx):
         m = (st.get("rows") or {}).get(r["row"]) or {}
         if said.get(r["row"]):
             k = said[r["row"]]
+            k = blocked_on(m.get("blocked_why")) if k == WAITS_BLOCKED else k
         elif m.get("closed"):
             k = {"nopr": "closed: done with no PR", "done": "closed: already done"}.get(m.get("kind"), "closed: plan_flip")
         elif m.get("tries", 0) >= MAX_TRIES:

@@ -20,3 +20,23 @@
   - "    if \"PLAN ITEM:\" not in text:\n        text += f\"\\n\\nPLAN ITEM: {row_id}\\n\""
   - "    if \"PLAN ITEM:\" not in text:\n        text += f\"\\n\\nPLAN ITEM: {row_id}\\nACCEPT: git status --short\\n\""
   why: "a brief gets an acceptance command that always passes"
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '            k = blocked_on(m.get("blocked_why")) if k == WAITS_BLOCKED else k'
+  - '            pass'
+  why: G19.527 the idle line says who a blocked row waits for
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - (re.compile(r"(?i)owner|inbox"), "blocked
+  - (re.compile(r"(?i)owner-never|inbox-never"), "blocked
+  why: G19.527 a row waiting for an owner answer is counted as waiting for the owner
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - (re.compile(r"(?i)release"), "blocked
+  - (re.compile(r"(?i)release-never"), "blocked
+  why: G19.527 a row waiting for the release is counted so
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    return next((word for rx, word in BLOCKED_ON if rx.search(why or "")), WAITS_BLOCKED)'
+  - '    return next((word for rx, word in BLOCKED_ON if rx.search(why or "")), "")'
+  why: G19.527 a reason that names no door keeps the old words
