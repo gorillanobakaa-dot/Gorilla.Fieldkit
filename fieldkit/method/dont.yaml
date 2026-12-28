@@ -1951,6 +1951,11 @@ rules:
     cost: "2026-12-28 19:53 to 21:04: main red on one check; the train built three batches (11 to 30 finished changes), each tested 20 to 30 minutes and failed on the same check; an hour of machines, nothing merged, the plan count stood still, the owner asked why twice."
     do: "`fieldkit/method/batch.py` main_red_stop: the run reads main's failed required checks first; red and no repair of main among the members -> state main-red, each waiting change named with the check, nothing built. A batch holding a fix/main-* branch is built. Repair main first: `fieldkit ci mainred`."
     proof: "tests/test_batch_main_red.py"
+  - id: ci.a-test-that-reads-github-without-a-pass-turns-main-red
+    dont: "Let a whole-system test on GitHub's shared machines read GitHub's interface without a pass and fail the run when GitHub refuses it."
+    cost: "2026-12-28 21:20: main had just been repaired; the fetch check was refused (HTTP Error 403: rate limit exceeded, after 0 s) and main stayed red 20 more minutes with 25 finished changes waiting. Seen before on 2026-12-26."
+    do: "After such a refusal the test reads the list once with the job's own pass and hands it to the program as a file feed (.github/e2e/auditbin_fetch.py); the program itself never sends a pass. A change of a workflow file needs the owner's yes (inbox 751)."
+    proof: ".github/e2e/auditbin_fetch.py"
   - id: ci.a-hook-change-runs-the-checks-that-read-the-hook
     dont: "Let a pull request that changes a git hook (hooks/NAME) merge without running the whole-system scripts that read that hook's text. They ran only on main, after the merge."
     cost: "2026-12-28 19:53 to 20:35: the commit hook's plan check moved into fieldkit/method/hookrun.py; the pull request was green; .github/e2e/one_master_plan.py still looked for the words in hooks/pre-commit; main red, a batch of 11 finished changes red, the plan count stood still. Second time for this class in three days."
