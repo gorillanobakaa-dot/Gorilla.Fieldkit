@@ -17,4 +17,4 @@
   why: the person is not told where the file is
 - file: fieldkit/roadmap/cli.py
   swap: ["                row.update(_refresh_plan_copy(job))", "                pass"]
-  why: G19.504: the master plan copy beside the roadmap page is not refreshed with it (the owner's copy goes stale)
+  why: "G19.504: the master plan copy beside the roadmap page is not refreshed with it (the owner copy goes stale)"

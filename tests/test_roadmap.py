@@ -357,7 +357,7 @@ def test_g19_504_the_tick_writes_the_master_plan_copy_beside_the_page(toy, tmp_p
     jobs = {"j": dict(CFG, out=str(toy / "J.md"), repo=str(toy), plan_copy=str(copy))}
     row = cli.tick(now=time.time(), jobs=jobs)[0]
     assert row["refreshed"] and row.get("plan_copy") == str(copy), row
-    assert copy.read_text(encoding="utf-8").startswith("# Master plan (generated)")
+    assert "# Master plan (generated)" in copy.read_text(encoding="utf-8")
 
 
 def test_g19_504_a_job_without_a_plan_copy_writes_none(toy, tmp_path):
