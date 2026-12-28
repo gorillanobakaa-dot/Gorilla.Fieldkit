@@ -2851,6 +2851,11 @@ rules:
     cost: "2026-12-28 13:39: 4 of 8 job places stood free and the idle alarm fired; 12 rows waited on a job's 'nothing left to do' and seven of them listed open steps (code or tests). Zero gave them a new try by hand."
     do: "slotfill._once_more: such a row gets one more job and the order lists the open steps (slotfill.open_text); the same answer a second time waits as before. A step that is on main is marked DONE in the row file. A job that only says 'stays PARTLY, not complete' and names nothing that blocks did not block its row (slotfill.only_partly)."
     proof: "tests/slotfill_open_steps_mutations.yaml"
+  - id: loop.a-full-processor-starts-no-new-job
+    dont: "Start one more job beside running ones while the whole processor is full, or call a load repaired after measuring one part of Fieldkit alone."
+    cost: "2026-12-28 14:56: the owner's Task Manager showed 94 to 100 % processor on a 12-core laptop; 206 programs started in 30 s (commit checks 64, keeper 53, five jobs' commands about 90). The place number looked at heat and memory only, and earlier repairs had measured the keeper alone."
+    do: "routing.full_now: at the full line of routing.yaml (parallel.full_cpu_percent, the whole machine's processor, every program) no new job starts beside a running one; the running ones go on and one job always may run. Measure the whole laptop with `fieldkit who storm` before and after a load repair."
+    proof: "tests/routing_full_cpu_mutations.yaml"
   - id: data.a-copy-refreshed-with-its-page
     dont: "Write a copy of a roadmap or master plan for the owner once and never again, or leave its refresh to a separate command."
     cost: "2026-12-28 10:15: the owner's MASTER-PLAN.md copy beside ROADMAP.md still said 130 left while the plan stood at 88 left; the keeper refreshed only the page."

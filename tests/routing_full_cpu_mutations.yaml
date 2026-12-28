@@ -1,0 +1,21 @@
+- file: fieldkit/lifecycle/routing.py
+  swap:
+  - '    return cpu is not None and line is not None and float(cpu) >= float(line)'
+  - '    return False'
+  why: a full processor starts no new job beside a running one
+  tests:
+  - tests/test_routing.py
+- file: fieldkit/lifecycle/routing.py
+  swap:
+  - '    return cpu is not None and line is not None and float(cpu) >= float(line)'
+  - '    return line is not None and float(cpu or 100) >= float(line)'
+  why: no reading of the processor is not a full machine
+  tests:
+  - tests/test_routing.py
+- file: fieldkit/lifecycle/routing.py
+  swap:
+  - '"temp_c": temp, "hot": governor.HOT, "cpu": psutil.cpu_percent(interval=0.5)}'
+  - '"temp_c": temp, "hot": governor.HOT}'
+  why: the real reader measures the whole processor
+  tests:
+  - tests/test_routing.py

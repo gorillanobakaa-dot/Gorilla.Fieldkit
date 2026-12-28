@@ -48,6 +48,10 @@ parallel:
   spare_cores: 1
   ram_gib_per_job: 4
   free_gib_floor: 1.5
+  # G19.518, measured 2026-12-28 14:56 to 15:11 with five jobs: 206 programs started in 30 s (commit checks 64, keeper
+  # 53, the jobs' own commands about 90) and the whole processor stood at 94 to 100 %. While the processor is at this
+  # line no new job starts beside a running one; the running ones go on, and one job always may run.
+  full_cpu_percent: 90
   solo_allows_peer: false     # solo sends nothing --on another device
 # Risk score of a brief: each distinct high word +2, each distinct low word -1, +1 per 3000 characters, +1 per 8
 # distinct paths. Rung by score: <= haiku_max haiku, <= sonnet_max sonnet, <= opus_max opus, above that fable.
