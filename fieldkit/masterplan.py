@@ -132,6 +132,14 @@ def merged_waiting():
         return None
 
 
+def _left_text(root, as_json):
+    """The answer of `fk master left`: the count line, and how many merged rows wait for the mark (G19.458)."""
+    w = merged_waiting()
+    if as_json:
+        return json.dumps({**counts(root), "merged_waiting_mark": w})
+    return left_line(root) + (f"; {w} of them merged, waiting for the mark" if w else "")
+
+
 def left_line(root=None, earlier=True):
     """The open plan first, in one line; earlier plans from the counts stored in docs/plan/OPEN.md (G19.167).
     earlier=False: the line every hook and brief carries names the open plan only (a closed plan costs no words there)."""
@@ -616,9 +624,7 @@ def main(argv=None):
     root = Path(a.repo)
     try:
         if a.verb == "left":
-            c, w = counts(root), merged_waiting()
-            print(json.dumps({**c, "merged_waiting_mark": w}) if a.json else
-                  left_line(root) + (f"; {w} of them merged, waiting for the mark" if w else ""))
+            print(_left_text(root, a.json))
             print("NEXT: fk master render (the owner's copy), fk master check (a second list?)")
             return 0
         if a.verb in ("close", "closed", "verify"):
