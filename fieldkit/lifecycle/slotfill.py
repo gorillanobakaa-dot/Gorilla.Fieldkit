@@ -134,7 +134,15 @@ def row_of_text(row_id, txt):
     st = re.search(r"^state:\s*(.*)$", head, re.M)
     what = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
     return {"row": row_id, "repo": "Fieldkit", "state": _word(planrows._unquoted(st.group(1).strip())) if st else "", "line": "", "what": what,
-            "judged": judged(body)}
+            "judged": judged(body), "open": open_steps(body)}
+
+
+STEP_OPEN = re.compile(r"\s*\d+\.\s*(OPEN|PARTLY|MISSING)\b")
+
+
+def open_steps(body):
+    """-> the numbered steps a row file marks OPEN, PARTLY or MISSING, without the release step: work a job can do."""
+    return [ln.strip()[:200] for ln in body.splitlines() if STEP_OPEN.match(ln) and "release" not in ln.lower()]
 
 
 def judged(body):
@@ -412,10 +420,27 @@ GAP_ROW_TRACK = ("\n\nThis row is a gap the keeper found; it lives only on this 
 def brief_text(row, plan_row_text=""):
     text = plan_row_text or row["what"]
     out = BRIEF.format(row=row["row"], repo=row["repo"], short=short_what(row["what"]), text=text,
-                       state=row["state"])
+                       state=row["state"]) + open_text(row)
     if GAP_ROW_ID.match(str(row["row"])):
         out += GAP_ROW_TRACK.format(row=row["row"], rows=ROWS_REL)
     return out
+
+
+OPEN_TEXT = """
+
+## Steps the row file marks open
+
+{steps}
+
+Do these steps. Never end with "nothing left to do" or "done" while the row file marks a step OPEN: a step that is
+already on main is marked DONE in the row file, with its commit, in your pull request.
+"""
+
+
+def open_text(row):
+    """The open steps of the row file, said in the job's order; '' when the file marks none."""
+    steps = row.get("open") or []
+    return OPEN_TEXT.format(steps="\n".join(f"- {s}" for s in steps)) if steps else ""
 
 
 def flip_row(plan_text, row_id, pr, sha, cell=""):
@@ -777,13 +802,26 @@ def ledger_look(led, row, since=0, job=""):
     return live, len(jobs), done_no_pr, ended
 
 
+PARTLY_SAID = re.compile(r"(^\S+ PARTLY\b|\bstays? PARTLY\b|\b(is|still) PARTLY\b|\bnot (complete|finished)\b|\bnot DONE\b)", re.I)
+NAMES_A_BLOCK = re.compile(r"\b(owner|inbox|waits?|until|release|needs?|missing|blocked by|pull request|PR ?\d+|run \d+|guard|refus\w*|hard line)\b", re.I)
+
+
+def only_partly(note):
+    """True when a job's last words say its row is partly done or not complete and name nothing that blocks it: the
+    row is work for the next job, never a blocked row.
+    G19.515, 2026-12-28 14:08: of 22 rows the keeper held as blocked, eight had a last job that only checked the row,
+    said "stays PARTLY, verified, not complete" and stopped, as its order told it; no job was started on them again."""
+    first = (note or "").split(". ")[0]
+    return bool(PARTLY_SAID.search(first)) and not NAMES_A_BLOCK.search(first)
+
+
 def said_alone(t, row):
     """The words of a job of this one row that ended `blocked` without the ROWS line. 2026-12-24, 02:51 to 02:59: row
     G18.107 got three jobs one after another, each with the same answer."""
     note = t.get("note") or ""
     if t.get("status") != "blocked" or "ROWS:" in note or _row_ids_cached(str(t.get("brief") or "")) != (row,):
         return ""
-    return (note or "no reason given").split(". ")[0][:200]
+    return "" if only_partly(note) else (note or "no reason given").split(". ")[0][:200]
 
 
 def said_blocked(ended, row):
@@ -1336,13 +1374,26 @@ def _unmerged_request(p, led, row):
     return bool(n) and pr_state(p, n) != "MERGED"
 
 
+def _once_more(p, rows, r):
+    """True once for a row as it reads now: its job said nothing is left and the row file marks steps open. The row gets
+    one more job, with those steps in its order. The same answer again waits as before (2026-12-24: five paid jobs for
+    one answer), so never job after job.
+    G19.515, 2026-12-28 13:39: 4 of 8 places stood free while 12 rows waited on "nothing left to do"; seven of them
+    listed OPEN steps (code or tests, not the release)."""
+    mine, mark = rows.get(r["row"]) or {}, row_mark(p, r)
+    if not r.get("open") or mine.get("open_mark") == mark:
+        return False
+    rows[r["row"]] = {**mine, "open_mark": mark}
+    return True
+
+
 def _answered(p, led, r, rows, ended, now=0):
     """True when the verify job of this row ended with nothing to do and the row says the same as then: the next job would
     be paid for the same answer (2026-12-24: five times in a row for one row). Zero is told once: close the row, or
     write into it what is missing. Changed text is new work. A job that says the row is still open answered nothing."""
     from . import batchrows
     said = batchrows.whole(ended[1].get("note") or "").get(r["row"], ("", ""))[0] if ended else "open"
-    if said in ("open", "partly") or _unmerged_request(p, led, r["row"]):
+    if said in ("open", "partly") or _unmerged_request(p, led, r["row"]) or _once_more(p, rows, r):
         return False
     mine, mark = rows.get(r["row"]) or {}, row_mark(p, r)
     if mine.get("answered_job") != ended[0]:
@@ -1541,7 +1592,7 @@ def rule_slot_fill(p, cfg, st, ctx):
             for i in ids:
                 old = rows.get(i) or {}
                 rows[i] = {"job": rec[-1] if rec else "", "tries": tries[i] + 1, "at": ctx["now"],
-                           **{k: old[k] for k in ("verify", "again_done", "reset_at", "looked", *BLOCK_KEYS) if old.get(k)},
+                           **{k: old[k] for k in ("verify", "again_done", "reset_at", "looked", "open_mark", *BLOCK_KEYS) if old.get(k)},
                            **({"verified": ctx["now"]} if old.get("hits") else {})}   # one verify, then a worker
             keeper.persist(st)
             _idle_over(st, ctx)
