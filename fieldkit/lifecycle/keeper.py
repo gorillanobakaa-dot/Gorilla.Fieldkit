@@ -1786,6 +1786,18 @@ def rule_ci_orphans(p, cfg, st, ctx):
     return [_act("ci_orphans", f"ci_orphans:{n}", f"{n} CI result(s) with no reader: findings written")] if n else []
 
 
+def rule_park_ends(p, cfg, st, ctx):
+    """G19.320: a parked branch whose newest head is new (no own round judged it) and green leaves the park by program:
+    one line in the strikes ledger (strikes.release_green). Reads the open pull requests the round already holds."""
+    from ..method import strikes
+    out = []
+    for pr in ctx.get("prs") or ():
+        br, head = pr.get("headRefName") or "", pr.get("headRefOid") or ""
+        if p.parked(br) and strikes.release_green(br, head, ctx["ci"](head)[0] == "green"):
+            out.append(_act("park_ends", f"park_ends:{br}:{head[:10]}", f"{br} was parked; head {head[:10]} is new and green: park ended"))
+    return out
+
+
 def rule_lost_prs(p, cfg, st, ctx):
     """G19.295: once a day the closed pull requests whose commits main lacks (`batch.lost_heads`) each get ONE repair row
     (reopen it, or record why it was closed) and a `lost-handled` journal line, so it is never started twice."""
@@ -3374,6 +3386,7 @@ RULES = {
     "place_day": rule_place_day,
     "lost_prs": rule_lost_prs,
     "ci_orphans": rule_ci_orphans,
+    "park_ends": rule_park_ends,
     "tidy": rule_tidy,
     "inbox_clean": rule_inbox_clean,
     "device_pending": rule_device_pending,

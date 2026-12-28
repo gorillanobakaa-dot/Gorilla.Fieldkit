@@ -799,3 +799,15 @@ procedures:
       - {id: W1, does: "When job places stand free and rows wait, read why each row waits before anything else.", say: {es: "When job places stand free and rows wait, read why each row waits before anything else.", it: "When job places stand free and rows wait, read why each row waits before anything else.", pt: "When job places stand free and rows wait, read why each row waits before anything else.", ro: "When job places stand free and rows wait, read why each row waits before anything else."},
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_slotfill.py]}
 
+  - id: something-was-stopped-on-time
+    title: "Something was stopped on time alone: read what ended it"
+    steps:
+      - {id: T1, does: "When something was stopped on time alone, read what ended it with the hog status.", say: {es: "Something was stopped on time alone: read what ended it.", it: "Something was stopped on time alone: read what ended it.", pt: "Something was stopped on time alone: read what ended it.", ro: "Something was stopped on time alone: read what ended it."},
+         run: "fieldkit hog status", check: "fieldkit hog status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_hog.py]}
+
+
+  - id: a-branch-is-parked
+    title: "A branch is parked and pushes nothing: see whose red it was, and whether the park has ended"
+    steps:
+      - {id: P1, does: "Recount the parked branch: each recorded red is judged again (own, main's, unproven); a new green head ends the park by the keeper itself.", say: {es: "Recuenta la rama aparcada: cada rojo se juzga de nuevo.", it: "Riconta il ramo parcheggiato: ogni rosso è giudicato di nuovo.", pt: "Recontar o ramo estacionado: cada vermelho é julgado de novo.", ro: "Renumără ramura parcată: fiecare roșu e judecat din nou."},
+         run: "fieldkit strikes recount {name}", check: "fieldkit strikes list", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_320_park_ends.py]}

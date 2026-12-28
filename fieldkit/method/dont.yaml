@@ -2661,6 +2661,11 @@ rules:
     cost: "2026-12-28 02:05: 30 rows waited 16 to 24 hours as every try used; in 22 the counted tries had merged parts; 2 of 8 job places were busy with 108 rows open."
     do: "slotfill.real_tries gives back each try whose job named a merged pull request for the row (merged_a_part); only a job that moved nothing uses a try."
     proof: "tests/row_rechecked_before_start_mutations.yaml"
+  - id: loop.a-job-that-said-nothing-is-no-answer
+    dont: "Read a job of several rows that ended done with no pull request as an answer for each of its rows."
+    cost: "2026-12-28 04:10: eight open rows stood as 'nothing left to do' for up to a day after jobs that never named them; 7 of 8 job places free, 102 rows open."
+    do: "slotfill.gave_answer: the ROWS line names the row, or the row was the job's only one; otherwise the job used a try and the row starts again."
+    proof: "tests/row_never_reached_mutations.yaml"
   - id: loop.a-network-error-is-queued-not-counted-out
     dont: "Count a network-only push or tag failure as a refusal, or give it a fixed number of tries and let it drop."
     cost: "2026-12-27 audit G19.321: a branch push and a tag push gave up after five tries; 'Connection refused' matched the word refused and was never retried."
@@ -2686,8 +2691,23 @@ rules:
     cost: "2026-12-28 04:06: Zero joined main into a job's branch and sent it; the send put the job's unread change live here and it stopped every row start for 15 minutes."
     do: "Read `git diff origin/main...HEAD` of the branch first; a change to the keeper is tried with one real read (the live-here tool now does it)."
     proof: "docs/plan/rows/G19.493.md"
+  - id: loop.a-park-names-what-ends-it
+    dont: "Park a branch and leave its only way out to a typed command, with an inbox line that says it is not tried again."
+    cost: "2026-12-27 audit W9-W17: a repaired branch with a new commit still answered parked and pushed nothing until the owner typed `fieldkit strikes unpark`."
+    do: "A new head is judged anew (parked_for with head); the keeper's rule park_ends ends the park of a branch whose newest head is new and green (strikes.release_green) and writes the ledger line; the texts say so."
+    proof: "tests/test_g19_320_park_ends.py"
   - id: gate.no-verdict-on-a-read-that-failed
     dont: "Let a failed status read or an unreadable commit list stand for 'no such check', so a required check is proposed for removal."
     cost: "2026-12-27 audit W177-W180: a sample of 20 commits and an empty set on a failed read made a required check look absent."
     do: "A failed read judges nothing and says so (engine._judgeable); a name unseen in the first 20 commits is searched in up to 100 before it is called unreported."
     proof: "tests/test_g19_323_324_read_errors.py"
+  - id: message.an-order-fits-the-mode-of-the-session-it-is-written-for
+    dont: "Write an order for another session that asks for more readers at once than that session's mode lets run."
+    cost: "2026-12-27 audit W196: an order asked for four readers at once; the guard allowed one, so 7 of 8 starts were refused and 13 readers ran one by one."
+    do: "sessionmode.order_refusal reads the target mode (readers_at_once) and refuses the order with the number that fits; zero task calls it. The guard stays as the owner set it."
+    proof: "tests/test_g19_332_order_mode.py"
+  - id: tool.one-live-change-at-a-time
+    dont: "Let two programs rebuild the installed copy at the same time."
+    cost: "2026-12-28 05:48: two live changes were put on within 83 seconds while eight jobs sent repairs; fieldkit/cli.py and fieldkit/review_view.py were gone and every Fieldkit command on this computer failed until Zero put them back by hand (about two minutes)."
+    do: "livehere.alone: every writer (go live, take off, settle) holds one system lock and waits for the one before it; when it leaves, each file the commit has and the folder lacks is written back."
+    proof: "tests/livehere_mutations.yaml"

@@ -1581,7 +1581,7 @@ def _zero_steps_left(call):
     tp, sent_back = call.get("transcript_path"), call.get("stop_hook_active")
     if tp and not sent_back:
         from ..zero import listen, owed
-        why = " ".join(x for x in (owed.refusal(tp), listen.refusal()) if x)   # G19.469: and no stop without a listener
+        why = " ".join(x for x in (owed.refusal(tp), listen.refusal(), listen.unshown(tp)) if x)   # G19.469: and no stop without a listener
         if why:
             print(json.dumps({"decision": "block", "reason": why}))
     return 0

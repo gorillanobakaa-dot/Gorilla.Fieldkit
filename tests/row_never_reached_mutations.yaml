@@ -11,8 +11,8 @@
   why: a row loses one of its four tries to every job that never reached it
 - file: fieldkit/lifecycle/slotfill.py
   swap:
-  - '                      and batchrows.reached(*batchrows.whole(last.get("note") or "").get(row, ("", ""))))'
-  - '                      )'
+  - '        return batchrows.reached(word, detail)'
+  - '        return True'
   why: a row nobody worked on is closed as already on main, because its job ended done with no pull request
 - file: fieldkit/lifecycle/batchrows.py
   swap:
@@ -45,3 +45,13 @@
   - 'tail[1:].lstrip("#").strip())'
   - 'tail[1:].lstrip("#").strip()[:WHY_MAX].strip())'
   why: a reason cut at WHY_MAX loses its last part, where "not started" is read (G19.288 W95)
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    return _row_ids_cached(str(t.get("brief") or "")) == (row,)'
+  - '    return True'
+  why: G19.494 a job of several rows that named none leaves each waiting for a change in its text (eight rows, 2026-12-28)
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    return _row_ids_cached(str(t.get("brief") or "")) == (row,)'
+  - '    return False'
+  why: G19.494 a job of one row that found the work on main would be started again, four times

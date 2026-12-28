@@ -704,6 +704,18 @@ def ledger_says(led, row, since=0):
     return ledger_look(led, row, since)[:3]
 
 
+def gave_answer(t, row):
+    """True when a job that ended done with no pull request gave an answer for THIS row: its ROWS line names the row
+    (and not as never reached), or the row was its only one. 2026-12-28 04:10: a job of several rows wrote "Nothing was
+    finished in this session"; each of its rows was read as "nothing left to do" and waited for a change in its text:
+    eight open rows stood so for up to a day, with seven of eight job places free."""
+    from . import batchrows
+    word, detail = batchrows.whole(t.get("note") or "").get(row, ("", ""))
+    if word:
+        return batchrows.reached(word, detail)
+    return _row_ids_cached(str(t.get("brief") or "")) == (row,)
+
+
 def ledger_look(led, row, since=0, job=""):
     """ledger_says, and the newest ENDED job of the row (a row brief, or the job the keeper recorded for it) with its id
     -> (live, tries, done_without_pr, (id, task) or None). Still one pass over the ledger (G14.47)."""
@@ -721,7 +733,7 @@ def ledger_look(led, row, since=0, job=""):
             ended = (i, t)
     last = max(jobs, key=lambda t: t.get("at") or "", default=None)
     done_no_pr = bool(last and last.get("status") == "done" and not pr_number(last.get("pr"))
-                      and batchrows.reached(*batchrows.whole(last.get("note") or "").get(row, ("", ""))))
+                      and gave_answer(last, row))
     return live, len(jobs), done_no_pr, ended
 
 
@@ -1840,6 +1852,18 @@ def _close_judged(p, pend):
     return out
 
 
+def _judged_once(p, row, rec, n):
+    """rowproof.judged of the row's pull request. G19.132: one closed unmerged is asked once, then marked on the row
+    (older than the newest-1000 list, it was asked with `gh pr view` every round); its row's next job names another."""
+    from . import rowproof
+    if rec.get("pr_closed") == n:
+        return {}
+    m = rowproof.judged(p, row, _merged(p, n))     # G19.232: main's own newer word (PARTLY) counts before the PR
+    if not m.get("merged") and m.get("state") == "CLOSED":
+        rec["pr_closed"] = n
+    return m
+
+
 def rule_plan_flip(p, cfg, st, ctx):
     """A keeper job from a plan row that ended with a MERGED PR: DONE + PR + merge commit into the plan row, counts redone."""
     from . import keeper
@@ -1906,7 +1930,7 @@ def rule_plan_flip(p, cfg, st, ctx):
                     if holds != "yes":
                         _tell_unchecked(p, row, ev, how, rec["job"])
                     continue
-        m = rowproof.judged(p, row, _merged(p, n))     # G19.232: main's own newer word (PARTLY) counts before the PR
+        m = _judged_once(p, row, rec, n)
         if not m.get("merged"):
             continue                                   # an unmerged job changes nothing; it is looked at again next tick
         if not names_row(m.get("text") or "", row):

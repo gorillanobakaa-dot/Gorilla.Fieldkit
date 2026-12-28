@@ -49,6 +49,11 @@ installed; a test holds it equal to `fieldkit.github.limits.working()["total"]`.
   review by the coordinating session reduce that; they do not remove it. `fieldkit/github/kpi.py` `held_by_cap()`
   already counted jobs held by our own caps; nothing reported it unasked (see below).
 
+## Built: third alarm, one cause (4b)
+
+The third alarm of one cause files a repair row in `state/gaps/rows` by itself, once (`alarmladder._file_row`, held by
+`tests/test_alarmladder.py`).
+
 ## Not built yet (plan row G19.229)
 
 1. Escalation without a model: an alarm note can be closed only with an action record (plan row id or merged

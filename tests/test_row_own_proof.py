@@ -248,3 +248,23 @@ def test_g19_486_a_row_is_ticked_by_its_own_pull_request_not_by_the_jobs_last_on
     assert any("G1.1" in a["what"] and "PR 101" in a["what"] for a in out), out
     assert st["rows"]["G1.2"]["job"] == "J1", "the other row still waits on its own, open one"
     assert slotfill.flip_request({"status": "done", "pr": "x/pull/102", "note": "ROWS: G1.1=blocked:why G1.2=done"}, "G1.2") == 102
+
+
+def test_g19_132_a_closed_unmerged_request_is_asked_once_not_every_round():
+    asked = []
+
+    class P:
+        repo = "."
+
+        def plan_files(self):
+            return "", ""
+
+        def pr_merged(self, n):
+            asked.append(n)
+            return {"merged": False, "state": "CLOSED", "sha": "", "text": ""}
+
+    st = {"rows": {"G1.1": {"job": "J1"}}}
+    ctx = {"led": {"J1": {"status": "done", "pr": "https://github.com/o/r/pull/2665", "note": "ROWS: G1.1=done:2665"}}, "now": 1}
+    for _ in range(3):
+        slotfill.rule_plan_flip(P(), {}, st, ctx)
+    assert len(asked) == 1
