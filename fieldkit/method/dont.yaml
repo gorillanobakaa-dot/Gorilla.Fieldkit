@@ -2601,6 +2601,11 @@ rules:
     cost: "2026-12-28: main failed at 00:02 on a flaky check; the resting keeper ran it again at 00:26; for 28 minutes only repair branches could be sent."
     do: "keeper.main_look runs mainred.rerun_look in every scheduled run of a resting keeper, under its own loop name; the revert, the fix job and the words to Zero stay with the whole round."
     proof: "tests/keeper_slot_look_mutations.yaml"
+  - id: loop.a-question-asked-mid-work-is-answered-before-the-next-tool-call
+    dont: "Let a person's question that arrives while the AI works wait behind repairs, sends and log reads until the work is done."
+    cost: "2026-12-28 00:53: the owner asked which models were in use; the answer came at 01:05, 12 minutes for two sentences, after the owner asked a second time."
+    do: "The prompt hook marks a mid-work message (answerfirst.mark); the tool router refuses the second tool call after it until the AI has written words to the person (answerfirst.refusal): one look-up call is allowed, then 'Answer the person now, then go on'."
+    proof: "tests/answerfirst_mutations.yaml"
   - id: tool.a-change-that-runs-here-ahead-of-main-comes-off-when-its-tests-fail
     dont: "Let a repair run on this computer ahead of main with nothing that takes it off again when GitHub's tests refuse it."
     cost: "2026-12-27 22:40: eight worker repairs ran in the installed copy by themselves within 20 minutes; one had red tests on GitHub and stayed. The list command of the tool was refused by its own command reader."
