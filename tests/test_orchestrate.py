@@ -74,12 +74,23 @@ def test_the_boss_sends_one_note_to_two_workers_and_lists_all_three(house, capsy
 
 
 def test_a_device_that_does_not_answer_is_reported_and_does_not_stop_the_others(house):
+    # G19.225: w2's port was only checked free, then closed; a test on another worker of the same run could serve
+    # there and answer with its own key ("bad signature", run 52050328670). Hold the port (bound, never listening:
+    # a connect is refused) for the whole test, so nobody can answer for w2.
+    import socket
+    held = []
+    for q in (house["ports"]["w2"], house["ports"]["w2"] + 1):
+        s = socket.socket()
+        s.bind(("127.0.0.1", q))
+        held.append(s)
     p = serve(house["homes"]["w1"])
     try:
         rows = orchestrate.note("hello", to="all")
     finally:
         p.kill()
         p.wait()
+        for s in held:
+            s.close()
     assert {r["device"]: r["ok"] for r in rows} == {"w1": True, "w2": False}
     assert "did not answer" in rows[1]["error"]
     assert orchestrate.main(["note", "x", "--to", "nobody"]) == 2

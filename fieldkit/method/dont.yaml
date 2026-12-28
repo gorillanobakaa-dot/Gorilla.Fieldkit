@@ -2876,3 +2876,8 @@ rules:
     cost: "2026-12-28 13:49: the owner asked Zero to answer by voice; 'fieldkit voice say' refused on Windows, where the spoken alerts work every day, and the owner got text. The refusal came from a rule meant for the voice SETUP (owner, 2026-10-13), stretched over the say command."
     do: "voice.speak on Windows hands the sentence to the voice Windows already has (doctor.on_windows, herald.say); setup, doctor and clean keep refusing there. The command also WRITES the sentence every time (doctor.written): a person who cannot hear reads it. A rule that protects a system from changes does not forbid using what the system already has."
     proof: "tests/voice_say_windows_mutations.yaml"
+  - id: ci.a-port-a-test-needs-unserved-is-held-not-just-checked
+    dont: "Prove that a device does not answer by picking a port that was free a moment ago and closing it again."
+    cost: "2026-12-27 run 52050328670: a worker's test served on the port the other test had only checked, and the unanswering device replied 'bad signature'; the batch ran again and merged 25 minutes late."
+    do: "Bind the port (and the one after it) in the test and keep it, never listening, until the test ends: a connect is refused and nobody can serve there."
+    proof: "tests/test_orchestrate.py"
