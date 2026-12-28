@@ -731,6 +731,18 @@ def test_a_rate_limit_that_never_clears_still_fails_and_other_errors_fail_at_onc
     assert gh._gh("api", "x")[0] == 1 and len(gh.calls) == 1 and gh.waits == []
 
 
+def test_g19_517_a_dropped_connection_on_a_read_is_asked_again_and_a_write_is_not(capsys):
+    dropped = (1, "", 'Post "https://api.github.com/graphql": read tcp: wsarecv: An existing connection was forcibly '
+                      'closed by the remote host.')
+    gh = _gh_with([dropped, (0, "{}", "")])
+    assert gh._gh("pr", "view", "7", "--json", "state") == (0, "{}", "") and gh.waits == [train.RATE_WAITS[0]]
+    assert "gh dropped connection: backing off" in capsys.readouterr().err
+    for write in (("pr", "merge", "7"), ("pr", "comment", "7", "--body", "x"), ("api", "-X", "POST", "repos/o/r/x")):
+        gh = _gh_with([dropped])
+        assert gh._gh(*write)[0] == 1 and len(gh.calls) == 1 and gh.waits == [], write   # a write is never repeated blind
+    assert train.is_read(("api", "repos/o/r/actions/runs/1")) and not train.is_read(("api", "x", "-f", "a=b"))
+
+
 def test_after_one_spent_back_off_later_calls_fail_at_once():
     # 2026-12-14: a drained token made every call wait 120 s again; e2e-ship-batch-collect outran its 300 s limit
     limited = (1, "", "gh: API rate limit exceeded (HTTP 403)")

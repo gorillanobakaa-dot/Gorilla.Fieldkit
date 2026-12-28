@@ -212,3 +212,9 @@ def test_g19_462_a_look_that_used_its_cpu_allowance_starts_no_more_jobs(tmp_path
     ctx = {"led": {}, "actions": [], "own": st["own"], "now": 2000.0}
     keeper.refill(_Ports(tmp_path, free=5), cfg, st, ctx)
     assert ran == STARTERS, "a pass (no allowance in ctx) is not limited"
+
+
+def test_g19_456_status_says_why_the_repair_was_refused():
+    st = {"repair_waits": True, "repair_why": "4 jobs run, the mode allows 4"}
+    assert "4 jobs run, the mode allows 4" in keeper.repair_wait_line(st)
+    assert keeper.repair_wait_line({"repair_waits": False, "repair_why": "old"}) == ""

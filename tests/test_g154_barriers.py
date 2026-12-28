@@ -116,13 +116,13 @@ def test_start_watcher_runs_task_watch_for_the_job_detached(monkeypatch):
     seen = {}
 
     class P:
-        pid = 4321
+        pid = 2_000_000_001
 
     def popen(argv, **kw):
         seen.update(argv=argv, kw=kw)
         return P()
     monkeypatch.setattr("fieldkit.proc.Popen", popen)
-    assert watchguard.start_watcher("T-9") == 4321
+    assert watchguard.start_watcher("T-9") == 2_000_000_001
     assert seen["argv"][-3:] == ["task", "watch", "T-9"]
     assert seen["kw"]["env"]["FIELDKIT_AUTOWATCH"] == "off"          # the watcher never starts a watcher
 

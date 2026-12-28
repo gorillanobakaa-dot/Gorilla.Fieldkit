@@ -54,3 +54,9 @@
   - '        st["slots_next"] = KEPT_FOR_REPAIR'
   - '        pass'
   why: the status line names a row as starting next while the place is kept for a repair
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '    if not st.get("repair_waits"):'
+  - '    if False:'
+  why: a status that never says why the repair waits
+  tests: [tests/test_keeper_refill_rows.py::test_g19_456_status_says_why_the_repair_was_refused]
