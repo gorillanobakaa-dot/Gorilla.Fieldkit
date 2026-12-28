@@ -124,3 +124,8 @@
   - if p.startswith("hooks/")]
   - if p.startswith("no-hooks/")]
   why: a changed git hook selects no e2e script
+- file: .github/ci_e2e.py
+  swap:
+  - 'p.startswith((".github/workflows/", "rules/", "docs/"))]'
+  - 'p.startswith(("no-workflows/",))]'
+  why: a changed workflow file, rules page or doc no longer runs the e2e script that reads it (G19.529 step 3)
