@@ -1,0 +1,7 @@
+# Each swap must make tests/test_g19_321_network_retry.py fail (don't rule loop.a-network-error-is-queued-not-counted-out)
+#   fieldkit mutate --plan tests/g19_321_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19_321_network_retry.py
+- file: fieldkit/method/ship.py
+  swap:
+  - '    if "connection refused" in low:                    # the network'
+  - '    if False:                                          # the network'
+  why: G19.321 W190 a network "Connection refused" is taken for a refusal and never retried
