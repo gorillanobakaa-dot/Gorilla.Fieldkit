@@ -1157,10 +1157,6 @@ def _said_word(k, mine):
     return blocked_on(mine.get("blocked_why")) if k == WAITS_BLOCKED else k
 
 
-def idle_reasons(p, st, ctx):
-    return _idle_counts(p, st, ctx)[0]
-
-
 OUTSIDE_DOORS = tuple(w for _, w in BLOCKED_ON) + ("waits for the release",)
 
 
@@ -1169,7 +1165,7 @@ def only_outside(c):
     return bool(c) and all(k in OUTSIDE_DOORS for k in c)
 
 
-def _idle_counts(p, st, ctx):
+def idle_reasons(p, st, ctx):
     """G15.20: why the open rows could not start, in counts, for the SLOTS IDLE line.
     G17.87 (2026-12-23): the line said "51 other" of 80 open rows. Most were rows whose job was DONE and whose pull
     request waited in the merge train behind a red main; the rest waited for a change in their own text. "Other" sent
@@ -1741,8 +1737,7 @@ def _idle(p, st, ctx, cfg=None):
     last = st.get("slots_idle")
     if last and ctx["now"] - last < every:
         return []
-    if only_outside(_idle_counts(p, st, ctx)[1]):      # G19.527 step 3: nothing a job could work on: no alarm
-        st["slots_idle_outside"] = idle_reasons(p, st, ctx)
+    if _only_outside_now(p, st, ctx):
         return []
     allrows = p.plan_rows()
     rows, blank = len(startable(allrows)), [r["row"] for r in undefined(allrows)]
