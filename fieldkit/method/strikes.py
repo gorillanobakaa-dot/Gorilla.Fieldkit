@@ -511,7 +511,7 @@ def _inbox_unproven(branch, head, pr, ev, up, inbox=None):
     if inbox is None:
         from ..autopilot import inbox as ib
         inbox = ib.add
-    who = f"{up} judges it next" if up else "no stronger model is allowed now, so the owner decides"
+    who = f"{up} judges it next" if up else "no stronger model is allowed now; it is judged again when the head or main changes"
     inbox(f"UNPROVEN red {branch} ({'PR #' + str(pr) if pr else 'no PR yet'})",
           f"Head {head[:10]} is red and nobody could prove whose fault it is: {ev}. Not counted as a strike, not parked; "
           f"{who}.", f"fieldkit strikes check {branch}")

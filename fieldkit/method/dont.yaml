@@ -540,7 +540,7 @@ rules:
     dont: "Ask the owner to approve a rule, limit or check and say only what it is meant to improve."
     cost: "2026-12-23 the 10-branch limit was approved as a way to prune code. Nobody said it would refuse the owner's own proven cleaner; on 2026-12-26 it did, and a night went into rewriting a tool that worked. A person who is handed a list of approvals cannot see that on their own."
     do: "Every rule put to the owner names, counted, which of their existing tools and files it will refuse the day it lands, and what happens to them. No count, no approval item. Plan row G19.205 makes the inbox refuse such an item."
-    proof: "docs/plan/rows/G19.205.md"
+    proof: "tests/inbox_refuses_mutations.yaml"
   - id: code.standard-library-first
     dont: "Add a package or a crate for what the standard library does in under 50 lines, or leave a crate's default features on."
     cost: "What it protects, measured 2026-12-23: 6 of the 7 Rust tools have no outside crate and build with no network. Every dependency is download and build minutes on every CI run and one more party that can change what runs (rules: THREAT MODEL)."
@@ -2721,6 +2721,11 @@ rules:
     cost: "2026-12-28 05:48: two live changes were put on within 83 seconds while eight jobs sent repairs; fieldkit/cli.py and fieldkit/review_view.py were gone and every Fieldkit command on this computer failed until Zero put them back by hand (about two minutes)."
     do: "livehere.alone: every writer (go live, take off, settle) holds one system lock and waits for the one before it; when it leaves, each file the commit has and the folder lacks is written back."
     proof: "tests/livehere_mutations.yaml"
+  - id: ci.measure-before-cutting-a-run
+    dont: "Run the whole suite every night on a main that did not change, or cut a scheduled run with no weekly run left."
+    cost: "Audit W84 (2026-12-27): the nightly whole suite and e2e took runners every night; not measured."
+    do: "The nightly run ends early when main's head is the head of the last green nightly run; Sunday always runs in full (the world moves under unpinned versions). Test: tests/test_g19_281_nightly.py."
+    proof: "tests/test_g19_281_nightly.py"
   - id: gate.a-proof-row-stands-with-the-test-that-reaches-its-line
     dont: "Put a proof row into a list whose tests never run the line it swaps, or leave a row behind when a change moves what its test proves."
     cost: "2026-12-28 05:41: the proofs run on main was red a fourth time in a row on three such rows (one named a line its test never reached, one stood in the wrong list, one lost its test when the next batch began to be built early); release 0.12.4 cannot be called ready while it is red."
@@ -2736,3 +2741,13 @@ rules:
     cost: "2026-12-28: rows G19.329, G19.336 and G19.287 were merged on 27 December. The order showed `ROWS: X=done`; the keeper takes done only with a pull request number or a commit. Each row got four jobs that answered a bare done, used every try and waited a day; three job places stood idle for them."
     do: "slotfill.BATCH_HEAD shows `X=done:PR_NUMBER` and, for work already on main, `X=done verified: commit HASH on main` with the git command that prints the hash."
     proof: "tests/row_rechecked_before_start_mutations.yaml"
+  - id: loop.the-prepared-batch-takes-what-turned-green-since
+    dont: "Build the next batch of the merge train once and leave out every change that turns green after that."
+    cost: "2026-12-28 06:14 to 07:25: the next batch was built minutes after the tested one opened and never again; batches held 4, 9 and 4 changes while 11 to 18 green ones stood outside, a change waited two rounds (about 45 minutes) and one plan change kept 15 rows waiting 48 minutes, so job places stood free and the alarm fired five times."
+    do: "batch.turned_green_since: each look of the preparer compares the green pull requests with what the prepared batch tried (journal field tried) and builds it again when one is new; a member left out for a conflict counts as tried."
+    proof: "tests/batch_prepare_mutations.yaml"
+  - id: loop.lines-added-at-the-end-of-one-file-are-appended-not-patched
+    dont: "Carry two repairs that each add lines to the end of the same data file as place-bound patches: the second one fails with 'patch failed' and is not put on."
+    cost: "2026-12-28 01:00 and 03:05: two repairs adding to the end of ci-gates.yaml and dont.yaml did not fit together; the second one was refused."
+    do: "livehere._appended: a patch that only adds lines at the end of a file is appended to the file as it is now (go_live and the sync's _rebuilt both use it)."
+    proof: "tests/livehere_mutations.yaml"

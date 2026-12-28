@@ -109,13 +109,31 @@ def unshown(tp):
     return ""
 
 
+def hook_order():
+    """G19.477 step 3: an agent with hooks (Codex, Gemini CLI, Antigravity, Gorilla OpenCode) gets the three lines at its
+    next turn start, once, even when it never ran the listener. '' when nothing is waiting."""
+    from . import switch
+    if not switch.enabled():
+        return ""
+    try:
+        f = _dir() / SHOWN
+        st = json.loads(f.read_text(encoding="utf-8"))
+        if st.get("told") or not st.get("lines"):
+            return ""
+        st["told"] = True
+        f.write_text(json.dumps(st), encoding="utf-8")
+        return "ORDER: show these three lines to the person first, as they are:\n" + "\n".join("   " + x for x in st["lines"])
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
 def alarm_lines(said):
     """-> the lines the listener prints: the order to show the three plain lines of the alarm (what, the numbers, what to
     say; the person's language) in the chat first, then the lines. G19.477: the person looks in the chat window."""
     from ..github import alarmscreen
     title, three = alarmscreen.three_lines("default", " | ".join(said[-3:]))
     try:
-        (_dir() / SHOWN).write_text(json.dumps({"first": three[0], "asked": False, "pid": os.getpid()}), encoding="utf-8")
+        (_dir() / SHOWN).write_text(json.dumps({"first": three[0], "lines": [title] + [x for x in three if x], "asked": False, "told": False, "pid": os.getpid()}), encoding="utf-8")
     except OSError:
         pass                                       # the order is still printed; only the stop check is lost
     return ["ORDER: show these three lines to the person in your first reply, as they are, before anything else.",
