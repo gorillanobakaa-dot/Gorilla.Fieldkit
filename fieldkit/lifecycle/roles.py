@@ -418,7 +418,20 @@ def fix_itself(task, result, why, accept=None, cwd=None, claude=None, run=_while
     said, usd = _answer(out)
     ok, text = check() if check else run_acceptance(accept, cwd, run=run, timeout=d["verdict"].get("accept_timeout_s"))
     base = {"usd": usd, "accept_ok": ok, "commit": "", "repair_report": kept(said), "last_review": kept(why)}
-    return _after(base, ok, text, check, lambda b: _saved(b, points, commit, here, before, after))
+    return _after(base, ok, text, check, lambda b: _split_refused(
+        _saved(b, points, commit, here, before, after), points, commit, here, claude, r, task))
+
+
+def _split_refused(v, points, commit, here, claude, r, task):
+    """G19.183: the push check refused a committed repair: the reviewer splits it in the same round, then it is pushed again."""
+    if v["kind"] == "pass" or "committed but not pushed" not in v["why"]:
+        return v
+    before = folder_state(here)
+    claude(f"Your repair is committed but the push check refused it. Fix exactly what it names (split a function by what "
+           f"it decides), in the working tree, then stop.\nTASK:\n{task}\n\nREFUSAL:\n{v['why']}\n", cwd=here,
+           max_turns=int(r["turns"]) * 2, timeout=_wall(r["wall_minutes"]), model=r["model"], role="reviewer")
+    again = _saved(v, points, commit, here, before, folder_state(here))
+    return again if again["kind"] == "pass" else dict(v, why=f"{v['why']}; second round: {again['why']}")
 
 
 def stamp():

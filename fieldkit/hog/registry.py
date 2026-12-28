@@ -341,6 +341,17 @@ def children_cost(own_cpu_s):
     return out
 
 
+def spent_s():
+    """CPU seconds this process and everything it started have used so far (0.0 when unreadable). Never raises."""
+    try:
+        import psutil
+        t = psutil.Process().cpu_times()
+        own = round(t.user + t.system, 2)
+        return round(own + children_cost(own)["kids_cpu_s"], 2)
+    except Exception:  # noqa: BLE001 - a count is a report
+        return 0.0
+
+
 def _named_parts():
     """The parts of this run worth a line: `parts` = the loop's own CPU seconds per part, `kids_parts` = what the
     programs each part started cost (2026-12-25: 557 CPU-seconds of started programs and no part named), `starts_parts`
@@ -416,6 +427,11 @@ def note_loop(name, started=None, part=False):
 
 LOOP_SHARE = 0.01        # of all cores together: what one background loop may use, on average
 LOOP_REST_MAX_S = 3600   # a round still comes every hour, so an unattended run never stands still
+
+
+def look_allowance_s(cores=None):
+    """CPU seconds one look may spend on starting jobs: what a loop may use in its longest rest (the hourly share)."""
+    return LOOP_SHARE * (cores or os.cpu_count() or 1) * LOOP_REST_MAX_S
 
 
 def rest_left(name, now=None, cores=None):
