@@ -42,7 +42,7 @@
   - tests/test_machine.py
 - file: fieldkit/core/machine.py
   swap:
-  - '        os.replace(tmp, p)'
+  - '        heldfile.replace_quiet(tmp, p)'
   - '        pass'
   why: the profile is saved so it is measured once
   tests:
