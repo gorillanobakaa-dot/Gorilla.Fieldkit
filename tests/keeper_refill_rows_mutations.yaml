@@ -11,8 +11,8 @@
   why: a full computer is asked for a start at every look
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - 'if not rc.get("enabled") or name not in RULES or (name == "waiting_start" and not waiting.items()):'
-  - 'if name not in RULES or (name == "waiting_start" and not waiting.items()):'
+  - '    return bool(rc.get("enabled")) and name in RULES and (name != "waiting_start" or bool(waiting.items()))'
+  - '    return name in RULES and (name != "waiting_start" or bool(waiting.items()))'
   why: a starter the owner switched off starts jobs at the look
 - file: fieldkit/lifecycle/keeper.py
   swap:
