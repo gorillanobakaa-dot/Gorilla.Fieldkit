@@ -319,6 +319,6 @@ def test_g19_338_a_failed_publish_gives_its_hotfix_slot_back_and_both_paths_name
         rg.guard("o/r", f"v{i}-linux", "fix", last=recent, now=NOW)
     local = rg.guard("o/r", "v99-linux", "x", last=recent, now=NOW)
     assert local["state"] == "hotfix-used" and "local ledger" in local["error"]
-    pub = [(f"v{i}-linux", NOW - i) for i in range(10)]
+    pub = [(f"v{i}-linux", NOW - i) for i in range(11)]   # the first of a chain is no hotfix: 11 releases = 10 hotfixes
     hist = rg.guard("o/r", "v99-linux", "x", last=pub, now=NOW, published_only=True)
     assert hist["state"] == "hotfix-used" and "GitHub history" in hist["error"]
