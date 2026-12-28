@@ -2686,3 +2686,8 @@ rules:
     cost: "2026-12-28 04:06: Zero joined main into a job's branch and sent it; the send put the job's unread change live here and it stopped every row start for 15 minutes."
     do: "Read `git diff origin/main...HEAD` of the branch first; a change to the keeper is tried with one real read (the live-here tool now does it)."
     proof: "docs/plan/rows/G19.493.md"
+  - id: gate.no-verdict-on-a-read-that-failed
+    dont: "Let a failed status read or an unreadable commit list stand for 'no such check', so a required check is proposed for removal."
+    cost: "2026-12-27 audit W177-W180: a sample of 20 commits and an empty set on a failed read made a required check look absent."
+    do: "A failed read judges nothing and says so (engine._judgeable); a name unseen in the first 20 commits is searched in up to 100 before it is called unreported."
+    proof: "tests/test_g19_323_324_read_errors.py"
