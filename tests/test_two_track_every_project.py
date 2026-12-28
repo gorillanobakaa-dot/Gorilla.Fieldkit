@@ -92,7 +92,23 @@ def test_opencode_release_composes_before_the_helpers_table():
         assert name in run, name
 
 
-def test_debian_kernel_install_composes_and_checks_a_page():
-    s = _all_steps("debian-kernel", "install")
-    assert s["I2"]["next"] == "I3"
-    assert "release-page compose" in s["I3"]["run"] and "release-page check" in s["I3"]["check"]
+def test_debian_kernel_install_ends_when_the_kernel_runs_and_the_page_has_its_own_procedure():
+    install = _all_steps("debian-kernel", "install")
+    assert install["I2"]["next"] is None and "I3" not in install
+    s = _all_steps("debian-kernel", "release-page")
+    assert s["K1"]["next"] == "K2" and "opening.md" in s["K1"]["does"]
+    run = s["K2"]["run"]
+    for name in ("--opening releases/notes/v{v}/opening.md", "--layman releases/notes/v{v}/layman.md",
+                 "--developer releases/notes/v{v}/developer.md"):
+        assert name in run, name
+    assert "release-page check" in s["K2"]["check"] and "docs/FOR-" not in run
+
+
+def test_step_d3_never_composes_a_page_from_the_two_documents():
+    """The page check refuses docs/FOR-*.md (no markers, no How to install): D3 must not compose from them."""
+    from fieldkit.cookbook.twotracks import procedure
+    d3 = [s for s in procedure()["steps"] if s["id"] == "D3"][0]
+    assert "release-page compose" not in d3["run"] and "page.md" not in d3["run"] + d3["check"]
+    for name in ("debian-kernel", "fieldkit", "firefox", "gorilla-opencode", "gorilla-tpfancontrol", "gorilla-web"):
+        s = _all_steps(name, "document-two-tracks")
+        assert s["D3"]["run"] == d3["run"], name

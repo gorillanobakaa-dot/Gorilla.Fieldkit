@@ -105,6 +105,18 @@ def _build(src, stage, old, run):
     return new, ""
 
 
+def restore_launchers(scripts, names=KEPT):
+    """G19.238: a launcher that is missing while its NAME.held copy lies beside it is copied back under its own name.
+    -> the names put back (one line each is printed by the caller). Nothing is deleted."""
+    back = []
+    for name in dict.fromkeys(names):
+        exe, held = Path(scripts) / name, Path(scripts) / (name + ".held")
+        if not exe.exists() and held.is_file():
+            shutil.copy2(held, exe)
+            back.append(name)
+    return back
+
+
 def install(src, site=None, run=fkproc.run):
     """-> "" when the new copy is in place, else why this way was not taken (the caller then lets pip do it in place)."""
     if site is None:
@@ -119,6 +131,9 @@ def install(src, site=None, run=fkproc.run):
         new, why = _build(src, stage, old, run)
         if new:
             swap(_pairs(site, old, new, stage))
+            back = restore_launchers(site.parent / "Scripts" if sys.platform == "win32" else site.parent / "bin")
+            if back:
+                print(f"fieldkit: put back {', '.join(back)} from its held copy", file=sys.stderr)
         return why
     except OSError as e:
         return f"{type(e).__name__}: {e}"

@@ -158,3 +158,26 @@ def test_silent_and_rotating_findings_never_start_a_headless_job():
     st["wake"] = {"silent:W:O-1": NOW - 99999, "rotating:W:O-1": NOW - 99999}
     keeper.rule_wake(f, {"headless_after_min": 45, "max_per_day": 3}, st, c)
     assert f.started == []
+
+
+def test_g19_263_a_job_over_the_cap_is_queued_and_a_capped_finding_opens_the_next_day():
+    class F(P):
+        def __init__(self):
+            super().__init__({})
+            self.repo = "."
+        def watch_act(self, *a, **k): pass
+    cfg = {"headless_after_min": 45, "max_per_day": 0}      # cap used up: every finding is capped
+    st = {k: {} for k in ("done", "restarts", "roots", "wake", "woken", "queue", "parked", "capped_at")}
+    c = {"now": NOW, "stamp": "s", "wake": [{"key": "unhandled:W:O-9", "state": "STUCK", "line": "l", "next": "n"}], "watch": [],
+         "actions": [], "led": {}, "dry": False, "retry": []}
+    st["wake"]["unhandled:W:O-9"] = NOW - 99999
+    keeper.rule_wake(F(), cfg, st, c)
+    assert st["woken"] == {"unhandled:W:O-9": "capped"} and st["capped_at"]["unhandled:W:O-9"] == NOW   # the case is there
+    c2 = dict(c, now=NOW + 86401)
+    st["wake"]["unhandled:W:O-9"] = NOW
+    keeper.rule_wake(F(), cfg, st, c2)
+    assert st["capped_at"]["unhandled:W:O-9"] == NOW + 86401           # opened again after the window, capped again, not stuck for ever
+    # a missing key is the measured default, said in the log
+    out = keeper.rule_wake(F(), {"headless_after_min": 45}, {k: {} for k in ("done", "restarts", "roots", "wake", "woken", "queue", "parked")},
+                           dict(c, wake=[]))
+    assert any("max_per_day is missing" in a["what"] for a in out)

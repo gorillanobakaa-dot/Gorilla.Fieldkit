@@ -10,7 +10,7 @@
   swap: ['timeout=b["wall_minutes"] * 60 or None,', 'timeout=b["wall_minutes"] * 60,']
   why: no limit would mean an instant stop
 - file: fieldkit/autopilot/runbook.py
-  swap: ['deadline = None if timeout == 0 else ', 'deadline = ']
+  swap: ['if timeout else None', 'if timeout else 43200.0']
   why: the hidden 12-hour cap stops a working step
 - file: fieldkit/lifecycle/joblease.py
   swap: ['if wall and now - float', 'if now - float']

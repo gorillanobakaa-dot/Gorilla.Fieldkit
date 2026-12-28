@@ -40,3 +40,12 @@ def test_member_with_all_commits_in_main_is_closed(tmp_path):
     gh = GH()
     got = batch.emptied(str(tmp_path), gh, [{"pr": 1, "head": old}, {"pr": 2, "head": new}])
     assert got == [1] and gh.closed == [1]
+
+
+def test_member_of_an_open_batch_is_found_until_the_batch_ends(tmp_path, monkeypatch):
+    rows = [{"kind": "opened", "pr": 50, "members": [7, 8]}]
+    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0: rows)
+    assert batch.in_open_batch(".", 7) == 50
+    assert batch.in_open_batch(".", 9) == 0
+    rows.append({"kind": "merged", "pr": 50})
+    assert batch.in_open_batch(".", 7) == 0

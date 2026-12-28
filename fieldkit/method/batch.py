@@ -162,7 +162,7 @@ class BatchGH(train.GH):
         """Pull requests closed since `day` (ISO date; default yesterday) that GitHub did not merge: [{number, headRefOid}]."""
         since = day or time.strftime("%Y-%m-%d", time.gmtime(time.time() - 86400))
         return self._json("pr", "list", "-R", self.slug, "--state", "closed", "--limit", str(self.CLOSED_PAGE), "--search",
-                          f"closed:>={since} is:unmerged", "--json", "number,headRefOid,headRefName") or []
+                          f"closed:>={since} is:unmerged", "--json", "number,headRefOid,headRefName,title") or []
 
     def close(self, n, comment):
         rc, _, err = self._gh("pr", "close", str(n), "-R", self.slug, "--comment", comment)
@@ -216,6 +216,19 @@ def company_wait(repo, pr, pol=None, now=None):
         journal(repo, "company-wait", pr=pr, seen=now)
         return math.ceil(need / 60)
     return max(0, math.ceil((need - (now - min(first))) / 60))
+
+def company_left(repo, pol=None, now=None):
+    """G19.450: {pr: minutes left} for each pull request the journal saw waiting for company, worked out from its first
+    sight now; reads only, writes no row. A pull request with a later merged/dropped row is not waiting."""
+    import time as _t
+    now = now or _t.time()
+    need, first, done = float((pol or {}).get("company_min", 10)) * 60, {}, set()
+    for x in read_journal(repo, last=2000):
+        if x.get("kind") == "company-wait" and "seen" in x:
+            first.setdefault(x.get("pr"), x["seen"])
+        elif x.get("kind") in ("merged", "dropped") and x.get("pr") is not None:
+            done.add(x["pr"])
+    return {pr: max(0, math.ceil((need - (now - t)) / 60)) for pr, t in first.items() if pr not in done and now - t < 86400}
 
 # -- 1. collect --------------------------------------------------------------------------------------------------------
 READERS = 8        # CI answers read side by side (2026-12-23: 66 requests one after another took 5 minutes, 143 calls)
@@ -937,6 +950,15 @@ def _reasons(p):
     return shippreflight.reasons(p.get("preflight") or {})
 
 
+def open_refusals(repo, now=None):
+    """G19.270: the refusals that still stand, each with its count and its age, read on every status call (the note to
+    Zero is said once per streak; the status says it for every reader, every time). -> [line]."""
+    now = time.time() if now is None else now
+    return [f"REFUSED ({state}) {v['times']} times since {time.strftime('%Y-%m-%d %H:%M', time.localtime(v.get('since') or now))}"
+            f" ({int((now - (v.get('since') or now)) / 60)} min): {k}"
+            for state, rows in sorted(_refusals(repo).items()) for k, v in sorted(rows.items())]
+
+
 def _due(now):
     return [k for k, v in now.items() if v["times"] >= REPEAT and not v["told"]]
 
@@ -950,7 +972,8 @@ def told_zero_once(repo, state, reasons, tell=None):
         return []
     streaks = _refusals(repo)
     old = streaks.get(state, {})
-    now = {k: {"times": old.get(k, {}).get("times", 0) + 1, "told": old.get(k, {}).get("told", False)} for k in reasons}
+    now = {k: {"times": old.get(k, {}).get("times", 0) + 1, "told": old.get(k, {}).get("told", False),
+               "since": old.get(k, {}).get("since", time.time())} for k in reasons}
     streaks[state] = now
     _keep_refusals(repo, streaks)
     due = _due(now)
@@ -963,7 +986,18 @@ def told_zero_once(repo, state, reasons, tell=None):
         now[k]["told"] = True
     _keep_refusals(repo, streaks)
     journal(repo, "told-zero", state=state, why="; ".join(due), times=max(now[k]["times"] for k in due))
+    _refusal_repair_row(state, due)
     return due
+
+
+def _refusal_repair_row(state, due):
+    """G19.270 (W34): a refused merge queue is a repair job, not only a note to one Zero session. One gap row per
+    state, never a second one of the same name (the keeper starts it like any other open row)."""
+    from ..lifecycle import keeper
+    name = "G19.270-queue-refused-" + "".join(c if c.isalnum() else "-" for c in state)[:40]
+    text = "The merge queue refused the same change again and again: " + "; ".join(k[:300] for k in due) + \
+        "\n\nFind which gate refuses it, repair the cause in its own pull request. Done when the queue builds again."
+    return keeper.write_gap_row(name, "OPEN (a refused merge queue, NOT started)", text)
 
 
 def _stopped(repo, rep, state, error, next_, branch=None, heads=None, reasons=None):
@@ -1025,6 +1059,7 @@ def _open_batch(repo, gh, pol):
             return f"batch PR #{p['number']} is still open ({state}): GitHub merges it when its checks are green"
         why = f"its CI is red ({detail})" if state == "red" else "it conflicts with main"
         gh.close(p["number"], f"Closed by the merge train: {why}. Its members go into a new batch.")
+        drop_prepared(repo, f"the tested batch is out: {why}")
         journal(repo, "closed-batch", pr=p["number"], why=why)
     return ""
 
@@ -1053,7 +1088,19 @@ def settle_merged(repo, gh):
     return wrote
 
 
-NOBODYS = ("unproven", "flake")       # ci-wait's words for a red no member is blamed for
+def in_open_batch(repo, n):
+    """G19.468: -> the number of the open batch that carries pull request `n`, else 0. Read from the journal (opened,
+    no merged/closed-batch line yet); a journal that cannot be read says 0 (the caller then acts as before)."""
+    try:
+        rows = read_journal(repo)
+    except (OSError, ValueError):
+        return 0
+    ended = {x.get("pr") for x in rows if x["kind"] != "opened"}
+    return next((x["pr"] for x in reversed(rows) if x["kind"] == "opened" and x.get("pr") not in ended
+                 and int(n) in (x.get("members") or [])), 0)
+
+
+NOBODYS = ("unproven", "flake")      # ci-wait's words for a red no member is blamed for
 
 
 def rerun_nobodys(repo, gh, n, b, was, waiter, sleep=time.sleep):
@@ -1069,10 +1116,8 @@ def rerun_nobodys(repo, gh, n, b, was, waiter, sleep=time.sleep):
     journal(repo, "rerun", pr=n, branch=b["branch"], was=was, ok=ok, runs=runs, why=msg)
     if not ok:
         return None, was
-    polls = 0
-    while polls < train.RERUN_POLLS and gh.ci_state(b["head"])[0] == "red":     # the re-run puts the run back to queued
-        polls += 1
-        sleep(train.RERUN_POLL_S)
+    now = time.monotonic()
+    train.rerun_started(gh, b["head"], sleep, time.monotonic, now + 300)   # G19.299: one deadline, no typed count
     res = waiter(n)
     state = res.get("state") or ("green" if res.get("ok") else "red")
     journal(repo, "ci", pr=n, branch=b["branch"], state=state, rerun=True, tests=failed_names(res))
@@ -1225,6 +1270,140 @@ def progress_wait(gh, n, chunk_s=3600, ci_wait=None):
         seen = now
 
 
+# -- the next batch is built while the last one is tested (G19.476) ------------------------------------------------------
+def prepared_row(repo):
+    """The newest `prepared` journal row nothing ended yet (not dropped, not opened as a pull request), or None."""
+    live = None
+    for x in read_journal(repo, last=TAIL_ROWS):
+        if x["kind"] == "prepared":
+            live = x
+        elif x["kind"] in ("prepared-dropped", "prepared-used") and live and x.get("branch") == live["branch"]:
+            live = None
+    return live
+
+
+def drop_prepared(repo, why):
+    """The prepared batch is thrown away (its branch stays on GitHub, nothing opens it). -> True when there was one."""
+    x = prepared_row(repo)
+    if x:
+        journal(repo, "prepared-dropped", branch=x["branch"], why=why)
+    return bool(x)
+
+
+def _members_of(repo, n):
+    """The pull requests of batch PR `n`, from the row written when it opened."""
+    return {p for x in read_journal(repo, last=TAIL_ROWS) if x["kind"] == "opened" and x.get("pr") == n
+            for p in x.get("members") or []}
+
+
+def prepare_next(repo, gh, pol=None, base="main", max_n=None, only=None, builder=None, push=None, work=None):
+    """While batch A is tested: join the green pull requests that are not in A on top of A's branch, push that branch,
+    open nothing, write one `prepared` row. -> {"state", ...}. Nothing is merged that A's test did not cover: `prepared_for`
+    uses the row only when main's tree is A's tree."""
+    pol = pol or policy()
+    a = next((p for p in gh.batch_prs() if is_batch_pr(p)), None)
+    if not a or gh.required_ok(a["headRefOid"], pol.get("need_checks") or train.NEED_OS)[0] == "red":
+        return {"state": "no-open-batch"}
+    have = prepared_row(repo)
+    if have and have.get("a_head") == a["headRefOid"]:
+        return {"state": "already-prepared", "branch": have["branch"]}
+    drop_prepared(repo, "the tested batch changed")
+    inside = _members_of(repo, a["number"])
+    take = [m for m in collect_unmerged(repo, gh, pol, max_n, only, base)["take"] if m["pr"] not in inside]
+    return _build_prepared(repo, a, take, pol, builder, push, work) if take else {"state": "nothing-to-prepare"}
+
+
+def _build_prepared(repo, a, take, pol, builder, push, work):
+    """Join `take` on top of tested batch `a`'s branch, push it, write the `prepared` row. -> prepare_next's answer."""
+    b = (builder or build)(repo, take, base=a["headRefName"], pol=pol, push=push, work=work,
+                           name=pol.get("branch", "night/batch-{stamp}").format(stamp=stamp()) + "-next")
+    w, ref = b.get("work") or repo, f"refs/remotes/origin/{a['headRefName']}"
+    if not (b["ok"] and b["members"]):
+        return {"state": "prepare-failed", "why": b.get("error") or b.get("state")}
+    if mp.rev(w, ref) != a["headRefOid"]:
+        return {"state": "tested-batch-moved"}
+    journal(repo, "prepared", branch=b["branch"], head=b["head"], members=b["members"], work=str(w), a_pr=a["number"],
+            a_head=a["headRefOid"], a_tree=mp.rev(w, ref + "^{tree}"))
+    return {"state": "prepared", "branch": b["branch"], "members": [m["pr"] for m in b["members"]]}
+
+
+def prepare_alone(repo, gh):
+    """The second `batch run`, while the queue is held: prepare under a lock of its own (one preparer at a time)."""
+    from ..core import oslock
+    lock = oslock.FileLock(mp.state_dir(repo) / "batch-prepare.lock")
+    if not lock.take():
+        return {"state": "preparing-elsewhere"}
+    try:
+        return prepare_next(repo, gh)
+    except (RuntimeError, AttributeError, OSError) as e:    # the held answer is still given; the cause is shown
+        return {"state": "prepare-error", "why": str(e)[:200]}
+    finally:
+        lock.release()
+
+
+def prepared_for(repo, gh, take, base="main"):
+    """-> the build answer of the prepared batch when it still holds: main's tree is the tested batch's tree and every
+    member of it is in `take` at the same head. Anything else throws the row away (the batch is built as before)."""
+    x = prepared_row(repo)
+    if not x:
+        return None
+    mp._git(repo, "fetch", "--quiet", "origin", base, check=False)
+    tree = mp._git(repo, "rev-parse", f"refs/remotes/origin/{base}^{{tree}}", check=False)
+    tree = (getattr(tree, "stdout", tree) or "").strip()
+    heads = {(m["pr"], m["head"]) for m in take}
+    if tree == x["a_tree"] and {(m["pr"], m["head"]) for m in x["members"]} <= heads:
+        mp._git(x["work"], "fetch", "--quiet", "origin", x["branch"], check=False)
+        mp._git(x["work"], "checkout", "--quiet", "-B", x["branch"], f"refs/remotes/origin/{x['branch']}")
+        journal(repo, "prepared-used", branch=x["branch"])
+        return {"ok": True, "state": "prepared", "branch": x["branch"], "head": x["head"], "members": x["members"],
+                "left": [], "work": x["work"]}
+    drop_prepared(repo, "main is not the tested batch, or a member's head changed")
+    return None
+
+
+def _first_prepared(pre, builder):
+    """A builder that answers with the prepared batch once, then builds as usual (a red group is split and rebuilt)."""
+    once = [pre] if pre else []
+    return lambda *a, **k: once.pop() if once else (builder or build)(*a, **k)
+
+
+def _lone_wait(repo, gh, rep, take, pol, base):
+    """-> (fresh, answer): a lone PR whose CI ran before main moved waits for company (answer), or runs fresh."""
+    fresh = False
+    if len(take) == 1:
+        moved = gh.main_moved(take[0]["head"], base) if hasattr(gh, "main_moved") else (0, [])
+        fresh = needs_fresh_run(moved, pol)
+        if fresh and (left := company_wait(repo, take[0]["pr"], pol)):
+            return fresh, dict(rep, ok=True, state="company-wait", next=f"#{take[0]['pr']} waits {left} min for company: main "
+                               "moved since its CI ran, one joined run on the newest main is cheaper than one each")
+    return fresh, None
+
+
+def _solo(gh, rep, take, base):
+    ok, said = gh.auto_merge(take[0]["pr"], take[0]["head"], base)
+    return dict(rep, ok=ok, state="solo" if ok else "solo-refused", error="" if ok else said,
+                next=f"#{take[0]['pr']} goes alone: GitHub merges it" if ok else said)
+
+
+def _early_stop(repo, gh, rep, take, rows, pol, base, sig):
+    """The answers that end a run before anything is built: the same refusal again, a lone PR (company wait, solo),
+    fewer than two PRs. -> the run's answer, or None when the group is built."""
+    last = next((x for x in reversed(rows) if x["kind"] in ("stopped", "built")), {})
+    if take and last.get("heads") == sig:              # G18.94: the same heads on the same main get the same refusal
+        return dict(rep, ok=False, state="refused-unchanged", next="the push gates refused these same PR heads on this same "
+                    "main and no PR is refused alone: nothing is built until one of them or main changes "
+                    "(`fieldkit ship batch status` shows the refusal)")
+    fresh, early = _lone_wait(repo, gh, rep, take, pol, base)
+    if early:
+        return early
+    if len(take) == 1 and not fresh and not take[0].get("auto", True):   # alone, main unchanged where it matters: goes now
+        return _solo(gh, rep, take, base)
+    if len(take) < 2 and not fresh:
+        return dict(rep, ok=False, state="nothing-to-batch",
+                    next="fewer than 2 PRs are ready: push each with --auto and ci-wait one by one is the way")
+    return None
+
+
 def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=None, builder=None, waiter=None,
         finder=None, work=None, sleep=time.sleep):
     """collect -> build -> PR -> CI -> merge. Red: the PR the failing tests name is dropped; when they name none or
@@ -1255,26 +1434,11 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
                                      for m in c["take"] if (m["pr"], m["head"]) in bad_heads]
     rep["collected"] = [m["pr"] for m in take]
     journal_left(repo, rows, rep["left"])
+    pre = prepared_for(repo, gh, take, base) if take else None   # G19.476: built while the last batch was tested
+    builder = _first_prepared(pre, builder)
     sig = sorted(m["head"] for m in take) + [gh.base_head(base) if hasattr(gh, "base_head") else ""]
-    last = next((x for x in reversed(rows) if x["kind"] in ("stopped", "built")), {})
-    if take and last.get("heads") == sig:              # G18.94: the same heads on the same main get the same refusal
-        return dict(rep, ok=False, state="refused-unchanged", next="the push gates refused these same PR heads on this same "
-                    "main and no PR is refused alone: nothing is built until one of them or main changes "
-                    "(`fieldkit ship batch status` shows the refusal)")
-    fresh = False
-    if len(take) == 1:
-        moved = gh.main_moved(take[0]["head"], base) if hasattr(gh, "main_moved") else (0, [])
-        fresh = needs_fresh_run(moved, pol)
-        if fresh and (left := company_wait(repo, take[0]["pr"], pol)):
-            return dict(rep, ok=True, state="company-wait", next=f"#{take[0]['pr']} waits {left} min for company: main "
-                        "moved since its CI ran, one joined run on the newest main is cheaper than one each")
-    if len(take) == 1 and not fresh and not take[0].get("auto", True):   # alone, main unchanged where it matters: goes now
-        ok, said = gh.auto_merge(take[0]["pr"], take[0]["head"], base)
-        return dict(rep, ok=ok, state="solo" if ok else "solo-refused", error="" if ok else said,
-                    next=f"#{take[0]['pr']} goes alone: GitHub merges it" if ok else said)
-    if len(take) < 2 and not fresh:
-        return dict(rep, ok=False, state="nothing-to-batch",
-                    next="fewer than 2 PRs are ready: push each with --auto and ci-wait one by one is the way")
+    if not pre and (early := _early_stop(repo, gh, rep, take, rows, pol, base, sig)):
+        return early
     waiter = waiter or (lambda n: progress_wait(gh, n))
     queue, rnd, made, stopped = [(take, 0)], 0, stamp(), []
     while queue := still_open(gh, queue, rnd):
@@ -1498,6 +1662,29 @@ def _carried_elsewhere(gh, repo, head, ref):
     return bool(members) and all(m and gh.pr(int(m.group(1))).get("state") in ("MERGED", "OPEN") for m in members)
 
 
+def _content_on_main(repo, head, ref):
+    """G19.467: no loss when every file the pull request changed is byte-equal on `ref` (the work came in another way)."""
+    try:
+        files = mp._git(repo, "diff", "--name-only", f"{ref}...{head}").splitlines()
+    except (RuntimeError, OSError, subprocess.SubprocessError):
+        return False                                     # could not read: keep the LOST line
+    if not files:
+        return False
+    try:
+        return not mp._git(repo, "diff", "--name-only", head, ref, "--", *files).strip()
+    except (RuntimeError, OSError, subprocess.SubprocessError):
+        return False
+
+
+def _not_lost(gh, repo, p, ref):
+    """G19.467: a revert closed unmerged, a batch carried elsewhere, or content already equal on main is no loss."""
+    if re.match(r"Revert\b", p.get("title") or ""):
+        return True
+    if BATCH_BRANCH.match(p.get("headRefName") or "") and _carried_elsewhere(gh, repo, p["headRefOid"], ref):
+        return True
+    return _content_on_main(repo, p["headRefOid"], ref)
+
+
 def lost_heads(gh, repo, base="main", day=None):
     """G19.160: the pull requests closed since `day` without a GitHub merge, whose head has commits `base` lacks.
     -> {"lost": [{pr, head, ahead}], "not_checked": [{pr, why}]}; `pr` is None when the reason is about the whole list.
@@ -1515,8 +1702,7 @@ def lost_heads(gh, repo, base="main", day=None):
     if len(prs) >= gh.CLOSED_PAGE:
         unread.append({"pr": None, "why": f"the list was cut at {len(prs)} closed pull requests; the rest were not looked at"})
     lost = [p for p in prs if ahead.get(p["headRefOid"])]
-    lost = [p for p in lost if not (BATCH_BRANCH.match(p.get("headRefName") or "")
-                                    and _carried_elsewhere(gh, repo, p["headRefOid"], ref))]
+    lost = [p for p in lost if not _not_lost(gh, repo, p, ref)]
     return {"lost": [{"pr": p["number"], "head": p["headRefOid"], "ahead": ahead[p["headRefOid"]]} for p in lost],
             "not_checked": unread}
 
@@ -1535,7 +1721,8 @@ def status(repo=".", gh=None):
     from . import batchwatch
     found = _lost_or_why(gh, repo) if gh else {"lost": [], "not_checked": []}
     return {"ok": not found["not_checked"], "rows": len(rows), "last": last,
-            "left_out": [r for r in rows if r["kind"] == "left-out"][-10:], "run": batchwatch.last_run(), **found}
+            "left_out": [r for r in rows if r["kind"] == "left-out"][-10:], "run": batchwatch.last_run(),
+            "refusals": open_refusals(repo), "company_left": company_left(repo), **found}
 
 
 def _status_gh(repo):
@@ -1551,13 +1738,20 @@ def _lost_lines(d):
             f"NOT CHECKED{'' if x['pr'] is None else ' #' + str(x['pr'])}: {x['why']}" for x in d.get("not_checked") or []]
 
 
+def _run_lines(run):
+    """G18.90: what the newest started run said, also when it left no row; G19.450: how old those words are."""
+    if not run:
+        return []
+    out = [f"newest started run: pid {run['pid']}, {'running' if run['alive'] else 'ended'}; its output: {run['log']}"]
+    if run.get("wrote"):
+        out.append(f"  its log was last written {max(0, int((time.time() - run['wrote']) / 60))} min ago (the lines below are that old)")
+    return out + ["  " + x for x in run["tail"]]
+
+
 def status_lines(d):
     out = [f"{x['kind']} {json.dumps({k: v for k, v in x.items() if k != 'kind'})}" for x in d["last"]] or ["no batch yet"]
-    out += _lost_lines(d)
-    run = d.get("run")
-    if run:                                                # G18.90: what the newest started run said, also when it left no row
-        out.append(f"newest started run: pid {run['pid']}, {'running' if run['alive'] else 'ended'}; its output: {run['log']}")
-        out += ["  " + x for x in run["tail"]]
+    out += _lost_lines(d) + list(d.get("refusals") or []) + _run_lines(d.get("run"))
+    out += [f"#{pr} waits {m} min more for company (counted now from its first sight)" for pr, m in (d.get("company_left") or {}).items()]
     return out
 
 
@@ -1597,7 +1791,9 @@ def _run_alone(a, gh):
     from ..hog import registry
     if not train._take_lock(a.repo, who="batch run"):
         h = train.holder(a.repo)
-        emit({"ok": True, "state": "already-running", "holder": h, "next": train.held_line(h)}, a.json, lambda d: [d["next"]])
+        prep = prepare_alone(a.repo, gh)                 # G19.476: the held queue's second run builds the next batch
+        emit({"ok": True, "state": "already-running", "holder": h, "prepare": prep, "next": train.held_line(h)}, a.json,
+             lambda d: [d["next"], f"next batch: {prep['state']}"])
         return 0
     registry.count_children()
     try:

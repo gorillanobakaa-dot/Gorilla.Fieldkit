@@ -505,7 +505,7 @@ def sweep(net, now=None, channels_for=None, inbox_add=None, git=_git, finished=N
                                            "id": r["entry"]["id"], "order": o["id"]}
         sent.append(r["entry"]["id"])
     wake = [f for f in new if not f.get("unsent")]
-    woke = None
+    woke, inbox_error = None, None
     if wake and zero:
         text = (f"COMMAND ({len(wake)} new): " + "; ".join(f"{f['kind']} {f['text']}" for f in wake[:8])
                 + (f"; +{len(wake) - 8} more" if len(wake) > 8 else "") + " - fieldkit zero orders")
@@ -514,7 +514,7 @@ def sweep(net, now=None, channels_for=None, inbox_add=None, git=_git, finished=N
             r = _send(net, "net", zero, text, channels_for(zero), now)
             woke = zero if "refused" not in r else None
         else:
-            sec = (net.get("2ic") or {}).get("station")
+            sec = pick_second(stations, zero, now, net)
             title = f"net: Zero {zero} {zstate} with {len(wake)} new command finding(s)"
             why = (text + f". Zero cannot act; the 2IC {sec or '(none named)'} assumes with: "
                    "fieldkit zero handover --assume")
@@ -525,8 +525,8 @@ def sweep(net, now=None, channels_for=None, inbox_add=None, git=_git, finished=N
                     from ..autopilot import inbox
                     inbox.add(title, why, "fieldkit zero handover --assume", kind="net")
                 woke = "inbox"
-            except Exception:  # noqa: BLE001
-                woke = None
+            except Exception as e:  # noqa: BLE001
+                woke, inbox_error = None, f"{type(e).__name__}: {e}"    # G19.266 W80: the lost wake is in the answer, never silent
             if sec:
                 r = _send(net, "net", sec, f"Zero {zero} is {zstate}. " + text, channels_for(sec), now)
                 woke = sec if "refused" not in r else woke
@@ -544,13 +544,32 @@ def sweep(net, now=None, channels_for=None, inbox_add=None, git=_git, finished=N
         cur["meta"]["cmd_room_off"] = st["meta"].get("cmd_room_off")
         N.save_stations(cur)
     out = {"orders": len(rows), "rows": rows, "findings": findings, "new": [f["text"] for f in new], "sent": sent,
-           "woke": woke, "archive": archive}
+           "woke": woke, "inbox_error": inbox_error, "archive": archive}
     if board:
         try:
             out["board"] = N.write_board(board_row(rows, findings, archive), key=BOARD_KEY)
         except OSError as e:
             out["board"] = f"not written: {e}"
     return out
+
+
+def pick_second(stations, zero, now, net):
+    """G19.266 W15: no 2IC named -> the live station that has lived longest and is not Zero; the pick goes to the net
+    log. Nothing moves the seat. -> the station id or None."""
+    named = (net.get("2ic") or {}).get("station")
+    if named:
+        return named
+    live = [(float(r.get("first") or now), s) for s, r in stations.items()
+            if s != zero and not r.get("off") and N.state_of(r, now) in ("UP", "IDLE")]
+    if not live:
+        return None
+    sec = min(live)[1]
+    try:
+        N.append("net", "net", sec, f"No 2IC named and Zero {zero} cannot act: {sec} (longest-lived live station) is "
+                 "asked to act on the findings. The seat does not move.", now=now)
+    except Exception:  # noqa: BLE001 - the pick stands; the log line is extra
+        pass
+    return sec
 
 
 def _brief_of(sid):

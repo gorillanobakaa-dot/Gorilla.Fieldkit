@@ -282,8 +282,8 @@ def test_net_discipline_rate_limit_and_flash():
     opened()
     for i in range(net.DEFAULTS["per_minute"]):
         net.send(ZERO, f"m{i}", channels=[FakeChannel()], now=T0 + i)
-    with pytest.raises(net.Refused, match="net discipline"):
-        net.send(ZERO, "one more", channels=[FakeChannel()], now=T0 + 10)
+    over = net.send(ZERO, "one more", channels=[FakeChannel()], now=T0 + 10)   # G19.274: queued, never refused
+    assert over["queued"] == 1
     assert net.send(ZERO, "urgent", flash=True, channels=[FakeChannel()], now=T0 + 11)["entry"]["data"]["flash"]
 
 
@@ -1245,3 +1245,30 @@ def test_a_program_that_can_wait_waits_as_long_as_it_says(monkeypatch, tmp_path)
                 net._Lock().__enter__()
             assert wait <= len(tries) <= wait + 2
         monkeypatch.undo()
+
+
+def test_g19_275_a_gone_station_is_set_off_on_proof_and_a_new_note_wakes_at_once():
+    """First stage (W88): the comms check renews the ear of a live session whose ear ended; no proof of life, no start."""
+    started = []
+    ended = lambda s: {"state": "stopped"}  # noqa: E731
+    go = lambda s: started.append(s) or {"pid": 7}  # noqa: E731
+    assert net.renew_ear("claude:a@" + net.machine(), (0, False, "OK"), ended, go) == ["claude:a@" + net.machine() + " ear renewed (pid 7)"]
+    assert net.renew_ear("claude:a@" + net.machine(), (2, False, "OK"), ended, go) == []            # silent is not live
+    assert net.renew_ear("claude:a@" + net.machine(), (0, False, "OK"), lambda s: {"state": "running"}, go) == []
+    assert net.renew_ear("claude:a@" + net.machine(), (0, False, "OK"), lambda s: {"state": "never"}, go) == []
+    assert len(started) == 1
+
+
+def test_g19_274_a_send_over_the_cap_is_queued_and_delivered_in_order(monkeypatch):
+    opened()
+    monkeypatch.setattr(ch, "default", lambda: [FakeChannel()])
+    cap = net.DEFAULTS["per_minute"]
+    for i in range(cap):
+        net.send(ZERO, f"m{i}", channels=[FakeChannel()], now=T0 + i)
+    places = [net.send(ZERO, f"q{i}", channels=[FakeChannel()], now=T0 + 10 + i).get("queued") for i in range(4)]
+    assert places == [1, 2, 3, 4]                        # the case is there: four notes wait, none refused
+    assert len(net._outbox_rows()) == 4
+    assert net.drain_outbox(ZERO, now=T0 + 200) == 4     # a free minute: all four go, oldest first
+    texts = [e["text"] for _, e in net.entries(0) if e.get("kind") == "msg"]
+    assert texts[cap:] == ["q0", "q1", "q2", "q3"]
+    assert net._outbox_rows() == []

@@ -174,6 +174,7 @@ def test_a_refused_inbox_is_tried_again_and_a_silent_voice_is_written_down(tmp_p
     assert len(filed) == 1
 
 
+
 def test_an_action_named_while_the_owner_is_told_survives(tmp_path):
     _open(tmp_path)
 
@@ -192,3 +193,18 @@ def test_an_alarm_nobody_read_because_zero_is_stopped_reaches_the_owner_at_20_mi
     assert _tick(tmp_path, 20, said, filed) == [CAUSE]
     assert said == ["9 of 34 machines for 20 minutes, the AI could not be told"]
     assert len(filed) == 1
+
+
+def test_g19_471_an_answer_to_an_alarm_that_already_ended_is_not_called_bare(tmp_path):
+    """2026-12-27 21:08: Zero answered a note with a plan row; the alarm had ended two minutes before, and the program
+    said "ALARM STAYS OPEN: a bare ack is no action". Both halves were wrong."""
+    from fieldkit.zero import net
+    L.told(CAUSE, TEXT, "M1", 0, tmp_path)
+    assert L.tick({}, 5 * MIN, [].append, lambda *a: None, tmp_path) == []          # the cause went away
+    assert L.answered("M1", "G19.461", 7 * MIN, tmp_path) == "ended"
+    assert L.answered("M1", "ok", 8 * MIN, tmp_path) == "ended", "nothing stands open, so nothing is asked again"
+    last = json.loads(L.log_path(tmp_path).read_bytes().splitlines()[-2])
+    assert (last["event"], last["did"]) == ("answer", "G19.461"), "what was done is kept all the same"
+    said = " ".join(net.ack_lines("M1", "me", {"seq": 1, "alarm": "ended"}))
+    assert "ENDED" in said and "STAYS OPEN" not in said
+    assert "STAYS OPEN" in " ".join(net.ack_lines("M1", "me", {"seq": 1, "alarm": "bare"}))

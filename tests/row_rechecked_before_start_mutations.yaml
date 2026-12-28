@@ -170,3 +170,23 @@
   - '    n = 0 if judged else own_request(t, row)[0]'
   - '    n = 0 if judged else own_request(t, "")[0]'
   why: G19.461 after the job's pull request merges, the rows it did not reach would wait for a mark that never comes
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    return max(ltries - moved, kept - spared - moved, 0)'
+  - '    return max(ltries - moved, kept - moved, 0)'
+  why: G19.472 a start a job never used counted as a try; 27 open rows stood for a day as all tries used (2026-12-27)
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '        tries = real_tries(ctx["led"], r["row"], mine, ltries, lambda n: pr_state(p, n) == "MERGED")'
+  - '        tries = max(ltries, mine.get("tries", 0))'
+  why: G19.472 the slot filler itself must ask for the real tries, not only own the function
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    moved = sum(1 for t in mine_now if merged and merged_a_part(t, row, merged))'
+  - '    moved = 0'
+  why: G19.487 a row done step by step is locked for a day after four merged steps (22 rows on 2026-12-28)
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    return word in ("partly", "done") and (n or "").isdigit() and bool(merged(int(n)))'
+  - '    return (n or "").isdigit() and bool(merged(int(n)))'
+  why: G19.487 a job that was blocked and only names a pull request counts as progress

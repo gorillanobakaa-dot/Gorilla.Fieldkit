@@ -68,6 +68,15 @@ def refusal():
             "then stop again.")
 
 
+def alarm_lines(said):
+    """-> the lines the listener prints: the order to show the three plain lines of the alarm (what, the numbers, what to
+    say; the person's language) in the chat first, then the lines. G19.477: the person looks in the chat window."""
+    from ..github import alarmscreen
+    title, three = alarmscreen.three_lines("default", " | ".join(said[-3:]))
+    return ["ORDER: show these three lines to the person in your first reply, as they are, before anything else.",
+            "!! " + title] + ["   " + x for x in three if x]
+
+
 def listen(every=EVERY_S, out=print, sleep=time.sleep, rounds=None):
     """Wait until the keeper's diary gets a line that wakes Zero; print it; -> 0. `rounds`: for a test, give up after
     that many looks (-> 3). No time limit of its own: only the session that started it ends it."""
@@ -81,7 +90,8 @@ def listen(every=EVERY_S, out=print, sleep=time.sleep, rounds=None):
             lines, at = added(diary, at)
             said = woke(lines)
             if said:
-                out("KEEPER ALARM FOR ZERO: " + " | ".join(said[-3:]))
+                for line in alarm_lines(said):
+                    out(line)
                 out("NEXT: act on it (fieldkit keeper status), then start `fieldkit zero listen` again in the background")
                 return 0
             n += 1

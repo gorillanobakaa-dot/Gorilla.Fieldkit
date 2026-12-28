@@ -1,0 +1,246 @@
+"""A repair is live on this computer at once (G19.475).
+
+A repair that passed its checks here used to wait for GitHub's tests and the merge train before the Fieldkit that RUNS
+on this computer had it. 2026-12-27: the repair for 34 frozen plan rows was ready at 21:19 and the keeper ran the old
+code until the owner asked at 21:50 why nobody had put it into the local copy. Job places stood at 52 % for two hours.
+
+`go_live` takes the product files a work folder changed against main and applies them to the installed tree as an
+uncommitted change. Nothing is committed, nothing is pushed, main is not moved; `fieldkit installed sync` already
+carries such a change across an update and puts it aside when the update brings the same lines. A patch that does not
+fit, or that leaves a file Python cannot read, is taken off again and said plainly. Owner files, rules, tests and the
+merged lists are never taken: they reach this computer only through main.
+
+Door statement: reads two git folders, writes files of the installed tree and state/live/ in it. No network."""
+import json
+import py_compile
+import re
+import sys
+import time
+from pathlib import Path
+
+from . import installed
+
+NEVER = re.compile(r"fieldkit/autopilot/(hardlines|claude_hook|budget|breaker)\.py$|fieldkit/method/(mutate\.py|codegate_proven\.yaml|"
+                   r"dont\.yaml)$|fieldkit/desk/(tools\.yaml|platform_index\.json)$|(^|/)rules/")
+LIVE = "LIVE HERE"
+NOT = "NOT LIVE HERE"
+
+
+def takes(path):
+    """Product code only: a file under fieldkit/ that is no owner file, no rules file and no list a merge driver joins."""
+    return path.startswith("fieldkit/") and not NEVER.search(path)
+
+
+def folder(tree):
+    d = Path(tree) / "state" / "live"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def entries(tree):
+    f = folder(tree) / "live.jsonl"
+    return [json.loads(x) for x in f.read_text(encoding="utf-8").splitlines() if x.strip()] if f.exists() else []
+
+
+def _keep(tree, rows):
+    (folder(tree) / "live.jsonl").write_bytes("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows).encode())
+
+
+def _unreadable(tree, files):
+    """-> the first taken Python file that no longer compiles, with the reason; '' when all of them do."""
+    for f in files:
+        p = Path(tree) / f
+        if f.endswith(".py") and p.exists():
+            try:
+                py_compile.compile(str(p), doraise=True, cfile=str(folder(tree) / "check.pyc"))
+            except py_compile.PyCompileError as e:
+                return f"{f}: {str(e.msg).strip().splitlines()[-1][:120]}"
+    return ""
+
+
+def _fits(tree, patch, git):
+    """-> 'yes', 'already' (the installed copy has these lines) or the reason it does not fit."""
+    code, _, err = git(tree, "apply", "--check", str(patch))
+    if not code:
+        return "yes"
+    back = git(tree, "apply", "--reverse", "--check", str(patch))[0]
+    return "already" if not back else (err.splitlines() or ["the lines differ"])[0][:160]
+
+
+def _taken(work, tree, base, git):
+    """-> (branch name, the product files it changed against main, the patch file git wrote for them)."""
+    name = git(work, "rev-parse", "--abbrev-ref", "HEAD")[1] or "work"
+    files = [f for f in git(work, "diff", "--name-only", f"{base}...HEAD")[1].splitlines() if takes(f)]
+    patch = folder(tree) / (re.sub(r"[^A-Za-z0-9._-]+", "-", name) + ".patch")
+    if any(r["name"] == name for r in entries(tree)):  # sent a second time: the first comes out before its patch file is written over
+        off(name, tree, git)
+    if files:
+        git(work, "diff", "--binary", f"--output={patch}", f"{base}...HEAD", "--", *files)   # git writes it: no byte is lost
+    return name, files, patch
+
+
+def _applied(tree, patch, files, smoke, git):
+    """Apply, then prove the copy still reads and starts. -> '' or why it was taken off again."""
+    git(tree, "apply", str(patch))
+    why = _unreadable(tree, files) or ("" if smoke(tree)[0] else "fieldkit does not start")
+    if why:
+        git(tree, "apply", "--reverse", str(patch))
+    return why
+
+
+def _apart(work, tree):
+    """-> the installed tree, or None when there is none apart from the work folder itself."""
+    tree = installed.locate() if tree is None else tree
+    return tree if tree and Path(tree).resolve() != Path(work).resolve() else None
+
+
+def _starts(tree):
+    return True, ""
+
+
+def _noted(tree, name, files, patch, now, fit):
+    _keep(tree, [r for r in entries(tree) if r["name"] != name]
+          + [{"name": name, "files": files, "patch": str(patch), "at": time.time() if now is None else now}])
+    if fit == "already":
+        return f"{LIVE}: already in the installed copy ({len(files)} file(s))"
+    return f"{LIVE}: {len(files)} file(s) of {name} run on this computer now; undo: fieldkit installed live --off {name}"
+
+
+def go_live(work, tree=None, base="origin/main", git=installed._git, smoke=_starts, now=None):
+    """Apply what `work` changed in product files to the installed tree. -> one line, LIVE HERE ... or NOT LIVE HERE ...
+    Never raises on a refusal; the installed tree is as before whenever the line says NOT."""
+    tree = _apart(work, tree)
+    if not tree:
+        return f"{NOT}: no installed copy apart from this folder"
+    name, files, patch = _taken(work, tree, base, git)
+    if not files:
+        return f"{NOT}: this change holds no product file (owner files, rules, tests and merged lists wait for main)"
+    fit = _fits(tree, patch, git)
+    if fit not in ("yes", "already"):
+        return f"{NOT}: the change does not fit the installed copy ({fit}); it arrives with the merge"
+    bad = fit == "yes" and _applied(tree, patch, files, smoke, git)
+    if bad:
+        return f"{NOT}: taken off again, {bad}"
+    return _noted(tree, name, files, patch, now, fit)
+
+
+def _set_back(tree, files, git):
+    """Every file a live change touched goes back to the commit the tree stands on. What was there is kept first: the
+    changed lines as one patch beside the notes, a file main does not have as itself in a folder there."""
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    known = [f for f in files if not git(tree, "cat-file", "-e", f"HEAD:{f}")[0]]
+    if known:
+        git(tree, "diff", "--binary", f"--output={folder(tree) / f'before-{stamp}.patch'}", "HEAD", "--", *known)
+        git(tree, "checkout", "HEAD", "--", *known)
+    for f in sorted(set(files) - set(known)):
+        src, dst = Path(tree) / f, folder(tree) / f"before-{stamp}-new" / f
+        if src.is_file():
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            src.replace(dst)
+
+
+def _rebuilt(tree, rows, git):
+    """The installed copy = the commit it stands on + `rows`, put back in their order. No change is taken out by undoing
+    its own lines: that fails once main or a later change moved them (2026-12-27 23:12: 'patch does not apply', the note
+    was removed and the lines stayed). -> lines for the ones that no longer fit; they wait for main."""
+    _set_back(tree, sorted({f for r in entries(tree) for f in r["files"]}), git)
+    kept, said = [], []
+    for r in rows:
+        fit = _fits(tree, r["patch"], git)
+        if fit == "yes":
+            git(tree, "apply", str(r["patch"]))
+            kept.append(r)
+        elif fit != "already":
+            said.append(f"{r['name']} no longer fits without it and waits for main")
+    _keep(tree, kept)
+    return said
+
+
+def off(name, tree=None, git=installed._git):
+    """Take one live change off again. -> one line."""
+    tree = installed.locate() if tree is None else tree
+    if not any(r["name"] == name for r in entries(tree)):
+        return f"nothing live under the name {name}"
+    said = _rebuilt(tree, [r for r in entries(tree) if r["name"] != name], git)
+    return "; ".join([f"taken off: {name}"] + said)
+
+
+def status(tree=None, git=installed._git):
+    """-> lines; a change whose files equal the commit the tree stands on has arrived with main and is forgotten."""
+    tree = installed.locate() if tree is None else tree
+    rows, out = [], []
+    for r in entries(tree):
+        ahead = git(tree, "diff", "--quiet", "HEAD", "--", *r["files"])[0]
+        out.append(f"{r['name']}: " + (f"live here, not on main yet ({len(r['files'])} file(s))" if ahead else "on main now"))
+        rows += [r] if ahead else []
+    _keep(tree, rows)
+    return out or ["nothing is live here ahead of main"]
+
+
+def _pr_look(tree, name, run=None):
+    """-> "red" when GitHub's required tests failed on the open pull request of this branch, "closed" when it was
+    closed and not merged; "" for everything else (green, running, merged, unreadable): nothing comes off without proof."""
+    try:
+        from fieldkit import proc as fkproc
+        # `gh pr view`, never `gh pr list`: the list cuts the checks at 100 (2026-12-27: 280 checks, the two required
+        # ones were past the cut and a red change read as not red)
+        r = (run or fkproc.run)(["gh", "pr", "view", name, "--json", "state,statusCheckRollup"], cwd=str(tree),
+                                capture_output=True, text=True)
+        pr = json.loads(r.stdout or "{}")
+        checks = pr.get("statusCheckRollup") or [] if pr.get("state") == "OPEN" else []
+    except Exception:  # noqa: BLE001 - GitHub not read: the change stays
+        return ""
+    if pr.get("state") == "CLOSED":                    # MERGED is another word: `installed sync` settles that one
+        return "closed"
+    return "red" if any(str(c.get("name", "")).startswith("test (") and c.get("conclusion") == "FAILURE" for c in checks) else ""
+
+
+WHY_OFF = {"red": ": its tests are red on GitHub; it runs here again when the repaired change is sent",
+           "closed": " (its pull request is closed, not merged)"}
+
+
+def settle(tree=None, look=_pr_look, git=installed._git):
+    """G19.475 step 4: a live change whose tests went red on GitHub, or whose pull request was closed unmerged, comes off
+    this computer. Any other answer (open, merged, not read) leaves it: never on time alone. -> one line each."""
+    tree = installed.locate() if tree is None else tree
+    out = []
+    for r in entries(tree):
+        said = WHY_OFF.get(look(tree, r["name"]))
+        if said:
+            out.append(off(r["name"], tree, git) + said)
+    return out
+
+
+def _settled():
+    try:
+        return "".join(". " + x for x in settle())
+    except Exception:  # noqa: BLE001 - the push and the pull request stand
+        return ""
+
+
+def after_push(work, branch, real):
+    """The line `fieldkit ship push --auto` adds for a repair branch. Any fault here never fails the push."""
+    if not real or not branch.startswith("fix/"):
+        return _settled() if real else ""
+    try:
+        return _settled() + ". " + go_live(work, smoke=installed._smoke)
+    except Exception as e:  # noqa: BLE001 - the push and the pull request stand
+        return f". {NOT}: {type(e).__name__}: {str(e)[:120]}"
+
+
+def main(argv=None):
+    a = sys.argv[1:] if argv is None else list(argv)
+    if a[:1] == ["--off"] and len(a) == 2:
+        print(off(a[1]))
+        return 0
+    if a[:1] == ["--list"] or not a:
+        print("\n".join(settle() + status()))
+        return 0
+    said = go_live(a[0], smoke=installed._smoke)
+    print(said)
+    print("NEXT: fieldkit installed live --list")
+    return 0 if said.startswith(LIVE) else 3
+
+
+if __name__ == "__main__":
+    sys.exit(main())
