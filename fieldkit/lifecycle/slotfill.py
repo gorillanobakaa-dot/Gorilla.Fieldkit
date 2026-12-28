@@ -1723,6 +1723,12 @@ def _idle_repeats(p, st, ctx, msg):
     return why, again, msg + (f" Said {again} times with the same reason." if again > 1 else "")
 
 
+def _quiet(p, st, ctx, every):
+    """No idle note: one was sent less than `every` seconds ago, or (G19.527 step 3) nothing a job could work on is open."""
+    last = st.get("slots_idle")
+    return bool(last and ctx["now"] - last < every) or _only_outside_now(p, st, ctx)
+
+
 def _only_outside_now(p, st, ctx):
     """G19.527 step 3: no alarm when every open row waits for the owner, the release or a proofs run; said once in the state."""
     st["slots_idle_outside"] = idle_reasons(p, st, ctx)
@@ -1734,10 +1740,7 @@ def _idle(p, st, ctx, cfg=None):
     (P112: a single note Zero missed left the pool empty for 6 h with 79 open rows). A note that failed is retried."""
     from . import keeper
     every = float(((cfg or {}).get("rules", {}).get("slot_fill") or {}).get("rewake_min", REWAKE_MIN)) * 60
-    last = st.get("slots_idle")
-    if last and ctx["now"] - last < every:
-        return []
-    if _only_outside_now(p, st, ctx):
+    if _quiet(p, st, ctx, every):
         return []
     allrows = p.plan_rows()
     rows, blank = len(startable(allrows)), [r["row"] for r in undefined(allrows)]
