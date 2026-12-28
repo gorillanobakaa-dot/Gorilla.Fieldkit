@@ -16,7 +16,7 @@ def test_a_detached_batch_run_never_pages(monkeypatch, tmp_path):
     seen = {}
 
     class P:
-        pid = 1
+        pid = 2_000_000_001
 
     monkeypatch.setattr(batchwatch.fkproc, "Popen", lambda argv, **kw: seen.update(kw) or P())
     monkeypatch.setattr(batchwatch, "_dir", lambda: tmp_path)
