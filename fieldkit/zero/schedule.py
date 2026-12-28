@@ -384,14 +384,18 @@ def run_now(job, platform=None, run=fkproc.run):
         return False
 
 
+def _win_task(job, run, listing):
+    ok = job["task"] in listing if listing is not None else run(
+        ["schtasks", "/Query", "/TN", job["task"]], capture_output=True, text=True).returncode == 0
+    return ok, f"task {job['task']!r} " + ("installed" if ok else "not installed")
+
+
 def scheduled(platform=None, run=fkproc.run, home=None, job=NET, listing=None):
     """-> (installed?, detail). `listing` (task_listing) answers a Windows ask with no program started."""
     platform = platform or sys.platform
     try:
         if platform == "win32":
-            ok = job["task"] in listing if listing is not None else run(
-                ["schtasks", "/Query", "/TN", job["task"]], capture_output=True, text=True).returncode == 0
-            return ok, f"task {job['task']!r} " + ("installed" if ok else "not installed")
+            return _win_task(job, run, listing)
         if platform.startswith("linux"):
             r = run(["systemctl", "--user", "is-enabled", f"{job['unit']}.timer"], capture_output=True, text=True)
             return r.returncode == 0, f"{job['unit']}.timer {(r.stdout or '').strip() or 'not installed'}"
