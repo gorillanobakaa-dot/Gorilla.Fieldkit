@@ -17,6 +17,6 @@
   why: the mark of a listener that died would let Zero stop with nothing listening
 - file: fieldkit/tokens/rotate.py
   swap:
-  - '        why = " ".join(x for x in (owed.refusal(tp), listen.refusal()) if x)   # G19.469: and no stop without a listener'
+  - '        why = " ".join(x for x in (owed.refusal(tp), listen.refusal(), listen.unshown(tp)) if x)   # G19.469: and no stop without a listener'
   - '        why = owed.refusal(tp)'
   why: Zero could stop with no listener and hear no alarm until the owner writes
