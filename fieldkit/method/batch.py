@@ -1347,11 +1347,12 @@ def _red_ahead(gh, hit):
 
 def _member_pushed(gh, hit):
     """True when a member of a batch built ahead has another head on GitHub now than the one the batch holds."""
-    for m in hit.get("members") or []:
-        cur = (gh.pr(m["pr"]) or {}).get("headRefOid")
-        if m.get("head") and cur and cur != m["head"]:
-            return True
-    return False
+    moved = [m for m in (hit or {}).get("members") or []
+             if m.get("head") and (gh.pr(m["pr"]) or {}).get("headRefOid") not in (None, m["head"])]
+    if moved:
+        gh.close(hit["ahead_pr"], "Closed by the merge train: a member was pushed again since this batch was built "
+                                  "ahead. Its members go into a new batch at their new heads.")
+    return bool(moved)
 
 
 def built_ahead(gh, ahead, group, mk, base="main"):
@@ -1361,9 +1362,7 @@ def built_ahead(gh, ahead, group, mk, base="main"):
     others is closed too."""
     hit = ahead.pop(_key(group), None)
     now = _base_head(gh, base)
-    if hit and _member_pushed(gh, hit):
-        gh.close(hit["ahead_pr"], "Closed by the merge train: a member was pushed again since this batch was built "
-                                  "ahead. Its members go into a new batch at their new heads.")
+    if _member_pushed(gh, hit):
         return mk(group)                      # G19.507 step 5: the new head is taken in the next round at once
     if hit and now and hit["base_was"] == now:
         return hit

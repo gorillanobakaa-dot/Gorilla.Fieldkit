@@ -1664,6 +1664,7 @@ def test_a_batch_built_ahead_is_built_again_when_main_moved_under_it(world, monk
 def test_a_batch_built_ahead_is_built_again_when_a_member_was_pushed_again(world):
     gh = world["gh"]
     gh.prs_[3] = {"number": 3, "headRefOid": "new", "state": "OPEN"}
+    gh.prs_[7] = {"number": 7, "headRefName": "main", "state": "OPEN"}
     gh.ci_state = lambda sha: ("red", "")
     hit = {"ahead_pr": 7, "base_was": gh.base_head("main"), "head": "abc", "members": [{"pr": 3, "head": "old"}]}
     got = batch.built_ahead(gh, {(3,): hit}, [{"pr": 3}], lambda g: {"new": True})
