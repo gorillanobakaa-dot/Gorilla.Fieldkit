@@ -109,3 +109,14 @@ def test_g19_519_the_groups_keep_the_hooks_gates_order_and_codes():
 def test_g19_519_a_wrong_word_is_bad_usage():
     assert hookrun.main(["middle"]) == 2
     assert hookrun.main([]) == 2
+
+
+def test_the_hook_starts_one_program_per_gate_group():
+    """G19.518 step 5: the commit hook runs its cheap gates through hookrun, never one Python start per gate."""
+    import pathlib
+    text = (pathlib.Path(__file__).resolve().parents[1] / "hooks" / "pre-commit").read_text(encoding="utf-8")
+    assert text.count("fieldkit.method.hookrun head") == 1
+    assert text.count("fieldkit.method.hookrun tail") == 1
+    for old in ("-m fieldkit docs assign", "-m fieldkit mutate --staged", "-m fieldkit privacy scan",
+                "-m fieldkit integration check", "-m fieldkit plan master check", "-m fieldkit.method.identity"):
+        assert old not in text
