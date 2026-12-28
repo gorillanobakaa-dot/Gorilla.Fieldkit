@@ -2731,3 +2731,8 @@ rules:
     cost: "2026-12-28 08:26: the alarm said 20 rows start again while 0 of 8 job places were busy. All 20 had four or more jobs that worked on the row; the line took the unused starts off a count that was already without them. Zero looked for a fault in the starter that was not there."
     do: "slotfill._tries_word counts the jobs that reached the row (the starts minus the unused ones); four or more reads 'all tries used', the same answer the starter gives."
     proof: "tests/row_rechecked_before_start_mutations.yaml"
+  - id: message.an-order-shows-only-answers-the-keeper-accepts
+    dont: "Show a job an answer form in its order that the reader of that answer refuses."
+    cost: "2026-12-28: rows G19.329, G19.336 and G19.287 were merged on 27 December. The order showed `ROWS: X=done`; the keeper takes done only with a pull request number or a commit. Each row got four jobs that answered a bare done, used every try and waited a day; three job places stood idle for them."
+    do: "slotfill.BATCH_HEAD shows `X=done:PR_NUMBER` and, for work already on main, `X=done verified: commit HASH on main` with the git command that prints the hash."
+    proof: "tests/row_rechecked_before_start_mutations.yaml"

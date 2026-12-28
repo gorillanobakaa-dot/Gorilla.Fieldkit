@@ -406,6 +406,16 @@ def test_g19_500_the_idle_line_never_says_starts_again_for_a_row_with_no_try_lef
     assert "starts again" in slotfill._tries_word({k: led[k] for k in ("J1", "J5", "J6")}, "F5", full)
 
 
+def test_g19_500_the_order_shows_no_done_answer_the_keeper_refuses():
+    """2026-12-28: G19.329, G19.336 and G19.287 were merged a day before; their jobs answered a bare `=done`, the form
+    the order itself showed, the keeper asked for proof, and each row used every try."""
+    head = slotfill.BATCH_HEAD
+    assert "{first}=done:PR_NUMBER" in head and "=done {" not in head
+    taught = "ROWS: F4=done verified: commit 1a2b3c4d on main"
+    assert "done verified: commit HASH on main" in head and slotfill.done_evidence(taught, "F4", ["F4"])
+    assert not slotfill.done_evidence("ROWS: F4=done", "F4", ["F4"])
+
+
 def test_g19_472_the_row_is_started_again_not_left_for_a_day(env, tmp_path):
     note = "ROWS: F4=done:2722 F5=blocked:not-reached"
     env.led = {f"J{i}": job(tmp_path, f"14:0{i}:00", rows="F4-F5", pr=PR, note=note) for i in (1, 2, 3)}
