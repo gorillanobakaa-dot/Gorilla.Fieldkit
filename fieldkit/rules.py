@@ -419,12 +419,17 @@ def rules_gone(root=None, env=None):
     return rulesroot.missing_line(root, env=env)
 
 
-def main(argv=None):
-    argv = sys.argv[1:] if argv is None else list(argv)
+def entry(argv=None):
+    """`fieldkit rules ...` as the command line runs it: the one line and code 1, else `main`."""
     gone = rules_gone()
     if gone:                                                      # a hook names `rules hooks --held`: one line, code 1
         print(gone, file=sys.stderr)
         return 1
+    return main(argv)
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
     if argv[:1] == ["sync"] and "--repos" in argv:                # G11.45: the shared files to every Gorilla project
         from . import rules_repos
         return rules_repos.main(argv)

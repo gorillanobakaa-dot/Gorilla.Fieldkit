@@ -80,6 +80,6 @@ def test_g19_257_the_rules_commands_say_one_line_and_end_with_code_1_never_a_tra
     monkeypatch.setattr(editable, "main_checkout", lambda root: None)
     monkeypatch.setattr(rulesroot, "_sibling", lambda env: None)
     for argv in (["hooks", "--held"], ["lint"], ["check"]):
-        assert rules.main(argv) == 1
+        assert rules.entry(argv) == 1
         out = capsys.readouterr()
         assert out.out == "" and out.err.count("\n") == 1 and "no folder holds rules/rules.yaml" in out.err
