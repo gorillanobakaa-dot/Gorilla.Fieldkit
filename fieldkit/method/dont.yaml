@@ -2771,3 +2771,8 @@ rules:
     cost: "2026-12-28 10:31 to 11:40: a red batch of 12 was searched in four rounds of about 20 minutes on 14 of 40 machines; the half that was green all along merged 70 minutes late, 17 green changes waited, job places stood at 1 of 8 and the alarm fired five times."
     do: "batch.open_half opens the waiting half's pull request before the wait; batch.after_ahead lets the tested half go first; batch.built_ahead builds it again when main moved. Cookbook: a-red-batch-is-searched-one-round-after-the-other."
     proof: "tests/test_batch.py"
+  - id: ci.a-failed-snapshot-step-is-red-not-green
+    dont: "Mark a snapshot step continue-on-error: its failure then reads green and the jobs quietly fall back to live GitHub reads."
+    cost: "G19.304 audit W131 (2026-12-27): e2e-l15.yml snap step was green on failure; every job then made its own GitHub reads, with no red on the run."
+    do: "The producer step fails red; only the consumers keep continue-on-error, and their warning step runs on that outcome only (if: failure() && steps.snap.outcome == 'failure')."
+    proof: "tests/test_g19_304_snapshot.py"
