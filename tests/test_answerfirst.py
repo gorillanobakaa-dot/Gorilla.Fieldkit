@@ -61,3 +61,16 @@ def test_the_tool_router_refuses_the_second_call_through_its_gate(tmp_path, monk
     assert toolrouter._answer_first(call) is None                                  # one look-up is allowed
     why = toolrouter._answer_first(call)
     assert why and "Answer the person now, then go on" in why                     # the second call is refused in words
+
+
+def test_the_override_command_passes_while_the_gate_is_closed(tmp_path, monkeypatch):
+    monkeypatch.setattr(hardlines, "STATE", tmp_path / "state")
+    tp = tmp_path / "t.jsonl"
+    _write(tp, ["tool"])
+    call = _call(tp)
+    answerfirst.mark(call, "UserPromptSubmit")
+    answerfirst.refusal(call)
+    assert "Answer the person now" in answerfirst.refusal(call)           # the gate is closed
+    own = dict(call, tool_input={"command": "fieldkit override answer-first --why x"})
+    assert answerfirst.refusal(own) == ""
+    assert answerfirst.refusal(call) == ""                                # and the gate is lifted
