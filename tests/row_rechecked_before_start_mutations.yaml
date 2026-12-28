@@ -117,7 +117,7 @@
   "why": "nobody asks which rows the open pull requests change"
 - "file": "fieldkit/lifecycle/slotfill.py"
   "swap":
-  - "    waits.update({r[\"row\"]: WAITS_MERGE for r in open_rows if r[\"row\"] in held})"
+  - "    waits.update({r[\"row\"]: f\"{WAITS_MERGE} (pull request {held[r['row']]})\" for r in open_rows if r[\"row\"] in held})"
   - "    pass"
   "why": "the idle line cannot say that the row waits for its merge"
 - "file": "fieldkit/lifecycle/keeper.py"
