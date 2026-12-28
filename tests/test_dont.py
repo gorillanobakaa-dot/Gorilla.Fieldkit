@@ -175,3 +175,12 @@ def test_a_plan_row_named_as_proof_is_still_the_proof_after_the_row_is_done(tmp_
     assert not mistakes.proof_there(tmp_path, "tests/G1.2.md")                   # only a plan row follows its move
     found = mistakes.dont_check([dict(GOOD, proof="docs/plan/rows/G1.2.md")], root=tmp_path, projects=[])
     assert not [x for x in found if "not a file" in x["why"]]
+
+
+def test_a_change_that_removes_a_rules_proof_file_wakes_the_dont_gate_alone(tmp_path):
+    # G19.510 step 3: the single change is refused at its own push, not only when joined in a batch
+    from fieldkit.method import shippreflight
+    gate = next(g for g in shippreflight.load() if g["id"] == "dont-list")
+    assert shippreflight.wakes(gate, ["tests/test_batch.py"]) and shippreflight.wakes(gate, ["docs/plan/rows/G1.md"])
+    found = mistakes.dont_check([dict(GOOD, proof="tests/gone.py")], root=tmp_path, projects=[])
+    assert [x for x in found if "not a file" in x["why"]]
