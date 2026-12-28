@@ -99,8 +99,11 @@ def test_a_row_with_a_name_after_its_number_is_one_row_everywhere():
     assert slotfill._row_ids_of_brief(f"x/row-{GAP}.md") == [GAP] and slotfill._row_ids_of_brief("x/other.md") == []
     assert batchrows.ids(slotfill.BATCH_HEAD.format(rows=f"G17.29, {GAP}", first="G17.29", second=GAP)) == ["G17.29", GAP]
     assert batchrows.outcomes(f"ROWS: {GAP}=done G17.29=blocked:owner-test") == {GAP: ("done", ""), "G17.29": ("blocked", "owner-test")}
-    led = {"T-1": {"id": "T-1", "status": "done", "brief": f"row-G17.29-{GAP}.md", "at": "2026-12-22 12:52:30"}}
+    led = {"T-1": {"id": "T-1", "status": "done", "brief": f"row-G17.29-{GAP}.md", "at": "2026-12-22 12:52:30",
+                   "note": f"ROWS: {GAP}=done G17.29=blocked:owner-test"}}
     assert slotfill.ledger_says(led, GAP) == (False, 1, True) and slotfill.ledger_says(led, "G11.45")[1] == 0
+    led["T-1"]["note"] = ""                                 # G19.494: a job of two rows that named neither answered none
+    assert slotfill.ledger_says(led, GAP) == (False, 1, False)
 
 
 def test_a_job_that_found_nothing_to_build_can_say_so(monkeypatch, capsys):
