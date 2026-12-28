@@ -1524,6 +1524,33 @@ def rule_train_run(p, cfg, st, ctx):
                  (f"(pid {r.get('pid')})" if r.get("ok") else f"NOT started ({r.get('error')})"), bool(r.get("ok")))]
 
 
+def _retry_sent(repo, r):
+    """G19.273: run one due record again through the gates -> True sent, False failed, None not ours to send here."""
+    from ..method import ship
+    if r.get("kind") == "tag":
+        res = ship.push_tag(repo, r.get("ref", ""))
+    elif r.get("kind") == "branch" and ship.git(repo, "branch", "--show-current").stdout.strip() == r.get("ref"):
+        res = ship.push(repo)
+    else:
+        return None
+    return bool(res.get("ok"))
+
+
+def rule_push_retry(p, cfg, st, ctx):
+    """G19.273: a push or tag push the network refused is run again here, through the same gates. A branch not checked
+    out here waits for its own session. ONE act says GitHub is unreachable once a record is an hour old."""
+    from ..method import ship
+    acts, told = [], st.setdefault("push_retry_told", [])
+    for r in ship.due_retries(p.repo, ctx["now"]):
+        key, sent = f"{r.get('kind')}:{r.get('ref')}", _retry_sent(p.repo, r)
+        if sent:
+            acts.append(_act("push_retry", f"push_retry:{key}", f"{key} sent on the second try"))
+        elif sent is False and ctx["now"] - float(r.get("first_at") or ctx["now"]) > 3600 and key not in told:
+            told.append(key)
+            acts.append(_act("push_retry", f"push_retry_down:{key}", f"GitHub cannot be reached for pushes: {key} waits"))
+    return acts
+
+
 def rule_settings_doctor(p, cfg, st, ctx):
     """G11.45: the nightly look at every repository's settings (detached; its own once-a-day stamp)."""
     start = getattr(p, "settings_doctor", None)
@@ -3056,6 +3083,7 @@ RULES = {
     "pr_events": rule_pr_events,
     "zero_heartbeat": rule_zero_heartbeat,
     "settings_doctor": rule_settings_doctor,
+    "push_retry": rule_push_retry,
     "gaps": rule_gaps,
     "half_written": rule_half_written,
     "mandate_ask": rule_mandate_ask,
