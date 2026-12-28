@@ -1700,3 +1700,15 @@ def test_g19_527_the_idle_line_says_who_a_blocked_row_waits_for():
     assert "1 blocked, said twice: waits for a green proofs run on main" in msg
     assert f"1 {slotfill.WAITS_BLOCKED}" in msg, "a reason that names no door keeps the old words"
     assert slotfill.blocked_on("") == slotfill.blocked_on(None) == slotfill.WAITS_BLOCKED
+
+
+def test_g19_527_step3_rows_waiting_only_outside_raise_no_idle_alarm():
+    class P:
+        def plan_rows(self):
+            return [{"row": n, "state": "PARTLY", "what": "x"} for n in ("A1", "A2")]
+    def counts(why):
+        st = {"slot_waits": {n: slotfill.WAITS_BLOCKED for n in why}, "rows": {n: {"blocked_why": w} for n, w in why.items()}}
+        return slotfill._idle_counts(P(), st, {"led": {}, "now": 0})[1]
+    assert slotfill.only_outside(counts({"A1": "owner-inbox-1", "A2": "waits for a public release"}))
+    assert not slotfill.only_outside(counts({"A1": "owner-inbox-1", "A2": "needs-windows-run"}))
+    assert not slotfill.only_outside({})
