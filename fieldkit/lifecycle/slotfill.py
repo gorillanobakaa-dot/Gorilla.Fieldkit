@@ -1232,13 +1232,13 @@ BLOCK_KEYS = ("blocked_job", "blocked_mark", "blocked_why", "blocked_n", "blocke
 
 
 def _run_or_commit_over(p, why):
-    """-> "run N is green" or "commit H is on main" for the first one the reason names that is so; '' otherwise."""
+    """-> "run N is green", "commit H is on main" or an answered inbox item for the first one the reason names that is so; '' otherwise."""
     ask = getattr(p, "run_state", None)
     green = [n for n in (RELEASE_RUN.findall(why) if ask else ()) if ask(n) == "success"]
     if green:
         return f"run {green[0]} is green"
     on = [h for h in RELEASE_COMMIT.findall(why) if p.on_main(commit=h) == "yes"]
-    return f"commit {on[0]} is on main" if on else ""
+    return f"commit {on[0]} is on main" if on else _inbox_over(p, why)
 
 
 def _inbox_over(p, why):
@@ -1254,9 +1254,6 @@ def released(p, row, why):
         if pr_state(p, n) == "MERGED":
             return f"pull request {n} is merged"
     over = _run_or_commit_over(p, why)
-    if over:
-        return over
-    over = _inbox_over(p, why)
     if over:
         return over
     named = [i for i in RELEASE_ROW.findall(why) if i != row]
