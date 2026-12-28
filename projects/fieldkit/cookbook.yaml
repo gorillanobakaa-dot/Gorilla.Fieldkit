@@ -989,3 +989,9 @@ procedures:
     steps:
       - {id: N1, does: "Read the idle line (SLOTS IDLE) and the note of each row's last job, because slotfill.gave_answer counts a done job with no pull request as an answer only when its ROWS line names the row or the row was its only one; rows that wait for the release are counted apart as waits for the release.",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_never_reached.py]}
+
+  - id: a-spoken-answer-is-asked-for-and-nothing-is-heard
+    title: "A person asks for a spoken answer and nothing is heard"
+    steps:
+      - {id: V1, does: "Say one short sentence with the say command and read its one-word answer, because 'spoken' means a voice said it and 'no-voice' means this computer has no voice for it (on Windows a language needs its own voice, added by the person in Settings, Time and language, Speech).",
+         run: "fieldkit voice say hello", check: "fieldkit voice say hello", systems: [linux, windows], next: null, enforced_by: [ci:test_voice.py]}
