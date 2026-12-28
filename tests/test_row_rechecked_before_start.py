@@ -420,3 +420,10 @@ def test_g19_487_a_job_that_merged_a_part_used_no_try(tmp_path):
     assert slotfill.real_tries(led, "F5", full, 4) == slotfill.MAX_TRIES, "nobody to ask about pull requests: nothing is given back"
     assert slotfill.merged_a_part({"note": "ROWS: F5=blocked:3563"}, "F5", merged) is False, "a blocked job merged nothing"
     assert slotfill.merged_a_part({"note": "ROWS: F4=partly:3563"}, "F5", merged) is False, "another row's part is not this row's"
+
+
+def test_g19_458_the_plan_count_says_how_many_rows_wait_for_their_mark(tmp_path, monkeypatch):
+    from fieldkit import masterplan
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path / "k"))
+    keeper.save_state({"slot_waits": {"A": slotfill.WAITS_MARK, "B": slotfill.WAITS_MARK, "C": "other"}})
+    assert masterplan.merged_waiting() == 2
