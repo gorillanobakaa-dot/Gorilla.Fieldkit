@@ -207,9 +207,8 @@ def windows_cultures(run=fkproc.run, platform=None):
     if (platform or sys.platform) != "win32":
         return None                         # Linux and macOS have no System.Speech: nothing to read here
     try:
-        # waiter: PowerShell answers in seconds; the limit only ends this read, nothing is killed or installed
         r = run(["powershell", "-NoProfile", "-NonInteractive", "-Command", WIN_CULTURES], capture_output=True,
-                text=True, timeout=60)
+                text=True, timeout=60)  # waiter: PowerShell answers in seconds; this limit only ends the read, nothing is installed
     except (OSError, subprocess.SubprocessError):
         return None
     if r.returncode != 0:
