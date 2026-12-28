@@ -51,6 +51,7 @@ from pathlib import Path
 
 from . import emit
 from . import mergeproof as mp
+from . import slowpart
 from . import strikes
 from . import train
 from fieldkit.core.settings import load_yaml
@@ -1273,10 +1274,15 @@ def progress_wait(gh, n, chunk_s=3600, ci_wait=None):
     ci_wait = ci_wait or (lambda: train.ci_wait(gh, n, chunk_s))
     count = getattr(gh, "finished_checks", None)
     seen = None
+    said = set()
     while True:
         res = ci_wait()
         if res.get("state") not in ("timeout", "pending") or count is None:
             return res
+        for part in getattr(gh, "slow_parts", lambda *a: [])(res.get("head"), time.time()):   # G19.484 step 3
+            if part["name"] not in said:
+                said.add(part["name"])
+                print(slowpart.wait_line(part), file=sys.stderr)
         now = count(res.get("head"))
         if now is None or (seen is not None and now <= seen):
             return res

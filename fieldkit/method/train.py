@@ -318,6 +318,21 @@ class GH:
         except (RuntimeError, ValueError):
             return None
 
+    def slow_parts(self, sha, now_ts):
+        """G19.484: the unfinished parts of `sha` that run past 3 x the middle of their finished sisters. Unreadable -> []."""
+        from fieldkit.method import slowpart
+        try:
+            return slowpart.slow_parts(self._check_times(sha), now_ts)
+        except (RuntimeError, ValueError):
+            return []
+
+    def _check_times(self, sha):
+        rc, out, err = self._gh("api", "--paginate", f"repos/{self.slug}/commits/{sha}/check-runs?per_page=100", "--jq",
+                                ".check_runs[] | {name,started_at,completed_at}")
+        if rc:
+            raise RuntimeError(err.strip())
+        return [json.loads(line) for line in out.splitlines() if line]
+
     def ci_started_after(self, sha, since):
         """True when a CI run for exactly `sha` started after ISO time `since` (main's head commit date): that run
         merged the then-current main, so it tested this combination. Unreadable -> False (fail closed)."""
