@@ -53,7 +53,7 @@ from ..core import ghhidden
 from ..github import replaced
 from . import emit
 from . import mergeproof as mp
-from . import planonly, strikes
+from . import planonly, slowpart, strikes
 
 LABEL = "fieldkit-ready"
 MARK = re.compile(r"<!-- fieldkit-(ready|not-ready) (\{.*?\}) -->")
@@ -543,6 +543,7 @@ def red_word(runs):
 def ci_verdict(runs, sha, need=NEED_OS, workflows=(), slug=""):
     if not runs:
         return "none", f"no CI run for {sha[:10]} yet"
+    runs, workflows = slowpart.settle(runs, workflows)
     rerun = [w["name"] for w in workflows or () if w.get("status") != "completed"]
     if rerun:
         return "pending", f"workflow run(s) not finished for {sha[:10]} (a re-run?): {', '.join(rerun[:3])}"
