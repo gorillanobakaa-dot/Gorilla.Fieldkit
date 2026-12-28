@@ -2,7 +2,7 @@
 #   fieldkit mutate --plan tests/gh_why_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_gh_why.py
 - file: fieldkit/github/why.py
   swap:
-  - '    if sib and age > FACTOR * max(sib):'
+  - '    if sib and age > bound:'
   - '    if False:'
   why: a job older than three times its slowest sibling must read HELD
 - file: fieldkit/github/why.py

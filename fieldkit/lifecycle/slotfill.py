@@ -711,8 +711,14 @@ def not_in_a_request(p, open_rows, waits, again=False):
         why = f"GitHub not read, no row started: {type(e).__name__} {e}".strip()
         waits.update({r["row"]: why for r in open_rows})
         return []
-    waits.update({r["row"]: WAITS_MERGE for r in open_rows if r["row"] in held})
+    # G19.498 step 5: the line names the pull request that holds the row
+    waits.update({r["row"]: f"{WAITS_MERGE} (pull request {held[r['row']]})" for r in open_rows if r["row"] in held})
     return [r for r in open_rows if r["row"] not in held]
+
+
+def _note_held(st, ready):
+    """G19.481 step 1: what the held list said for each row the round starts (a double build is read from this line)."""
+    st["start_held"] = {r["row"]: "held list read: no open pull request holds it" for r in ready}
 
 
 UNREAD_WORDS = "GitHub not read"
@@ -1289,9 +1295,20 @@ def _blocked(p, r, rows, ended, why, now=0):
     return False
 
 
+def _ended_for(ended, row):
+    """-> `ended`, or None when that job never reached the row: it gave no answer for it (G19.494)."""
+    from . import batchrows
+    if not ended or gave_answer(ended[1], row):
+        return ended
+    said = batchrows.whole(ended[1].get("note") or "")
+    word, detail = said.get(row, ("", ""))
+    return None if ended[1].get("status") == "done" or (word and not batchrows.reached(word, detail)) else ended
+
+
 def _last_job_says(p, led, r, rows, live, done_no_pr, ended, now=0):
     """-> (why the row waits for a change in its text or "", done_no_pr): the last job already gave the answer a new job
     would be paid for."""
+    ended = _ended_for(ended, r["row"])
     why = "" if live else said_blocked(ended, r["row"])
     if why:                                          # it ended with no PR because it was blocked, not because main has the work
         return (WAITS_BLOCKED if _blocked(p, r, rows, ended, why, now) else ""), False
@@ -1415,6 +1432,7 @@ def rule_slot_fill(p, cfg, st, ctx):
         # nothing had changed in between. A row whose text changed (a job wrote what is missing) is new work again.
         ready += _fresh_looks(p, ctx, exhausted, rows, waits, max(1, n_free) * per_job)
     ready = _gaps_still_there(p, ready, waits)
+    _note_held(st, ready)
     st["slots_next"] = next_words(True, "", ready, len(open_rows_now))   # G12.3: the hook shows it every turn
     if ready and n_free > 1:                         # owner 2026-12-14: few rows are split over every free slot,
         per_job = max(1, min(per_job, len(ready) // n_free))   # one row per slot while rows last: a refused brief must not leave a slot idle

@@ -371,3 +371,48 @@ def test_g19_490_two_repairs_that_both_add_lines_to_the_end_of_one_file_both_go_
     assert "# second" in text and "# first" in text, said
     assert len(L.entries(tree)) == 2
     assert L.again(tree) == [] and "# first" in (tree / "fieldkit/keeper.py").read_bytes().decode()
+
+
+def _run_copy_of(tree, tmp_path, commit=None):
+    """A site-packages folder holding the wheel built from `tree`, and the stamp that says so."""
+    site = tmp_path / "site-packages"
+    write(site, "fieldkit/keeper.py", OLD)
+    return site, {"source": str(tree), "commit": commit or git(tree, "rev-parse", "HEAD")}
+
+
+def test_g19_505_a_live_repair_reaches_the_copy_fk_runs_and_comes_off_there_too(two, tmp_path, monkeypatch):
+    tree, work = two
+    site, stamp = _run_copy_of(tree, tmp_path)
+    real = L.run_copy
+    monkeypatch.setattr(L, "run_copy", lambda t, g: real(t, g, stamp=stamp, purelib=site))
+    change(work, "fieldkit/keeper.py", "fieldkit/new_tool.py")
+    assert L.go_live(work, tree).startswith(L.LIVE)
+    assert (site / "fieldkit/keeper.py").read_bytes() == NEW.encode()
+    assert (site / "fieldkit/new_tool.py").read_bytes() == NEW.encode()
+    assert not list(site.rglob("*.live-tmp"))
+    assert L.off("fix/tries", tree) == "taken off: fix/tries"
+    assert (site / "fieldkit/keeper.py").read_bytes() == OLD.encode()
+    assert not (site / "fieldkit/new_tool.py").exists()
+
+
+def test_g19_505_a_copy_built_from_another_commit_or_folder_is_left_alone(two, tmp_path, monkeypatch):
+    tree, work = two
+    site, stamp = _run_copy_of(tree, tmp_path, commit="0" * 40)
+    assert L.run_copy(tree, stamp=stamp, purelib=site) is None                  # an older wheel: the update rebuilds it
+    good = dict(stamp, commit=git(tree, "rev-parse", "HEAD"))
+    assert L.run_copy(tree, stamp=good, purelib=site) == site
+    assert L.run_copy(tree, stamp=dict(good, source=str(work)), purelib=site) is None
+    assert L.run_copy(tree, stamp={}, purelib=site) is None
+    assert L.run_copy(tree, stamp=good, purelib=tmp_path / "no-such") is None
+    assert L.to_run_copy(tree, {"fieldkit/keeper.py"}, None) == 0
+    monkeypatch.setattr(L, "run_copy", lambda t, g: 1 / 0)
+    assert L._follow(tree, set(), L.installed._git) == 0                        # a fault there never fails the writer
+
+
+def test_g19_496_files_a_writer_left_missing_are_written_back_and_said_once(two, capsys):
+    tree, _ = two
+    with L.alone(tree):
+        (tree / "fieldkit/keeper.py").unlink()
+    assert (tree / "fieldkit/keeper.py").exists()
+    assert "1 missing file(s) written back" in capsys.readouterr().err
+    assert "fieldkit/keeper.py" in (L.folder(tree) / "restored.txt").read_text(encoding="utf-8")

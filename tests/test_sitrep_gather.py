@@ -106,3 +106,13 @@ def test_plan_codes_and_pr_numbers_in_titles_are_left_out_of_the_report():
     assert gather.plain("Add P35 and G11.45 fix (PR #12) row 4") == "Add and fix"
     text, chk = gather.render(facts(), "en")
     assert chk["ok"] and "P35" not in text and "pull request 12" not in text
+
+
+def test_a_line_another_tool_wrote_names_a_plan_row_in_plain_words_and_the_page_is_shown():
+    f = facts()
+    f["slots"] = "SLOTS 1 of 8 busy; 0 waiting - IDLE SLOT: slot_fill starts row G19.250 next"
+    text, chk = gather.render(f, "en")
+    assert chk["ok"], chk
+    assert "G19.250" not in text and "starts a plan row next" in text
+    assert gather.rows_plain("Rows G19.249, G19.250 and G19.252 wait") == "plan rows wait"
+    assert gather.rows_plain("1 of 8 busy (496b4f)") == "1 of 8 busy (496b4f)"

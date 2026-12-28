@@ -177,8 +177,8 @@ gates:
 - id: dont-list
   what: the don't list is sound (every rule in an area that exists, with its cost, what works and a proof file; every project links it)
   fn: fieldkit.method.mistakes:dont_gate
-  when: ["fieldkit/method/dont.yaml", "fieldkit/method/mistakes.py", "projects/*/project.yaml"]
-  reads: ["fieldkit/method/dont.yaml", "fieldkit/method/mistakes.py", "projects/*/project.yaml"]
+  when: ["fieldkit/method/dont.yaml", "fieldkit/method/mistakes.py", "projects/*/project.yaml", "tests/*", "docs/*"]
+  reads: ["fieldkit/method/dont.yaml", "fieldkit/method/mistakes.py", "projects/*/project.yaml", "tests/*", "docs/*"]
   fix: "repair the rule the finding names in fieldkit/method/dont.yaml (the areas are AREAS in fieldkit/method/mistakes.py)"
   source: "PR 2689 and PR 2723 (2026-12-23): an edit of the don't list went red in CI, each time a whole run for one line"
   timeout: 20
@@ -561,6 +561,7 @@ file_only_reasons:
   test_g19_267_degrade_not_park.py: "reads one skill page and tasks.py for the words of the degrade rule; a wrong sentence misleads and stops nothing, and the test runs in under a second in CI"
   test_g19_328_lookup_backoff.py: "reads release.yml for the retry words; a missing backoff only costs machines and stops nothing, and the test runs in under a second in CI"
   test_g19_304_snapshot.py: "reads one workflow file for the snapshot step: a red or green word, no run; it takes under a second in CI and a gate would repeat it"
+  test_g19_304_job_limits.py: "reads e2e.yml and one data file for the source of each job limit; a missing source misleads and stops nothing, and the test runs in under a second in CI"
   test_wakes.py: "reads two lifecycle sources and wakes.yaml, one second in CI; a new wake kind is added in the same change as its line in wakes.yaml, a gate would repeat the test"
   test_g19_327_pip_cache.py: "reads two workflow files for a cache line; a missing line only slows CI and the test runs in under a second in CI"
   test_g19_330_cost_numbers.py: "reads three source files for the words beside each cost number; a missing note misleads and stops nothing, and the test runs in under a second in CI"

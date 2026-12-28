@@ -326,6 +326,12 @@ class GH:
         except (RuntimeError, ValueError):
             return []
 
+    def start_copy(self, branch, spec):
+        """G19.484 step 2: a run of tests.yml for the one part `spec` ('windows:2') on a fresh machine. The first copy is
+        never cancelled. -> True when GitHub took it."""
+        rc, _, _ = self._gh("workflow", "run", "tests.yml", "--ref", branch, "-f", f"only_part={spec}")
+        return rc == 0
+
     def _check_times(self, sha):
         rc, out, err = self._gh("api", "--paginate", f"repos/{self.slug}/commits/{sha}/check-runs?per_page=100", "--jq",
                                 ".check_runs[] | {name,started_at,completed_at}")
@@ -1609,6 +1615,40 @@ def main_cover_all(runs, sha):
     return max(seen, key=lambda x: x[1].get("databaseId") or 0)       # the newest one decided; any other was only quick
 
 
+def covering_run(order, runs):
+    """Pure (G19.304 W132). `order`: main's first-parent commit shas, oldest first; `runs`: finished tests runs as
+    main_cover_all reads them. -> {sha: run id of the first finished, non-cancelled run at or after it, or None}.
+    A merge replaced in the queue has no run of its own; the newer run holds it. None = nothing covers it yet."""
+    done = [r for r in runs if r.get("status") == "completed" and r.get("conclusion") not in (None, "cancelled")]
+    out = {}
+    for i, sha in enumerate(order):
+        later = {x for x in order[i:]}
+        hit = [r for r in done if any(_same_commit(r.get("headSha"), x) for x in later)]
+        out[sha] = max((r.get("databaseId") or 0 for r in hit), default=None) if hit else None
+    return out
+
+
+def covered_merges(gh, run_head, sha):
+    """-> the merge shas between `sha` and the run that holds it (oldest first), [] when GitHub cannot say."""
+    try:
+        d = gh._json("api", f"repos/{gh.slug}/compare/{sha}...{run_head}") or {}
+    except (AttributeError, OSError, RuntimeError, ValueError):
+        return []
+    return [sha] + [c.get("sha", "") for c in d.get("commits") or [] if c.get("sha")]
+
+
+def main_answer(gh, sha=None, **kw):
+    """wait_main plus what the run covers (G19.304 W132): `covered` and `uncovered` merge shas when its own run was replaced."""
+    out = wait_main(gh, sha, **kw)
+    head = out.get("run_head")
+    if head and out.get("head") and not _same_commit(head, out["head"]):
+        order = covered_merges(gh, head, out["head"])
+        got = covering_run(order, [{"status": "completed", "conclusion": "success", "headSha": head, "databaseId": out.get("run") or 1}])
+        out["covered"] = [c for c, r in got.items() if r]
+        out["uncovered"] = [c for c, r in got.items() if not r]
+    return out
+
+
 def wait_main(gh, sha=None, max_wait_s=3600, base="main", sleep=time.sleep, clock=time.monotonic):
     """`ship ci-wait --main [SHA]`: one wake when the main run that tested SHA (default: main's head now) has ended.
     Long horizon: only the waiter gives up (max_wait_s, state pending); no run is cancelled or re-run."""
@@ -2379,7 +2419,7 @@ def main(argv=None, prog="fieldkit ship"):
                 return 2
             on_main = a.sha or ("" if not a.pr or a.pr < RUN_ID_FROM else run_on_main(gh_, a.pr, a.base))
             if a.main or on_main:                     # G15.15: a main run belongs to a merged PR; wait on main itself
-                r = wait_main(gh_, on_main or None, a.max_wait * 60, base=a.base)
+                r = main_answer(gh_, on_main or None, max_wait_s=a.max_wait * 60, base=a.base)
                 emit(r, a.json, _ci_wait_lines)
                 return 0 if r["ok"] else 3
             if a.pr >= RUN_ID_FROM:
