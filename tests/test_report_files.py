@@ -1,6 +1,5 @@
 """G17.52: a job's full report has its own file; the ledger keeps a short line; a month has its own ledger file."""
 import json
-import time
 from pathlib import Path
 
 import pytest
@@ -53,26 +52,32 @@ def test_read_with_100000_old_jobs_touches_only_the_current_file(life):
         for i in range(100_000):
             f.write(json.dumps({"id": f"T-{i}", "status": "done", "note": "n" * 60}) + "\n")
         f.write(json.dumps({"id": "LIVE", "status": "started"}) + "\n")
+    import builtins
     from memhelp import peak as _peak
-    t = []
+    opened = []
+    real_open = builtins.open
+
+    def counting_open(file, *a, **k):
+        opened.append(str(file))
+        return real_open(file, *a, **k)
 
     def both():
         tasks._CACHE.clear()
-        t.append(time.perf_counter())
         first = tasks.ledger()                                          # the one read that carries over
         tasks._CACHE.clear()
-        t.append(time.perf_counter())
-        again = tasks.ledger()                                          # an ordinary call afterwards
-        t.append(time.perf_counter())
+        builtins.open = counting_open
+        try:
+            again = tasks.ledger()                                      # an ordinary call afterwards
+        finally:
+            builtins.open = real_open
         return first, again
 
     out = []
     peak = _peak(lambda: out.append(both()), 250e6) / 1e6
     first, again = out[-1]
-    t0, t1, t2 = t[-3:]
-    print(f"carry-over {t1 - t0:.2f}s, ordinary read {t2 - t1:.4f}s, peak {peak:.0f} MB")
     assert set(first) == set(again) == {"LIVE"}
-    assert t2 - t1 < 0.5
+    assert opened, "the case: the ordinary read opened the current file"      # the count is only proof if it saw reads
+    assert not [f for f in opened if f.endswith(tasks.LEGACY)]                  # the 100,000 old lines are never opened
     assert peak < 250
 
 
