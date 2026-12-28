@@ -1090,6 +1090,9 @@ def _tries_word(led, row, mine):
     return "tries counted by starts, real tries fewer: starts again"
 
 
+WAITS_RELEASE = re.compile(r"(?i)(left: |waits? )(for )?(the )?(next )?(public )?release|NOT verified until released")
+
+
 def idle_reasons(p, st, ctx):
     """G15.20: why the open rows could not start, in counts, for the SLOTS IDLE line.
     G17.87 (2026-12-23): the line said "51 other" of 80 open rows. Most were rows whose job was DONE and whose pull
@@ -1110,6 +1113,8 @@ def idle_reasons(p, st, ctx):
             k = "has a job"
         elif ctx["now"] - m.get("refused", -REFUSED_AGAIN_S) < REFUSED_AGAIN_S:
             k = "refused, waits"
+        elif WAITS_RELEASE.search(r.get("what") or "") or WAITS_RELEASE.search(str(r.get("state") or "")):
+            k = "waits for the release"        # G19.494 step 4: apart from rows a job can work on
         else:
             k = "other"
         k = _reason_group(k)
