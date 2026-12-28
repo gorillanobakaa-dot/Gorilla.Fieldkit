@@ -81,7 +81,22 @@ def min_hours():
 
 def hotfix_limit():
     limit = _cfg().get("hotfix_limit")
-    return limit if type(limit) is int and limit > 0 else 1
+    if type(limit) is not int or limit <= 0:
+        raise ConfigUnreadable("hotfix_limit in releasegate.yaml is not a positive whole number: "
+                               "fix the hotfix_limit value in releasegate.yaml, then retry")
+    return limit
+
+
+def _cap_for(hotfix):
+    return hotfix_limit() if hotfix else 0
+
+
+def limit_in_force():
+    """The hotfix limit for a status line: the number, or the words that say the setting is broken."""
+    try:
+        return hotfix_limit()
+    except ConfigUnreadable as exc:
+        return f"unreadable: {exc}"
 
 
 def system_of(tag, systems=None):
@@ -217,7 +232,7 @@ def record_hotfix_attempt(slug, tag, why, systems):
     _record(slug, tag, why, time.time(), systems)
 
 
-def _reserve_hotfix(slug, tag, why, systems, now, hours, *, candidate_platforms=()):
+def _reserve_hotfix(slug, tag, why, systems, now, hours, *, limit, candidate_platforms=()):
     from .. import admission
 
     try:
@@ -228,7 +243,6 @@ def _reserve_hotfix(slug, tag, why, systems, now, hours, *, candidate_platforms=
         try:
             window = now - hours * 3600
             history = [h for h in _hotfixes() if h["repo"].casefold() == slug.casefold() and h["t"] > window]
-            limit = hotfix_limit()
             aliases = _cfg().get("systems") or {}
             known_systems = set(aliases.values()) | set(candidate_platforms)
             reserve = set()
@@ -264,13 +278,14 @@ def guard(slug, tag="", hotfix="", last=None, now=None, hours=None, *, platforms
     them, or None for tests; otherwise gh is asked. Only a release for the SAME system counts. A gh failure fails
     closed."""
     now = time.time() if now is None else now
+    hotfix = hotfix or os.environ.get("FIELDKIT_HOTFIX", "")
     try:
         hours = min_hours() if hours is None else hours
         aliases = _cfg().get("systems") or {}
+        hotfix_cap = _cap_for(hotfix)                           # W221: a broken limit fails closed, never becomes 1
     except ConfigUnreadable as exc:
         return {"ok": False, "state": "gate-config-unreadable", "tag": tag, "error": str(exc),
                 "next": "fail closed: restore fieldkit/method/releasegate.yaml, then retry"}
-    hotfix = hotfix or os.environ.get("FIELDKIT_HOTFIX", "")
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", slug or ""):      # a local or non-GitHub remote has no GitHub releases to count
         return {"ok": True, "state": "gate-not-github", "tag": tag}
     if last is None:
@@ -303,7 +318,7 @@ def guard(slug, tag="", hotfix="", last=None, now=None, hours=None, *, platforms
     if hotfix:
         if published_only:
             counts = _published_hotfix_quota(rows, blocked, aliases, requested, now, hours)
-            limit = hotfix_limit()
+            limit = hotfix_cap
             for system, count in sorted(counts.items()):
                 if count >= limit:
                     return {"ok": False, "state": "hotfix-used", "tag": tag,
@@ -311,7 +326,8 @@ def guard(slug, tag="", hotfix="", last=None, now=None, hours=None, *, platforms
                                      f"{system or 'tags without an operating-system suffix'}",
                             "next": "wait for a hotfix to age out or for the regular release window"}
             return {"ok": True, "state": "hotfix", "tag": tag, "hotfix": hotfix, "systems": blocked}
-        return _reserve_hotfix(slug, tag, hotfix, blocked, now, hours, candidate_platforms=requested)
+        return _reserve_hotfix(slug, tag, hotfix, blocked, now, hours, limit=hotfix_cap,
+                               candidate_platforms=requested)
     affected = ", ".join(sorted(blocked)) or "releases without a system in the tag"
     return {"ok": False, "state": "batch-window", "tag": tag,
             "error": f"{slug} published {last[0]} {age:.1f} h ago (window {hours:g} h for {affected})",
