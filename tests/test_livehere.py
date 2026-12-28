@@ -416,3 +416,16 @@ def test_g19_496_files_a_writer_left_missing_are_written_back_and_said_once(two,
     assert (tree / "fieldkit/keeper.py").exists()
     assert "1 missing file(s) written back" in capsys.readouterr().err
     assert "fieldkit/keeper.py" in (L.folder(tree) / "restored.txt").read_text(encoding="utf-8")
+
+
+def test_g19_505_the_line_says_what_reached_the_fk_copy(tmp_path, monkeypatch):
+    monkeypatch.setattr(L, "run_copy", lambda tree, git=None: None)
+    assert "waits for the next update" in L._run_copy_word(tmp_path, f"{L.LIVE}: x", None)
+    assert L._run_copy_word(tmp_path, f"{L.NOT}: x", None) == ""
+    there = tmp_path / "site"
+    (tmp_path / "fieldkit").mkdir()
+    (tmp_path / "fieldkit/a.py").write_text("new\n")
+    monkeypatch.setattr(L, "run_copy", lambda tree, git=None: there)
+    monkeypatch.setattr(L, "_live_files", lambda tree: {"fieldkit/a.py"})
+    assert "1 file(s) reached" in L._run_copy_word(tmp_path, f"{L.LIVE}: x", None)
+    assert (there / "fieldkit/a.py").read_text() == "new\n"
