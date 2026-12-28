@@ -174,6 +174,7 @@ def test_a_refused_inbox_is_tried_again_and_a_silent_voice_is_written_down(tmp_p
     assert len(filed) == 1
 
 
+
 def test_an_action_named_while_the_owner_is_told_survives(tmp_path):
     _open(tmp_path)
 
@@ -182,6 +183,16 @@ def test_an_action_named_while_the_owner_is_told_survives(tmp_path):
     _said_filed(tmp_path, 20, say=say)
     assert L._state(tmp_path)[CAUSE]["acted"] == 21 * MIN
     assert L.chain(tmp_path)["ok"]
+
+
+def test_an_alarm_nobody_read_because_zero_is_stopped_reaches_the_owner_at_20_minutes(tmp_path):
+    said, filed = [], []
+    assert _tick(tmp_path, 0, said, filed) == []           # the alarm stands, no note was ever read or answered
+    assert L._state(tmp_path)[CAUSE]["open"] is not None   # the case is there: an episode with no answer
+    assert _tick(tmp_path, 19, said, filed) == []
+    assert _tick(tmp_path, 20, said, filed) == [CAUSE]
+    assert said == ["9 of 34 machines for 20 minutes, the AI could not be told"]
+    assert len(filed) == 1
 
 
 def test_g19_471_an_answer_to_an_alarm_that_already_ended_is_not_called_bare(tmp_path):

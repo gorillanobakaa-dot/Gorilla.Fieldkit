@@ -111,6 +111,22 @@ def test_note_loop_records_this_run():
     assert rows and rows[-1]["name"] == "hog watch" and rows[-1]["cpu_s"] >= 0
 
 
+def test_g19_491_a_look_pays_only_what_it_cost_itself(monkeypatch):
+    """2026-12-28 03:17: the look for merged rows cost 51 CPU-seconds in 274 programs; the look for free job places ran
+    next in the same process, started nothing and was billed the same 51: it rested 7 minutes instead of 1."""
+    kids = iter(({"kids_cpu_s": 50.0, "starts": 200, "procs": 270}, {"kids_cpu_s": 56.0, "starts": 210, "procs": 280},
+                 {"kids_cpu_s": 60.0, "starts": 220, "procs": 290}))
+    monkeypatch.setattr(registry, "children_cost", lambda own: next(kids))
+    registry.note_loop("keeper flip look", part=True)
+    registry.note_loop("keeper slot look", part=True)
+    registry.note_loop("keeper tick")
+    flip, slot, whole = registry.loops()[-3:]
+    assert (flip["kids_cpu_s"], flip["procs"]) == (50.0, 270), "the first look pays for all it started"
+    assert (slot["kids_cpu_s"], slot["starts"], slot["procs"]) == (6.0, 10, 10), "the next look pays only its own"
+    assert slot["cpu_s"] == round(slot["own_cpu_s"] + slot["kids_cpu_s"], 2) and slot["cpu_s"] < 16, "the rest rule reads cpu_s"
+    assert whole["kids_cpu_s"] == 60.0, "a whole round is one run of one process: it pays for all of it"
+
+
 def test_a_costly_look_names_its_costly_part(monkeypatch):
     clock = iter((2.0, 9.0, 9.5))
     monkeypatch.setattr(time, "process_time", lambda: next(clock))

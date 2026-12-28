@@ -64,3 +64,12 @@
 - file: fieldkit/hog/registry.py
   swap: ["    if not left or not last:\n        return \"\"\n    return (f\"{name}: resting", "    return (f\"{name}: resting"]
   why: "G19.157: a loop that does not rest says nothing about a rest"
+- file: fieldkit/hog/registry.py
+  swap: ["        if part:", "        if not part:"]
+  why: "G19.491 each look of a resting keeper pays for the looks before it and rests 7 to 34 minutes for work it did not do"
+- file: fieldkit/hog/registry.py
+  swap: ["            row[k] = round(max(0, row[k] - was), 2)", "            row[k] = round(max(0, row[k]), 2)"]
+  why: "G19.491 the earlier looks' cost is not taken off"
+- file: fieldkit/hog/registry.py
+  swap: ["    row[\"cpu_s\"] = round(row[\"own_cpu_s\"] + row[\"kids_cpu_s\"], 2)", "    pass"]
+  why: "G19.491 the rest rule reads cpu_s: it would still hold the whole process"

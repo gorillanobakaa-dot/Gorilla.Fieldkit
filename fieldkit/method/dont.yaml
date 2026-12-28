@@ -2581,6 +2581,11 @@ rules:
     cost: "2026-12-27 audit W140: the owner or Zero started the build again by hand after every repair of the installed copy."
     do: "emerge.runner waits for the repair branch to reach origin/main (repair_merged), then runs the stage again in the same call; only the waiter gives up (merge_wait_s), nothing is cancelled."
     proof: "tests/test_emerge.py"
+  - id: loop.a-row-is-held-by-the-pull-request-that-names-it
+    dont: "Take a row as free because no open pull request changes its file."
+    cost: "2026-12-27: Zero built G19.470 in pull request 3703, whose file reached main in another one; the keeper started a second paid job on the same row (pull request 3729, closed)."
+    do: "keeper._rows_held also counts every row id an open pull request names in its title or commit headlines (_rows_named)."
+    proof: "tests/test_row_named_holds.py"
   - id: loop.a-standing-alarm-is-told-again-when-it-opens-again
     dont: "Send an alarm to the AI once per episode of the measurement when the alarm ladder keeps episodes of its own: a cause that stands for weeks is told once and never again."
     cost: "2026-12-27 22:17: red share (sent 2026-12-13), queue time (sent 2026-12-24) and old findings (sent 2026-12-17) were said to the owner as 'the AI could not be told' after 42 minutes; Zero had no note of any of them that day."
@@ -2661,3 +2666,28 @@ rules:
     cost: "2026-12-28 04:34-04:51: the tested batch merged six minutes before its prepared successor was ready; the new run built a second batch for 16 minutes and GitHub tested nothing for 17 minutes with 10 green pull requests waiting."
     do: "batch.preparer_ended: the run looks at the preparer's lock (held by the system while that process lives) and waits for it, then sends the prepared batch."
     proof: "tests/batch_prepare_mutations.yaml"
+  - id: loop.a-network-error-is-queued-not-counted-out
+    dont: "Count a network-only push or tag failure as a refusal, or give it a fixed number of tries and let it drop."
+    cost: "2026-12-27 audit G19.321: a branch push and a tag push gave up after five tries; 'Connection refused' matched the word refused and was never retried."
+    do: "ship.refused_not_network returns False for a network word; the failure is queued in the retry journal (note_retry) and the keeper sends it again."
+    proof: "tests/g19_321_mutations.yaml"
+  - id: loop.a-look-pays-only-its-own-cost
+    dont: "Bill each of several looks of one process the whole process so far."
+    cost: "2026-12-28 03:17-03:57: a look that started nothing paid the 51 CPU-seconds of the look before it and rested 7 minutes instead of 1; the red look rested 34; 2 of 8 job places busy with 65 rows ready."
+    do: "registry.note_loop(name, part=True) writes only what the process cost since its last part; keeper._resting_part uses it."
+    proof: "tests/watcher_budget_mutations.yaml"
+  - id: session.a-job-reads-github-with-the-reader
+    dont: "End a row as blocked because plain gh has no sign-in in a job."
+    cost: "2026-12-28 04:20: rows G19.132, G19.281, G19.452, G19.455 and G19.148 stood blocked up to a day on 'gh not signed in'; `fk gh pr N` and `fk gh log RUN` worked in the job's environment all along."
+    do: "The row brief names the reader (`fk gh pr N`, `fk gh runs`, `fk gh log RUN`) before the request file; a job reads GitHub with it."
+    proof: "tests/row_rechecked_before_start_mutations.yaml"
+  - id: tool.a-live-change-keeps-the-keeper-reading
+    dont: "Put a change to the keeper's files live on this computer without one real read of GitHub before and after it."
+    cost: "2026-12-28 04:06-04:21: a job's change went live when Zero re-sent its branch; GitHub refused the keeper's question (1,000,000 nodes), no plan row started, 7 of 8 job places stood free for 15 minutes."
+    do: "livehere.go_live reads the open pull requests with the tree's own keeper before and after a change to fieldkit/lifecycle or fieldkit/github; what read before and no longer reads is taken off again."
+    proof: "tests/livehere_mutations.yaml"
+  - id: session.read-a-branch-before-sending-it-again
+    dont: "Send another job's branch again (ship push --auto) without reading its diff first."
+    cost: "2026-12-28 04:06: Zero joined main into a job's branch and sent it; the send put the job's unread change live here and it stopped every row start for 15 minutes."
+    do: "Read `git diff origin/main...HEAD` of the branch first; a change to the keeper is tried with one real read (the live-here tool now does it)."
+    proof: "docs/plan/rows/G19.493.md"
