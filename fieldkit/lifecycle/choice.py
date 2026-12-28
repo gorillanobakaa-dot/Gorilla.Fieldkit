@@ -509,6 +509,11 @@ def live_run(rows=None, data=None, finder=None, run=fkproc.run, now=None, where=
             text = ((getattr(p, "stdout", "") or "") + (getattr(p, "stderr", "") or "")).strip()
             ok = getattr(p, "returncode", 1) == 0 and bool(
                 re.search(r"\bOK\b", (getattr(p, "stdout", "") or "").upper()))
+        except subprocess.TimeoutExpired:  # slow is not failed (G19.277 W52): no verdict, run it again
+            out[name] = {"result": "SLOW", "at": ts, "where": where,
+                         "why": f"no answer in {cap} s: slow, not failed. Run `fieldkit models menu --live-run` again, "
+                                "or raise live_run_seconds in choice.yaml"}
+            continue
         except Exception as e:  # a hung or missing agent is a FAIL with its reason, never a crash
             ok, text = False, f"{type(e).__name__}: {e}"
         out[name] = {"result": "PASS" if ok else "FAIL", "at": ts, "where": where,
