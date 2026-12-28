@@ -2,8 +2,8 @@
 #   fieldkit mutate --plan tests/false_green_blocks_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_false_green_blocks.py
 - file: fieldkit/lifecycle/choice.py
   swap:
-  - re.search(r"\bOK\b", (getattr(p, "stdout", "") or "").upper())
-  - '"OK" in (getattr(p, "stdout", "") or "").upper()'
+  - re.search(r"\bOK\b", so.upper())
+  - '"OK" in so.upper()'
   why: the live check passes on the letters OK inside TOKEN
 - file: fieldkit/lifecycle/onestart.py
   swap:
