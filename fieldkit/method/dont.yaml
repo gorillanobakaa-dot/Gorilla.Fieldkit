@@ -2716,3 +2716,8 @@ rules:
     cost: "2026-12-28 05:48: two live changes were put on within 83 seconds while eight jobs sent repairs; fieldkit/cli.py and fieldkit/review_view.py were gone and every Fieldkit command on this computer failed until Zero put them back by hand (about two minutes)."
     do: "livehere.alone: every writer (go live, take off, settle) holds one system lock and waits for the one before it; when it leaves, each file the commit has and the folder lacks is written back."
     proof: "tests/livehere_mutations.yaml"
+  - id: gate.a-proof-row-stands-with-the-test-that-reaches-its-line
+    dont: "Put a proof row into a list whose tests never run the line it swaps, or leave a row behind when a change moves what its test proves."
+    cost: "2026-12-28 05:41: the proofs run on main was red a fourth time in a row on three such rows (one named a line its test never reached, one stood in the wrong list, one lost its test when the next batch began to be built early); release 0.12.4 cannot be called ready while it is red."
+    do: "Run the row's own list before sending (fieldkit mutate --plan LIST -- the command in the list's first line); a row that survives moves to the list of the test that reaches it, or gets that test."
+    proof: "docs/plan/rows/G19.497.md"

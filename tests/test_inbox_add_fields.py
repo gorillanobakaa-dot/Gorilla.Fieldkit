@@ -66,6 +66,17 @@ def test_the_end_of_a_recording_still_reaches_the_owner(monkeypatch):
     _filed("a long job")
 
 
+def test_rule_item_without_a_counted_refuses_line_is_refused():
+    r = inbox.add("Approve a 10-branch limit", "w", kind="hardline", explain=FULL)
+    assert r["routed"] == "refused" and "--refuses" in r["why"]
+
+
+def test_rule_item_with_a_counted_refuses_line_is_not_refused_for_it():
+    r = inbox.add("Approve a 10-branch limit", "w", kind="hardline",
+                  explain={**FULL, "refuses": "2 tools: the cleaner is held until split"})
+    assert "--refuses" not in r.get("why", "")
+
+
 def test_g19_306_an_answered_question_leaves_the_count_and_the_next_is_asked():
     from fieldkit.github import findings
     def row(i, cost, asked=None):

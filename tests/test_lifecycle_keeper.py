@@ -935,3 +935,15 @@ def test_g19_311_the_job_end_refill_runs_with_the_variables_a_headless_job_carri
     # every variable the guard reads is stripped by the caller, or is the switch itself
     read = set(re.findall(r"FIELDKIT_[A-Z_]+", inspect.getsource(keeper.hook_off).split('"""', 2)[2]))
     assert read - {"FIELDKIT_KEEPER_HOOK"} <= set(keeper.REFILL_STRIPS), read
+
+
+def test_g19_497_a_batch_run_that_still_works_gets_no_second_run_beside_it(monkeypatch, tmp_path):
+    """Only an OPEN tested batch lets the next one be built (G19.476). A run that is still joining holds the queue alone."""
+    from fieldkit.method import batchwatch
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
+    (tmp_path / "batch-inflight.json").write_text(json.dumps({"at": 1000, "pid": 4242}), encoding="utf-8")
+    prs = [{"number": n, "headRefOid": str(n) * 8, "headRefName": f"fix/{n}", "baseRefName": "main",
+            "autoMergeRequest": {"mergeMethod": "MERGE"}, "mergeStateStatus": "BEHIND", "labels": []} for n in (1, 2)]
+    d = batchwatch.decide(prs, parked=lambda b: False, now=1060, alive=lambda pid: pid == 4242)
+    assert d["action"] == "none" and "never two batches at once" in d["why"], d
+    assert batchwatch.decide(prs, parked=lambda b: False, now=1060, alive=lambda pid: False)["action"] == "run"
