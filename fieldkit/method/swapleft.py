@@ -22,30 +22,32 @@ def _swap_rows(text):
             if isinstance(m, dict) and m.get("file") and len(m.get("swap") or []) == 2]
 
 
+def _changed(root):
+    out = set()
+    for args in (("diff", "--name-only", "HEAD"), ("diff", "--name-only", "--cached")):
+        out |= set(_git(root, *args)[1].splitlines())
+    out.discard("")
+    return out
+
+
+def _text(path):
+    try:
+        return path.read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        return ""
+
+
 def swap_left(root="."):
     """-> [(plan, row, file)] where a changed file holds a row's NEW text and not its OLD."""
     root = Path(root)
-    changed = set()
-    for args in (("diff", "--name-only", "HEAD"), ("diff", "--name-only", "--cached")):
-        changed |= set(_git(root, *args)[1].splitlines())
-    changed.discard("")
+    changed = _changed(root)
     out = []
-    if not changed:
-        return out
-    for p in sorted(root.glob(PLAN_GLOB)):
-        try:
-            text = p.read_bytes().decode("utf-8")
-        except (OSError, UnicodeDecodeError):
-            continue
+    for p in sorted(root.glob(PLAN_GLOB)) if changed else []:
+        text = _text(p)
         if not any(f in text for f in changed):
             continue
         for n, f, old, new in _swap_rows(text):
-            if f not in changed:
-                continue
-            try:
-                body = (root / f).read_bytes().decode("utf-8")
-            except (OSError, UnicodeDecodeError):
-                continue
+            body = _text(root / f) if f in changed else ""
             if new and new not in old and old not in body and new in body:
                 out.append((p.relative_to(root).as_posix(), n, f))
     return out
