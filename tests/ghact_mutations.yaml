@@ -50,3 +50,8 @@
   - '    empty = p.get("files") == 0 '
   - '    empty = True '
   why: a pull request with work inside is closed on words alone
+- file: fieldkit/github/ghact.py
+  swap:
+  - '    if b := batch.in_open_batch(".", n):'
+  - '    if False:'
+  why: no update for a member of a batch still in its tests (a red head on merging work)
