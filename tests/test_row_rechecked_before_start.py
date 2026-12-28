@@ -422,6 +422,16 @@ def test_g19_487_a_job_that_merged_a_part_used_no_try(tmp_path):
     assert slotfill.merged_a_part({"note": "ROWS: F4=partly:3563"}, "F5", merged) is False, "another row's part is not this row's"
 
 
+def test_g19_501_the_same_merged_part_named_again_is_a_used_try(tmp_path):
+    """2026-12-28 08:03 to 08:18: four jobs on G19.483, each `partly:3909`, each free, the row started again at once."""
+    led = {f"J{i}": job(tmp_path, f"1{i}:01:00", rows="F5", note="ROWS: F5=partly:3909") for i in range(4)}
+    full = {"tries": slotfill.MAX_TRIES}
+    assert slotfill.parts_moved(list(led.values()), "F5", lambda n: True) == 1
+    assert slotfill.real_tries(led, "F5", full, 4, lambda n: True) == 3, "one step moved; three jobs added nothing"
+    led["J4"] = job(tmp_path, "15:01:00", rows="F5", note="ROWS: F5=partly:3909")
+    assert slotfill.real_tries(led, "F5", full, 5, lambda n: True) == slotfill.MAX_TRIES, "the fifth such job ends it"
+
+
 def test_g19_458_the_plan_count_says_how_many_rows_wait_for_their_mark(tmp_path, monkeypatch):
     from fieldkit import masterplan
     monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path / "k"))
