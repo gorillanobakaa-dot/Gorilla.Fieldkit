@@ -59,6 +59,9 @@ FILES = {
     # every repair adds a rule to this one file (2026-12-23 14:48: the train left PR 2707 out, "a real conflict in
     # fieldkit/method/dont.yaml"; that PR then waits a whole further batch)
     "fieldkit/method/dont.yaml": "dont",
+    # every repair also adds a mistake record at the END of this one file (2026-12-29: 16 times a bundle left a pull
+    # request out for "a real conflict in fieldkit/method/mistakes.yaml"; each then waited a further bundle or a repair job)
+    "fieldkit/method/mistakes.yaml": "mistakes",
     # two jobs each write the state of one plan row (2026-12-24: 5 of the 6 pull requests a batch would leave out)
     "docs/plan/rows/*.md": "planrow",
     "docs/plan/done/*.md": "planrow",                 # a finished row (G19.166)
@@ -78,6 +81,7 @@ FILES = {
 STARTS = {"trace": re.compile(r"^([A-Za-z0-9][\w.-]*):"),
           "cards": re.compile(r"^- id:\s*(\S+)"), "groups": re.compile(r"^  - name:\s*(\S+)"),
           "signatures": re.compile(r"^- id:\s*(\S+)"), "dont": re.compile(r"^  - id:\s*(\S+)"),
+          "mistakes": re.compile(r"^  - id:\s*(\S+)"),
           "cookbook": re.compile(r"^  - id:\s*(\S+)"),    # one procedure; its steps sit deeper and stay inside it
           "parity": re.compile(r"^(    - id: .+|  [a-z][\w-]*:)$")}      # a capability row, or the head of a command
 # one line per entry, keyed by the id the line starts with
@@ -98,6 +102,7 @@ SETS = {"testmap": re.compile(r"""^- \{?["']?glob["']?:\s*["']?([^"',}\s]+)"""),
 # the top-level key that holds a file's list of entries, and the field that names one entry
 LISTS = {"cards": ("tools", "id"), "groups": ("groups", "name"), "signatures": ("signatures", "id"),
          "dont": ("rules", "id"), "cookbook": ("procedures", "id")}
+LISTS["mistakes"] = ("entries", "id")     # G19.569: the mistake records, one `- id:` block each under `entries:`
 SCRIPT = "fieldkit/method/mergedriver.py"
 
 

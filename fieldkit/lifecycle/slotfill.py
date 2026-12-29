@@ -465,8 +465,8 @@ def brief_text(row, plan_row_text=""):
                        state=row["state"]) + open_text(row)
     if GAP_ROW_ID.match(str(row["row"])):
         out += GAP_ROW_TRACK.format(row=row["row"], rows=ROWS_REL)
-    from fieldkit.lifecycle import needs
-    return out + needs.proofs_line(text)       # G19.509 step 1
+    from fieldkit.lifecycle import needs, runlogs
+    return out + runlogs.line(row["row"]) + needs.proofs_line(text)       # G19.509 step 1; G19.555 the log it asked for
 
 
 OPEN_TEXT = """
@@ -1513,12 +1513,30 @@ def _look_again(p, r, mine, now):
     last = max(mine.get("blocked_at", 0), mine.get("at", 0))
     if mine.get("blocked_n", 1) < 2 and mine.get("at", 0) < mine.get("blocked_at", 0):
         return "one job called it blocked: a second job checks that reason"
+    got = _run_log(p, r["row"], mine)
+    if got:
+        return f"the kept logs of the run it names are in {got}"
     why = mine.get("blocked_why") or ""
     # G19.553 (2): a release is read always; a reason over at the block (a merged request) frees the row only when it was open then
     over = released(p, r["row"], why) if mine.get("blocked_open") else _release_over(p, why)
     if over:
         return f"{over}: what the row waited for is over"
     return "a day passed: the reason is checked again" if now - last >= AGAIN_AFTER_TRIES_S else ""
+
+
+def _run_log(p, row, mine):
+    """G19.555 -> the folder with the kept logs of the GitHub run the blocked reason names, fetched by the keeper; ''
+    when it names none or GitHub gave none. Asked once for a blocked answer, never a download a round; the row is
+    free until a newer job answers."""
+    from . import runlogs
+    run, ask = runlogs.named(mine.get("blocked_why") or ""), getattr(p, "run_log", None)
+    if not run or not ask:
+        return ""
+    if mine.get("run_log_job") != mine.get("blocked_job"):
+        mine.update(run_log_job=mine.get("blocked_job"), run_log=ask(run) or "")
+        if mine["run_log"]:
+            runlogs.give(row, run, mine["run_log"])
+    return mine.get("run_log") or ""
 
 
 def _forget_block(rows, r, ended, live):

@@ -27,6 +27,6 @@ def test_g19_240_a_low_day_with_open_rows_writes_one_repair_row(tmp_path, monkey
     keeper.rule_place_day(P(list(range(rows))), {}, st, ctx)
     f = tmp_path / "state" / "gaps" / "rows" / "G11.45-places-low.md"
     assert f.is_file() is written
-    assert st["place_days"] == [{"at": NOW, "pct": used, "rows": rows}]
+    assert st["place_days"] == [{"at": NOW, "pct": used, "rows": rows, "used": used, "offered": 100}]
     keeper.rule_place_day(P(list(range(rows))), {}, st, ctx)
     assert len(st["place_days"]) == 1

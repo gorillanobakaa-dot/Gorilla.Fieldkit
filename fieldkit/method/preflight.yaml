@@ -183,6 +183,15 @@ gates:
   source: "PR 2689 and PR 2723 (2026-12-23): an edit of the don't list went red in CI, each time a whole run for one line"
   timeout: 20
 
+- id: new-rule-proof
+  what: a don't rule new on the branch names a proof file that exists (never `open:`), so no new rule is words only
+  fn: fieldkit.method.ruleproofs:new_rules_gate
+  when: ["fieldkit/method/dont.yaml", "fieldkit/method/ruleproofs.py"]
+  reads: ["fieldkit/method/dont.yaml", "fieldkit/method/ruleproofs.py"]
+  fix: "in fieldkit/method/dont.yaml set the new rule's `proof` to a test or gate file that exists; count with `fieldkit lessons proofs`"
+  source: "row G19.544 (2026-12-29): 60 of 594 rules had no check that runs"
+  timeout: 20
+
 - id: row-sets
   what: every changed test map or proof-row file is a list of rows that loads, each row cut out once
   fn: fieldkit.method.mergedriver:rowset_gate
@@ -627,6 +636,7 @@ ci_steps:
 # file_only_reasons: a CI test file that only reads repository files and has no push gate says here why none exists
 # (G19.159 part 2); `fk preflight-audit` fails (exit 3) on a file with neither a gate nor a reason here.
 file_only_reasons:
+  test_learning_group.py: "reads docs/groups.yaml and tools.yaml for the learning group and the learning-harness card: a missing line misleads and stops nothing, and the test runs in under a second in CI"
   test_g19_288_brakes_reasons.py: "reads four source files for the comment beside each brake number; a missing note misleads and stops nothing, and the test runs in under a second in CI"
   test_g19_267_degrade_not_park.py: "reads one skill page and tasks.py for the words of the degrade rule; a wrong sentence misleads and stops nothing, and the test runs in under a second in CI"
   test_g19_328_lookup_backoff.py: "reads release.yml for the retry words; a missing backoff only costs machines and stops nothing, and the test runs in under a second in CI"

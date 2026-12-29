@@ -456,9 +456,23 @@ def _cmd_learned(a):
 
 def _cmd_wire(a):
     from . import lessonwire, mistakes
-    tab = lessonwire.table(mistakes.load().get("entries") or [], ROOT)
-    print(json.dumps(tab) if a.json else "\n".join(lessonwire.lines(tab)))
+    entries = mistakes.load().get("entries") or []
+    tab = lessonwire.table(entries, ROOT)
+    if a.json:
+        print(json.dumps({"table": tab, "offers": lessonwire.offers(entries, ROOT)}))
+        return 0
+    print("\n".join(lessonwire.lines(tab)))
+    for n, offered in lessonwire.offers(entries, ROOT).items():
+        for o in offered[:3]:
+            print(f"OFFER {n}: add a check for {o['id']} ({o['why']})")
     return 0
+
+
+def _cmd_notice(a):
+    from . import notice
+    found = notice.pairs(notice.rows_of(ROOT))
+    print(json.dumps(found) if a.json else "\n".join([f"{f['row']}: {f['what_happened']}" for f in found] + [f"{len(found)} pair(s) disagree"]))
+    return 3 if found else 0
 
 
 def _cmd_proofs(a):
@@ -470,7 +484,7 @@ def main(argv=None, prog="fieldkit lessons"):
     import argparse
     ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n\n")[0])
     ap.add_argument("action", choices=["record", "check", "rate", "add", "collect", "causes", "fixcheck", "slip", "mistake",
-                                           "dont", "learned", "proofs", "wire"])
+                                           "dont", "learned", "proofs", "wire", "notice"])
     ap.add_argument("text", nargs="*", help="add: the lesson, what failed and what fixed it ('-' reads stdin)")
     ap.add_argument("--session", help="add: the file name (default: the agent's session id, else this folder)")
     ap.add_argument("--log", help="record: the red log file ('-' for stdin)")
@@ -516,8 +530,8 @@ def main(argv=None, prog="fieldkit lessons"):
             from fieldkit.ui import layout
             layout.say(mistakes.dont_lines(words, rules))
         return 0
-    if a.action in ("learned", "proofs", "wire"):
-        return {"learned": _cmd_learned, "proofs": _cmd_proofs, "wire": _cmd_wire}[a.action](a)
+    if a.action in ("learned", "proofs", "wire", "notice"):
+        return {"learned": _cmd_learned, "proofs": _cmd_proofs, "wire": _cmd_wire, "notice": _cmd_notice}[a.action](a)
     if a.action == "mistake":
         from . import mistakes
         if len(a.text) != 1:

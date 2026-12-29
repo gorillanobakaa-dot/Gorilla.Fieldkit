@@ -31,7 +31,7 @@ def test_a_folder_an_earlier_run_left_refuses_nothing(tmp_path):
     (tmp_path / "plan-flip").mkdir()                     # what the run of 2026-12-15 left behind
     calls = []
     ok, line = keeper.flip_pr(runner(calls), FILES, ["G1", "G2"], STAMP, root=tmp_path)
-    assert ok and line == "PR opened: Plan: G1, G2 DONE by their merged PRs"
+    assert ok and line == "PR opened: Plan: G1, G2 noted, still open"
     assert ("git", "worktree", "add", "-b", "plan/flip-" + STAMP, str(tmp_path / ("plan-flip-" + STAMP) / "wt"), "origin/main") in calls
 
 
@@ -131,3 +131,8 @@ def test_a_refused_shipment_is_decided_and_shipped_again_next_pass(tmp_path):
     assert st["rows"]["X1"] == {"job": "J1"}             # not closed here while main still calls it open
     acts = slotfill.rule_plan_flip(p, {}, st, ctx)
     assert len(shipped) == 2 and "DONE: PR 7" in shipped[1]["docs/plan/MASTER.md"] and st["rows"]["X1"]["closed"]
+
+
+def test_the_title_says_done_only_for_a_row_that_reads_done():
+    files = {"docs/plan/done/G1.md": "state: DONE: PR 7\n", "docs/plan/rows/G2.md": "state: PARTLY (x)\n"}
+    assert keeper.flip_title(files, ["G1", "G2"]) == "Plan: G1 DONE by their merged PRs; G2 noted, still open"

@@ -1,0 +1,9 @@
+problem: "The lessons, mistakes, the don't list and the cookbook were separate tools with no single owner, so no one could tell which harness had taken a lesson from another."
+without_it: "A mistake fixed in one project stays there; the same mistake repeats in the next harness and nobody sees the gap."
+analogy: "A school's shared notice board: each class posts what it learned, and the head teacher reads which classes have copied which notice."
+it_term: "one group of the learning tools (lessons, lessonwire, notice, learned, mistakes, repairlesson) and one card that reads the wiring table"
+protects_against: "A harness that learns in one place only, and a lesson that is recorded but never offered to the other harnesses."
+how_it_works: "The command fieldkit lessons wire reads the mistake registry and prints, for each harness, the lessons it has taken and the ones it has not. The group learning in docs/groups.yaml lists the files; tests/test_learning_group.py fails when the group or the card loses one of them."
+limits: "The card reads the table; it does not install a check in another harness (that is row G19.560). It proves the tools are grouped and named, not that a lesson changes behaviour."
+owner_words:
+- "we're gonna call it this recursive self-learning harness ... properly connected with all the other harnesses (owner 2026-12-29)"
