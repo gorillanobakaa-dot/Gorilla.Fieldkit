@@ -54,3 +54,38 @@ def test_g19_530_the_run_asks_main_before_it_builds_or_waits(tmp_path, monkeypat
     red = batch._first_stop(tmp_path, GH(failed={"test (ubuntu-latest)"}), _rep(), TAKE, [], {}, "main", [])
     assert red["state"] == "main-red"
     assert batch._first_stop(tmp_path, GH(), _rep(), TAKE, [], {}, "main", [])["state"] == "other"
+
+
+def test_g19_530_step4_an_outage_only_red_of_main_is_rerun_and_not_stopped(monkeypatch):
+    """Step 4: a main red only on the runner's outage is re-run at once and not read as a red main."""
+    calls = []
+
+    class Outage(GH):
+        def failed_log(self, sha):
+            return ["HTTP Error 403: rate limit exceeded"]
+
+        def rerun_failed(self, sha):
+            calls.append(sha)
+            return True, [], ""
+
+    monkeypatch.setattr(batch.strikes, "infra", lambda lines: "ci-github-rate-limit: " + lines[0] if lines else "")
+    gh = Outage(failed={"test (ubuntu-latest)"})
+    assert batch.main_red_stop(gh, _rep(), TAKE) is None
+    assert calls == ["mainhead"]
+
+
+def test_g19_530_step4_a_red_with_a_failed_test_is_still_a_red_main(monkeypatch):
+    """A log with a failed test is never an outage: the batch is still stopped and nothing is re-run."""
+    calls = []
+
+    class Test(GH):
+        def failed_log(self, sha):
+            return ["FAILED tests/test_x.py::test_y"]
+
+        def rerun_failed(self, sha):
+            calls.append(sha)
+            return True, [], ""
+
+    monkeypatch.setattr(batch.strikes, "infra", lambda lines: "")
+    got = batch.main_red_stop(Test(failed={"test (ubuntu-latest)"}), _rep(), TAKE)
+    assert got["state"] == "main-red" and calls == []
