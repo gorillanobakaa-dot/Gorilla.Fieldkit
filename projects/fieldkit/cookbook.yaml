@@ -158,6 +158,12 @@ procedures:
          run: "fieldkit hog check", check: "fieldkit hog check", systems: [linux, windows], next: K6, enforced_by: [ci:test_watcher_budget.py]}
       - {id: K6, does: "Read how many wake findings wait over the daily cap: the line says N job(s) queued over the daily cap, oldest since a time; each opens again 24 h after it was capped, it is never dropped.", say: {es: "Lee cuántos avisos esperan por encima del tope diario: cada uno se abre de nuevo 24 h después, nunca se pierde.", it: "Leggi quanti avvisi attendono oltre il limite giornaliero: ognuno si riapre dopo 24 h, mai perso.", pt: "Leia quantos avisos esperam acima do limite diário: cada um reabre após 24 h, nunca se perde.", ro: "Citește câte alerte așteaptă peste limita zilnică: fiecare se redeschide după 24 h, nu se pierde."}, run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_zero_autoreport.py]}
 
+  - id: a-row-waits-though-a-part-merged
+    title: "A plan row stands at every try used though its jobs merged parts: read the tries the way the starter counts them"
+    steps:
+      - {id: R1, does: "Read why each open row waits: a try whose job named a merged pull request for the row is given back (slotfill.real_tries); the same merged number counts once.", say: {es: "Lee por qué espera cada fila abierta: un intento cuyo trabajo nombró una pull request fusionada para la fila se devuelve (slotfill.real_tries); el mismo número fusionado cuenta una vez.", it: "Leggi perché ogni riga aperta aspetta: un tentativo il cui lavoro ha indicato una pull request unita per la riga viene restituito (slotfill.real_tries); lo stesso numero unito conta una volta.", pt: "Lê porque espera cada linha aberta: uma tentativa cujo trabalho nomeou uma pull request integrada para a linha é devolvida (slotfill.real_tries); o mesmo número integrado conta uma vez.", ro: "Citește de ce așteaptă fiecare rând deschis: o încercare al cărei job a numit o pull request unită pentru rând se dă înapoi (slotfill.real_tries); același număr unit contează o dată."},
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_watcher_budget.py]}
+
   - id: computer-slow-after-start
     title: "The computer is slow or loud after it starts: find who starts the programs and repair the cause"
     steps:
@@ -1086,6 +1092,11 @@ procedures:
     steps:
       - {id: P1, does: "Add the job the gate names to .github/token_jobs.yaml with its file, its name and the reason it needs the pass, or take the pass off the job when it only reads the open pull requests.",
          uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_ci_gh_budget.py]}
+  - id: a-row-never-starts-because-its-job-order-is-refused
+    title: "Job places are empty and one row is refused each round for a command that does not exist"
+    steps:
+      - {id: O1, does: "Read the refusal in the keeper's status, open the job order it names at the line it names, and when the command there is a cut-off piece of a longer one, repair the function that shortened the line, never the row.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_slotfill_stepcut.py]}
   - id: github-refuses-the-log-of-a-red-run
     title: "GitHub hands out no log for a red run and the failed test has no name"
     steps:

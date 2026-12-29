@@ -1,5 +1,5 @@
 # G18.51 the hook's line that names what CI will run: the mutation must be CAUGHT:
-#   fieldkit mutate --plan tests/precommit_tests_line_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_hook_reproduce.py -k covering
+#   fieldkit mutate --plan tests/precommit_tests_line_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_hook_reproduce.py -k "covering or g19_519 or privacy_refusal"
 - file: hooks/pre-commit
   swap:
   - 'runs $CI_WHAT"'

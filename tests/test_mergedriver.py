@@ -733,3 +733,14 @@ def test_g19_457_the_real_push_check_list_is_cut_into_every_entry_it_has():
     assert md._parses(real, "preflight")
     twice = real.replace("file_only_reasons:\n", 'file_only_reasons:\n  test_zero_fold.py: "said twice"\n')
     assert not md._parses(twice, "preflight")                          # YAML would keep one and drop the other
+
+
+def test_g19_457_two_jobs_that_each_add_a_goal_or_an_undo_note_merge(tmp_path):
+    for path, top, one, two in (("fieldkit/desk/goals.yaml", "goals", "  one:\n  - a\n", "  two:\n  - b\n"),
+                                ("fieldkit/desk/undo_marks.yaml", "cannot_undo", "  one: a\n", "  two: b\n")):
+        assert md.kind_of(path) is not None
+        base = f"{top}:\n  emerge: x\n  zed: y\n".replace("emerge: x", "emerge:\n  - x" if top == "goals" else "emerge: x")
+        ours = base.replace("  zed:", one + "  zed:")
+        theirs = base.replace("  zed:", two + "  zed:")
+        rc, out = _merge(tmp_path, path, base, ours, theirs)
+        assert rc == 0 and "  one:" in out and "  two:" in out and "<<<<" not in out

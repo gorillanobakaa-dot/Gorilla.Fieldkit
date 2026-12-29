@@ -118,3 +118,9 @@
   - '        _missing_back(tree, git)'
   why: G19.496 step 6, files written back after a writer left are said, not silent
   tests: [tests/test_livehere.py::test_g19_496_files_a_writer_left_missing_are_written_back_and_said_once]
+- file: fieldkit/core/livehere.py
+  swap:
+  - '    while not lock.take():'
+  - '    while False:'
+  why: G19.496 step 5 a second program never waits for the first, so two rebuilds run together
+  tests: [tests/test_livehere.py::test_g19_496_a_second_program_waits_in_the_real_lock_until_the_first_leaves]
