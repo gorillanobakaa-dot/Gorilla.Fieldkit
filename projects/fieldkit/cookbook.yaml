@@ -1091,3 +1091,8 @@ procedures:
     steps:
       - {id: E1, does: "Read the failed job of the red batch, and when a whole-system script looks for words that a merged change moved to another file, point the script at the file that holds them now and let a change of that file's kind select the script (ci_e2e.hook_readers does it for git hooks).",
          run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_fastpath.py]}
+  - id: a-green-change-turns-the-batch-red-on-a-proof-list
+    title: "A batch is red on one whole-tree test that the change's own tests never ran (a new proof list)"
+    steps:
+      - {id: B1, does: "Read the failing test name of the red batch, find the member that added or changed the file the failure prints (batch.named_members), leave that member out at its head, and never build the next batch with that head until the search ended (batch._searching_heads); a proof list needs its command in its first comment lines.",
+         run: "fieldkit ship batch status", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_proof_list_gate.py]}
