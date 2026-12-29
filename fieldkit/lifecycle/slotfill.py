@@ -2207,6 +2207,12 @@ def _proved_cell(holds, how, ev, job):
 
 
 def _tell_unchecked(p, row, ev, how, job):
+    """G19.253 step 4: a job ends the wait (one re-check row per closed row), the note to Zero stays as extra."""
+    from . import keeper
+    keeper.write_gap_row(f"G19.253-recheck-{row}".replace("/", "-")[:60], "OPEN (a row closed on an unchecked proof, NOT started)",
+                         f"Row {row} was closed on a proof that could not be checked here: {ev[:200]} ({how}). "
+                         f"Job {job} named it. Check the proof in the project it belongs to; open the row again if it is wrong. "
+                         f"Done when the proof is read on main.")
     wake = getattr(p, "wake_zero", None)
     if wake:
         wake(f"plan_flip: row {row} is closed on a proof that could not be checked here ({ev[:80]}): {how}. "
