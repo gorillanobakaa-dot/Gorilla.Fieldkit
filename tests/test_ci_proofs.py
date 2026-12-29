@@ -229,3 +229,13 @@ def test_a_red_run_names_every_surviving_row_and_counts_rows_not_lists(tmp_path,
     out = capsys.readouterr().out
     assert "4 row(s) to repair" in out
     assert out.count("::warning file=tests/a_mutations.yaml::survived") == 3 and "SURVIVED c.py: third" in out
+
+
+def test_a_slow_plan_is_listed_with_its_tests():
+    rows = [{"plan": "a.yaml", "seconds": 121, "tests": ["tests/test_a.py"]},
+            {"plan": "b.yaml", "seconds": 120, "tests": ["tests/test_b.py"]},
+            {"plan": "c.yaml", "seconds": 855, "tests": []}]
+    out = proofs.slow(rows)
+    assert len(out) == 2
+    assert out[0].startswith("c.yaml needed 855 s") and "none named" in out[0]
+    assert "tests/test_a.py" in out[1]
