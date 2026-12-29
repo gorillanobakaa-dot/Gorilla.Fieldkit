@@ -412,3 +412,21 @@ def test_the_end_of_the_train_journal_is_read_without_the_rest(tmp_path, monkeyp
         batch.journal("x", "built", n=i)
     assert [r["n"] for r in batch.read_journal("x")] == list(range(30))
     assert [r["n"] for r in batch.read_journal("x", last=5)] == [25, 26, 27, 28, 29]
+
+
+def test_g19_462_one_rev_parse_a_round_for_many_files(monkeypatch, tmp_path):
+    import types
+    from fieldkit.lifecycle import slotfill
+    argvs = []
+    def fake(argv, **kw):
+        argvs.append(argv)
+        return types.SimpleNamespace(returncode=0, stdout=str(tmp_path) if "rev-parse" in argv else "t")
+    monkeypatch.setattr("fieldkit.proc.run", fake)
+    slotfill.round_begin()
+    try:
+        for n in "abc":
+            (tmp_path / n).write_text("x", encoding="utf-8")
+            assert slotfill.git_main_text(tmp_path, tmp_path / n) == "t"
+    finally:
+        slotfill.round_end()
+    assert sum("rev-parse" in a for a in argvs) == 1 and sum("show" in a for a in argvs) == 3

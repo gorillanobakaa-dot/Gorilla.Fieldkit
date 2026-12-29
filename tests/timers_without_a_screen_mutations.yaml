@@ -58,7 +58,7 @@
   why: an order the scheduler refused is not called started
 - file: fieldkit/lifecycle/__init__.py
   swap:
-  - '            schedule.run_now(keeper.JOB)               # the scheduler'
+  - '            schedule.run_now(keeper.JOB, resting_ok=True)   # the scheduler'
   - '            pass                                       # the scheduler'
   why: a job's report starts the pass that fills its place
 - file: fieldkit/lifecycle/__init__.py

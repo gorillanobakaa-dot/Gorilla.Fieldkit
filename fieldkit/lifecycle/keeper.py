@@ -1744,16 +1744,20 @@ def started_a_job(actions):
     return any(a.get("ok", True) and JOB_STARTED.search(a.get("what") or "") for a in actions)
 
 
-def _resting_part(name, look, work=""):
+def _resting_part(name, look, work="", rests=True):
     """One look of a resting keeper, billed and rested under its own name. Never raises.
 
     `work`: the name a look that STARTED JOBS is billed under. 2026-12-27 18:11: the look for free places started five
     jobs; that cost 183 CPU-seconds in 531 programs (the work folders of the jobs), and the look then rested 25
     minutes for it. The jobs ended at 18:17 and one of eight places worked until the whole pass of 18:36. A look that
     starts nothing costs 6 CPU-seconds. Starting a job is the work, not the looking: it is written down under its own
-    name (`hog check` still sees it) and the look rests only for what looking costs."""
+    name (`hog check` still sees it) and the look rests only for what looking costs.
+
+    `rests=False` (the free-place look, owner 2026-12-29: "we do not need the rest"): the look runs at every pass.
+    A look that cost 21 CPU-seconds rested 3 minutes on 12 threads and would rest 17 on 2 cores, with places
+    empty. What still limits it: the cost allowance of the starts (cost_stop_s) and the machine's full line."""
     from ..hog import registry as _hog
-    if _hog.rest_left(name):
+    if rests and _hog.rest_left(name):
         return
     _hog.count_children()
     did = []
@@ -1773,7 +1777,7 @@ def _resting_look():
     _resting_part(TRAIN_LOOK, lambda: train_look())
     _resting_part(FLIP_LOOK, lambda: flip_look())     # before the free-place look: a row it frees starts in this same run
     _resting_part(RED_LOOK, lambda: red_look())       # before the free-place look: a finished change's repair goes first
-    _resting_part(SLOT_LOOK, lambda: slot_look(), SLOT_START)
+    _resting_part(SLOT_LOOK, lambda: slot_look(), SLOT_START, rests=False)
 
 
 def _green_unmerged(cfg, st, ctx, waiting):
@@ -2512,8 +2516,21 @@ def gh_settle(st, ctx, gh_err):
     if gh_err:
         return gh_blind(st, ctx, gh_err)
     if not ctx.get("gh_blind"):
-        st.pop("gh_blind", None)
+        m = st.pop("gh_blind", None)
+        if m:
+            return [_act("gh", "recovered", _recovered_line(m, ctx["stamp"]))]
     return []
+
+
+def _recovered_line(m, stamp):
+    """GitHub reads work again: the window from the first unreadable pass to this one, measured (G11.45-places-low)."""
+    fmt = "%Y-%m-%d %H:%M:%S"
+    try:
+        mins = int((time.mktime(time.strptime(stamp, fmt)) - time.mktime(time.strptime(m.get("at", ""), fmt))) // 60)
+        span = f"{mins} min"
+    except (ValueError, OverflowError):
+        span = "an unknown time"
+    return f"GH-RECOVERED at {stamp}: GitHub reads work again after {span} (unreadable since {m.get('at')})."
 
 
 def _blind_line(m):

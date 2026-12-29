@@ -2,7 +2,7 @@
 #   fieldkit mutate --plan tests/keeper_slot_look_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_keeper_train_look.py
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - '    _resting_part(SLOT_LOOK, lambda: slot_look(), SLOT_START)'
+  - '    _resting_part(SLOT_LOOK, lambda: slot_look(), SLOT_START, rests=False)'
   - '    pass'
   why: a resting keeper no longer looks at the job places, so they stand free until the rest ends
 - file: fieldkit/lifecycle/keeper.py
