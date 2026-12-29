@@ -1058,7 +1058,7 @@ rules:
   - id: ci.a-package-wide-scan-reads-my-new-line
     dont: "Push new code after probing only its own test: a package-wide scan reads every file of the package."
     cost: "2026-12-23: the train-log change moved a file with a bare os.replace. tests/test_package_wide_scans.py refuses a new one, because a file a person holds open stops it on Windows. My probe repeated only my own test: one whole CI run red on both systems (36 to 39 machine-minutes measured for such a run the same day)."
-    do: "Before the push, repeat the patterns of tests/test_package_wide_scans.py on the changed files: a bare os.replace against tests/heldfile_baseline.txt, a function defined twice in one module, a first-page read of check runs. A file that is moved or replaced goes through fieldkit.core.heldfile."
+    do: "Before the push, repeat the patterns of tests/test_package_wide_scans.py on the changed files: a bare os.replace against tests/heldfile_baseline.txt, a function defined twice in one module, a first-page read of check runs, a module that names a plan folder but has no line in fieldkit/plan_readers.yaml. A file that is moved or replaced goes through fieldkit.core.heldfile."
     proof: "tests/test_package_wide_scans.py"
   - id: gate.a-sent-back-pr-does-not-merge
     dont: "Let the merge train take a PR whose reviewer sent it back."
@@ -3041,3 +3041,8 @@ rules:
     cost: "2026-12-29: the field every_project was read by nothing; the lessons of one harness never reached the others."
     do: "`fieldkit lessons wire` (fieldkit/method/lessonwire.py) lists per harness the lessons taken (its cookbook names the record id) and not taken."
     proof: "tests/test_g19_551_lesson_wire.py"
+  - id: loop.an-approval-no-plan-row-names-is-said-by-name
+    dont: "Leave an inbox item the owner approved to a note to Zero alone, with no plan row that names it."
+    cost: "2026-12-29: 33 approved inbox items stood unworked; ten were real work and only two were named by a plan row, so no job could pick the others up."
+    do: "keeper rule approved_stale counts each approved item older than a day that no plan row names (approvedgap.unnamed), says it by number and shows it in `fieldkit keeper status`; write a row that names the item, or close it with `fieldkit inbox done N NOTE`."
+    proof: "tests/test_lifecycle_keeper.py"
