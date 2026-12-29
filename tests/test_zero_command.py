@@ -765,3 +765,28 @@ def test_github_is_asked_once_per_interval_for_a_done_station(tmp_path):
     command.sweep(net.load_net(), T0 + command.GH_RECHECK_S + 30, channels_for=lambda s: [FakeChannel()], git=nogit,
                   room_log=_room(tmp_path), finished=fin, board=False)
     assert len(asked) == 2
+
+
+# G19.566: the Fieldkit modules the decision of an allowed call may load (the 29 of release 0.12.3). A new one fails the
+# test with its name on every machine, busy or not; add a name only with the reason beside it.
+ALLOWED_CALL_MODULES = {
+    "fieldkit", "fieldkit.autopilot", "fieldkit.autopilot.breaker", "fieldkit.autopilot.toolrouter", "fieldkit.core",
+    "fieldkit.core.filecache", "fieldkit.core.gitenv", "fieldkit.core.heldfile", "fieldkit.core.nowindow",
+    "fieldkit.core.rulesroot", "fieldkit.core.settings", "fieldkit.lifecycle", "fieldkit.lifecycle.desktop",
+    "fieldkit.lifecycle.friction", "fieldkit.lifecycle.jobcard", "fieldkit.lifecycle.joblease",
+    "fieldkit.lifecycle.protocol", "fieldkit.lifecycle.roles", "fieldkit.lifecycle.tasks", "fieldkit.mandate",
+    "fieldkit.mandate.quiet", "fieldkit.proc", "fieldkit.tokens", "fieldkit.tokens.brain",
+    "fieldkit.tokens.rotate_stop", "fieldkit.zero", "fieldkit.zero.checkout_guard", "fieldkit.zero.claims",
+    "fieldkit.zero.retire"}
+
+
+def test_an_allowed_call_loads_only_the_pinned_modules(tmp_path):
+    c = json.dumps(call("zzzzzzzz-2", "Edit", W(tmp_path, "free.py")))
+    code = ("import sys,json;from fieldkit.autopilot import toolrouter;toolrouter.verdict(json.loads(sys.argv[1]));"
+            "print(json.dumps(sorted(m for m in sys.modules if m.split('.')[0]=='fieldkit')))")
+    env = dict(os.environ, FIELDKIT_AUTOPILOT_STATE=str(tmp_path / "ap"), FIELDKIT_COORDINATION_DIR=str(tmp_path / "coord"))
+    env.pop("FIELDKIT_OFFLINE", None)                    # the offline guard (fieldkit/__init__.py) is the caller's, not the hook's
+    r = subprocess.run([sys.executable, "-c", code, c], capture_output=True, text=True, env=env,
+                       cwd=str(Path(__file__).resolve().parents[1]), timeout=60)
+    extra = set(json.loads(r.stdout.strip().splitlines()[-1])) - ALLOWED_CALL_MODULES
+    assert not extra, f"an allowed call now loads {sorted(extra)}: import each only on the road that needs it"

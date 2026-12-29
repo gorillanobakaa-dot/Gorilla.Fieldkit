@@ -1463,6 +1463,7 @@ RELEASE_PR = re.compile(r"(?:pull request|\bPR)\s*#?(\d{2,6})\b|#(\d{2,6})\b", r
 RELEASE_ROW = re.compile(r"(?<![\w.])([A-Z]{1,3}\d+(?:\.\d+[a-z]?)+)(?![\w.])")
 RELEASE_INBOX = re.compile(r"\binbox(?:\s+item)?\s*#?(\d{1,6})\b", re.I)
 RELEASE_RUN = re.compile(r"\brun\s*#?(\d{9,13})\b", re.I)
+RELEASE_VERSION = re.compile(r"\b(?:release|version)\s+v?(\d+\.\d+\.\d+)\b|\bv(\d+\.\d+\.\d+)\b", re.I)
 RELEASE_COMMIT = re.compile(r"\b(?:commit|fixed in)\s+([0-9a-f]{7,40})\b", re.I)
 BLOCK_KEYS = ("blocked_job", "blocked_mark", "blocked_why", "blocked_n", "blocked_at", "blocked_open")
 
@@ -1483,13 +1484,26 @@ def _inbox_over(p, why):
     return next((f"inbox item {n} is answered" for n in (RELEASE_INBOX.findall(why) if ask else ()) if ask(n)), "")
 
 
+def _pr_over(p, why):
+    """-> "pull request N is merged/closed" for the first one the reason names that is over; '' otherwise."""
+    states = ((n, pr_state(p, n)) for n in (int(a or b) for a, b in RELEASE_PR.findall(why)))
+    return next((f"pull request {n} is {st.lower()}" for n, st in states if st in ("MERGED", "CLOSED")), "")
+
+
+def _release_over(p, why):
+    """G19.553 (1): "release 0.12.4" in a reason ends when GitHub shows it published. One list a pass, never one ask a row."""
+    ask = getattr(p, "published_releases", None)
+    named = [a or b for a, b in RELEASE_VERSION.findall(why)] if ask else []
+    if not named:
+        return ""
+    have = _once(("published_releases",), lambda: {str(t).lstrip("v") for t in (ask() or ())})
+    return next((f"release {v} is published" for v in named if v in have), "")
+
+
 def released(p, row, why):
     """-> what the blocked reason names that is over now: a merged pull request, or a row the plan no longer calls open.
     '' while it is still there, and when the reason names nothing a program can read. A look, never a job."""
-    for n in (int(a or b) for a, b in RELEASE_PR.findall(why)):
-        if pr_state(p, n) == "MERGED":
-            return f"pull request {n} is merged"
-    over = _run_or_commit_over(p, why)
+    over = _pr_over(p, why) or _release_over(p, why) or _run_or_commit_over(p, why)
     if over:
         return over
     named = [i for i in RELEASE_ROW.findall(why) if i != row]
@@ -1513,7 +1527,9 @@ def _look_again(p, r, mine, now):
     got = _run_log(p, r["row"], mine)
     if got:
         return f"the kept logs of the run it names are in {got}"
-    over = released(p, r["row"], mine.get("blocked_why") or "") if mine.get("blocked_open") else ""
+    why = mine.get("blocked_why") or ""
+    # G19.553 (2): a release is read always; a reason over at the block (a merged request) frees the row only when it was open then
+    over = released(p, r["row"], why) if mine.get("blocked_open") else _release_over(p, why)
     if over:
         return f"{over}: what the row waited for is over"
     return "a day passed: the reason is checked again" if now - last >= AGAIN_AFTER_TRIES_S else ""
@@ -2202,6 +2218,12 @@ def _proved_cell(holds, how, ev, job):
 
 
 def _tell_unchecked(p, row, ev, how, job):
+    """G19.253 step 4: a job ends the wait (one re-check row per closed row), the note to Zero stays as extra."""
+    from . import keeper
+    keeper.write_gap_row(f"G19.253-recheck-{row}".replace("/", "-")[:60], "OPEN (a row closed on an unchecked proof, NOT started)",
+                         f"Row {row} was closed on a proof that could not be checked here: {ev[:200]} ({how}). "
+                         f"Job {job} named it. Check the proof in the project it belongs to; open the row again if it is wrong. "
+                         f"Done when the proof is read on main.")
     wake = getattr(p, "wake_zero", None)
     if wake:
         wake(f"plan_flip: row {row} is closed on a proof that could not be checked here ({ev[:80]}): {how}. "
