@@ -41,14 +41,14 @@ def _run_with_outsiders(w, monkeypatch, members, outsiders):
 
 def _open_before_second_ci(w):
     """How many bundles were opened (opened / half-ahead rows) between the first and the second ci row."""
-    rows, cis, n = batch.read_journal(w["repo"]), 0, 0
+    rows, cis, open_now = batch.read_journal(w["repo"]), 0, []
     for row in rows:
         if row.get("kind") == "ci":
             cis += 1
         elif cis == 1 and row.get("kind") in ("opened", "half-ahead"):
-            n += 1
+            open_now.append(set(row.get("members") or ()))
     assert cis >= 2, rows                           # the case is there: a second round was tested
-    return n
+    return open_now
 
 
 def _holds(files, nums):
@@ -61,14 +61,16 @@ def test_green_changes_outside_a_red_search_form_one_bundle_beside_the_halves(wo
     assert _holds(seen[1], (5, 6, 7)), seen[1]                         # the next bundle holds every outsider
     assert not any("m1.txt" in f or "m2.txt" in f for f in seen[1]), seen[1]   # and none of the searched members
     assert {5, 6, 7} <= set(r["merged"]) and [d["pr"] for d in r["dropped"]] == [1], r
-    assert _open_before_second_ci(world) >= 3          # the outsiders' bundle and both halves are open together
+    open_now = _open_before_second_ci(world)           # the outsiders' bundle and both halves are open together
+    assert len(open_now) >= 3 and set().union(*open_now) == set(range(1, 8)), open_now
 
 
 def test_a_search_of_two_members_does_not_hold_the_outsiders(world, monkeypatch):
     r, seen = _run_with_outsiders(world, monkeypatch, 2, 3)
     assert "tests/test_bad.py" in seen[0] and _holds(seen[1], (3, 4, 5)), seen
     assert {3, 4, 5} <= set(r["merged"]), r
-    assert _open_before_second_ci(world) >= 2          # joined with one half, the other half beside it
+    open_now = _open_before_second_ci(world)           # joined with one half, the other half beside it
+    assert len(open_now) >= 2 and set().union(*open_now) == set(range(1, 6)), open_now
 
 
 def test_few_members_left_join_the_waiting_changes_not_a_row_of_single_bundles(world, monkeypatch):
