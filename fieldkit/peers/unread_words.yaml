@@ -20,6 +20,7 @@ es:
   mine_n: 'SIN LEER {n} para esta sesión'
   open_late: 'SIN LEER {n} abiertas, {late} pasado el plazo de Zero'
   all_read: 'SIN LEER 0: cada nota fue leída o respondida'
+  asks_open: 'PETICIONES ABIERTAS {n}: leídas sin acción nombrada, la más antigua {age} min ({ids})'
 it:
   marked_acked: '{n} riga/e segnata/e come letta/e'
   marked_answered: '{n} riga/e segnata/e come risposta/e'
@@ -30,6 +31,7 @@ it:
   mine_n: 'NON LETTE {n} per questa sessione'
   open_late: 'NON LETTE {n} aperte, {late} oltre la scadenza di Zero'
   all_read: 'NON LETTE 0: ogni nota è stata letta o ha avuto risposta'
+  asks_open: 'RICHIESTE APERTE {n}: lette senza azione indicata, la più vecchia {age} min ({ids})'
 pt:
   marked_acked: '{n} linha(s) marcada(s) como lida(s)'
   marked_answered: '{n} linha(s) marcada(s) como respondida(s)'
@@ -40,6 +42,7 @@ pt:
   mine_n: 'POR LER {n} para esta sessão'
   open_late: 'POR LER {n} abertas, {late} depois do prazo do Zero'
   all_read: 'POR LER 0: cada nota foi lida ou respondida'
+  asks_open: 'PEDIDOS ABERTOS {n}: lidos sem ação indicada, o mais antigo {age} min ({ids})'
 ro:
   marked_acked: '{n} rând(uri) marcat(e) ca citit(e)'
   marked_answered: '{n} rând(uri) marcat(e) ca răspuns(e)'
@@ -50,3 +53,4 @@ ro:
   mine_n: 'NECITITE {n} pentru această sesiune'
   open_late: 'NECITITE {n} deschise, {late} trecute de termenul lui Zero'
   all_read: 'NECITITE 0: fiecare notă a fost citită sau a primit răspuns'
+  asks_open: 'CERERI DESCHISE {n}: citite fără acțiune numită, cea mai veche {age} min ({ids})'
