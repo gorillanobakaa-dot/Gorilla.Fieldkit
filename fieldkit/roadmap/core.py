@@ -240,8 +240,9 @@ def pr_numbers(text, unfinished=False):
     return sorted(set(out))
 
 
-def _listed_states(repo, missing):
+def _listed_states(repo, numbers, got):
     """G19.518 step 7: two or more numbers the page's list lacks cost ONE `gh pr list`, not one `gh pr view` each."""
+    missing = [n for n in numbers if n not in got]
     if len(missing) < 2:
         return {}
     try:
@@ -256,7 +257,7 @@ def pr_read(repo, numbers, facts=None):
     `gh pr view` each for the rest (old pull requests are past the list's 200). Unread is never the same as "fine"."""
     known = (facts or {}).get("pr_all") or {p["number"]: p["state"] for p in (facts or {}).get("prs", [])}
     got = {n: known[n] for n in numbers if n in known}
-    got.update(_listed_states(repo, [n for n in numbers if n not in got]))
+    got.update(_listed_states(repo, numbers, got))
     for n in numbers:
         if n in got:
             continue
