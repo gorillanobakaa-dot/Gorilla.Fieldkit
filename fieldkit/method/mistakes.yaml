@@ -814,6 +814,24 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.4'
     status: barrier-built
+  - id: tool.mistake-records-conflicted-at-the-end-of-one-file
+    seen:
+    - '2026-12-29 00:00 to 15:50: the merge door wrote left-out for fieldkit/method/mistakes.yaml 16 times (pull requests 4429, 4423, 4444 and others); each waited a further bundle or a repair job'
+    what_happened: 'every repair adds its mistake record at the end of one file; the rules and the cookbook were given to the merge tool on 2026-12-23, the mistake records were forgotten'
+    cost: 'finished changes stood at the merge door one to three bundles longer, 15 to 40 minutes each; repair jobs spent on conflicts with nothing to decide'
+    rule_that_existed: 'fieldkit/method/mergedriver.py already merged dont.yaml and cookbook.yaml entry by entry'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'fieldkit/method/mergedriver.py FILES and LISTS name fieldkit/method/mistakes.yaml'
+      hook: '.gitattributes gives the file to the merge tool; hooks/pre-commit installs the tool when it is missing'
+      fail_fast: 'the merge door joins both records, no conflict'
+      ci_test: 'tests/test_mergedriver.py'
+      mutation: 'tests/mistake_records_merge_mutations.yaml'
+      signature: 'n/a: no build failure'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
   - id: loop.a-red-bundle-search-held-green-changes
     seen:
     - '2026-12-29 14:01-14:45 merge train: a bundle red twice searched member by member while 17 to 18 green changes waited'
@@ -846,6 +864,24 @@ entries:
       ci_test: 'tests/test_zero_command.py::test_an_allowed_call_loads_only_the_pinned_modules'
       mutation: 'tests/hook_allowed_call_modules_mutations.yaml'
       signature: 'n/a: the test names the module'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
+  - id: data.a-must-include-check-read-dates-as-pull-requests
+    seen:
+    - '2026-12-29 08:05 release door refused the 0.12.4 tag with 48 entries; 96 rows failed, none a missing fix'
+    what_happened: 'the must-include check took a date, time or count in a cell for a pull request, and said nothing in a work folder where the list was absent, so earlier releases never met it'
+    cost: 'the tag push was refused and Zero read 96 rows by hand'
+    rule_that_existed: 'none for how a cell is read'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'mustinclude._prs reads a number only after PR, pull request, # or a link; checklist_path falls back to the main folder'
+      hook: 'n/a: the release door is the only caller'
+      fail_fast: 'n/a: the release door already refuses'
+      ci_test: 'tests/test_mustinclude.py::test_g19_542_dates_and_counts_are_no_pull_requests'
+      mutation: 'tests/mustinclude_mutations.yaml'
+      signature: 'n/a: no log line; the refusal names each row'
     every_project:
     - fieldkit
     ships_in: 'the version after 0.12.4'
