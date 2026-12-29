@@ -75,11 +75,22 @@ guarded() {
 # the suite does not run again on a tree that ALREADY PASSED it (a commit retried after a privacy refusal, an amend
 # of the message, a rebase replay): the key is the hash of exactly the files the tests see. Every run, skip and
 # refusal is logged (state/testcost/runs.jsonl), so `fieldkit testcost report` knows what the suite costs and catches.
-KEY=""
-# The CI-only path selects covering tests but consumes no local suite cache key.
-if [ -n "$FIELDKIT_LOCAL_TESTS" ] || [ -n "$FIELDKIT_FULL_SUITE" ]; then
-  KEY="$("$PY" -m fieldkit.testcost key 2>/dev/null)" || KEY=""
-fi
+# 2026-12-29 (G19.519 step 3): the key, the full-suite pass on it, the covering tests and the reason are ONE start
+# (`testcost hookstate`). Its words go to stderr; KEY=, SEEN=, STAGED=, WHY= come back on stdout and are read here.
+HS="$("$PY" -m fieldkit.testcost hookstate)" || HS=""
+CR="$(printf '\r')"
+KEY=""; SEEN=""; STAGED=""; TC_WHY=""
+while IFS= read -r L; do
+  L="${L%"$CR"}"
+  case "$L" in
+    KEY=*) KEY="${L#KEY=}" ;;
+    SEEN=*) SEEN="${L#SEEN=}" ;;
+    STAGED=*) STAGED="${L#STAGED=}" ;;
+    WHY=*) TC_WHY="${L#WHY=}" ;;
+  esac
+done <<EOF_HS
+$HS
+EOF_HS
 T0="$(date +%s)"
 SKIP=""
 # 2026-11-15 (owner order: "All the tests for all the projects run on GitHub's computers, so we do not overload our
@@ -88,11 +99,11 @@ SKIP=""
 # The one way to run tests here is a debugging session the owner asked for: FIELDKIT_LOCAL_TESTS=1 (or FIELDKIT_FULL_SUITE=1).
 if [ -z "$FIELDKIT_LOCAL_TESTS" ] && [ -z "$FIELDKIT_FULL_SUITE" ]; then
   SKIP=1
-  CI_TESTS="$("$PY" -m fieldkit.testcost staged 2>/dev/null | tr -d '\r' | tr '\n' ' ')"
+  CI_TESTS="$STAGED"
   # G18.51: one wording or the other. "${X:+A $X}${X:-B}" printed the list twice whenever there was a list.
   if [ -n "$CI_TESTS" ]; then CI_WHAT="the covering test file(s): $CI_TESTS"; else CI_WHAT="whatever the change selects"; fi
   echo "pre-commit: no tests run here; GitHub CI (Linux and Windows) runs $CI_WHAT"
-elif [ -n "$KEY" ] && "$PY" -m fieldkit.testcost seen full-suite --key "$KEY"; then
+elif [ "$SEEN" = 1 ] && [ -n "$KEY" ]; then
   SKIP=1
   "$PY" -m fieldkit.testcost record full-suite skipped 0 --key "$KEY" --note "saved=$("$PY" -c 'from fieldkit import testcost as t; print(t.budget("full-suite") or 0)' 2>/dev/null) same tree" || true
 elif "$PY" -m fieldkit.testcost docs-only 2>/dev/null; then
@@ -124,9 +135,7 @@ fi
 # the test files that cover the staged files (fieldkit testcost staged); none -> nothing runs here. The full suite runs
 # in CI, and a PR merges only on green CI. FIELDKIT_FULL_SUITE=1 runs the whole suite here when wanted.
 if [ -z "$SKIP" ] && [ -z "$FIELDKIT_FULL_SUITE" ]; then
-  TC_ERR="$(mktemp 2>/dev/null || echo "${TMPDIR:-/tmp}/fk-tc-$$")"
-  TESTS="$("$PY" -m fieldkit.testcost staged 2>"$TC_ERR" | tr -d '\r' | tr '\n' ' ')"   # Windows Python writes CRLF
-  TC_WHY="$(tr -d '\r' < "$TC_ERR" 2>/dev/null | tail -n 1)"; rm -f "$TC_ERR"
+  TESTS="$STAGED"
   if [ -z "$TESTS" ]; then
     # 2026-11-02: this said "no test covers the staged files" when 68 did and the laptop cap (15) held them back:
     # say what testcost said, never a reason it did not give
