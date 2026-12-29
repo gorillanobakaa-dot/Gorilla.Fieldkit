@@ -1132,3 +1132,8 @@ procedures:
     steps:
       - {id: Z1, does: "Mark the row before building it (slotfill.mark_row ROW FOLDER); the filler waits on the mark until the folder is gone, and on any open request that changes the row file.",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_540_zero_row.py]}
+  - id: a-cookbook-step-done-while-its-check-failed
+    title: "`cookbook done` moved on although the step's own check said a stage had failed"
+    steps:
+      - {id: S1, does: "A status command that a step uses as its check exits 3 when its subject failed (emerge._status reads last-report.json); read the check's own lines before marking a step done.",
+         run: "fieldkit emerge status fieldkit", check: "fieldkit emerge status fieldkit", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_543_emerge_status_exit.py]}
