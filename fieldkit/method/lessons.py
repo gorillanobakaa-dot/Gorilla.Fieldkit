@@ -456,8 +456,15 @@ def _cmd_learned(a):
 
 def _cmd_wire(a):
     from . import lessonwire, mistakes
-    tab = lessonwire.table(mistakes.load().get("entries") or [], ROOT)
-    print(json.dumps(tab) if a.json else "\n".join(lessonwire.lines(tab)))
+    entries = mistakes.load().get("entries") or []
+    tab = lessonwire.table(entries, ROOT)
+    if a.json:
+        print(json.dumps({"table": tab, "offers": lessonwire.offers(entries, ROOT)}))
+        return 0
+    print("\n".join(lessonwire.lines(tab)))
+    for n, offered in lessonwire.offers(entries, ROOT).items():
+        for o in offered[:3]:
+            print(f"OFFER {n}: add a check for {o['id']} ({o['why']})")
     return 0
 
 

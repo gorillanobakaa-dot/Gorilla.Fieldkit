@@ -81,7 +81,7 @@ def waiting(data=None):
     data = load() if data is None else data
     return [(str(e.get("id")), str(e.get("status"))) for e in data.get("entries") or [] if e.get("status") != "verified"]
 
-def new(mid, path=None, today=None):
+def new(mid, path=None, today=None, what=""):
     """Append the blank template as entry MID; -> the entry. ValueError for a bad or taken id."""
     from ..core import settings
     import yaml
@@ -92,7 +92,7 @@ def new(mid, path=None, today=None):
     if any(e.get("id") == mid for e in data.get("entries") or []):
         raise ValueError(f"{mid} is already recorded: add today's evidence to its seen list")
     day = today or time.strftime("%Y-%m-%d %H:%M")
-    entry = {"id": mid, "seen": [f"{day} EVIDENCE: job id, PR or log line"], "what_happened": "", "cost": "",
+    entry = {"id": mid, "seen": [f"{day} EVIDENCE: job id, PR or log line"], "what_happened": what, "cost": "",
              "rule_that_existed": "", "why_it_was_skipped": "other", "barriers": {k: "" for k in BARRIERS},
              "every_project": ["fieldkit"], "ships_in": "", "status": "open"}
     text = re.sub(r"^entries:\s*\[\]\s*$", "entries:", p.read_text(encoding="utf-8"), flags=re.M)
