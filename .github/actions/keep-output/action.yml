@@ -8,7 +8,7 @@ description: >
   a red run three times and the job had kept nothing (owner order, inbox 761).
 inputs:
   tag:
-    description: WORKFLOW-JOB-INDEX: the workflow's short name, the job's id and its place in the matrix, so that two jobs never share a name
+    description: "WORKFLOW-JOB-INDEX (the workflow's short name, the job's id, its place in the matrix), so that two jobs never share a name"
     required: true
 runs:
   using: composite
