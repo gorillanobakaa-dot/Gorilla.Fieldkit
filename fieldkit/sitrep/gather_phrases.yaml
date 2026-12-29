@@ -9,6 +9,7 @@ en:
   one_line_merged: "Running {run}, need a look {bad}, pull requests {prs}, waiting for you {inbox}, ideas {ideas}, defects {defects} ({new} new, {block} block), merged today {n}."
   not_read: "not read"
   kpi_goal: "Merges today: {n} of {goal}."
+  kpi_zero: "A zero means no change has merged yet today: it is one moment in time, the count is read again at the next pass, and nothing needs doing."
   kpi_machines: "GitHub computers busy: {n} of {limit}."
   kpi_red: "The main branch was red for {n} minutes."
   kpi_blocker: "The biggest blocker now: {why}."

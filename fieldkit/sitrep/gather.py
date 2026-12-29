@@ -571,6 +571,8 @@ def build_text(f, lang="en", order="ask-first"):
     if res:                                           # short sentences, never one 44-word line (owner test 2, finding 8)
         q = lambda v: s("not_read") if v is None else v     # noqa: E731
         now_.append(s("kpi_goal", n=q(res.get("merged_today")), goal=res.get("goal")))
+        if res.get("merged_today") == 0:              # G19.512: a zero says why and that it is one moment in time
+            now_.append(s("kpi_zero"))
         now_.append(s("kpi_machines", n=q(res.get("busy")), limit=res.get("limit")))
         now_.append(s("kpi_red", n=q(res.get("main_red_min"))))
         if res.get("top_blocker"):
