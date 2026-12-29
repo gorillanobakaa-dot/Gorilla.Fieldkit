@@ -3329,6 +3329,19 @@ def _last_place_for_main(st, ctx, reserve):
     return spent + 1 > limit - reserve
 
 
+def _unnamed_approved(p, items, st, ctx):
+    """G19.550 step 3: approved, old, and no plan row names it: counted in the state and said by name."""
+    texts = getattr(p, "plan_row_texts", None)
+    if not texts:
+        return
+    from . import approvedgap
+    gap = approvedgap.unnamed(items, texts(), ctx["now"], since=lambda i: watch._t(i.get("approved_at")) or watch._t(i.get("added")))
+    st["unnamed_approved"] = gap
+    for n in gap:
+        ctx["wake"].append({"key": f"approved-unnamed:{n}", "state": "APPROVED", "line": f"inbox {n} APPROVED and no plan row names it",
+                            "next": f"write a plan row that names inbox {n}, or `fieldkit inbox done {n} NOTE`"})
+
+
 def rule_approved_stale(p, cfg, st, ctx):
     """An inbox item the owner APPROVED and nobody marked done after after_h hours becomes a Zero job (anchor ledger,
     with a brief) and one net note to Zero. 2026-12-10: items 414 and 415 were approved, had no command, so `a` ran
@@ -3361,14 +3374,7 @@ def rule_approved_stale(p, cfg, st, ctx):
         if ok:
             st["done"][key] = ctx["stamp"]
         out.append(_act("approved_stale", key, line + (": Zero job recorded, note sent" if ok else f": note NOT sent ({msg[:80]})"), ok))
-    texts = getattr(p, "plan_row_texts", None)
-    if texts:                                           # G19.550 step 3: approved, old, and no plan row names it
-        from . import approvedgap
-        gap = approvedgap.unnamed(items, texts(), ctx["now"], since=lambda i: watch._t(i.get("approved_at")) or watch._t(i.get("added")))
-        st["unnamed_approved"] = gap
-        for n in gap:
-            ctx["wake"].append({"key": f"approved-unnamed:{n}", "state": "APPROVED", "line": f"inbox {n} APPROVED and no plan row names it",
-                                "next": f"write a plan row that names inbox {n}, or `fieldkit inbox done {n} NOTE`"})
+    _unnamed_approved(p, items, st, ctx)
     return out
 
 

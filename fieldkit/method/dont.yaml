@@ -3031,3 +3031,8 @@ rules:
     cost: "2026-12-29, release 0.12.4: `cookbook done` moved R1 to R2 because `emerge status` exited 0 while the privacy stage had failed."
     do: "fieldkit emerge status exits 3 when last-report.json says ok is false (emerge._status); a check of a step reads the exit code, so a status used as a check must set it."
     proof: "tests/test_g19_543_emerge_status_exit.py"
+  - id: loop.an-approval-no-plan-row-names-is-said-by-name
+    dont: "Leave an inbox item the owner approved to a note to Zero alone, with no plan row that names it."
+    cost: "2026-12-29: 33 approved inbox items stood unworked; ten were real work and only two were named by a plan row, so no job could pick the others up."
+    do: "keeper rule approved_stale counts each approved item older than a day that no plan row names (approvedgap.unnamed), says it by number and shows it in `fieldkit keeper status`; write a row that names the item, or close it with `fieldkit inbox done N NOTE`."
+    proof: "tests/test_lifecycle_keeper.py"
