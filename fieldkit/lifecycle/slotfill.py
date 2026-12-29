@@ -1092,7 +1092,7 @@ def _git_main_text(repo, path):
     try:
         top = _once(("toplevel", str(repo)), lambda: fkproc.run(      # G19.462: one rev-parse a round, not one per file
             ["git", "-C", str(repo), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
-            timeout=60, stdin=subprocess.DEVNULL).stdout.strip())
+            timeout=60, stdin=subprocess.DEVNULL).stdout.strip())   # waiter: proc.run counts only time without progress
         rel = p.relative_to(Path(top).resolve()).as_posix()
         r = fkproc.run(["git", "-C", str(repo), "show", f"origin/main:{rel}"], capture_output=True, timeout=120,
                            stdin=subprocess.DEVNULL)
