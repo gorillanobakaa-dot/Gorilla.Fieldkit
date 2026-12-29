@@ -1374,12 +1374,22 @@ def _red_ahead(gh, hit):
     return bool(hit and hit.get("head") and hasattr(gh, "ci_state") and gh.ci_state(hit["head"])[0] == "red")
 
 
+def _unless_pushed(gh, hit):
+    """-> the batch built ahead, or None (closed) when a member has another head on GitHub now than the batch holds."""
+    moved = [m for m in (hit or {}).get("members") or []
+             if m.get("head") and (gh.pr(m["pr"]) or {}).get("headRefOid") not in (None, m["head"])]
+    if moved:
+        gh.close(hit["ahead_pr"], "Closed by the merge train: a member was pushed again since this batch was built "
+                                  "ahead. Its members go into a new batch at their new heads.")
+    return None if moved else hit
+
+
 def built_ahead(gh, ahead, group, mk, base="main"):
     """-> the batch of this group: the one opened ahead when its members are the same and main stands where it stood,
     else a new build. Main moved: the batch built ahead may conflict with it and was tested without it, so it is
     closed and built again (a head that cannot be read counts as moved). One that holds some of these members with
     others is closed too."""
-    hit = ahead.pop(_key(group), None)
+    hit = _unless_pushed(gh, ahead.pop(_key(group), None))     # G19.507 step 5: a pushed member: build at its new head
     now = _base_head(gh, base)
     if hit and now and hit["base_was"] == now:
         return hit
