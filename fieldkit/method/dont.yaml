@@ -2991,6 +2991,11 @@ rules:
     cost: "2026-12-29 08:40 to 11:46: the keeper asked for 150 finished pull requests with their commits in one call, GitHub refused it (500,000 nodes allowed, 50 already ask for 505,050), the row pass failed 15 times, 20 rows merged up to seven hours before stood as waiting for the merge and 6 of 8 job places were empty."
     do: "keeper.Ports.CLOSED_LIST times GH_NODES_A_REQUEST stays under GH_NODES_MAX (a test holds it), and _closed_list answers a refusal with no list, so each number is asked alone."
     proof: "tests/keeper_round_cost_mutations.yaml"
+  - id: loop.a-need-a-program-can-fill-never-goes-to-a-reader
+    dont: "Send a note to Zero or to a person for something a program can fetch, such as the log of a GitHub run a job names."
+    cost: "2026-12-27 to 2026-12-29: row G19.218 waited two days for the log of one test machine; the job had no GitHub sign-in, its note to Zero was acknowledged and nothing was fetched; the log named the cause in ten lines once read."
+    do: "slotfill._run_log: the keeper downloads the kept logs of the run the blocked reason names (runlogs.fetch), the row is free in the same round and its order names the folder."
+    proof: "tests/run_log_blocked_row_mutations.yaml"
   - id: loop.bookkeeping-never-holds-work
     dont: "Let the keeper's own note about a row lock that row away from the workers while the note waits in the merge queue."
     cost: "2026-12-29 12:04 to 12:42: one bookkeeping request noted 17 part-done rows; for 38 minutes all 17 read as waiting for the merge and four of eight job places stood empty, on top of the hours lost the same morning to the failed row pass."
