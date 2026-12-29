@@ -62,6 +62,9 @@ rules:
     enabled: true
     after_h: 1            # not measured (G19.250); the wait before a job for an approved item
     plan: P59             # the plan id its brief carries
+  notice_pairs:           # G19.558: records that disagree (merged PR still waiting, job closed but anchor open): a mistake record each
+    enabled: true
+    slug: gorillanobakaa-dot/Gorilla.Fieldkit   # the repository whose kept pull-request copy is read (no GitHub question)
   start_pending:          # a costguard note that found no place is started when one is free (never retires a session)
     enabled: true
   permanence:             # UNPUSHED or UNMERGED work older than this: said in the room for Zero (fieldkit permanence check)

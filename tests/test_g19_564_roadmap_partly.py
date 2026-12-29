@@ -27,3 +27,14 @@ def test_the_page_shows_partly_in_the_terminal_and_the_file_form():
     for text in (True, False):
         page = "\n".join(core.render(m, "en", now=0, text=text))
         assert "PARTLY (3 of 6 steps)" in page and "NOT STARTED" not in page
+
+
+def test_the_page_counts_steps_of_part_done_stages_under_the_stage_bar():
+    facts = {"rows": {"G1": "OPEN"}, "steps": {"G1": (3, 6)}, "live_rows": []}
+    stage = {"id": "s1", "title": "Stage one", "row": "G1"}
+    m = {"cfg": {"name": "x"}, "facts": facts, "warns": [], "notes": [], "unread": {},
+         "stages": [dict(stage, _state=core.derived_state(stage, facts))]}
+    page = "\n".join(core.render(m, "en", now=0, text=True))
+    assert "Steps done in part-done stages: [##########..........] 3/6" in page
+    m["facts"] = dict(facts, steps={})
+    assert "part-done stages" not in "\n".join(core.render(m, "en", now=0, text=True))

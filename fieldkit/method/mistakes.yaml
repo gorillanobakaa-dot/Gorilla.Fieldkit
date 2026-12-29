@@ -886,3 +886,21 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.4'
     status: barrier-built
+  - id: loop.a-prepared-bundle-opened-without-late-green-changes
+    seen:
+    - '2026-12-29 15:29 a bundle opened with one member while other changes turned green minutes later; 18:20 19 green changes waited beside a prepared bundle of 7'
+    what_happened: 'a prepared bundle was sent with the members it was built with; changes green after it was prepared waited one whole further round'
+    cost: 'about 6 changes per bundle, one bundle every 20 minutes, 19 finished changes idle at the door'
+    rule_that_existed: 'loop.the-prepared-batch-takes-what-turned-green-since (only while the tested batch was still open)'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'batch.prepared_for joins the late green changes (batch._join_late)'
+      hook: 'n/a: the merge train is the only caller'
+      fail_fast: 'n/a: nothing is refused'
+      ci_test: 'tests/test_g19_569_late_green_joins.py'
+      mutation: 'tests/g19_569_late_green_mutations.yaml'
+      signature: 'n/a: no log line; the journal shows joined rows and prepared-used late'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
