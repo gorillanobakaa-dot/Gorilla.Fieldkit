@@ -157,3 +157,17 @@ def test_a_process_number_is_not_found_inside_a_longer_one(monkeypatch):
     monkeypatch.setattr(ci_wake.fkproc, "run", lambda *a, **k: subprocess.CompletedProcess(
         a, 0, '"python.exe","1234","Console","1","12,345 K"\n', ""))
     assert ci_wake.pid_alive(1234) and not ci_wake.pid_alive(123) and not ci_wake.pid_alive(12)
+
+
+def test_a_wait_marker_whose_number_went_to_a_later_program_is_no_running_wait():
+    """G19.499 step 5: this process was started long after a marker written in 2000 with its number."""
+    import json
+    import os
+    ci_wake.begin(9, "sess-reuse", pid=os.getpid())
+    assert ci_wake.running(9) is True                                    # the case: marker and program agree
+    f = ci_wake.waits_dir() / "pr-9.json"
+    m = json.loads(f.read_text(encoding="utf-8"))
+    m["started"] = "2000-01-01 00:00:00"
+    f.write_text(json.dumps(m), encoding="utf-8")
+    assert ci_wake.running(9) is False
+    assert ci_wake.number_reused({"pid": os.getpid(), "started": "garbage"}) is False   # unread: never called gone
