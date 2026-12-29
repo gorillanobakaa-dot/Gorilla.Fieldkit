@@ -44,3 +44,13 @@ def test_a_new_rule_without_a_proof_file_is_refused(tmp_path):
         {"id": "a.one", "proof": "open: x"}, {"id": "a.two", "proof": "t.py"}, {"id": "a.new", "proof": "open: later"}]}))
     out = ruleproofs.new_rules_gate(tmp_path)
     assert "a.new" in out and "a.one" not in out and "a.two" not in out
+
+
+def test_each_project_cookbook_is_counted(tmp_path):
+    _tree(tmp_path, "t.py")
+    (tmp_path / "projects/other").mkdir()
+    (tmp_path / "projects/other/cookbook.yaml").write_text(yaml.dump({"procedures": [
+        {"id": "q", "steps": [{"id": "T1", "does": "x", "enforced_by": "t.py"}, {"id": "T2", "does": "y"}]}]}))
+    res = ruleproofs.count_projects(tmp_path)
+    assert res == {"fieldkit": [2, ["p/S1"]], "other": [2, ["q/T2"]]}
+    assert ruleproofs.main(root=tmp_path) == 3

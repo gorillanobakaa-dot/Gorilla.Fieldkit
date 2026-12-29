@@ -17,3 +17,12 @@ def test_a_lesson_recorded_in_one_harness_shows_in_another(tmp_path):
     assert tab["gorilla-web"]["not_taken"] == ["a.lesson", "b.lesson"]       # alias web -> gorilla-web
     assert tab["firefox"] == {"taken": [], "not_taken": ["b.lesson"]}         # `all` reaches every harness
     assert "gorilla-web: 0 taken, 2 not taken" in "\n".join(lessonwire.lines(tab))
+
+
+def test_g19_560_a_lesson_of_one_project_is_offered_as_a_check_in_a_second(tmp_path):
+    root = _root(tmp_path, {"fieldkit": "x: a.lesson", "firefox": "x: nothing"})
+    entries = [{"id": "a.lesson", "every_project": ["all"], "what_happened": "main\n went red"}]
+    got = lessonwire.offers(entries, root)
+    assert got["fieldkit"] == []                          # taken: nothing to offer
+    assert [o["id"] for o in got["firefox"]] == ["a.lesson"]   # the case is there: offered to the second project
+    assert got["firefox"][0]["check"] == "main went red" and "firefox/cookbook.yaml" in got["firefox"][0]["why"]

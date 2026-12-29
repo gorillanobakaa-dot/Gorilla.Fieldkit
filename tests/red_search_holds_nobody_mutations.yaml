@@ -1,0 +1,8 @@
+# Each swap must make its test fail (don't rule loop.a-red-bundle-search-never-holds-green-changes, row G19.568)
+#   fieldkit mutate --plan tests/red_search_holds_nobody_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_red_search_holds_nobody.py
+- file: fieldkit/method/batch.py
+  swap:
+  - "    new = newly_green(repo, gh, pol, max_n, only, rep, [])\n    return [(new, splits + 1)] if new else []"
+  - "    return []"
+  why: the green changes outside a red search wait behind it again
+  tests: tests/test_red_search_holds_nobody.py

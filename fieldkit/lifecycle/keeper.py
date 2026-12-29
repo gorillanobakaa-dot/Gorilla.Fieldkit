@@ -1818,12 +1818,40 @@ def _resting_part(name, look, work="", rests=True):
     _hog.note_loop(work if work and started_a_job(did) else name, part=True)     # its own cost only
 
 
+MERGE_MARK = "merge-asked"       # written by the merge train at a merge, taken once by the next resting look
+
+
+def merge_done(ask=None, env=None):
+    """A change just merged: the rows it finishes and the places they held are looked at now, not at the timer's next
+    beat. 2026-12-29: 17 finished rows waited 38 minutes after their merge for the row pass, and four of eight job
+    places stood empty meanwhile. The merge train calls this where it writes "merged"; the mark lets the row pass run
+    while its own rest still lasts. -> True when the scheduler took the order. Never raises."""
+    try:
+        if hook_off(dict(os.environ if env is None else env)):
+            return False
+        (state_dir() / MERGE_MARK).write_text(str(time.time()), encoding="utf-8")
+        from ..zero import schedule
+        return bool((ask or schedule.run_now)(JOB, resting_ok=True))
+    except Exception:  # noqa: BLE001 - the merge is done; the timer's next beat still looks
+        return False
+
+
+def merge_asked():
+    """True once after a merge asked for the row pass: the mark is taken."""
+    mark = state_dir() / MERGE_MARK
+    if not mark.is_file():
+        return False
+    with contextlib.suppress(OSError):
+        mark.unlink()
+    return True
+
+
 def _resting_look():
     """The scheduled run of a resting keeper: a red main, green pull requests, merged plan rows and free job places never
     wait for the rest to end."""
     _resting_part(MAIN_LOOK, lambda: main_look())
     _resting_part(TRAIN_LOOK, lambda: train_look())
-    _resting_part(FLIP_LOOK, lambda: flip_look())     # before the free-place look: a row it frees starts in this same run
+    _resting_part(FLIP_LOOK, lambda: flip_look(), rests=not merge_asked())     # a merge never waits; a row it frees starts in this same run
     _resting_part(RED_LOOK, lambda: red_look())       # before the free-place look: a finished change's repair goes first
     _resting_part(SLOT_LOOK, lambda: slot_look(), SLOT_START, rests=False)
 
@@ -1945,7 +1973,7 @@ def rule_place_day(p, cfg, st, ctx):
     used, offered = place_use(led, now, cap, 24.0, live)
     pct = round(100 * used / offered) if offered else 0
     rows = len(slotfill.startable(p.plan_rows())) if getattr(p, "plan_rows", None) else 0
-    st["place_days"] = (st.get("place_days") or []) + [{"at": now, "pct": pct, "rows": rows}]
+    st["place_days"] = (st.get("place_days") or []) + [{"at": now, "pct": pct, "rows": rows, "used": used, "offered": offered}]
     st["place_days"] = st["place_days"][-30:]
     if pct >= PLACE_TARGET or not rows:
         return []
@@ -3967,6 +3995,12 @@ def refill(p, cfg, st, ctx):
         slotfill.round_changed(ctx["actions"][had:])     # G19.132
 
 
+def _refill_after_flip(name, new, p, cfg, st, ctx):
+    """G19.554 step 5: a row that a merge just freed (rule plan_flip ticked it) starts now, not at the next look."""
+    if name == "plan_flip" and any(a.get("ok") for a in new or ()):
+        refill(p, cfg, st, ctx)
+
+
 def between_rules(p, cfg, st, ctx):
     """One look between two rules, and what the looks of this pass cost: `between` in the state file, next to
     `slow_walls`. 2026-12-24: a pass took 54 minutes, its slow rules 26; nothing said where the rest went."""
@@ -4010,6 +4044,24 @@ def _look_between(p, cfg, st, ctx):
     except Exception as e:  # noqa: BLE001 - GitHub did not answer: the next look asks again
         ctx["actions"].append(_act("batch_join", "between", f"looking for a batch failed: {type(e).__name__}: {str(e)[:120]}", False))
     slotfill.round_changed(ctx["actions"][had:])         # G19.132: the batch rule changed something, or broke halfway
+
+
+RULE_FAIL_WAKE = 3
+
+
+def note_rule_run(st, ctx, name, error):
+    """G19.563: count the rounds in a row a rule ended with "rule failed". At RULE_FAIL_WAKE one wake says it, with the
+    rule's name and the error's first line; the fourth and later rounds say nothing more; the first pass sets it to 0.
+    (2026-12-29: rule plan_flip failed 15 rounds in three hours and no alarm said so.)"""
+    fails = st.setdefault("rule_fails", {})
+    if not error:
+        fails.pop(name, None)
+        return
+    fails[name] = n = fails.get(name, 0) + 1
+    if n == RULE_FAIL_WAKE:
+        ctx["wake"].append({"key": f"rulefail:{name}:{ctx.get('stamp', n)}", "state": "FAILED",
+                            "line": f"keeper rule {name} failed {n} rounds in a row: {error.splitlines()[0]}",
+                            "next": f"read the rule's error (fieldkit keeper status), then repair keeper.rule_{name}"})
 
 
 def tick(p=None, cfg=None, now=None, dry=False):
@@ -4094,13 +4146,17 @@ def _tick(p=None, cfg=None, now=None, dry=False):
                 continue
             mark("between")
             cpu0, wall0, had = time.process_time(), time.monotonic(), len(ctx["actions"])
+            failed = ""
             try:
                 new = fn(p, rc, st, ctx)
                 ctx["actions"] += new
                 if any(a.get("ok") and "start" in str(a.get("what", "")) for a in new or ()):
                     save_state(st)                       # G17.94: a pass cut off later still remembers this start
+                _refill_after_flip(name, new, p, cfg, st, ctx)
             except Exception as e:  # noqa: BLE001 - one broken rule never stops the others
                 ctx["actions"].append(_act(name, name, f"rule failed: {type(e).__name__}: {str(e)[:140]}", False))
+                failed = f"{type(e).__name__}: {str(e)[:140]}"
+            note_rule_run(st, ctx, name, failed)
             _sf.round_changed(ctx["actions"][had:])      # G19.132: it did something, or broke halfway: GitHub is asked again
             used = time.process_time() - cpu0
             mark(name)
@@ -4290,6 +4346,17 @@ def alarm_screen_lines():
     return "\n".join(["!! " + title] + ["   " + x for x in lines if x]) + "\n"
 
 
+def place_day_line(st):
+    """G19.554 step 6: the one standing number of job places, from the daily rule's record (place-minutes used of offered)."""
+    days = (st.get("place_days") or [])[-30:]
+    if not days:
+        return "job places, last 24 h: not counted yet (the daily rule writes the first day)"
+    last = days[-1]
+    avg = round(sum(d["pct"] for d in days) / len(days))
+    return (f"job places, last counted day: {last['pct']} % ({last.get('used', '?')} of {last.get('offered', '?')} place-minutes); "
+            f"target {PLACE_TARGET} %; {len(days)}-day average {avg} %")
+
+
 def _status(as_json):
     led = tasks.ledger()
     from ..hog import registry as _hog
@@ -4298,7 +4365,7 @@ def _status(as_json):
     d = {"timer": port.timer_state(), "running": [t["id"] for t in led.values() if t.get("status") == "started"],
          "last": last_actions(5), "rest": _hog.rest_line("keeper tick")}
     print(json.dumps(d, indent=1, ensure_ascii=False) if as_json else
-          f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n" +
+          f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n{place_day_line(load_state())}\n" +
           alarm_screen_lines() + _status_notes(led, port) + capped_line(load_state()) + approvedgap.line(load_state().get('unnamed_approved')) + repair_wait_line(load_state()) +
           (d["rest"] + "\n" if d["rest"] else "") +
           "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")

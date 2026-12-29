@@ -870,6 +870,11 @@ rules:
     cost: "2026-12-28: batch PR 4077 went red on a proof list of PR 4008 and was called unproven; the next batch (PR 4079) was built at 17:13 with the same head of PR 4008."
     do: "A red with no known culprit writes a searching row with the members' heads; no new batch takes those heads until a merged or dropped row ends the search (batch._held_heads)."
     proof: "tests/test_batch.py"
+  - id: loop.a-red-bundle-search-never-holds-green-changes
+    dont: "Search a red bundle while the green changes that are not its members wait behind the search (one-member bundles in a row, 17 to 18 changes idle)."
+    cost: "2026-12-29 14:01-14:45: a bundle red twice was searched one member at a time (bundles r2, r3) while 17 to 18 other green changes waited."
+    do: "Every green change outside the searched bundle goes into ONE bundle of its own, built and opened beside the halves (batch._apart, batch.open_halves); the halves are tested alongside, never before."
+    proof: "tests/test_red_search_holds_nobody.py"
   - id: loop.a-started-program-leaves-what-it-said
     dont: "Start a background program with its output sent to the null device."
     cost: "2026-12-23: the merge-train run the keeper started at 12:20 for 12 green pull requests was gone with no journal row; its output had gone nowhere, so nobody could say why, and no batch was built for 100 minutes."
@@ -2996,6 +3001,11 @@ rules:
     cost: "2026-12-27 to 2026-12-29: row G19.218 waited two days for the log of one test machine; the job had no GitHub sign-in, its note to Zero was acknowledged and nothing was fetched; the log named the cause in ten lines once read."
     do: "slotfill._run_log: the keeper downloads the kept logs of the run the blocked reason names (runlogs.fetch), the row is free in the same round and its order names the folder."
     proof: "tests/run_log_blocked_row_mutations.yaml"
+  - id: loop.a-merge-is-an-event-not-a-thing-to-find-at-the-next-beat
+    dont: "Let the rows a merge finishes and the job places they held wait for the timer's next beat or for a look that rests."
+    cost: "2026-12-29: 17 finished rows waited 38 minutes after their merge for the row pass; four of eight job places stood empty; places used over two hours: 23 to 38 percent."
+    do: "batch.journal calls keeper.merge_done at every merged row: one ask to the scheduler (resting_ok) and a mark the resting look takes once, so the row pass runs though it rests."
+    proof: "tests/merge_fills_places_mutations.yaml"
   - id: loop.bookkeeping-never-holds-work
     dont: "Let the keeper's own note about a row lock that row away from the workers while the note waits in the merge queue."
     cost: "2026-12-29 12:04 to 12:42: one bookkeeping request noted 17 part-done rows; for 38 minutes all 17 read as waiting for the merge and four of eight job places stood empty, on top of the hours lost the same morning to the failed row pass."
@@ -3006,6 +3016,11 @@ rules:
     cost: "2026-12-29: every job built one step and said partly; each step then waited 20 to 40 minutes for its merge; a six-step row took six rounds; job places used 23 to 47 percent with 57 rows open. The owner: parallel work was possible in 2000."
     do: "slotfill.ALL_STEPS in the job order: every open step in one job, one pull request; a step is left only for what no job can get, with its reason. Big independent steps become rows of their own so each gets a worker."
     proof: "tests/job_builds_every_step_mutations.yaml"
+  - id: tool.a-file-every-repair-appends-to-merges-entry-by-entry
+    dont: "Leave a file that every repair adds an entry to (mistake records, rules, cookbook) to git's plain merge."
+    cost: "2026-12-29: 16 times in one day a bundle left a pull request out for a real conflict in fieldkit/method/mistakes.yaml; each waited a further bundle of 15 to 40 minutes or a repair job, with finished work standing at the merge door."
+    do: "Give the file to the merge tool: a line in fieldkit/method/mergedriver.py FILES and LISTS and in .gitattributes, with a test where two branches each add an entry at the same place."
+    proof: "tests/mistake_records_merge_mutations.yaml"
   - id: ci.every-test-job-keeps-its-output
     dont: "Send a test to a GitHub machine that prints only to GitHub's run log, or save its files only when it passed."
     cost: "2026-12-29: about 240 test jobs kept nothing after a failure; GitHub refused the run log of a red main three times and the failed test had no name for an hour. The saving step existed since 2026-12-13, on the Windows test job alone."
@@ -3076,8 +3091,23 @@ rules:
     cost: "2026-12-29, release 0.12.4: 12 rows named Gorilla OpenCode commits; the check failed them as not in the release, although they were never Fieldkit's to ship."
     do: "mustinclude._row_failures: an unknown commit on a row whose text says another repository is said as skipped 'other repository, not checked here'; any other unknown commit still refuses."
     proof: "tests/test_mustinclude.py"
+  - id: data.a-work-folder-reads-the-list-of-the-main-folder
+    dont: "Release from a work folder without the must-include list and say nothing, so every earlier release skipped the check unseen."
+    cost: "2026-12-29, release 0.12.4: the check ran only because the tag was made in the main folder; in a work folder the list is absent and the check said nothing (G19.542)."
+    do: "mustinclude.checklist_path falls back to the main folder of the work folder (git common dir); a missing list is said in one line, never silently passed."
+    proof: "tests/test_mustinclude.py"
   - id: loop.a-module-binds-its-system-library-at-import
     dont: "Import a system library (ctypes) inside a function that a watch thread calls, so the first call under a test's fake module keeps the fake for the whole run."
     cost: "2026-12-27 and 2026-12-29, G19.218: a fake ctypes reached the window watch; the test worker overflowed its stack and the shard waited for 36 minutes, unnamed."
     do: "fieldkit/hog/flash.py binds ctypes and wintypes at import; a test fakes sys.modules and checks the watch still holds the real module."
     proof: "tests/test_hog_flash.py"
+  - id: message.a-refusal-names-the-rule-that-applies
+    dont: "Refuse or warn about a file or command and leave the reader to find the matching don't rule in the whole list."
+    cost: "2026-12-29: 400+ rules; a push refusal named a gate and a fix but never the rule behind it (plan row G19.562)."
+    do: "mistakes.rule_at(text) gives `RULE id: do line` for the rule that names the file or command; the push refusal (shippreflight) and the tool router's refusal append it."
+    proof: tests/test_g19_562_rule_at_action.py
+  - id: loop.a-rule-that-fails-round-after-round-is-said
+    dont: "Catch the error of a keeper rule, write one action line, and let the same rule fail every round with nobody told."
+    cost: "2026-12-29: rule plan_flip failed 15 rounds in three hours and no alarm said so (plan row G19.563)."
+    do: "keeper.note_rule_run counts the rounds in a row per rule (state rule_fails); at three one wake rulefail names the rule and the error's first line; a pass sets the count to zero."
+    proof: tests/test_g19_563_rule_fails_thrice.py
