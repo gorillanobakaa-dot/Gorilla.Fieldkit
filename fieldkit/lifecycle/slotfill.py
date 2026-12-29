@@ -1007,7 +1007,7 @@ def round_changed(actions):
     """A rule of the round did something, or broke halfway (a merge, a label, a push may be in it): what the round kept
     about GitHub goes, and the next part that needs it asks again."""
     if actions:
-        for name in ("remote_main", "open_prs", "row_requests"):
+        for name in ("remote_main", "open_prs", "row_requests", "left_partly"):
             round_forget(name)
 
 
