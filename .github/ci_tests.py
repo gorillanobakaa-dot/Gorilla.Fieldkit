@@ -158,7 +158,8 @@ def selection(base, merged=False):
     if unmapped:
         return REFUSED, ("no test covers " + ", ".join(unmapped) + ": map each in tests/testmap.yaml or give it a "
                          "test (`fieldkit testcost unmapped --all`)")
-    tests = sorted({t.replace("\\", "/") for t in plan.get("tests", [])} | set(present(REPO_WIDE_TESTS)))
+    wide_tests = present(REPO_WIDE_TESTS) if plan.get("changed") else ()      # only a change that names files has code
+    tests = sorted({t.replace("\\", "/") for t in plan.get("tests", [])} | set(wide_tests))
     return tests, f"{len(tests)} test file(s) cover the change"
 
 
