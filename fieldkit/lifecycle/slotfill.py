@@ -1135,6 +1135,11 @@ WAITS_ORDER = "order refused: it names a command that does not exist, tried agai
 WAITS_GAP_GONE = "closed: this computer no longer has the gap"
 
 
+def _refused_word(m):
+    """G19.539 step 2: a refused order that names a command that does not exist is counted apart from other refusals."""
+    return WAITS_ORDER if "command" in str(m.get("refused_why") or "").lower() else "refused, waits"
+
+
 def _tries_word(led, row, mine):
     """G19.472: the idle line says "all tries used" only when the real tries (not the starts) are used."""
     jobs = _jobs_of(led, row, mine.get("reset_at", 0))
@@ -1197,7 +1202,7 @@ def idle_reasons(p, st, ctx):
         elif _live(ctx["led"], r["row"]) or (ctx["led"].get(m.get("job") or "") or {}).get("status") == "started":
             k = "has a job"
         elif ctx["now"] - m.get("refused", -REFUSED_AGAIN_S) < REFUSED_AGAIN_S:
-            k = WAITS_ORDER if "command" in str(m.get("refused_why") or "").lower() else "refused, waits"
+            k = _refused_word(m)
         else:
             k = _waits_release(r)
         k = _reason_group(k)
