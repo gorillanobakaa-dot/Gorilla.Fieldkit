@@ -48,14 +48,14 @@ def test_start_ear_runs_a_bounded_hidden_follow_and_writes_a_log(tmp_path, monke
     seen = {}
 
     class P:
-        pid = 99
+        pid = 2_000_000_001
 
     def spawn(cmd, **kw):
         seen["cmd"], seen["kw"] = cmd, kw
         return P()
     monkeypatch.setattr("fieldkit.core.procs.record", lambda *a, **k: None)
     got = link_relay.start_ear("claude:x@L15", spawn=spawn)
-    assert got["pid"] == 99 and got["log"].endswith(".log")
+    assert got["pid"] == 2_000_000_001 and got["log"].endswith(".log")
     cmd = seen["cmd"]
     assert cmd[cmd.index("--as") + 1] == "claude:x@L15" and cmd[cmd.index("--since") + 1] == "7"
     assert "--follow" in cmd and float(cmd[cmd.index("--seconds") + 1]) == link_relay.EAR_LIFE_S

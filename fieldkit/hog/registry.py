@@ -341,6 +341,17 @@ def children_cost(own_cpu_s):
     return out
 
 
+def spent_s():
+    """CPU seconds this process and everything it started have used so far (0.0 when unreadable). Never raises."""
+    try:
+        import psutil
+        t = psutil.Process().cpu_times()
+        own = round(t.user + t.system, 2)
+        return round(own + children_cost(own)["kids_cpu_s"], 2)
+    except Exception:  # noqa: BLE001 - a count is a report
+        return 0.0
+
+
 def _named_parts():
     """The parts of this run worth a line: `parts` = the loop's own CPU seconds per part, `kids_parts` = what the
     programs each part started cost (2026-12-25: 557 CPU-seconds of started programs and no part named), `starts_parts`
@@ -389,6 +400,11 @@ def _only_new(row):
     row["cpu_s"] = round(row["own_cpu_s"] + row["kids_cpu_s"], 2)
 
 
+def starts_a_second(row, age_s):
+    """Programs a round started per second of its own life (the larger of counted starts and Windows `procs`)."""
+    return round(max(int(row.get("starts") or 0), int(row.get("procs") or 0)) / max(1.0, float(age_s)), 2)
+
+
 def note_loop(name, started=None, part=False):
     """A Fieldkit loop (hog watch, keeper tick, job folders) records what ONE run cost: CPU seconds of this process AND
     of every process it started (cpu_s is the sum; own_cpu_s and kids_cpu_s say which), how many it started, and the
@@ -405,6 +421,7 @@ def note_loop(name, started=None, part=False):
         kids = children_cost(own)
         row = {"t": time.time(), "name": name, "cpu_s": round(own + kids["kids_cpu_s"], 2), "own_cpu_s": own, **kids,
                "mb": round(getattr(mi, "peak_wset", mi.rss) / 2**20, 1), **_named_parts()}
+        row["starts_per_s"] = starts_a_second(row, time.time() - p.create_time())   # G19.518 step 4: the round's own rate
         if part:
             _only_new(row)
         f = state_dir() / "loops.jsonl"
@@ -416,6 +433,11 @@ def note_loop(name, started=None, part=False):
 
 LOOP_SHARE = 0.01        # of all cores together: what one background loop may use, on average
 LOOP_REST_MAX_S = 3600   # a round still comes every hour, so an unattended run never stands still
+
+
+def look_allowance_s(cores=None):
+    """CPU seconds one look may spend on starting jobs: what a loop may use in its longest rest (the hourly share)."""
+    return LOOP_SHARE * (cores or os.cpu_count() or 1) * LOOP_REST_MAX_S
 
 
 def rest_left(name, now=None, cores=None):

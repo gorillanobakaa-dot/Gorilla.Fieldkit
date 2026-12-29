@@ -360,6 +360,7 @@ def test_g19_504_a_folder_with_no_project_shows_the_newest_job_page_and_names_it
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setattr(cli, "load_jobs", lambda: jobs)
+    monkeypatch.setattr(cli, "checkout_of", lambda folder: None)      # no checkout: the job page
     monkeypatch.chdir(home)
     assert cli.main([]) == 0
     out = capsys.readouterr().out
@@ -399,3 +400,35 @@ def test_g19_504_a_job_without_a_plan_copy_writes_none(toy, tmp_path):
     row = cli.tick(now=time.time(), jobs=jobs)[0]
     assert "plan_copy" not in row and "plan_copy_error" not in row
     assert not (tmp_path / "MASTER-PLAN.md").exists()
+
+
+def test_g19_512_every_count_line_has_a_line_that_explains_its_zero():
+    words = core.load_yaml((core.Path(core.__file__).parent / "words.yaml").read_text(encoding="utf-8"))
+    count_lines = ("running", "plan_line")          # lines that can print 0 for a person
+    explains = {k for k in words["en"] if k.startswith(("idle_", "why_"))}
+    assert {"idle_moment", "idle_do", "why_nothing"} <= explains
+    for lang in ("en", "es", "it", "pt", "ro"):
+        for k in count_lines:
+            assert "{" in words[lang][k], (lang, k)
+        assert explains <= set(words[lang]), (lang, sorted(explains - set(words[lang])))
+        for k in explains:
+            assert words[lang][k].strip(), (lang, k)
+
+
+def test_g19_512_an_empty_inbox_or_review_says_it_is_one_moment():
+    from fieldkit import inbox_index
+    for v in (inbox_index.InboxView, inbox_index.ReviewView):
+        assert "one moment" in v.empty and "nothing needs doing" in v.empty
+
+
+def test_g19_506_a_folder_with_no_project_shows_the_checkouts_roadmap_not_a_job_page(tmp_path, monkeypatch):
+    home, checkout = tmp_path / "home", tmp_path / "checkout"
+    home.mkdir()
+    (checkout / "docs" / "plan").mkdir(parents=True)
+    monkeypatch.setattr("fieldkit.core.rulesroot.rules_root", lambda code_root=None, **k: checkout)
+    assert cli.checkout_of(home) == checkout
+    assert cli.checkout_of(checkout) is None            # already there
+    typed_project = tmp_path / "proj"
+    typed_project.mkdir()
+    (typed_project / "README.md").write_text("- [ ] paint the door\n", encoding="utf-8")
+    assert cli.checkout_of(typed_project) is None       # a project of its own is never replaced

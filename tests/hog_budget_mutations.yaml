@@ -1,6 +1,6 @@
 # G11.38: each mutation must make tests/test_hog_budget.py fail
 - file: fieldkit/hog/budget.py
-  swap: ["        if mb > k[\"resident_mb\"]:", "        if False:"]
+  swap: ["        if mb > cap:", "        if False:"]
 - file: fieldkit/hog/budget.py
   swap: ["len(pids) > lim[\"kinds\"][it[\"kind\"]][\"max_copies\"]", "len(pids) > 999"]
 - file: fieldkit/hog/budget.py

@@ -42,3 +42,30 @@ def part_spec(name):
     """'shard (windows-latest, 2)' -> 'windows:2' (the tests.yml only_part input); any other name -> None."""
     m = re.fullmatch(r"shard \((windows|ubuntu)-latest, (\d+)\)", name or "")
     return f"{m.group(1)}:{m.group(2)}" if m else None
+
+
+GOOD = ("success", "skipped", "neutral")
+
+
+def _one_name(rows):
+    """The rows of one part name (the first copy and a second one): -> (rows that count, True when a copy decided)."""
+    open_ = [x for x in rows if x["status"] != "completed"]
+    good = [x for x in rows if x["status"] == "completed" and x["conclusion"] in GOOD]
+    if len(rows) > 1 and (good or open_):                # a red copy counts only when the other ended too
+        return [(good or open_)[0]], bool(good and open_)
+    return rows, False
+
+
+def settle(runs, workflows):
+    """G19.484 step 2: the first copy of a part to end with a result is the result. -> (one row per part name, workflow
+    runs without the by-hand copy that still runs once its sister gave the result)."""
+    by, out, settled = {}, [], False
+    for x in runs:
+        by.setdefault(x["name"], []).append(x)
+    for rows in by.values():
+        got, done = _one_name(rows)
+        out += got
+        settled = settled or done
+    if settled:
+        workflows = [w for w in workflows or () if w.get("event") != "workflow_dispatch"]
+    return out, workflows

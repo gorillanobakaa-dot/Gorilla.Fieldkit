@@ -731,6 +731,18 @@ def test_a_rate_limit_that_never_clears_still_fails_and_other_errors_fail_at_onc
     assert gh._gh("api", "x")[0] == 1 and len(gh.calls) == 1 and gh.waits == []
 
 
+def test_g19_517_a_dropped_connection_on_a_read_is_asked_again_and_a_write_is_not(capsys):
+    dropped = (1, "", 'Post "https://api.github.com/graphql": read tcp: wsarecv: An existing connection was forcibly '
+                      'closed by the remote host.')
+    gh = _gh_with([dropped, (0, "{}", "")])
+    assert gh._gh("pr", "view", "7", "--json", "state") == (0, "{}", "") and gh.waits == [train.RATE_WAITS[0]]
+    assert "gh dropped connection: backing off" in capsys.readouterr().err
+    for write in (("pr", "merge", "7"), ("pr", "comment", "7", "--body", "x"), ("api", "-X", "POST", "repos/o/r/x")):
+        gh = _gh_with([dropped])
+        assert gh._gh(*write)[0] == 1 and len(gh.calls) == 1 and gh.waits == [], write   # a write is never repeated blind
+    assert train.is_read(("api", "repos/o/r/actions/runs/1")) and not train.is_read(("api", "x", "-f", "a=b"))
+
+
 def test_after_one_spent_back_off_later_calls_fail_at_once():
     # 2026-12-14: a drained token made every call wait 120 s again; e2e-ship-batch-collect outran its 300 s limit
     limited = (1, "", "gh: API rate limit exceeded (HTTP 403)")
@@ -896,3 +908,44 @@ def test_one_more_commit_then_final_again_goes_back_on_the_train(world):
     gh.markers = lambda n: 1 / 0                         # the comments cannot be read: declared, and said
     got = train.ready(a, 1, gh)
     assert got["state"] == "declared" and "could not be read" in got["next"]
+
+
+def test_g19_517_a_read_that_runs_out_of_its_time_is_asked_again_and_a_write_is_not(capsys):
+    # G19.517 step 4: a read that hit its subprocess limit is asked again after the pause; a write is never asked blind
+    gh = object.__new__(train.GH)
+    gh.repo, gh.slug, gh.calls, gh.waits = ".", "o/r", [], []
+    gh.sleep = gh.waits.append
+    answers = [subprocess.TimeoutExpired(cmd="gh", timeout=120), subprocess.CompletedProcess("gh", 0, "{}", "")]
+
+    def run(cmd, **k):
+        gh.calls.append(cmd)
+        a = answers.pop(0)
+        if isinstance(a, BaseException):
+            raise a
+        return a
+    gh.run = run
+    assert gh._gh("pr", "view", "7", "--json", "state")[:2] == (0, "{}") and gh.waits == [train.RATE_WAITS[0]]
+    assert "read ran out of its time: backing off" in capsys.readouterr().err
+    gh.calls.clear(), gh.waits.clear(), answers.append(subprocess.TimeoutExpired(cmd="gh", timeout=120))
+    assert gh._gh("pr", "merge", "7")[0] == 1
+    assert len(gh.calls) == 1 and gh.waits == [], "a write that timed out is never repeated blind"
+
+
+def test_g19_517_wait_green_looks_again_when_the_pull_request_read_drops(capsys):
+    # G19.517 step 3: the wait for CI reads the pull request through the same look; a dropped read is looked at again
+    class Gh:
+        reads = 0
+
+        def ci_state(self, head):
+            return "green", "all checks passed"
+
+        def pr(self, n):
+            self.reads += 1
+            if self.reads == 1:
+                raise RuntimeError("wsarecv: An existing connection was forcibly closed by the remote host")
+            return {"state": "OPEN", "headRefOid": "abc123", "mergeable": "MERGEABLE"}
+    t = [0.0]
+    gh = Gh()
+    out = train.wait_green(gh, 7, "abc123", 600, sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0])
+    assert out == ("green", "all checks passed") and gh.reads == 2
+    assert "could not be reached" in capsys.readouterr().err

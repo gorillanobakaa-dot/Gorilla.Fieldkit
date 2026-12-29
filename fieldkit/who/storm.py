@@ -272,11 +272,21 @@ def loop_text(x) -> str:
     return f"{x['rounds']:>3} x  {x['cpu_s']:>6.1f} s  {n:>14}  {x['loop']}"
 
 
+def plain_line(r) -> str:
+    """One plain line: starts a second over the stretch and who made the most."""
+    secs = max(1.0, (r["end"] - r["start"]))
+    rate = r["total"] / secs
+    top = r["parents"][0] if r["parents"] else None
+    who = f"; most by {top['parent']} ({top['count']} of {r['total']})" if top else ""
+    return f"  In plain words: {rate:.2f} programs started a second on average{who}"
+
+
 def say(r, out=print):
     """The answer first, then at most three tables, each under its plain question."""
     span = f"{time.strftime('%H:%M', time.localtime(r['start']))} to {time.strftime('%H:%M', time.localtime(r['end']))}"
     out(f"{r['total']} programs started from {span}" + (f"; the busiest minute, {r['peak_at']}, had {r['peak']}"
                                                          if r["total"] else ""))
+    out(plain_line(r))
     out(f"  Source: {r.get('source', '?')}")
     table(out, "Which Fieldkit loop paid for them (rounds, CPU seconds of the dearest round, programs in one round):",
           [loop_text(x) for x in r["loops"]])

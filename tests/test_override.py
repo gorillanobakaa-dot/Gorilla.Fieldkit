@@ -307,3 +307,20 @@ def test_every_module_that_advertises_the_archive_override_reads_it():
         t = f.read_text(encoding="utf-8")
         if "archive_override" in t and f.name not in served:
             assert "override.allows" in t or "_override_passes" in t, f"{f.name} advertises an override it never reads"
+
+
+def test_every_archive_check_of_the_router_is_a_workflow_gate_in_the_archive_group():
+    """F28: each archive check the router runs is covered by the logged `archive-gate` override it advertises."""
+    names = [g for g, _ in toolrouter.GATES if g.startswith("archive-") or g == "zero-retire"]
+    assert {"archive-nested", "archive-permanence", "archive-sitrep", "archive-unread", "zero-retire"} <= set(names)
+    group = override.covers("archive-gate")
+    for g in names:
+        assert g in group, f"{g} refuses an archive but the archive-gate override does not cover it"
+        assert override.gate_class(g) == "workflow"
+
+
+def test_the_findings_alarm_name_says_it_is_an_old_fault():
+    """G19.514: the alarm's own name says the fault is old and written down, not today's speed."""
+    text = (ROOT / "fieldkit" / "github" / "kpi.yaml").read_text(encoding="utf-8")
+    line = next(x for x in text.splitlines() if x.strip().startswith("findings:"))
+    assert "old fault" in line and "not today's speed" in line

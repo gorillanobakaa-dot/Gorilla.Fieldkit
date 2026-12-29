@@ -597,6 +597,9 @@ def plan(repo=".", base=None, paths=None, diff_lines=None, own_base=None):
             chosen |= read_by
             direct |= read_by
             continue
+        proofs = _proof_list_guard(repo, q)
+        chosen |= proofs
+        direct |= proofs
         extra ={str(repo / t) for g, ts in also if _glob_match(q, g) for t in ts}
         if q in CARD_ID_FILES:                         # every test that reads card ids, whatever else is selected
             extra |= {str(repo / t) for t in CARD_ID_READERS if (repo / t).is_file()}
@@ -652,6 +655,13 @@ def plan(repo=".", base=None, paths=None, diff_lines=None, own_base=None):
             "no_code": not chosen and is_no_code(
                 paths, lambda q: diff_lines(q) if q.replace("\\", "/") in VERSION_FILES else []),
             "changed": paths}
+
+
+def _proof_list_guard(repo, q):
+    """G19.520: PR 4008 added a proof list with no command; its own tests were green, the batch went red on this one."""
+    guard = repo / "tests" / "test_ci_proofs.py"
+    ok = q.startswith("tests/") and q.endswith("_mutations.yaml") and "/" not in q[6:] and guard.is_file()
+    return {str(guard)} if ok else set()
 
 
 def plan_selected(repo=".", base=None, covmap=None, gate=None, **kw):
@@ -748,6 +758,47 @@ def preflight_check(ctx):
     return "ok", f"testcost: '{ctx['label']}' usually takes {b / 60:.1f} min (median of logged passes)"
 
 
+def staged_selection(repo, key):
+    """The covering test files of the staged files and the local policy: the one answer `staged` and the hook read."""
+    staged = staged_files(repo)
+    say_project_commands(repo, staged)
+    pl = plan(repo, paths=staged, own_base=merge_base(repo))
+    policy = local_policy(repo)
+    return select_local(pl, policy, passed_files(key), repo), policy
+
+
+def explain_selection(repo, key, sel, policy):
+    """Say on stderr what the selection decided, and journal the files deferred to CI."""
+    if sel["skipped"]:
+        print(f"testcost: {len(sel['skipped'])} test file(s) already passed on this exact tree: not run again", file=sys.stderr)
+    if sel["deferred"]:
+        msg = (f"testcost: {len(sel['deferred'])} test file(s) deferred to CI (local budget "
+               f"{policy['max_files']} files / {policy['budget_seconds']} s): "
+               + ", ".join(sel["deferred"][:5]) + (" ..." if len(sel["deferred"]) > 5 else ""))
+        print(msg, file=sys.stderr)
+        record("deferred", "skipped", 0, key=key, note=f"{len(sel['deferred'])} file(s): " + " ".join(sel["deferred"])[:600])
+    covering = sel["local"] + sel["deferred"]
+    if covering:
+        print(f"testcost: GitHub CI (Linux and Windows) will run {len(covering)} covering test file(s): "
+              + ", ".join(covering[:5]) + (" ..." if len(covering) > 5 else "") + "; nothing runs here unless --local",
+              file=sys.stderr)
+
+
+def nothing_runs_line(sel):
+    """The last line of the staged answer when no test runs here."""
+    return ("testcost: " + ("every covering test already passed on this tree" if sel["skipped"] else
+            "no test directly covers the staged files") + " - nothing runs here; CI runs the covering tests")
+
+
+def hook_state(repo="."):
+    """Everything the commit hook asks testcost, in one process: KEY, SEEN (full suite passed on this key), STAGED, WHY."""
+    key = tree_key(repo)
+    sel, policy = staged_selection(repo, key)
+    explain_selection(repo, key, sel, policy)
+    return {"KEY": key, "SEEN": "1" if seen("full-suite", key) else "0",
+            "STAGED": " ".join(sel["local"]), "WHY": "" if sel["local"] else nothing_runs_line(sel)}
+
+
 def main(argv=None, prog="fieldkit testcost"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -781,6 +832,8 @@ def main(argv=None, prog="fieldkit testcost"):
     rp = sub.add_parser("report", help="test time used and saved")
     rp.add_argument("--last", type=int, default=200)
     sub.add_parser("flags", help="the gate levels the owner decides")
+    hk = sub.add_parser("hookstate", help="the commit hook's key, full-suite pass, covering tests and reason in one start")
+    hk.add_argument("--repo", default=".")
     st = sub.add_parser("staged", help="the test files that DIRECTLY cover the staged files inside the local budget, one "
                                        "per line; the rest is printed as deferred to CI (the pre-commit hook)")
     st.add_argument("--repo", default=".")
@@ -814,32 +867,21 @@ def main(argv=None, prog="fieldkit testcost"):
         return 0
     if a.cmd == "staged":
         # owner 2026-10-27 (verbatim): "Da: pe laptop doar testele fișierelor atinse, suita completă doar în CI."
-        staged = staged_files(a.repo)
-        say_project_commands(a.repo, staged)
-        pl = plan(a.repo, paths=staged, own_base=merge_base(a.repo))
         key = tree_key(a.repo)
-        sel = select_local(pl, local_policy(a.repo), passed_files(key), a.repo)
+        sel, policy = staged_selection(a.repo, key)
         for t in sel["local"]:
             print(t)
-        if sel["skipped"]:
-            print(f"testcost: {len(sel['skipped'])} test file(s) already passed on this exact tree: not run again", file=sys.stderr)
-        if sel["deferred"]:
-            msg = (f"testcost: {len(sel['deferred'])} test file(s) deferred to CI (local budget "
-                   f"{local_policy(a.repo)['max_files']} files / {local_policy(a.repo)['budget_seconds']} s): "
-                   + ", ".join(sel["deferred"][:5]) + (" ..." if len(sel["deferred"]) > 5 else ""))
-            print(msg, file=sys.stderr)
-            record("deferred", "skipped", 0, key=key, note=f"{len(sel['deferred'])} file(s): " + " ".join(sel["deferred"])[:600])
-        covering = sel["local"] + sel["deferred"]
-        if covering:
-            print(f"testcost: GitHub CI (Linux and Windows) will run {len(covering)} covering test file(s): "
-                  + ", ".join(covering[:5]) + (" ..." if len(covering) > 5 else "") + "; nothing runs here unless --local",
-                  file=sys.stderr)
+        explain_selection(a.repo, key, sel, policy)
         if a.local and sel["local"]:
             return fkproc.call([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *sel["local"]], cwd=a.repo)
         if not sel["local"]:
-            print("testcost: " + ("every covering test already passed on this tree" if sel["skipped"] else
-                  "no test directly covers the staged files") + " - nothing runs here; CI runs the covering tests",
-                  file=sys.stderr)
+            print(nothing_runs_line(sel), file=sys.stderr)
+        return 0
+    if a.cmd == "hookstate":
+        # G19.519 step 3: the commit hook's three questions (key, full-suite pass on it, covering tests) in ONE start
+        hs = hook_state(a.repo)
+        for name in ("KEY", "SEEN", "STAGED", "WHY"):
+            print(f"{name}={hs[name]}")
         return 0
     if a.cmd in ("plan", "run"):
         pl = (plan_selected(a.repo, a.base, getattr(a, "covmap", None), getattr(a, "gate", None))

@@ -34,12 +34,12 @@ def test_open_builds_the_right_argv_for_the_desktop_terminal(tmp_path, monkeypat
     monkeypatch.setattr(T, "log_path", lambda now=None: tmp_path / "t.log")
     seen = {}
     class P:
-        pid = 4242
+        pid = 2_000_000_001
     def popen(argv, **kw):
         seen["argv"] = argv; seen["kw"] = kw; return P()
     r = T.open_window(["/opt/fk", "build-harness", "approve", "t1"], mode="ask", env={"WAYLAND_DISPLAY": "wayland-0", "XDG_CURRENT_DESKTOP": "GNOME"},
                       platform="linux", which=lambda n: "/usr/bin/" + n if n == "gnome-terminal" else None, popen=popen)
-    assert r["ok"] and r["terminal"] == "gnome-terminal" and r["pid"] == 4242
+    assert r["ok"] and r["terminal"] == "gnome-terminal" and r["pid"] == 2_000_000_001
     assert seen["argv"][:5] == ["gnome-terminal", "--title", "Fieldkit: /opt/fk build-harness approve t1", "--", "bash"]
     assert seen["kw"]["start_new_session"] is True and seen["kw"]["stdin"] is subprocess.DEVNULL
     assert "PRESS ENTER to run it" in seen["argv"][-1]

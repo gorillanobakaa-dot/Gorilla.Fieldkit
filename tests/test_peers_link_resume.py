@@ -30,7 +30,7 @@ def job(tmp_path, at, checkpoint=None, follow=None, returned=False):
 
 def test_follow_leaves_what_a_new_listener_needs(tmp_path):
     class P:
-        pid = 4242
+        pid = 2_000_000_001
 
         def wait(self):
             return 0
@@ -38,7 +38,7 @@ def test_follow_leaves_what_a_new_listener_needs(tmp_path):
     d.mkdir()
     lr.follow(P(), tmp_path, {"main": "abc"}, d, "fieldkit-task T-1 do O2").join(5)
     rec = json.loads((d / "follow.json").read_text(encoding="utf-8"))
-    assert rec["pid"] == 4242 and rec["before"] == {"main": "abc"} and "T-1" in rec["brief"]
+    assert rec["pid"] == 2_000_000_001 and rec["before"] == {"main": "abc"} and "T-1" in rec["brief"]
 
 
 def test_a_starting_listener_owes_recent_unreturned_jobs_only(tmp_path):

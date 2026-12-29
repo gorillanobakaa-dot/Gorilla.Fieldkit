@@ -1,0 +1,35 @@
+# The jobs of the GitHub workflows that may hold the shared job pass (github.token / GITHUB_TOKEN), each with its
+# reason. A new job with the pass is a new door on the quota of about 1,000 calls an hour (owner 2026-11-23): add
+# it here with its reason. Read by fieldkit/method/workflowgates.py (push gate `pass-holders`) and by
+# tests/test_ci_gh_budget.py, so the rule is written once.
+# own_workflows: a workflow of its own, one run a day or started by hand, not part of the pull request run.
+allowed:
+- file: tests.yml
+  job: selection
+  why: the one ci-durations fetch of the run, handed on as an artifact; and the nightly coverage map for the selection
+    (one list call, one download, no loop)
+- file: tests.yml
+  job: durations
+  why: fallback fetch only when selection handed none on
+- file: tests.yml
+  job: shard-ubuntu-latest
+  why: 'FIELDKIT_CI_READ_TOKEN: reuse-CI evidence reads per shard (next to cut: hand them over in the selection
+    artifact)'
+- file: tests.yml
+  job: shard-windows-latest
+  why: same as the Linux shard
+- file: tests.yml
+  job: e2e-pack
+  why: 'owner, inbox 751: one release-list read by auditbin_fetch.py, only after GitHub refused a read without a
+    pass (ci_e2e_run.pack_env keeps it from every other script)'
+- file: proofs.yml
+  job: pick
+  why: the one coverage map fetch of a proof run, handed to its shards as an artifact
+- file: e2e-l15.yml
+  job: snapshot
+  why: the one read of the open PRs for the ship-batch jobs
+own_workflows:
+- leakgate-linux.yml
+- release.yml
+- lex-pack.yml
+- win-kb-pack.yml
