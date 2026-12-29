@@ -66,7 +66,11 @@ def answer(n, root=None, say=print):
     """-> the review's result when the person typed 'approve N' in the chat (an agent's window, no second window),
     else None: the caller goes on as before."""
     from . import review
-    if review.can_ask() or not typed_yes(n):
+    if review.can_ask():
+        return None
+    if not typed_yes(n):
+        if not any(Path.home().glob(".claude/projects/*/*.jsonl")):
+            say(review._w("typed_no_record", n=n))
         return None
     got = [e for e in review.entries(root) if e["type"] == "inbox" and e["raw"]["n"] == n]
     if not got:

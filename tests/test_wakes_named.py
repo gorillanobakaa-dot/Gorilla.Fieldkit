@@ -118,3 +118,17 @@ def test_an_unhandled_job_is_not_named_in_the_room_line(tmp_path, monkeypatch):
     except Exception:  # noqa: BLE001 - only the room names are read here
         pass
     assert seen.get("unsaid") == ["unhandled:T-1"], "the keeper leaves the ended kind out of the room line"
+
+
+def test_a_row_closed_on_an_unchecked_proof_gets_a_recheck_row_not_only_a_note(tmp_path, monkeypatch):
+    """G19.253 step 4: a job (the re-check row) ends the wait; the note to Zero is extra."""
+    from fieldkit.core import settings
+    from fieldkit.lifecycle import slotfill
+    monkeypatch.setattr(settings, "state_root", lambda: tmp_path)
+    sent = []
+    class P:
+        wake_zero = staticmethod(sent.append)
+    slotfill._tell_unchecked(P, "G1.2", "commit abc", "other repository", "T-1")
+    f = tmp_path / "state" / "gaps" / "rows" / "G19.253-recheck-G1.2.md"
+    assert sent and f.is_file(), "the note and the re-check row must both exist"
+    assert "commit abc" in f.read_text(encoding="utf-8")

@@ -430,3 +430,14 @@ def test_g19_266_a_note_raised_to_the_owner_keeps_waking_and_a_second_is_named(t
     assert ul.rewake_seat(NOW + 7200, lambda t: woken.append(t) or True), "and again the next hour"
     assert ul.escalate_seat(NOW + 7200, lambda *a: added.append(a) or True) == []
     assert len(added) == 1, "the one owner item is never repeated"
+
+
+def test_an_acked_request_stays_tracked_until_an_action_names_it():
+    """G19.555 step 5: ack of a note that asks marks it asks_open; --did (or answer) ends it; a plain note never counts."""
+    ul.register("net", "M-ask", ME, ZERO, "please fetch run 5", ts=NOW - 600, now=NOW)
+    ul.register("net", "M-fyi", ME, ZERO, "all quiet here", ts=NOW - 600, now=NOW)
+    assert ul.mark(["M-ask", "M-fyi"], "acked") == 2
+    pend = ul.asks_open(now=NOW)
+    assert [(r["id"], r["age_minutes"]) for r in pend] == [("M-ask", 10)]
+    assert ul.mark("M-ask", "acked") == 0 and ul.asks_open(now=NOW)      # a second bare ack changes nothing
+    assert ul.mark("M-ask", "acked", did="G19.555") == 1 and ul.asks_open(now=NOW) == []
