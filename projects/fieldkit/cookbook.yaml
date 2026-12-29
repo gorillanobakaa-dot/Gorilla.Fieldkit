@@ -1130,6 +1130,12 @@ procedures:
       - {id: Q1, does: "Compare the red checks of the batch with the checks the base branch requires, because a rule that calls a red green cannot merge it, and re-run the failed jobs instead of building the batch again.",
          run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_planonly.py]}
 
+  - id: merged-jobs-still-wait-for-the-merge
+    title: "Jobs are said to wait for a merge that already happened"
+    steps:
+      - {id: M1, does: "Search the keeper journal for a rule that failed, because a row pass that fails every round hands no merged row back as work.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_keeper_round_cost.py]}
+
   - id: a-green-change-turns-the-batch-red-on-a-proof-list
     title: "A batch is red on one whole-tree test that the change's own tests never ran (a new proof list)"
     steps:

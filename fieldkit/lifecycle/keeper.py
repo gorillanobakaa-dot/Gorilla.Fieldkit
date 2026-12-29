@@ -1222,12 +1222,21 @@ class Ports(HookPorts):
         g = self.gh()
         return got or g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,mergeCommit,title,body,headRefName,commits") or {}
 
-    CLOSED_LIST = 150              # newest finished pull requests read in one call; older ones are asked alone
+    CLOSED_LIST = 40               # newest finished pull requests read in one call; older ones are asked alone
+    GH_NODES_A_REQUEST = 10101     # what GitHub counts for one pull request with its commits and their authors
+    GH_NODES_MAX = 500000          # GitHub refuses a question that could return more
 
     def _closed_list(self):
+        """G19.552, 2026-12-29: with 150 in one call GitHub answered "requests up to 1,000,000 possible nodes" and the
+        whole rule plan_flip failed 15 times from 08:40 to 11:46. No merged row was handed back as work: 20 rows stood
+        as "waits for the merge" behind pull requests merged up to seven hours before, with 6 of 8 places empty. A
+        refused list is no list: each number is then asked alone, as before the list existed."""
         g = self.gh()
-        rows = g._json("pr", "list", "-R", g.slug, "--state", "closed", "--limit", str(self.CLOSED_LIST),
-                       "--json", "number,state,mergeCommit,title,body,headRefName,commits")
+        try:
+            rows = g._json("pr", "list", "-R", g.slug, "--state", "closed", "--limit", str(self.CLOSED_LIST),
+                           "--json", "number,state,mergeCommit,title,body,headRefName,commits")
+        except Exception:  # noqa: BLE001 - GitHub refused or is down: the round goes on, one question a number
+            return {}
         return {r["number"]: r for r in rows if isinstance(r, dict) and isinstance(r.get("number"), int)} if isinstance(rows, list) else {}
 
     def run_state(self, n):

@@ -648,6 +648,24 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.4'
     status: barrier-built
+  - id: loop.the-row-pass-failed-on-an-oversized-question
+    seen:
+    - '2026-12-29 08:40:55 to 11:46:07 state/keeper/keeper.jsonl: 15 lines rule plan_flip, rule failed: RuntimeError gh pr list GraphQL up to 1,000,000 possible nodes'
+    what_happened: 'a cost repair of the same morning put 150 finished pull requests with their commits into one question; GitHub refuses over 500,000 nodes, the whole row pass failed each round, and the idle alarm said the rows waited for a merge'
+    cost: '20 rows stood up to seven hours behind merged pull requests, 6 of 8 job places empty, three idle alarms answered without this cause'
+    rule_that_existed: 'verify the artefact, not the exit code (AGENTS.md rule 1): the new list was never run once against GitHub; a failed rule is written to the journal and to nobody'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'fieldkit/lifecycle/keeper.py _closed_list: 40 a call, a refusal gives no list'
+      hook: 'n/a: the keeper asks'
+      fail_fast: 'each number is asked alone when the list is refused'
+      ci_test: 'tests/test_keeper_round_cost.py::test_g19_552_a_refused_finished_list_never_fails_the_look'
+      mutation: 'tests/keeper_round_cost_mutations.yaml'
+      signature: 'n/a: no build failure'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
   - id: code.the-release-scan-read-nested-work-folders
     seen:
     - '2026-12-29 08:30 release 0.12.4, step R1: emerge stage privacy failed; every finding stood under .claude/worktrees or wt-net'
