@@ -26,6 +26,7 @@ import functools
 import json
 import re
 import sys
+import time
 from pathlib import Path
 
 QUEUE_REL = "state/coordination/QUEUE.yaml"
@@ -1478,12 +1479,29 @@ def _fresh_looks(p, ctx, exhausted, rows, waits, want):
         if not why:
             waits[r["row"]] = held or _unchanged_words(mine, head)
             rows[r["row"]] = {**mine, "look_head": mine.get("look_head") or head}
+        elif (back := _tries_back(mine, why, ctx["now"])) is None:
+            waits[r["row"]] = MOVED_SPENT
         elif _still_free(p, ctx, [r], rows, waits):
-            rows[r["row"]] = {**mine, "tries": 0, "reset_at": ctx["now"], "looked": mark, "again_why": why,
+            rows[r["row"]] = {**mine, **back, "reset_at": ctx["now"], "looked": mark, "again_why": why,
                               "again_at": ctx["now"],
                               "reset_why": f"a slot was idle and every try of this row was used: a fresh look, because {why}"}
             out.append(r)
     return out
+
+
+MOVED_A_DAY = 3   # Zero 2026-12-29, not measured: main moves about every 20 minutes; without a bound a hopeless row gets
+#                   four jobs per move for ever (G14.101: 22 resets, 93 jobs). One more try per move, three a day per row.
+MOVED_SPENT = f"tried again {MOVED_A_DAY} times today after main moved; next look tomorrow or when its text changes"
+
+
+def _tries_back(mine, why, now):
+    """-> what a restart writes into the row. Main moved: ONE more try and the day's count; None when the day's three
+    are spent. Anything else that changed (its text, what it waited for): every try back."""
+    if why != "main moved":
+        return {"tries": 0}
+    day = time.strftime("%Y-%m-%d", time.localtime(now))
+    n = mine.get("moved_n", 0) if mine.get("moved_day") == day else 0
+    return None if n >= MOVED_A_DAY else {"tries": MAX_TRIES - 1, "moved_n": n + 1, "moved_day": day}
 
 
 def _main_head(p):
@@ -1923,7 +1941,7 @@ def rule_slot_fill(p, cfg, st, ctx):
                 old = rows.get(i) or {}
                 out += _again_lines(i, before[i] or {}, main_now)
                 rows[i] = {"job": rec[-1] if rec else "", "tries": tries[i] + 1, "at": ctx["now"],
-                           **{k: old[k] for k in ("verify", "again_done", "reset_at", "look_head", "try_mark", "looked", "open_mark", *BLOCK_KEYS)
+                           **{k: old[k] for k in ("verify", "again_done", "reset_at", "look_head", "try_mark", "moved_n", "moved_day", "looked", "open_mark", *BLOCK_KEYS)
                               if old.get(k)},
                            **({"verified": ctx["now"]} if old.get("hits") else {})}   # one verify, then a worker
             keeper.persist(st)
