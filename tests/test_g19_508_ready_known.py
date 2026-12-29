@@ -42,6 +42,8 @@ def test_a_merged_pull_request_is_asked_once_across_rounds(tmp_path, monkeypatch
         slug = "o/r"
 
         def _json(self, *a):
+            if a[:2] == ("pr", "list"):          # G19.518 step 7: the round's one list of finished requests; this one holds none
+                return []
             asked.append(a)
             return {"state": "MERGED", "mergeCommit": {"oid": "c" * 40}, "title": "t", "body": "", "headRefName": "x", "commits": []}
     ports = keeper.Ports.__new__(keeper.Ports)
