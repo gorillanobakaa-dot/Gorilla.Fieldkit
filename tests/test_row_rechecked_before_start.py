@@ -504,3 +504,20 @@ def test_g19_548_a_row_whose_branch_is_parked_is_left_out_and_the_others_start(e
     free = slotfill._still_free(env, {"led": led, "now": NOW}, [{"row": "F3"}, {"row": "F4"}, {"row": "F5"}], {}, waits)
     assert [r["row"] for r in free] == ["F3", "F5"], "the other rows of the group start"
     assert "parked" in waits["F4"] and "F3" not in waits
+
+
+def test_g19_548_a_row_whose_inbox_item_the_owner_approved_is_open_work(monkeypatch):
+    """2026-12-29 11:12: five rows said OWNER (inbox N) for up to a day after the owner had approved N; no job started."""
+    said = {719: True, 720: False}
+    assert slotfill.owner_answered("OWNER: approve the change (inbox 719); step 3 open", said.get) == ["719"]
+    assert slotfill.owner_answered("OWNER: inbox 719 and inbox [720]", said.get) == [], "one item not approved: it waits"
+    assert slotfill.owner_answered("OWNER: one check by the owner at a clean computer", said.get) == [], "no number: it waits"
+    monkeypatch.setattr(slotfill, "inbox_approved", lambda n: said.get(n, False))
+    text = "---\nstate: \"OWNER: approve the guarded change (inbox {n})\"\nplan: G19\n---\n# F4 a row\n\n1. OPEN: build it\n"
+    yes = slotfill.row_of_text("F4", text.format(n=719))
+    assert yes["state"] == "OPEN" and yes["what"].startswith("[the owner approved inbox 719")
+    assert [r["row"] for r in slotfill.startable([yes])] == ["F4"]
+    no = slotfill.row_of_text("F4", text.format(n=720))
+    assert no["state"] == "OWNER" and slotfill.startable([no]) == []
+    parked = slotfill.row_of_text("F4", text.format(n=719).replace("OWNER:", "PARKED: owner said not now,"))
+    assert parked["state"] == "PARKED", "only an OWNER row is opened by an approval"

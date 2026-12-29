@@ -1141,6 +1141,12 @@ procedures:
     steps:
       - {id: B1, does: "Read the failing test name of the red batch, find the member that added or changed the file the failure prints (batch.named_members), leave that member out at its head, and never build the next batch with that head until the search ended (batch._searching_heads); a proof list needs its command in its first comment lines.",
          run: "fieldkit ship batch status", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_proof_list_gate.py]}
+  - id: an-approved-job-does-not-start
+    title: "The owner approved an item and the job it allows still does not start"
+    steps:
+      - {id: A1, does: "Read the state line of the plan row and the approval of the inbox item it names, and when the item is approved make the reader of rows take the approval as the fact, because a state line is only a note about it.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_rechecked_before_start.py]}
+
   - id: a-group-of-rows-is-refused-for-one-row
     title: "A job for several rows is refused at the start because of one of its rows"
     steps:
