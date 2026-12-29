@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 
 from .. import proc
+from ..core import installed
 from . import tasks
 
 SINCE = "2026-12-19 10:00"
@@ -40,12 +41,19 @@ def repos_of(t):
         found += [m.group(1) for m in _REPO.finditer(text)] + [m.group(1) for m in _PR.finditer(text)]
     wt = t.get("worktree")
     if wt and Path(wt).is_dir():
-        try:
-            r = proc.run(["git", "-C", str(wt), "remote", "get-url", "origin"], capture_output=True, text=True, timeout=15)
-            found += [m.group(1) for m in _REPO.finditer(r.stdout or "")]
-        except (OSError, subprocess.SubprocessError):
-            pass
+        found += [m.group(1) for m in _REPO.finditer(_origin(wt))]
     return list(dict.fromkeys(found))
+
+def _origin(wt):
+    from . import slotfill
+
+    def ask():
+        try:
+            return proc.run(["git", "-C", str(wt), "remote", "get-url", "origin"], capture_output=True, text=True,
+                            timeout=15).stdout or ""
+        except (OSError, subprocess.SubprocessError):
+            return ""
+    return slotfill.origin_url(wt, ask)
 
 def _gh(argv):
     try:
@@ -106,6 +114,9 @@ def _worktree_branch(wt):
     """The branch a job's worktree is on ('' when gone, detached or unreadable): a job that never said its branch."""
     if not wt or not Path(wt).is_dir():
         return ""
+    on = installed.branch_of(wt)                 # G19.132: read from the folder's HEAD, no program per job
+    if on is not None:
+        return "" if on in ("main", "master") else on
     try:
         r = proc.run(["git", "-C", str(wt), "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True, timeout=15)
     except (OSError, subprocess.SubprocessError):

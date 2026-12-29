@@ -125,7 +125,7 @@ def _git(repo, *a, check=True, env=None):
 
 def _slug(repo):
     from ..lifecycle import slotfill                     # one keeper round asks once per repository (G19.132)
-    url = slotfill._once(("origin", str(repo)), lambda: _git(repo, "remote", "get-url", "origin"))
+    url = slotfill.origin_url(repo, lambda: _git(repo, "remote", "get-url", "origin"))
     url = url.split("@github.com")[-1] if "@github.com" in url else url.split("github.com")[-1]
     return url.lstrip(":/").removesuffix(".git")
 
@@ -254,14 +254,16 @@ def state(repo, fetch=True):
     row = {"repo": str(repo), "ok": False}
     if fetch:
         _git(repo, "fetch", "--quiet", "origin")
-    row["branch"] = _git(repo, "rev-parse", "--abbrev-ref", "HEAD")
+    from .installed import branch_of, commit_of
+    on = branch_of(repo)                                 # G19.132: read from git's files, no program; None: git is asked
+    row["branch"] = (on or "HEAD") if on is not None else _git(repo, "rev-parse", "--abbrev-ref", "HEAD")
     up = _upstream(repo, row)
     if not up:
         return row
     row["upstream"] = up
     ahead, behind = (int(x) for x in _git(repo, "rev-list", "--left-right", "--count", f"HEAD...{up}").split())
     porc = _git(repo, "status", "--porcelain", "--untracked-files=no")
-    row.update(ahead=ahead, behind=behind, dirty=bool(porc), upstream_sha=_git(repo, "rev-parse", up),
+    row.update(ahead=ahead, behind=behind, dirty=bool(porc), upstream_sha=commit_of(repo, f"refs/remotes/{up}") or _git(repo, "rev-parse", up),
                dirty_files=[ln.split(None, 1)[1].strip().strip('"') for ln in porc.splitlines() if len(ln.split(None, 1)) == 2])
     if ahead and row.get("detached"):
         row["verdict"], row["why"] = "DIVERGED", f"detached HEAD has {ahead} commit(s) {MAIN} lacks: left alone"
@@ -428,7 +430,8 @@ def apply(row, ci=None):
     if held:
         row["why"] += f"; refused: {held}; the build reads it, sync again when it ends"
         return row
-    old = _git(row["repo"], "rev-parse", "HEAD")
+    from .installed import commit_of
+    old = commit_of(row["repo"]) or _git(row["repo"], "rev-parse", "HEAD")
     # git's hook leaves the compiling and the generated files to warm_background below (351 s of the keeper, 2026-12-24)
     later = dict(os.environ, FIELDKIT_COMPILE_LATER="1", FIELDKIT_GENERATE_LATER="1")
     if row.get("detached"):

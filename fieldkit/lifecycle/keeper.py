@@ -740,14 +740,19 @@ class Ports(HookPorts):
                                       "worktrees.reap_pass(sys.argv[1])", str(self.repo)]
         return detached(argv, updated_folder(self.repo))
 
+    _timer_texts = None
+
     def timers_failing(self):                            # rule timer_failed
         from ..zero import schedule
-        return schedule.failing()
+        texts, self._timer_texts = self._timer_texts, None     # G19.132: the listing timers_move just read, used once
+        return schedule.failing(texts=texts)
 
     def timers_move(self):                               # rule timer_failed: first onto the updated copy
         from ..core.installed import updated_folder
         from ..zero import schedule
-        return schedule.move_timers(self.repo, updated_folder(), scratch=Path(self.repo) / "state" / "coordination")
+        self._timer_texts = schedule.timer_texts()
+        return schedule.move_timers(self.repo, updated_folder(), scratch=Path(self.repo) / "state" / "coordination",
+                                    texts=self._timer_texts)
 
     def rules_follow(self):
         """New code is in the main checkout: the rules, hooks and skills of every agent follow in a process of their own.
@@ -1066,8 +1071,11 @@ class Ports(HookPorts):
 
         repo = str(self.repo)
 
+        # G19.132: the shipment's folder lives a few minutes: its checkout hook does not compile all 1,271 files of it
+        env = dict(os.environ, FIELDKIT_COMPILE_LATER="1")
+
         def run(*a, cwd=repo):
-            return fkproc.run(list(a), cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=600)
+            return fkproc.run(list(a), cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=600, env=env)
         g = self.gh()
         open_prs = g._json("pr", "list", "-R", g.slug, "--state", "open", "--search", "Plan: in:title", "--json", "title,headRefName") or []
         blob = " ".join(str(x.get("title")) for x in open_prs if isinstance(x, dict))

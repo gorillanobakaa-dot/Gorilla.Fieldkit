@@ -3129,5 +3129,5 @@ rules:
   - id: loop.one-question-per-timer-is-one-table
     dont: "Start one program per timer, per pull request or per client for an answer one call returns for all."
     cost: "2026-12-29 21:54 to 21:59: 5174 programs in 5 minutes (1530 in the worst), one keeper tick 501 programs and 222 CPU-seconds, one merge queue run 260 to 450 programs; the owner could not take a screenshot."
-    do: "One `schtasks /Query /V` for every timer (zero.schedule.failing). Count with `fieldkit who storm --minutes 15` before and after. Cookbook: computer-slow-after-start, step W2b."
+    do: "Take the cheapest listing that holds the answer and hand it to every part of the rule: one `schtasks /Query /XML ONE` (0.2 CPU-seconds) for the texts of all timers, then `/TN NAME /V` for our own only; the `/V` table of every task of the computer is ONE program and costs 3.7 CPU-seconds, so count programs AND CPU-seconds over the whole rule, never one function. What git keeps in a plain file (branch, commit, git folder) is read there: installed.branch_of, commit_of, common_of. GitHub is asked about many requests in one question: batch.now_of. Count with `fieldkit who storm --minutes 15` before and after. Cookbook: computer-slow-after-start, step W2b."
     proof: "tests/test_g19_132_one_round_asks_once.py"

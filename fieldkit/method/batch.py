@@ -161,6 +161,21 @@ class BatchGH(train.GH):
             return None
         return int(d["ahead_by"]), [f.get("filename", "") for f in d.get("files") or []]
 
+    NOW_PAGE = 50                                      # pull requests in one question
+
+    def prs_now(self, numbers):
+        """{number: {"state", "headRefOid"}} of exactly these pull requests, as GitHub has them at this moment: one
+        question for NOW_PAGE of them (G19.132: 19 to 33 `gh pr view` in every run of the queue). One GitHub leaves out is
+        missing here, and the caller asks for it alone."""
+        owner, name = self.slug.split("/", 1)
+        out, numbers = {}, sorted({int(n) for n in numbers})
+        for i in range(0, len(numbers), self.NOW_PAGE):
+            asks = " ".join(f"p{n}: pullRequest(number: {n}) {{ number state headRefOid }}" for n in numbers[i:i + self.NOW_PAGE])
+            d = self._json("api", "graphql", "-f", f'query=query {{ repository(owner: "{owner}", name: "{name}") {{ {asks} }} }}')
+            repo = ((d or {}).get("data") or {}).get("repository") or {}
+            out.update({r["number"]: r for r in repo.values() if r and r.get("state") and r.get("headRefOid")})
+        return out
+
     CLOSED_PAGE = 200                                  # a full answer is a cut one: `lost_heads` says so
 
     def closed_unmerged(self, day=None):
@@ -1049,11 +1064,25 @@ def _stopped(repo, rep, state, error, next_, branch=None, heads=None, reasons=No
     return dict(rep, ok=False, state=state, error=error, next=next_)
 
 
+def now_of(gh, numbers):
+    """-> {number: row} for the numbers one question answered; {} when it failed or this `gh` has none: ask each alone.
+    The answer is of this moment and is not kept: the next reader asks again."""
+    ask = getattr(gh, "prs_now", None)
+    numbers = list(dict.fromkeys(numbers))
+    if not ask or len(numbers) < 2:
+        return {}
+    try:
+        return ask(numbers)
+    except (RuntimeError, ValueError, TypeError, AttributeError):
+        return {}
+
+
 def _all_merged(repo, gh, p):
     """True when every PR this batch was built from (the journal knows) is in main already: it has nothing to bring."""
     built = [x for x in read_journal(repo) if x.get("kind") == "built" and x.get("branch") == p["headRefName"]]
     members = built[-1].get("members") if built else None
-    return bool(members) and all(gh.pr(n).get("state") == "MERGED" for n in members)
+    now = now_of(gh, members or ())
+    return bool(members) and all((now.get(n) or gh.pr(n)).get("state") == "MERGED" for n in members)
 
 
 def _unsettled(rows):
@@ -1077,9 +1106,9 @@ def note_merged(repo, gh, rows=None, limit=20):
     `batch status` showed it built for ever and a reader waiting for the row never ended. Ask GitHub about the newest
     `built` rows that have no later outcome and write the row when it reads MERGED. -> the PR numbers written."""
     todo = _unsettled(read_journal(repo) if rows is None else rows)[-limit:]
-    wrote = []
+    wrote, now = [], now_of(gh, [n for n, _ in todo])
     for n, x in todo:
-        if _reads_merged(gh, n):
+        if now[n]["state"] == "MERGED" if n in now else _reads_merged(gh, n):
             journal(repo, "merged", pr=n, members=x.get("members") or [], dropped=[], by="github")
             wrote.append(n)
     return wrote
@@ -1255,8 +1284,11 @@ def _land(gh, n, head, members):
         done, said = gh.merge(n, head)
         if not done and gh.pr(n).get("state") != "MERGED":
             return said or "no reason given"
+    ended = now_of(gh, [m["pr"] for m in members])
     for m in members:                                  # GitHub closes them as merged; a still-open one is closed with a note
-        now = gh.pr(m["pr"])
+        if (ended.get(m["pr"]) or {}).get("state") in ("MERGED", "CLOSED"):
+            continue
+        now = gh.pr(m["pr"])                           # still open a moment ago: read again right before it is closed
         if now.get("state") != "OPEN":
             continue
         new = now.get("headRefOid")
@@ -1411,8 +1443,9 @@ def _red_ahead(gh, hit):
 
 def _unless_pushed(gh, hit):
     """-> the batch built ahead, or None (closed) when a member has another head on GitHub now than the batch holds."""
-    moved = [m for m in (hit or {}).get("members") or []
-             if m.get("head") and (gh.pr(m["pr"]) or {}).get("headRefOid") not in (None, m["head"])]
+    held = [m for m in (hit or {}).get("members") or [] if m.get("head")]
+    now = now_of(gh, [m["pr"] for m in held])
+    moved = [m for m in held if (now.get(m["pr"]) or gh.pr(m["pr"]) or {}).get("headRefOid") not in (None, m["head"])]
     if moved:
         gh.close(hit["ahead_pr"], "Closed by the merge train: a member was pushed again since this batch was built "
                                   "ahead. Its members go into a new batch at their new heads.")
@@ -1458,7 +1491,9 @@ def still_open(gh, queue, rnd):
     """The groups that wait, without the PRs somebody else merged or closed during the last round, which took a whole CI
     run. 2026-12-24: 23 PRs merged in another batch at 06:52; at 07:03 the train began to build one of them again."""
     if rnd:
-        queue = [([m for m in group if gh.pr(m["pr"]).get("state") not in ("MERGED", "CLOSED")], n) for group, n in queue]
+        now = now_of(gh, [m["pr"] for group, _ in queue for m in group])
+        queue = [([m for m in group if (now.get(m["pr"]) or gh.pr(m["pr"])).get("state") not in ("MERGED", "CLOSED")], n)
+                 for group, n in queue]
     return [x for x in queue if x[0]]
 
 
