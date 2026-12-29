@@ -596,3 +596,20 @@ def test_a_line_added_to_an_old_table_after_the_close_is_never_an_open_row(tmp_p
     samples = pp.history(tmp_path)
     assert len(samples) >= 3 and samples[-1][1] != samples[-2][1]            # the late commit is a sample of its own
     assert "G5.1" in samples[-1][2] and "G7.7" not in samples[-1][2]
+
+
+def test_g19_458_mark_gate_names_a_row_with_no_row_file_change(tmp_path):
+    plan(tmp_path, page=False)
+    git(tmp_path, "init", "-q", "-b", "main")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-q", "-m", "base")
+    git(tmp_path, "update-ref", "refs/remotes/origin/main", "HEAD")
+    (tmp_path / "x.txt").write_text("x", encoding="utf-8")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-qm", "G1.3 does the work")
+    found = planrows.mark_gate(tmp_path)
+    assert found and found.startswith("NOTE: G1.3 ")
+    p = tmp_path / planrows.FOLDER / "G1.3.md"
+    p.write_text(p.read_text(encoding="utf-8") + "- part merged\n", encoding="utf-8")
+    git(tmp_path, "commit", "-qam", "mark the row")
+    assert planrows.mark_gate(tmp_path) is None

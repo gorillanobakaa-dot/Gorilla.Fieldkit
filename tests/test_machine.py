@@ -72,3 +72,12 @@ def test_every_session_gets_the_sentence_beside_the_job_places(monkeypatch):
 def test_the_settings_file_carries_the_owner_s_80_and_a_lower_line_for_an_old_computer():
     use = routing.load()["parallel"]["use_percent"]
     assert use["modern"] == 80 and use["old"] < use["modern"]
+
+
+def test_g19_521_an_old_computer_is_full_by_megabytes_and_programs_not_only_by_share():
+    par = {"use_percent": {"modern": 80, "old": 50}, "old_absolute": {"free_mb_floor": 700, "programs_max": 120}}
+    m = {"klass": "old", "ram_gb": 64.0, "free_gb": 0.5, "cpu": 1, "programs": 50}
+    assert "MB of memory is free" in routing.full_now(m, par)          # 99 % free by share, 500 MB in fact
+    assert "programs are alive" in routing.full_now(dict(m, free_gb=50.0, programs=300), par)
+    assert routing.full_now(dict(m, free_gb=50.0), par) == ""
+    assert routing.full_now(dict(m, klass="modern", programs=300, free_gb=50.0), par) == ""

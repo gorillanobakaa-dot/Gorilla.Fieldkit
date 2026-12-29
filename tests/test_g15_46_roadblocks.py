@@ -41,7 +41,7 @@ def test_the_keeper_declares_a_green_pr_whose_job_ended_done():
         def __init__(self):
             self.n = []
 
-        def mark_ready(self, n):
+        def mark_ready(self, n, pr=None):
             self.n.append(n)
             return {"ok": True}
     prs = [{"number": 1, "headRefName": "feat/a", "headRefOid": "aa", "isDraft": False, "labels": []},

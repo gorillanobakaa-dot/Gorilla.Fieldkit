@@ -476,3 +476,9 @@ def test_a_row_that_waits_for_a_date_gets_no_job_before_it_g19_501():
     assert "2027-01-04" in slotfill.waits_date(r, before)
     assert slotfill.waits_date(r, after) == ""
     assert slotfill.waits_date(slotfill.row_of_text("G19.9", "---\nstate: partly\n---\nx\n"), before) == ""
+
+
+def test_a_row_that_waits_for_the_release_gets_no_job_g19_501():
+    r = slotfill.row_of_text("G19.9", "---\nstate: partly\nwaits: release\n---\nx\n")
+    assert r["waits"] == "release"               # the case is there
+    assert "public release" in slotfill.waits_date(r, 0)

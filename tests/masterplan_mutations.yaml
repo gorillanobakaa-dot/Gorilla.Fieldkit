@@ -5,6 +5,8 @@
   - '_cli("plan", "master", "check")'
   - '_cli("plan", "master", "left")'
   why: the pre-commit hook must run the second-list gate
+  tests:
+  - tests/test_hookrun.py
 - file: fieldkit/masterplan.py
   swap:
   - '        elif boxes >= 6:'

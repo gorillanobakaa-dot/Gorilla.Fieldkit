@@ -197,3 +197,20 @@ def test_the_plan_line_rides_a_prompt_and_never_a_tool_call(monkeypatch):
     monkeypatch.setattr(plan, "line", lambda live=False: "PLAN: phase 3")
     assert room._plan({}, "PostToolUse", "before") == "before"
     assert room._plan({}, "UserPromptSubmit", "before") == "before\nPLAN: phase 3"
+
+
+def test_g19_512_master_line_explains_zero_dropped(tmp_path):
+    from fieldkit import masterplan
+    line = masterplan.left_line(earlier=True)
+    if " 0 dropped," in line:
+        assert "0 dropped:" in line and "one moment" in line
+    assert "0 dropped:" not in masterplan.left_line(earlier=False)
+
+
+def test_g19_512_sitrep_empty_lines_say_one_moment():
+    import yaml
+    d = yaml.safe_load(open("fieldkit/sitrep/gather_phrases.yaml", encoding="utf8"))
+    for lang in ("en", "ro", "de", "es", "it", "pt", "fr"):
+        assert d[lang]["nothing"] != d["en"]["nothing"] or lang == "en"
+        assert len(d[lang]["nothing"]) > 50 and len(d[lang]["hid_none"]) > 50
+    assert "one moment" in d["en"]["nothing"] and "at this moment" in d["en"]["hid_none"]

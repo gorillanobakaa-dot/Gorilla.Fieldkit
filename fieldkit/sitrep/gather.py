@@ -506,6 +506,11 @@ def one_line(s, f, t, bad, prs_, inbox_):
     return s("one_line", **kw)
 
 
+def zero_reason(res, s):
+    """G19.512: the reason sentence for a zero merges count, or nothing. `s` is the phrase filler."""
+    return [s("kpi_zero")] if res.get("merged_today") == 0 else []
+
+
 def build_text(f, lang="en", order="ask-first"):
     """-> the markdown report (the seven headings, any language) for the facts `f`."""
     from . import heading, ORDER_ASK_FIRST, ORDER_CLASSIC
@@ -571,6 +576,7 @@ def build_text(f, lang="en", order="ask-first"):
     if res:                                           # short sentences, never one 44-word line (owner test 2, finding 8)
         q = lambda v: s("not_read") if v is None else v     # noqa: E731
         now_.append(s("kpi_goal", n=q(res.get("merged_today")), goal=res.get("goal")))
+        now_.extend(zero_reason(res, s))              # G19.512: a zero says why and that it is one moment in time
         now_.append(s("kpi_machines", n=q(res.get("busy")), limit=res.get("limit")))
         now_.append(s("kpi_red", n=q(res.get("main_red_min"))))
         if res.get("top_blocker"):

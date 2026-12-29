@@ -4,7 +4,8 @@ from pathlib import Path
 
 import yaml
 
-from fieldkit.method import shard
+from fieldkit.github import limits
+from fieldkit.method import ciplan, shard
 
 ROOT = Path(__file__).resolve().parents[1]
 WF = yaml.safe_load((ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8"))
@@ -52,14 +53,14 @@ def test_from_junit_sums_per_file(tmp_path):
 
 
 def test_the_workflow_shard_lists_match_the_policy_and_the_required_names_stay():
-    n = yaml.safe_load((ROOT / "fieldkit" / "method" / "batch.yaml").read_text(encoding="utf-8"))["batch"]["shards"]["default"]
     for osn in ("windows-latest", "ubuntu-latest"):
         job = WF["jobs"][f"shard-{osn}"]
         key = "windows" if osn.startswith("windows") else "ubuntu"
         assert "fromJSON(needs.selection.outputs.matrix_" in job["strategy"]["matrix"]["shard"]       # N is planned per run
         assert f"/${{{{ needs.selection.outputs.n_{key} }}}}\"" in "".join(s.get("run", "") for s in job["steps"])
-        cfg = yaml.safe_load((ROOT / ".github" / "ci.yaml").read_text(encoding="utf-8"))
-        assert cfg["budget"]["windows" if key == "windows" else "linux"] <= n      # the budget never exceeds the policy
+        pool = "windows" if key == "windows" else "linux"
+        budget = ciplan.load_config(ROOT / ".github" / "ci.yaml")["budget"][pool]
+        assert 0 < budget <= limits.working()[pool]      # the budget never exceeds the shared working limit
     agg = WF["jobs"]["test"]
     assert agg["name"] == "test (${{ matrix.os }})" and agg["strategy"]["matrix"]["os"] == ["windows-latest", "ubuntu-latest"]
     assert agg["if"] == "always()"                                  # a skipped shard must turn the aggregate red, not skip it

@@ -133,7 +133,7 @@ def row_of_text(row_id, txt):
     head, body = (m.group(1), m.group(2)) if m else ("", txt)
     st = re.search(r"^state:\s*(.*)$", head, re.M)
     what = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
-    wt = re.search(r"^waits:[ \t]*(\d{4}-\d\d-\d\d)[ \t]*$", head, re.M)   # G19.501: a row that only waits for a date
+    wt = re.search(r"^waits:[ \t]*(\d{4}-\d\d-\d\d|release)[ \t]*$", head, re.M)   # G19.501: a row that only waits for a date
     return {"row": row_id, "repo": "Fieldkit", "state": _word(planrows._unquoted(st.group(1).strip())) if st else "", "line": "", "what": what,
             "judged": judged(body), "open": open_steps(body), **({"waits": wt.group(1)} if wt else {})}
 
@@ -257,7 +257,7 @@ Repository: {repo}. Plan item: {row}. Status now: {state}.
 
 A question only the owner can answer: `fieldkit inbox add TITLE WHY COMMAND --kind hardline`, then do the rest.
 Read GitHub with Fieldkit's reader, which works in a job: `fk gh pr N` (every check of a pull request), `fk gh runs`, `fk gh log RUN` (why a run failed). Plain `gh` has no sign-in in a job, by design: "gh is not signed in" is never a reason to call a row blocked.
-A GitHub read or download the reader cannot make (an artifact, a sign-in): write one line `need: run N` or `need: pull request N` into `../needs.txt` (the job folder above your work folder), go on with what does not need it; the keeper reads GitHub with its own sign-in and the answer is in `../needs-answers.txt` after its next pass. Never wait for Zero, never the owner's inbox.
+A GitHub read or download the reader cannot make (an artifact, a sign-in): write one line `need: run N`, `need: pull request N` or `need: artifact NAME of run N` into `../needs.txt` (the job folder above your work folder), go on with what does not need it; the keeper reads GitHub with its own sign-in and the answer is in `../needs-answers.txt` after its next pass. Never wait for Zero, never the owner's inbox.
 
 PLAN ITEM: {row}
 """
@@ -1140,18 +1140,43 @@ def _waits_release(r):
     return "waits for the release" if WAITS_RELEASE.search(text) else "other"
 
 
+BLOCKED_ON = ((re.compile(r"(?i)owner|inbox"), "blocked, said twice: waits for the owner (an inbox answer or the owner's words)"),
+              (re.compile(r"(?i)release"), "blocked, said twice: waits for the public release"),
+              (re.compile(r"(?i)proofs? (audit )?run|waits for run"), "blocked, said twice: waits for a green proofs run on main"))
+
+
+def blocked_on(why):
+    """G19.527: WHO a blocked row waits for, from the words of its last job; no model asked.
+    2026-12-28 18:37: the alarm said "25 blocked, said twice". Eight waited for an owner answer, seven for the public
+    release, four for one green proofs run: three different doors, and the line named none of them."""
+    return next((word for rx, word in BLOCKED_ON if rx.search(why or "")), WAITS_BLOCKED)
+
+
+def _said_word(k, mine):
+    """The reason the rule wrote down, with the door a blocked row waits for (G19.527)."""
+    return blocked_on(mine.get("blocked_why")) if k == WAITS_BLOCKED else k
+
+
+OUTSIDE_DOORS = tuple(w for _, w in BLOCKED_ON) + ("waits for the release",)
+
+
+def only_outside(c):
+    """G19.527 step 3: True when every counted row waits for the owner, the release or a proofs run: no job can work on one."""
+    return bool(c) and all(k in OUTSIDE_DOORS for k in c)
+
+
 def idle_reasons(p, st, ctx):
     """G15.20: why the open rows could not start, in counts, for the SLOTS IDLE line.
     G17.87 (2026-12-23): the line said "51 other" of 80 open rows. Most were rows whose job was DONE and whose pull
     request waited in the merge train behind a red main; the rest waited for a change in their own text. "Other" sent
     Zero to look for a fault in the slot keeper when the queue to look at was the merge train. The rule that passes a
     row over writes down why (st["slot_waits"]); this line repeats it: no second reading of GitHub, no second opinion."""
-    c = {}
+    c, marked = {}, []
     said = st.get("slot_waits") or {}
     for r in startable(p.plan_rows()):
         m = (st.get("rows") or {}).get(r["row"]) or {}
         if said.get(r["row"]):
-            k = said[r["row"]]
+            k = _said_word(said[r["row"]], m)
         elif m.get("closed"):
             k = {"nopr": "closed: done with no PR", "done": "closed: already done"}.get(m.get("kind"), "closed: plan_flip")
         elif m.get("tries", 0) >= MAX_TRIES:
@@ -1164,7 +1189,15 @@ def idle_reasons(p, st, ctx):
             k = _waits_release(r)
         k = _reason_group(k)
         c[k] = c.get(k, 0) + 1
-    return ", ".join(f"{n} {k}" for k, n in sorted(c.items(), key=lambda x: -x[1]))
+        marked.append((r, k))
+    st["idle_counts"] = c                                # G19.527 step 3: _idle reads the groups
+    return ", ".join(f"{n} {k}" for k, n in sorted(c.items(), key=lambda x: -x[1])) + _open_note(marked)
+
+
+def _open_note(marked):
+    """G19.515 step 4: the idle line says how many waiting rows mark steps open in their file, so a reader sees the cause."""
+    n = sum(1 for r, k in marked if r.get("open") and k != "has a job")
+    return f"; {n} of the waiting rows mark steps open in their file" if n else ""
 
 
 def outside_stops(led, row, cfg=None):
@@ -1216,6 +1249,8 @@ def waits_date(r, now):
     """-> why a row whose file says `waits: YYYY-MM-DD` is not started before that day (G19.501), else ''. No model asked."""
     import time
     day = r.get("waits") or ""
+    if day == "release":   # ends when the release flow marks the row done: the row then leaves the open list
+        return "the row waits for the public release: no job until it is done"
     try:
         until = time.mktime(time.strptime(day, "%Y-%m-%d"))
     except ValueError:
@@ -1439,12 +1474,18 @@ def _gaps_still_there(p, ready, waits):
     return [r for r in ready if r["row"] not in gone]
 
 
+HELD_FOR_QUEUE = "the plan waits: a queued brief has not been tried yet and the queue goes first"
+HELD_FOR_QUEUE_START = "the plan waits: a queued brief took a place in this pass; the look after it fills the rest"
+
+
 def rule_slot_fill(p, cfg, st, ctx):
     from . import keeper
     if any(f"queue:{i['brief']}" not in st["queue"] and f"queue:{i['brief']}" not in st["done"]
            for i in norm_queue(p.queue(cfg.get("queue_file", QUEUE_REL)))):
+        st["slots_next"] = HELD_FOR_QUEUE            # G19.456 2b: a hold says its reason in the status line, never silence
         return []                                    # the queue goes first (rule queue_start)
     if any(a.get("rule") == "queue_start" and a.get("ok") for a in ctx["actions"]):
+        st["slots_next"] = HELD_FOR_QUEUE_START
         return []                                    # the queue start of this pass took a slot; the next pass fills the rest
     alarm = _plan_alarm(p, st, ctx)
     ok, why = p.admit(ctx["led"], None)
@@ -1690,13 +1731,24 @@ def _idle_repeats(p, st, ctx, msg):
     return why, again, msg + (f" Said {again} times with the same reason." if again > 1 else "")
 
 
+def _quiet(p, st, ctx, every):
+    """No idle note: one was sent less than `every` seconds ago, or (G19.527 step 3) nothing a job could work on is open."""
+    last = st.get("slots_idle")
+    return bool(last and ctx["now"] - last < every) or _only_outside_now(p, st, ctx)
+
+
+def _only_outside_now(p, st, ctx):
+    """G19.527 step 3: no alarm when every open row waits for the owner, the release or a proofs run; said once in the state."""
+    st["slots_idle_outside"] = idle_reasons(p, st, ctx)
+    return only_outside(st["idle_counts"])
+
+
 def _idle(p, st, ctx, cfg=None):
     """A free slot and nothing to start: Zero hears it, and again every rewake_min while the pool stays empty
     (P112: a single note Zero missed left the pool empty for 6 h with 79 open rows). A note that failed is retried."""
     from . import keeper
     every = float(((cfg or {}).get("rules", {}).get("slot_fill") or {}).get("rewake_min", REWAKE_MIN)) * 60
-    last = st.get("slots_idle")
-    if last and ctx["now"] - last < every:
+    if _quiet(p, st, ctx, every):
         return []
     allrows = p.plan_rows()
     rows, blank = len(startable(allrows)), [r["row"] for r in undefined(allrows)]

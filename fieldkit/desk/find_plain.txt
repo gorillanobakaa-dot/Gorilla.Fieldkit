@@ -986,6 +986,7 @@ command:testcost record-files|Notes that some test files passed on this version.
 command:testcost report|Shows the time spent on tests and the time saved.|Arată timpul pierdut cu testele și timpul economisit.
 command:testcost run|Runs only the tests that cover what you changed.|Rulează doar testele care acoperă ce ai modificat.
 command:testcost seen|Says whether a check already passed on exactly these files.|Spune dacă o verificare a trecut deja exact pe aceste fișiere.
+command:testcost hookstate|Answers the commit hook's questions in one start: its key, its full-suite pass, the tests it needs.|Răspunde întrebărilor cârligului de salvare dintr-o singură pornire: cheia, trecerea completă, testele necesare.
 command:testcost staged|Lists the tests for the changes you are about to save.|Arată testele pentru modificările pe care urmează să le salvezi.
 command:testcost unmapped|Lists the files that no test covers.|Arată fișierele pe care nu le acoperă niciun test.
 command:docs assign|Puts code files that have no document group into one.|Pune într-un grup fișierele de cod rămase fără documentație.

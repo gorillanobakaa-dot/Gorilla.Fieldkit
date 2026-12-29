@@ -723,6 +723,8 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
     how = "waits for the merge train" if by_train else "auto-merge on"
     from ..core import livehere                      # G19.475: a repair that passed its checks runs here at once
     nxt += livehere.after_push(repo, branch, run is fkproc.run)
+    from . import proofpush                          # G19.532: a changed proof list runs before the merge
+    nxt += proofpush.after_push(repo, branch, base, lambda *a: _gh(run, repo, *a), run is fkproc.run)
     return dict(rep, ok=True, auto=True, train=by_train, said=f"{st.get('said', 'pushed')}; {pr['url']} {how}", next=nxt)
 
 

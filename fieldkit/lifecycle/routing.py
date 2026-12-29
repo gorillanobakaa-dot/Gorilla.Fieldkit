@@ -259,7 +259,8 @@ def machine_now():
     except Exception:  # noqa: BLE001 - no reading is not a hot machine
         temp = None
     return {"cores": psutil.cpu_count() or 1, "ram_gb": v.total / 2 ** 30, "free_gb": v.available / 2 ** 30,
-            "temp_c": temp, "hot": governor.HOT, "cpu": psutil.cpu_percent(interval=0.5), "klass": machine_klass()}
+            "temp_c": temp, "hot": governor.HOT, "cpu": psutil.cpu_percent(interval=0.5), "klass": machine_klass(),
+            "programs": len(psutil.pids())}
 
 
 def machine_klass():
@@ -310,6 +311,17 @@ def held_to_one(m, par):
     return ""
 
 
+def _old_line(m, par):
+    """G19.521: the absolute lines of the 2010 class: megabytes still free and programs alive. -> why, or ""."""
+    ab = par.get("old_absolute") or {}
+    free_mb = float(m["free_gb"]) * 1024
+    if free_mb < float(ab.get("free_mb_floor", 0)):
+        return f"only {free_mb:.0f} MB of memory is free (line {ab['free_mb_floor']} MB)"
+    if m.get("programs") is not None and int(m["programs"]) > int(ab.get("programs_max", 10 ** 9)):
+        return f"{m['programs']} programs are alive (line {ab['programs_max']})"
+    return ""
+
+
 def full_now(m, par):
     """G19.518 (28 Dec 2026): five jobs, the keeper and the commit checks started 7 programs a second and held a
     12-core laptop at 94 to 100 %; the place number looked at heat and memory only. -> why the machine is full now
@@ -319,6 +331,8 @@ def full_now(m, par):
     line = (par.get("use_percent") or {}).get(m.get("klass"))
     if line is None:
         return ""
+    if m.get("klass") == "old" and (why := _old_line(m, par)):    # G19.521: absolute lines beside the share
+        return why
     cpu, ram, free = m.get("cpu"), float(m["ram_gb"]), float(m["free_gb"])
     used = 100 * (1 - free / ram) if ram else 0
     if cpu is not None and float(cpu) >= float(line):
