@@ -1251,3 +1251,8 @@ procedures:
     steps:
       - {id: B1, does: "Read `fieldkit ship batch status`: the line left out today names each file and how many changes it cost; a prepared bundle joins the changes green at the moment it opens (batch._join_late), so a change still waiting is one that conflicts.",
          run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_569_late_green_joins.py]}
+  - id: a-test-failed-then-passed-in-two-bundles
+    title: "A timing test failed and passed again in several merge bundles of one day"
+    steps:
+      - {id: T1, does: "Read the note MERGE QUEUE FLAKE (journal kind flake-told) for the test and its bundles; run the test's own measurement at main and at the last release tag and lay the modules it loads side by side; fix the cause (a module loaded too early), pin the list in a test, never raise the bar or repeat the run.",
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_566_flake.py]}

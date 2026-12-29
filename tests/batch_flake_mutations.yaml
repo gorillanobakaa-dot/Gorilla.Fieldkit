@@ -1,0 +1,17 @@
+#   fieldkit mutate --plan tests/batch_flake_mutations.yaml -- python -m pytest -q -x tests/test_g19_566_flake.py
+- file: fieldkit/method/batch.py
+  swap: ['if len(e["bundles"]) < 2 or e["told"]:', 'if e["told"]:']
+  why: one bundle alone is told as a flake
+  tests: [tests/test_g19_566_flake.py::test_a_flake_in_two_bundles_is_told_once_by_name]
+- file: fieldkit/method/batch.py
+  swap: ['if len(e["bundles"]) < 2 or e["told"]:', 'if len(e["bundles"]) < 2:']
+  why: the same flake is told again at every bundle
+  tests: [tests/test_g19_566_flake.py::test_a_flake_in_two_bundles_is_told_once_by_name]
+- file: fieldkit/method/batch.py
+  swap: ['- set(failing_files(second or [])[1])', '']
+  why: a test red on both runs is called a flake
+  tests: [tests/test_g19_566_flake.py::test_a_test_red_on_both_runs_is_no_flake_and_another_day_starts_again]
+- file: fieldkit/method/batch.py
+  swap: ['if not e or e.get("day") != today:', 'if not e:']
+  why: bundles of two different days add up to one flake
+  tests: [tests/test_g19_566_flake.py::test_a_test_red_on_both_runs_is_no_flake_and_another_day_starts_again]
