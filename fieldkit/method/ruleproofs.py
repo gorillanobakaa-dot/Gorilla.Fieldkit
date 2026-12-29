@@ -55,3 +55,29 @@ def main(as_json=False, root=ROOT):
                 print(f"  NO CHECK: {k} {i}")
         print("NEXT: fieldkit lessons proofs" if bare else "NEXT: none")
     return 3 if bare else 0
+
+
+def new_rules_gate(root):
+    """Push gate (row G19.544, step 3): a don't rule new on this branch has a proof file that exists, never `open:`.
+    -> "" or the findings. Old rules keep their `open:` until step 2 gives them a check."""
+    import subprocess
+    from ..proc import run
+    from .mistakes import dont_load
+    root = Path(root)
+    f = root / "fieldkit/method/dont.yaml"
+    if not f.is_file():
+        return ""
+    try:
+        old = run(["git", "-C", str(root), "show", "origin/main:fieldkit/method/dont.yaml"],
+                             capture_output=True, text=True, encoding="utf-8", moving=True)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    if old.returncode:
+        return ""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        t = Path(d) / "dont.yaml"
+        t.write_text(old.stdout, encoding="utf-8")
+        known = {r.get("id") for r in dont_load(t)}
+    return "; ".join(f"{r.get('id')}: a new rule needs a proof file that exists, not `{r.get('proof')}`"
+                     for r in dont_load(f) if r.get("id") not in known and not _rule_has(root, r))

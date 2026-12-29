@@ -1,0 +1,22 @@
+# G19.555 a blocked row that names a run gets its kept logs: each mutation must make tests/test_run_log_for_a_blocked_row.py fail
+#   python -m fieldkit mutate --plan tests/run_log_blocked_row_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_run_log_for_a_blocked_row.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    got = _run_log(p, r[\"row\"], mine)\n    if got:", "    got = _run_log(p, r[\"row\"], mine)\n    if False:"]
+  why: the log is fetched and the row still waits a day for a reader
+  tests: tests/test_run_log_for_a_blocked_row.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    if mine.get(\"run_log_job\") != mine.get(\"blocked_job\"):", "    if True:"]
+  why: the logs are downloaded again at every look of every round
+  tests: tests/test_run_log_for_a_blocked_row.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    return out + runlogs.line(row[\"row\"]) + needs.proofs_line(text)", "    return out + needs.proofs_line(text)"]
+  why: the job is started again and never told where its log is
+  tests: tests/test_run_log_for_a_blocked_row.py
+- file: fieldkit/lifecycle/runlogs.py
+  swap: ["    if not any(folder.rglob(\"*.log\")):\n        folder.mkdir", "    if True:\n        folder.mkdir"]
+  why: logs already on this computer are downloaded again
+  tests: tests/test_run_log_for_a_blocked_row.py
+- file: fieldkit/lifecycle/runlogs.py
+  swap: ["    return str(folder).replace(\"\\\\\", \"/\") if any(folder.rglob(\"*.log\")) else \"\"", "    return str(folder).replace(\"\\\\\", \"/\")"]
+  why: an empty folder is named to the job as its log
+  tests: tests/test_run_log_for_a_blocked_row.py
