@@ -1324,7 +1324,7 @@ rules:
     dont: "Prove in a test that a program was not started by looking for its bare word in the whole command line."
     cost: "2026-12-24: a test looked for `pytest`; on GitHub the temporary folder is named `pytest-of-runner`, so a good pull request was red."
     do: "Look for the exact argument (` -m pytest`), or compare the list of arguments."
-    proof: "open: a habit"
+    proof: "tests/test_rule_scans.py"
   - id: loop.a-job-that-says-blocked-is-believed
     dont: "Read what a finished job says only from one line in one exact form, and treat every other ending as nothing said."
     cost: "2026-12-24 02:51 to 02:59: one plan row got three jobs in eight minutes. Each ended with the status blocked and said in plain words what was missing, but without the `ROWS:` line, so the keeper started the next one."
