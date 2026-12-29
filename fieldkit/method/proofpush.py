@@ -5,7 +5,7 @@ somebody started it. A new row that does not catch its swap merged green and tur
 `fieldkit ship push --auto` now starts the proofs workflow for the lists the branch changed; the run stands on the
 pushed head, so the merge train reads it with the other runs of that head.
 """
-import subprocess
+from ..core import fkproc
 
 WORKFLOW = "proofs.yml"
 MARK = "mutations"
@@ -23,7 +23,7 @@ def changed_lists(names):
     return sorted({n.strip() for n in names if is_list(n.strip())})
 
 
-def changed_names(repo, base, run=subprocess.run):
+def changed_names(repo, base, run=fkproc.run):
     """-> the files the branch changed against origin/BASE (three dots: what the branch itself did)."""
     r = run(["git", "diff", "--name-only", f"origin/{base}...HEAD"], cwd=str(repo), capture_output=True, text=True)
     return (r.stdout or "").splitlines() if r.returncode == 0 else []
@@ -37,7 +37,7 @@ def start(branch, lists, gh):
     return f". {SAID} NOT started ({str(err)[:120]}): gh workflow run {WORKFLOW} --ref {branch} -f only={','.join(lists)}"
 
 
-def after_push(repo, branch, base, gh, real, run=subprocess.run):
+def after_push(repo, branch, base, gh, real, run=fkproc.run):
     """The line `fieldkit ship push --auto` adds when the branch changed a proof list. A fault never fails the push."""
     if not real:
         return ""
