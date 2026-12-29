@@ -103,6 +103,7 @@ def test_g19_519_the_groups_keep_the_hooks_gates_order_and_codes():
     assert by["identity"]["code"] == 2 and "stranger's email" in by["identity"]["refuse"]
     assert by["privacy"]["first"] and "privacy findings" in by["privacy"]["refuse"]
     assert by["merge driver"]["never"]
+    assert by["identity"]["call"] is hookrun._identity   # the gate really runs the identity check, not a stand-in that passes
     assert not by["identity"].get("never") and not by["privacy"].get("never")   # both still refuse the commit
     assert all(s.get("never") or s["refuse"].startswith("pre-commit: ") for s in by.values())
 
