@@ -428,7 +428,9 @@ procedures:
     title: "A spoken alarm came and nothing was written in the chat window"
     steps:
       - {id: A1, does: "Run `fieldkit keeper status`: the same three plain lines (what, the numbers, what to say to the AI) stand at the top, and the listener's wake text carries them first.", say: {es: "Ejecuta `fieldkit keeper status`: las mismas tres líneas claras están arriba y el texto que despierta a Zero las lleva primero.", it: "Esegui `fieldkit keeper status`: le stesse tre righe semplici stanno in alto e il testo che sveglia Zero le porta per prime.", pt: "Execute `fieldkit keeper status`: as mesmas três linhas simples ficam no topo e o texto que acorda o Zero as traz primeiro.", ro: "Rulează `fieldkit keeper status`: aceleași trei linii simple sunt sus, iar textul care îl trezește pe Zero le poartă primele."},
-         uses: github/preflight, check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_zero_listen.py]}
+         uses: github/preflight, check: "fieldkit keeper status", systems: [linux, windows, macos], next: A2, enforced_by: [ci:test_zero_listen.py]}
+      - {id: A2, does: "Open `fieldkit inbox`: the same three plain lines stand under the list heading while the alarm stands, so a person with no model reads them there too.", say: {es: "Abre `fieldkit inbox`: las mismas tres líneas claras están bajo el título de la lista.", it: "Apri `fieldkit inbox`: le stesse tre righe chiare stanno sotto il titolo dell'elenco.", pt: "Abra `fieldkit inbox`: as mesmas três linhas claras estão sob o título da lista.", ro: "Deschide `fieldkit inbox`: aceleași trei linii clare sunt sub titlul listei."},
+         uses: github/preflight, check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_alarmscreen.py]}
 
   - id: quiet-round
     title: "A loop part whose input did not change starts no program"
