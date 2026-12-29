@@ -50,9 +50,10 @@ class Waiter:
         d.mkdir(parents=True, exist_ok=True)
         self.marker = d / f"{os.getppid()}.json"                   # a live process that is not this one
         import psutil
-        who = f"{os.getppid()} {psutil.Process(os.getppid()).create_time():.3f}"
+        born = psutil.Process(os.getppid()).create_time()
+        who = f"{os.getppid()} {born:.3f}"
         self.marker.write_text(json.dumps({"pid": os.getppid(), "kind": "test", "label": "short", "who": who,
-                                           "t": time.time() - 60}), encoding="utf-8")
+                                           "t": max(born, time.time() - 60)}), encoding="utf-8")
         self.thread = threading.Thread(target=self.run, daemon=True)
         self.thread.start()
 
