@@ -1737,7 +1737,7 @@ def test_g19_548_a_refused_group_is_asked_again_row_by_row(env):
     real, asked = env.start, []
 
     def start(brief, **kw):
-        if brief.name.count("-R") > 1:               # a group brief names several rows
+        if Path(brief).name.count("-R") > 1:               # a group brief names several rows
             asked.append(brief.name)
             raise ValueError("brief refused because of R2")
         return real(brief, **kw)
