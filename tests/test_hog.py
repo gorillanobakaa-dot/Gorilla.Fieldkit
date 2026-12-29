@@ -766,3 +766,9 @@ def test_g19_277_w94_unloaded_model_has_a_journaled_reload(monkeypatch):
     ok, _ = hog.unload_lms({"id": "m1"}, {"lms": {"exe": "lms.exe"}}, run=lambda *a, **k: Done())
     assert ok is True
     assert journal == [("you unloaded the model m1 (undo loads it again)", ["lms.exe", "load", "m1"])]
+
+
+def test_g19_518_a_round_row_says_its_starts_a_second():
+    assert registry.starts_a_second({"starts": 30, "procs": 120}, 60) == 2.0
+    assert registry.starts_a_second({"starts": 5}, 0) == 5.0      # a round younger than a second is not divided by zero
+    assert registry.starts_a_second({}, 10) == 0.0
