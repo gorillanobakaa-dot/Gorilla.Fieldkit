@@ -91,3 +91,13 @@ def test_g19_470_keeper_status_shows_the_same_three_lines(monkeypatch):
     out = keeper.alarm_screen_lines()
     assert out.startswith("!! ") and "SLOTS EMPTY: 2 free slot(s)" in out
     assert A.words()["say_label"]["en"] in out, "the sentence to say to the model is there"
+
+
+def test_g19_470_inbox_list_screen_carries_the_alarm_lines(monkeypatch):
+    from fieldkit import inbox_index
+    from fieldkit.lifecycle import keeper
+    monkeypatch.setattr(keeper, "slots_alarm_text", lambda: "")
+    assert inbox_index.alarm_lines() == []
+    monkeypatch.setattr(keeper, "slots_alarm_text", lambda: "SLOTS EMPTY: 2 free slot(s)")
+    got = inbox_index.alarm_lines()
+    assert got and got[0].startswith("!! ") and any(A.words()["say_label"]["en"] in x for x in got)
