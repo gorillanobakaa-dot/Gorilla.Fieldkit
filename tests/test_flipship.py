@@ -69,6 +69,9 @@ def test_a_refused_one_or_a_process_that_died_puts_its_rows_back(sent, result):
 def test_the_process_writes_its_result_even_when_it_crashes(tmp_path, monkeypatch):
     f = tmp_path / "s.json"
     f.write_text(json.dumps({"files": {"a": "b"}, "rows": ["X1"]}), encoding="utf-8")
+    from fieldkit.hog import registry
+    monkeypatch.setattr(registry, "count_children", lambda: None)
+    monkeypatch.setattr(registry, "note_loop", lambda name, **k: None)
     monkeypatch.setattr(keeper.Ports, "ship_flips_now", lambda self, files, rows: 1 / 0)
     assert flipship.main([str(f)]) == 1
     done = json.loads(f.with_suffix(".done").read_text(encoding="utf-8"))
