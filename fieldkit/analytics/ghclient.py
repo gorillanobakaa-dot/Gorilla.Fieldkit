@@ -85,23 +85,10 @@ def cache_dir():
     return Path(os.environ.get("FIELDKIT_GH_CACHE") or Path.home() / ".fieldkit" / "gh-cache")
 
 
-TOKEN_KEEP_S = 600
-_PROCESS_TOKEN = ["", 0.0]      # [login, monotonic time it was read]: this process only
-
-
-def _env_token():
-    return next((os.environ[n].strip() for n in ("GH_ANALYTICS_TOKEN", "GH_TOKEN", "GITHUB_TOKEN") if os.environ.get(n)), "")
-
-
-def _held_token():
-    """The login this process read less than TOKEN_KEEP_S ago, or ''."""
-    held = _PROCESS_TOKEN
-    return held[0] if held[0] and time.monotonic() - held[1] < TOKEN_KEEP_S else ""
-
-
 def _token():
-    if _env_token():
-        return _env_token()
+    for name in ("GH_ANALYTICS_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"):
+        if os.environ.get(name):
+            return os.environ[name].strip()
     # One start per keeper round, kept in memory only (G19.132, inbox 692). The program starts HERE, in this function:
     # the churn scan (tests/test_hog_churn.py) follows the calls it can read, and a start handed over as a value
     # left its sight (2026-12-26: 16 reachable, 0 new, 1 stale).
@@ -109,11 +96,6 @@ def _token():
     kept = slotfill.round_kept(("gh-login",))
     if kept:
         return kept
-    # G19.132: outside a keeper round (the merge queue made a Client per question: 28 to 32 starts a run) the login is
-    # kept in this process for TOKEN_KEEP_S. It is the login, not GitHub's state: a merge or a push changes nothing in
-    # it. An empty answer is never kept, and nothing is written to disk.
-    if _held_token():
-        return _held_token()
     from fieldkit import proc as fkproc
     try:
         r = fkproc.run(["gh", "auth", "token"], capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -123,10 +105,7 @@ def _token():
         return ""
     if r.returncode != 0:
         _no_token("the token command failed")
-    token = (r.stdout or "").strip() if r.returncode == 0 else ""
-    if token:
-        _PROCESS_TOKEN[:] = [token, time.monotonic()]
-    return slotfill.round_keep(("gh-login",), token)
+    return slotfill.round_keep(("gh-login",), (r.stdout or "").strip() if r.returncode == 0 else "")
 
 
 def _no_token(why):
