@@ -204,3 +204,17 @@ def test_run_now_is_false_while_the_loop_rests(monkeypatch):
     assert schedule.run_now(keeper.JOB, "win32", run) is False and seen == []
     monkeypatch.setattr(registry, "rest_line", lambda name: "")
     assert schedule.run_now(keeper.JOB, "win32", run) is True and len(seen) == 1
+
+
+def test_g19_545_a_jobs_end_asks_for_the_pass_while_the_round_rests(monkeypatch, tmp_path):
+    """The ask at a job's end was refused while the keeper's round rested, so the place waited for the timer
+    (2026-12-29: gaps of up to 33 minutes between refills). With resting_ok the scheduler is asked."""
+    from fieldkit.hog import registry
+    seen = []
+    run = lambda cmd, **kw: seen.append(cmd) or types.SimpleNamespace(returncode=0)
+    monkeypatch.setattr(registry, "rest_line", lambda name: "keeper tick: resting 5 min 0 s more")
+    assert schedule.run_now(keeper.JOB, "win32", run) is False and seen == []
+    assert schedule.run_now(keeper.JOB, "win32", run, resting_ok=True) is True and len(seen) == 1
+    import inspect
+    import fieldkit.lifecycle as lifecycle
+    assert "schedule.run_now(keeper.JOB, resting_ok=True)" in inspect.getsource(lifecycle), "the job's end asks that way"

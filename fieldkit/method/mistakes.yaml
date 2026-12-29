@@ -648,3 +648,21 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.4'
     status: barrier-built
+  - id: loop.a-free-place-waited-for-a-rest
+    seen:
+    - '2026-12-29 07:00-10:15 keeper cost records: refills of free places up to 33 minutes apart, places used 11 to 17 percent, 50 rows open'
+    what_happened: 'the ask a job makes at its end for a refill was refused while the keeper round rested, and the free-place look rested for its own cost; Zero started rounds by hand at five alarms instead of removing the cause'
+    cost: 'about three hours with one or none of eight job places busy on the morning of the release'
+    rule_that_existed: 'loop.a-free-job-place-never-waits-for-a-rest (2026-12-27); its test covered the round rest only'
+    why_it_was_skipped: check-after-cost
+    barriers:
+      in_command: 'schedule.run_now(JOB, resting_ok=True) at a job end; keeper._resting_part(SLOT_LOOK, rests=False)'
+      hook: 'n/a: the keeper timer and the job end are the callers, no hook is in the path'
+      fail_fast: 'n/a: nothing is refused any more; the look runs'
+      ci_test: 'tests/test_keeper_train_look.py::test_g19_545_the_free_place_look_runs_while_every_loop_rests'
+      mutation: 'tests/free_place_no_rest_mutations.yaml'
+      signature: 'n/a: no log line; the idle alarm already names empty places'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
