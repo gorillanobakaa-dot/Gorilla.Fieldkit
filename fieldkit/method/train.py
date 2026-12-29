@@ -1538,7 +1538,28 @@ def kept_hint(head):
             "--pattern 'output-*' --pattern 'fieldkit-pytest-*' -D FOLDER; ")
 
 
-NOT_GREEN_NEXT = {   # what the next step is, by the state a wait ended in (G19.530 step 3: main-red is not this change's fault)
+PLAN_GREEN = "plan-only PR: test shards and a red main do not block plan text"
+
+
+def _plan_only_state(gh, head, pr):
+    """G19.547 -> {state, why[, log]} for a plan-only change whose only red is a test check. "green" as W8 says, but
+    not when the base branch REQUIRES one of the red checks: GitHub then refuses the merge whatever this tool calls
+    it. 2026-12-29 10:51: batch PR 4381 (three plan rows) was called green on a red `test (ubuntu-latest)`, GitHub
+    refused the merge, the batch was closed and built again: 17 minutes of tests thrown away. Text cannot break a
+    test, so that red is nobody's ("unproven"): the train re-runs the failed jobs once and merges on their green."""
+    try:
+        need = sorted(set(gh.failed_checks(head)) & set(gh.required_checks(pr.get("baseRefName") or "main")))
+    except Exception:  # noqa: BLE001 - a fake or partial GH, or GitHub unread: W8 as before, GitHub still guards the merge
+        need = []
+    if not need:
+        return {"state": "green", "why": PLAN_GREEN}
+    return {"state": "unproven", "log": gh.failed_log(head),
+            "why": f"plan text cannot break a test, but GitHub requires the red check {', '.join(need)} before a merge: "
+                   "not green, and nobody's red"}
+
+
+NOT_GREEN_NEXT = {
+    "unproven": "re-run the failed jobs once (the merge train does it by itself), then ci-wait {n} again",   # what the next step is, by the state a wait ended in (G19.530 step 3: main-red is not this change's fault)
     "main-red": "main is red on the same check: fix main first (fieldkit ci mainred), then ci-wait {n} again",
     "timeout": "CI did not finish in time; run ci-wait again in the background",
 }
@@ -1601,8 +1622,8 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
     if reruns:
         r["reruns"] = reruns
     if state == "red" and _plan_only_red(gh, n, head):   # W8: text cannot break a test; main's red does not block it
-        state = "green"
-        r.update(state=state, why="plan-only PR: test shards and a red main do not block plan text")
+        r.update(_plan_only_state(gh, head, pr))
+        state, why = r["state"], r["why"]
     if state == "red":
         log = log if log is not None else gh.failed_log(head)
         base = pr.get("baseRefName") or "main"
