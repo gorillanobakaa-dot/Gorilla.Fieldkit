@@ -1211,3 +1211,9 @@ procedures:
     steps:
       - {id: N1, does: "Read `fieldkit keeper status` for the line APPROVED, NO PLAN ROW names them, then write a plan row that names each item (docs/plan/rows) or close it with `fieldkit inbox done N NOTE`; the keeper rule approved_stale says each one by number once and counts it in its state (approvedgap.unnamed).",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_lifecycle_keeper.py]}
+
+  - id: a-push-says-hold
+    title: "A push is refused because a HOLD is set"
+    steps:
+      - {id: H1, does: "Read the HOLD line (who set it, since when); a hold whose setting session is gone lifts itself on proof (brevity.setter_gone), a live one stays until Zero or the owner runs `fieldkit brevity resume`; a model never lifts it on its own.",
+         run: "fieldkit ship status", check: "fieldkit ship status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_brevity.py]}
