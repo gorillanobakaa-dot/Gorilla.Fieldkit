@@ -463,7 +463,7 @@ gates:
   reads: [".github/workflows/tests.yml", "fieldkit/method/workflowgates.py"]
   timeout: 20
   fix: "give the step that saves .ci-proof/junit.xml `always()` in its `if:`, and keep the step `keep the shard log` with `if: always()` in every test job"
-  source: "2026-12-29 00:55: main went red, GitHub refused the run log and the failed machine had saved no report, because the saving step ran only when every test passed (owner yes, inbox 759)"
+  source: "2026-12-29 00:55: main went red, GitHub refused the run log and the failed machine had saved no report, because the saving step ran only when every test passed (owner yes, inbox 759); the CI test tests/test_ci_report_kept.py calls the same function"
 
 - id: workflow-slots
   what: the runner budget fits the account, and every workflow has the shared concurrency block
