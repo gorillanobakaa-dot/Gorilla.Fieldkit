@@ -870,6 +870,11 @@ rules:
     cost: "2026-12-28: batch PR 4077 went red on a proof list of PR 4008 and was called unproven; the next batch (PR 4079) was built at 17:13 with the same head of PR 4008."
     do: "A red with no known culprit writes a searching row with the members' heads; no new batch takes those heads until a merged or dropped row ends the search (batch._held_heads)."
     proof: "tests/test_batch.py"
+  - id: loop.a-red-bundle-search-never-holds-green-changes
+    dont: "Search a red bundle while the green changes that are not its members wait behind the search (one-member bundles in a row, 17 to 18 changes idle)."
+    cost: "2026-12-29 14:01-14:45: a bundle red twice was searched one member at a time (bundles r2, r3) while 17 to 18 other green changes waited."
+    do: "Every green change outside the searched bundle goes into ONE bundle of its own, built and opened beside the halves (batch._apart, batch.open_halves); the halves are tested alongside, never before."
+    proof: "tests/test_red_search_holds_nobody.py"
   - id: loop.a-started-program-leaves-what-it-said
     dont: "Start a background program with its output sent to the null device."
     cost: "2026-12-23: the merge-train run the keeper started at 12:20 for 12 green pull requests was gone with no journal row; its output had gone nowhere, so nobody could say why, and no batch was built for 100 minutes."

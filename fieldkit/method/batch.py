@@ -1365,6 +1365,23 @@ def open_half(repo, gh, ahead, queue, splits, mk, base, pol, rep):
     return n
 
 
+def open_halves(repo, gh, ahead, queue, splits, mk, base, pol, rep):
+    """G19.568: every waiting group of the same search level (the halves and the bundle of green changes that are not in
+    the search) is built and opened now, not only the first; one that cannot be built ahead goes in turn."""
+    for i in range(len(queue)):
+        if queue[i][1] != splits:
+            break
+        open_half(repo, gh, ahead, queue[i:], splits, mk, base, pol, rep)
+
+
+def _apart(repo, gh, pol, max_n, only, rep, splits):
+    """G19.568: while a red bundle is searched, the green changes that are NOT its members go into ONE new bundle of their
+    own, built and tested beside the halves, never behind them. 2026-12-29 14:01-14:45: a red bundle was searched one
+    member at a time while 17 to 18 green changes waited. -> [] or [(that bundle, splits + 1)]."""
+    new = newly_green(repo, gh, pol, max_n, only, rep, [])
+    return [(new, splits + 1)] if new else []
+
+
 def _base_head(gh, base):
     return gh.base_head(base) if hasattr(gh, "base_head") else None
 
@@ -1801,7 +1818,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         note_opened(repo, n, b["branch"], members)
         gh.auto_merge(n, b["head"], base)              # GitHub merges it even if this process dies
         r["pr"] = n
-        open_half(repo, gh, ahead, queue, splits, lambda g: mk(g, "-ahead"), base, pol, rep)   # G19.507: tested at the same time
+        open_halves(repo, gh, ahead, queue, splits, lambda g: mk(g, "-ahead"), base, pol, rep)   # G19.507: tested at the same time
         res = waiter(n)
         r["ci"] = res.get("state") or ("green" if res.get("ok") else "red")
         journal(repo, "ci", pr=n, branch=b["branch"], state=r["ci"], tests=failed_names(res))
@@ -1852,7 +1869,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
                 # only the part that owns no failed test takes new members: halves stay as they are for the search
                 new = newly_green(repo, gh, pol, max_n, only, rep, parts[0]) if parts[1] is named else []
                 at = after_ahead(ahead, queue)      # a half already tested goes first: green, it merges at once
-                queue[at:at] = [(parts[0] + new, splits + 1), (parts[1], splits + 1)]
+                queue[at:at] = _apart(repo, gh, pol, max_n, only, rep, splits) + [(parts[0] + new, splits + 1), (parts[1], splits + 1)]
             else:                                      # alone, and no failing test is its own: main's red or a flake
                 stopped.append({"pr": members[0]["pr"], "why": found.get("why") or "no failing test is its own",
                                 "log": log[-30:], "twice": twice, "member": members[0], "batch": n})
@@ -1865,7 +1882,9 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         gh.close(n, f"Batch CI red; culprit PR #{bad['pr']} dropped, the batch is rebuilt without it.")
         rest = [m for m in members if m["pr"] != bad["pr"]]
         if rest:
-            queue.insert(after_ahead(ahead, queue), (rest + ([] if splits else newly_green(repo, gh, pol, max_n, only, rep, rest)), splits))
+            at = after_ahead(ahead, queue)
+            queue[at:at] = [(rest + ([] if splits else newly_green(repo, gh, pol, max_n, only, rep, rest)), splits)] \
+                + _apart(repo, gh, pol, max_n, only, rep, splits)
     settle_ahead(repo, gh, rep, ahead)
     for s in [s for s in stopped if s.get("twice")]:
         if rep["merged"]:           # the others passed that test on the same main: alone with it, red twice, it is this PR's
