@@ -1364,10 +1364,8 @@ def built_ahead(gh, ahead, group, mk, base="main"):
     now = _base_head(gh, base)
     if _member_pushed(gh, hit):
         return mk(group)                      # G19.507 step 5: the new head is taken in the next round at once
-    if hit and now and hit["base_was"] == now:
-        return hit
-    if _red_ahead(gh, hit):
-        return hit             # G19.507 step 3: its red run is the verdict (main moving cannot turn it green): no second run
+    if _red_ahead(gh, hit) or (hit and now and now == hit["base_was"]):
+        return hit            # G19.507 step 3: its red run is the verdict (main moving cannot turn it green): no second run
     mine = set(_key(group))
     for b in [hit] + [ahead.pop(k) for k in [k for k, b in ahead.items() if b and mine & set(k)]]:
         if b:
