@@ -1447,8 +1447,10 @@ def _fresh_looks(p, ctx, exhausted, rows, waits, want, acts=None):
     out = []
     head = (getattr(p, "main_head", None) or (lambda: ""))() or ""
     for _at, r in sorted(exhausted, key=lambda x: x[0]):
+        if len(out) >= want:
+            break
         mine, mark = rows.get(r["row"]) or {}, row_mark(p, r)
-        if len(out) >= want or _waits_outside(r, mine):
+        if _waits_outside(r, mine):
             continue
         main_new = _main_moved(mine, head)
         if mine.get("looked") == mark and not main_new:
