@@ -27,4 +27,4 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["        if len(group) > 1:                           # G19.548 step 4", "        if False:                                    # G19.548 step 4"]
   why: "a refused group marks every row refused and none of them starts"
-  tests: tests/test_row_rechecked_before_start.py
+  tests: tests/test_slotfill.py

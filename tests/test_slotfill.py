@@ -1727,3 +1727,22 @@ def test_g19_527_step3_rows_waiting_only_outside_raise_no_idle_alarm():
     assert slotfill.only_outside(counts({"A1": "owner-inbox-1", "A2": "waits for a public release"}))
     assert not slotfill.only_outside(counts({"A1": "owner-inbox-1", "A2": "needs-windows-run"}))
     assert not slotfill.only_outside({})
+
+
+def test_g19_548_a_refused_group_is_asked_again_row_by_row(env):
+    """Step 4: any refusal of the job start (lint, model, parked) that the group-wide check did not foresee is asked again per row."""
+    rows = "".join(f"| R{i} | Fieldkit | TODO | {i} | Row number {i} of the plan |\n" for i in range(1, 6))
+    env.status.write_text(STATUS.split("| E10")[0] + rows, encoding="utf-8")
+    env.free = 2
+    real, asked = env.start, []
+
+    def start(brief, **kw):
+        if brief.name.count("-R") > 1:               # a group brief names several rows
+            asked.append(brief.name)
+            raise ValueError("brief refused because of R2")
+        return real(brief, **kw)
+    env.start = start
+    cfg = {**CFG, "rules": {**CFG["rules"], "slot_fill": {"enabled": True, "rows_per_job": 3}}}
+    keeper.tick(env, cfg, NOW)
+    assert asked, "the case is there: a group brief was refused"
+    assert [b.name for b, _ in env.started] == ["row-R1.md", "row-R2.md"], "the refused group is split; its rows start alone"
