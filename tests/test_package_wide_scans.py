@@ -177,10 +177,7 @@ def test_every_reader_of_the_plan_folders_names_its_folder():
 
 # 2026-12-28: a batch of 24 changes went red because a test's made-up program 4242 was a real program on GitHub's
 # Windows machine and the stop guard, rightly, refused to stop it. The list below only shrinks.
-MADE_UP_SMALL = ['tests/test_app.py',
-                 'tests/test_batch.py',
-                 'tests/test_hog.py',
-                 'tests/test_hog_consoles.py']
+MADE_UP_SMALL = []
 
 
 def test_no_new_test_makes_up_a_program_number_a_computer_can_give():

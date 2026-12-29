@@ -260,7 +260,7 @@ procedures:
     steps:
       - {id: R0, does: "Make the release notes before the stages: fieldkit gather --only dual-track-doc-generator, then python toolbox/dual-track-doc-generator/dual_track.py release prep, then release render --validate, write opening.md, then fieldkit release-page compose --opening releases/notes/v{v}/opening.md --layman releases/notes/v{v}/layman.md --developer releases/notes/v{v}/developer.md --out releases/notes/v{v}/page.md and release-page check.", say: {es: "Haz las notas de la versión antes de las etapas: fieldkit gather --only dual-track-doc-generator, then python toolbox/dual-track-doc-generator/dual_track.py release prep, then release render --validate, write opening.md, then fieldkit release-page compose --opening releases/notes/v{v}/opening.md --layman releases/notes/v{v}/layman.md --developer releases/notes/v{v}/developer.md --out releases/notes/v{v}/page.md and release-page check.", it: "Prepara le note di rilascio prima delle fasi: fieldkit gather --only dual-track-doc-generator, then python toolbox/dual-track-doc-generator/dual_track.py release prep, then release render --validate, write opening.md, then fieldkit release-page compose --opening releases/notes/v{v}/opening.md --layman releases/notes/v{v}/layman.md --developer releases/notes/v{v}/developer.md --out releases/notes/v{v}/page.md and release-page check.", pt: "Faça as notas da versão antes das etapas: fieldkit gather --only dual-track-doc-generator, then python toolbox/dual-track-doc-generator/dual_track.py release prep, then release render --validate, write opening.md, then fieldkit release-page compose --opening releases/notes/v{v}/opening.md --layman releases/notes/v{v}/layman.md --developer releases/notes/v{v}/developer.md --out releases/notes/v{v}/page.md and release-page check.", ro: "Fă notele de lansare înaintea etapelor: fieldkit gather --only dual-track-doc-generator, then python toolbox/dual-track-doc-generator/dual_track.py release prep, then release render --validate, write opening.md, then fieldkit release-page compose --opening releases/notes/v{v}/opening.md --layman releases/notes/v{v}/layman.md --developer releases/notes/v{v}/developer.md --out releases/notes/v{v}/page.md and release-page check."},
          run: "fieldkit release-page check releases/notes/v{v}/page.md", check: "fieldkit release-page check releases/notes/v{v}/page.md", systems: [linux, windows], next: R1, enforced_by: [gate:release-gate]}
-      - {id: R1, does: "Run the release stages: the full test suite, the release page and the privacy scan.", say: {es: "Pasa las etapas de la versión: todas las pruebas, la página de la versión y el escaneo de privacidad.", it: "Esegui le fasi del rilascio: tutti i test, la pagina del rilascio e la scansione della privacy.", pt: "Execute as etapas da versão: todos os testes, a página da versão e a varredura de privacidade.", ro: "Rulează etapele lansării: toate testele, pagina lansării și scanarea de confidențialitate."},
+      - {id: R1, does: "Run the release stages (the full test suite, the release page and the privacy scan) from a clean work folder made at main with git worktree add --detach, never from the main folder, whose old work folders fail the scans.", say: {es: "Pasa las etapas de la versión: todas las pruebas, la página de la versión y el escaneo de privacidad.", it: "Esegui le fasi del rilascio: tutti i test, la pagina del rilascio e la scansione della privacy.", pt: "Execute as etapas da versão: todos os testes, a página da versão e a varredura de privacidade.", ro: "Rulează etapele lansării: toate testele, pagina lansării și scanarea de confidențialitate."},
          run: "fieldkit emerge run fieldkit --mode release --var tag=v{v}", check: "fieldkit emerge status fieldkit",
          systems: [linux, windows], next: R2, enforced_by: [gate:emerge-stages]}
       - {id: R2, does: "Check the release page puts the plain-language document first, in full.", say: {es: "Comprueba que la página de la versión pone primero, completo, el documento en lenguaje sencillo.", it: "Controlla che la pagina del rilascio metta per primo, completo, il documento in linguaggio semplice.", pt: "Verifique se a página da versão põe primeiro, completo, o documento em linguagem simples.", ro: "Verifică dacă pagina lansării pune primul, întreg, documentul în limbaj simplu."},
@@ -755,6 +755,12 @@ procedures:
       - {id: W2, does: "Read the limits the reason names, the jobs at once and the spending window, in the routing table itself.", say: {es: "Lee los límites que nombra el motivo, los trabajos a la vez y la ventana de gasto, en la propia tabla de rutas.", it: "Leggi i limiti nominati dal motivo, i lavori insieme e la finestra di spesa, nella tabella di instradamento stessa.", pt: "Leia os limites que o motivo nomeia, os trabalhos em simultâneo e a janela de gastos, na própria tabela de rotas.", ro: "Citește limitele numite de motiv, lucrările deodată și fereastra de cheltuieli, chiar în tabelul de rute."},
          run: "fieldkit route show", check: "fieldkit route show", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_next_words_whole_reason.py]}
 
+  - id: a-free-place-starts-a-used-up-job
+    title: "A free place starts a used-up row again when main moved: read why a row with every try used still waits"
+    steps:
+      - {id: A1, does: "Read the reason of a row whose tries are used: it says tried 4 times and main has not changed since, or the keeper started it again because main moved (journal line again-after-tries).", say: {es: "Read the reason of a row whose tries are used: it says tried 4 times and main has not changed since, or the keeper started it again because main moved (journal line again-after-tries).", it: "Read the reason of a row whose tries are used: it says tried 4 times and main has not changed since, or the keeper started it again because main moved (journal line again-after-tries).", pt: "Read the reason of a row whose tries are used: it says tried 4 times and main has not changed since, or the keeper started it again because main moved (journal line again-after-tries).", ro: "Read the reason of a row whose tries are used: it says tried 4 times and main has not changed since, or the keeper started it again because main moved (journal line again-after-tries)."},
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_again_after_tries.py]}
+
   - id: a-goal-stands-still
     title: "A goal shows blocked or waiting for a long time: read its status"
     steps:
@@ -1175,6 +1181,11 @@ procedures:
     steps:
       - {id: C1, does: "Count in the merge door's record which file the left-out changes name, and when it is a list every repair adds to, give that file to the merge tool so entries from both sides are kept.",
          run: "fieldkit ship batch status", check: "fieldkit merge-driver install", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_mergedriver.py]}
+  - id: finished-changes-seem-to-wait-at-the-merge-door
+    title: "Finished changes seem to wait at the merge door"
+    steps:
+      - {id: W1, does: "Read the door's own record of the last hour before naming a cause: how many members each bundle took, how many minutes lie between two merges and which changes were left out and why.",
+         run: "fieldkit ship batch status", check: "fieldkit ship numbers", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_batch_prepared.py]}
   - id: a-green-change-turns-the-batch-red-on-a-proof-list
     title: "A batch is red on one whole-tree test that the change's own tests never ran (a new proof list)"
     steps:
@@ -1184,7 +1195,9 @@ procedures:
     title: "The owner approved an item and the job it allows still does not start"
     steps:
       - {id: A1, does: "Read the state line of the plan row and the approval of the inbox item it names, and when the item is approved make the reader of rows take the approval as the fact, because a state line is only a note about it.",
-         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_rechecked_before_start.py]}
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: A2, enforced_by: [ci:test_row_rechecked_before_start.py]}
+      - {id: A2, does: "When a job says it is blocked for the owner, read the inbox for the item it names before believing it, and when the item reads approved give the job back to the workers with the approval as the fact.",
+         run: "fieldkit inbox list", check: "fieldkit queue status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_rechecked_before_start.py]}
 
   - id: a-group-of-rows-is-refused-for-one-row
     title: "A job for several rows is refused at the start because of one of its rows"
@@ -1233,3 +1246,8 @@ procedures:
     steps:
       - {id: F1, does: "Read state rule_fails in `fieldkit keeper status` (rounds in a row per rule) and the wake line rulefail that names the rule and the error's first line; repair the rule's code, the count restarts at its first passing round (keeper.note_rule_run).",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_563_rule_fails_thrice.py]}
+  - id: a-prepared-bundle-leaves-green-changes-behind
+    title: "Green changes stand at the merge door while a prepared bundle is opened without them"
+    steps:
+      - {id: B1, does: "Read `fieldkit ship batch status`: the line left out today names each file and how many changes it cost; a prepared bundle joins the changes green at the moment it opens (batch._join_late), so a change still waiting is one that conflicts.",
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_569_late_green_joins.py]}

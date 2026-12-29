@@ -132,3 +132,11 @@ def test_a_row_closed_on_an_unchecked_proof_gets_a_recheck_row_not_only_a_note(t
     f = tmp_path / "state" / "gaps" / "rows" / "G19.253-recheck-G1.2.md"
     assert sent and f.is_file(), "the note and the re-check row must both exist"
     assert "commit abc" in f.read_text(encoding="utf-8")
+
+
+def test_the_no_evidence_note_ends_by_a_program_after_a_day():
+    """G19.253 step 4: 'done with no evidence' is skipped NO_EVIDENCE_S, then the keeper offers the row again; no reader."""
+    from fieldkit.lifecycle import slotfill
+    k = _kinds()["plan_flip"]
+    assert k["ends_by"] == "program" and k["code"].endswith(":rule_plan_flip")
+    assert slotfill.NO_EVIDENCE_S == 24 * 3600
