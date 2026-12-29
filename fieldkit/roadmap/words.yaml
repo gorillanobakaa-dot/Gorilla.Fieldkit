@@ -16,6 +16,8 @@ en:
   state: "State"
   done: "DONE"
   doing: "IN PROGRESS"
+  partly: "PARTLY"
+  steps_of: "({d} of {t} steps)"
   todo: "NOT STARTED"
   prs: "Pull requests (latest)"
   pr: "PR"
