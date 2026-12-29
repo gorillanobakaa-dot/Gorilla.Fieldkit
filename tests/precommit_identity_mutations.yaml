@@ -14,8 +14,10 @@
   - '"call": _identity, "code": 2,'
   - '"call": lambda: 0, "code": 2,'
   why: a placeholder author email still refuses the commit
+  tests: [tests/test_hookrun.py::test_g19_519_the_groups_keep_the_hooks_gates_order_and_codes]
 - file: fieldkit/method/hookrun.py
   swap:
   - '"call": _identity, "code": 2,'
   - '"call": _identity, "code": 0,'
   why: the refusal exits 2, never 0
+  tests: [tests/test_hookrun.py::test_g19_519_the_groups_keep_the_hooks_gates_order_and_codes]
