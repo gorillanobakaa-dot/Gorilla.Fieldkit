@@ -208,6 +208,8 @@ def test_a_pull_request_is_asked_about_once_in_a_round_and_again_in_the_next(mon
         slug = "o/r"
 
         def _json(self, *a):
+            if a[:2] == ("pr", "list"):
+                return []                # the round's one list of finished requests: none of ours is in it
             asked.append(a[2])
             return {"state": "OPEN", "mergeCommit": None, "title": "G1.1"}   # open: can change, so asked every round
     monkeypatch.setattr(keeper, "state_dir", lambda: tmp_path)
