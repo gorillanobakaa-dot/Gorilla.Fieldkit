@@ -2,13 +2,13 @@
 # G19.535: every job that runs tests keeps what it printed as a file, also after a failure
 - file: fieldkit/method/workflowgates.py
   swap:
-  - 'if not any(s.get("uses") == data["step"] and str(s.get("if")) == "always()" for s in steps):'
-  - 'if not any(s.get("uses") == data["step"] for s in steps):'
+  - 'return any(s.get("uses") == step and "always()" == str(s.get("if")) for s in steps)'
+  - 'return any(s.get("uses") == step for s in steps)'
   why: a saving step that runs only on success passes the push and a failed job keeps nothing
 - file: fieldkit/method/workflowgates.py
   swap:
-  - 'out.append(f"{wf}/{name}: runs tests and saves no output after a failure")'
-  - 'pass'
+  - 'for name, steps in tests.items() if steps and not _saves_always(steps, data["step"])]'
+  - 'for name, steps in tests.items() if steps and _saves_always(steps, data["step"])]'
   why: a new test job without the saving step is pushed and its failure leaves no file
 - file: fieldkit/method/workflowgates.py
   swap:
