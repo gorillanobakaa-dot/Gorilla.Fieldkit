@@ -3051,3 +3051,8 @@ rules:
     cost: "2026-12-29: the owner wrote 'Approve it' about inbox 759 and still had to run `fk inbox show 759` (row G19.534)."
     do: "fieldkit/typedyes.py reads the Claude Code session record on disk and takes only a human-typed 'approve N' / 'I approve N'; AI, tool, voice, paste and side-chain text never counts; other agents get the plain refusal that names the key press. fk inbox show N uses it."
     proof: "tests/test_typedyes.py"
+  - id: loop.a-hold-names-what-ends-it
+    dont: "Refuse a push for a HOLD and name only a seat (Zero) with no command to lift it."
+    cost: "2026-12-27 audit W105: a hold stopped every push and the refusal named only Zero, a wait only one reader can end; the owner kept the order (inbox 742), so only the words change."
+    do: "A live hold keeps refusing word for word and says who may lift it (Zero or the owner) and the exact command: fieldkit brevity resume (fk resume). A model never lifts it on its own."
+    proof: "tests/test_brevity.py"

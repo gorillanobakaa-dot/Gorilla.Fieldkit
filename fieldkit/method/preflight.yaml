@@ -22,7 +22,7 @@ gates:
 - id: hold
   what: no HOLD is set (fk hold stops every push until fk resume)
   fn: fieldkit.lifecycle.brevity:hold_gate
-  fix: "wait: Zero lifts it with `fk resume`; carry on with local work"
+  fix: "only Zero or the owner lifts it: `fieldkit brevity resume` (short `fk resume`); a model carries on with local work"
   source: "G11.34 (owner, 2026-12-10): stop pushes without waking any session"
   timeout: 10
 
