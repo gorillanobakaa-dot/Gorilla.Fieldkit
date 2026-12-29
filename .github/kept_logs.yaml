@@ -1,0 +1,15 @@
+# G19.535 step 1: the one standard for kept test logs (owner order 2026-12-29 02:13).
+# Per workflow: the folder a job writes its whole output to while it runs, and the name the kept file gets.
+# The name is built from OS, job and attempt: {os} = runner.os, {job} = the job or shard, {attempt} = run_attempt.
+# Steps 2-5 (runners write there, one upload step per job, the push gate, the red reader) read this file.
+folder: .ci-logs
+name: "log-{os}-{job}-attempt-{attempt}"
+workflows:
+  tests.yml: {state: kept, how: ci_tests.py writes fieldkit-pytest-*.log (G19.533)}
+  proofs.yml: {state: kept, how: ci_proofs.py writes its own log}
+  e2e.yml: {state: open, how: ci_e2e_run.py writes one file per script}
+  e2e-l15.yml: {state: open, how: ci_e2e_run.py writes one file per script}
+  release.yml: {state: open, how: wrap run steps}
+  flaky-repeat.yml: {state: open, how: wrap run steps}
+  covmap.yml: {state: open, how: wrap run steps}
+  budget-4gb.yml: {state: open, how: wrap run steps}
