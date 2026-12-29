@@ -263,12 +263,17 @@ def show(root):
         return ["This project states no goal yet. Add a `goals:` block to its project.yaml (vision, project, session).",
                 "NEXT: fieldkit goals show"]
     mem, pr = _mem(root, pid), g.get("project") or {}
-    read = f" ({_n(pr['number'])} {pr.get('unit', '')}; read with `{pr['read']}`)" if pr.get("number") is not None and pr.get("read") else ""
-    out = [f"vision:  {g.get('vision', '-')}", f"project: {pr.get('words', '-')}{read}",
+    out = [f"vision:  {g.get('vision', '-')}", f"project: {pr.get('words', '-')}{_read_words(pr)}",
            f"session: {mem.get('session') or g.get('session') or '-'}"]
     out += [f"done:    {d['words']} (reached {d['date']})" for d in mem.get("done", [])]
     every = {**{str(x["id"]): x for x in g.get("floors") or []}, **mem.get("floors", {})}
     return out + [_floor_line(fid, f, mem) for fid, f in every.items()] + ["NEXT: fieldkit goals check"]
+
+
+def _read_words(pr):
+    if pr.get("number") is None or not pr.get("read"):
+        return ""
+    return f" ({_n(pr['number'])} {pr.get('unit', '')}; read with `{pr['read']}`)"
 
 
 def _floor_line(fid, f, mem):
