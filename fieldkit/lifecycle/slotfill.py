@@ -1466,6 +1466,12 @@ def _inbox_over(p, why):
     return next((f"inbox item {n} is answered" for n in (RELEASE_INBOX.findall(why) if ask else ()) if ask(n)), "")
 
 
+def _pr_over(p, why):
+    """-> "pull request N is merged/closed" for the first one the reason names that is over; '' otherwise."""
+    states = ((n, pr_state(p, n)) for n in (int(a or b) for a, b in RELEASE_PR.findall(why)))
+    return next((f"pull request {n} is {st.lower()}" for n, st in states if st in ("MERGED", "CLOSED")), "")
+
+
 def _release_over(p, why):
     """G19.553 (1): "release 0.12.4" in a reason ends when GitHub shows it published. One list a pass, never one ask a row."""
     ask = getattr(p, "published_releases", None)
@@ -1479,10 +1485,7 @@ def _release_over(p, why):
 def released(p, row, why):
     """-> what the blocked reason names that is over now: a merged pull request, or a row the plan no longer calls open.
     '' while it is still there, and when the reason names nothing a program can read. A look, never a job."""
-    for n in (int(a or b) for a, b in RELEASE_PR.findall(why)):
-        if pr_state(p, n) in ("MERGED", "CLOSED"):
-            return f"pull request {n} is {pr_state(p, n).lower()}"
-    over = _release_over(p, why) or _run_or_commit_over(p, why)
+    over = _pr_over(p, why) or _release_over(p, why) or _run_or_commit_over(p, why)
     if over:
         return over
     named = [i for i in RELEASE_ROW.findall(why) if i != row]
