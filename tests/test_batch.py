@@ -1088,7 +1088,7 @@ def test_a_started_run_leaves_what_it_said_and_status_shows_the_end_of_it(monkey
     seen = []
 
     class Started:
-        pid = 77
+        pid = 2_000_000_077
 
     def popen(argv, **kw):
         if hasattr(kw["stdout"], "write"):
@@ -1112,11 +1112,11 @@ def test_a_started_run_leaves_what_it_said_and_status_shows_the_end_of_it(monkey
     assert b"line 0" not in (tmp_path / "batch-run.log").read_bytes() and b"line 2" in (tmp_path / "batch-run.log").read_bytes()
     assert sorted(p.name for p in tmp_path.glob("batch-run*")) == ["batch-run.log", "batch-run.prev.log"]
     run = batchwatch.last_run(alive=lambda pid: False)
-    assert run["pid"] == 77 and run["alive"] is False and run["tail"][-1] == "Traceback: the reason"
+    assert run["pid"] == 2_000_000_077 and run["alive"] is False and run["tail"][-1] == "Traceback: the reason"
     assert sum(len(x) for x in run["tail"]) <= 2000, "the end of the file, never all of it"
     monkeypatch.setattr(batch, "read_journal", lambda repo, last=0: [])
     said = batch.status_lines(dict(batch.status("."), run=run))
-    assert said[0] == "no batch yet" and "pid 77, ended" in said[1] and said[-1] == "  Traceback: the reason"
+    assert said[0] == "no batch yet" and "pid 2000000077, ended" in said[1] and said[-1] == "  Traceback: the reason"
     assert batch.status_lines({"last": [], "run": None}) == ["no batch yet"]
     held = tmp_path / "held"                               # a log nobody can open (a folder stands there): the run starts
     (held / "batch-run.log").mkdir(parents=True)

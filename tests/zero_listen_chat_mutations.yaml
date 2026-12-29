@@ -1,0 +1,12 @@
+# G19.477 step 5: the three lines reach the chat window of the AI. Each rule broken once, all must be CAUGHT.
+#   fieldkit mutate --plan tests/zero_listen_chat_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_zero_listen_chat_lines.py
+- file: fieldkit/zero/listen.py
+  swap:
+  - '        return "ALARM NOT SHOWN: write these three lines to the person first, as they are: " + st["first"]'
+  - '        return ""'
+  why: a woken turn that never shows the alarm passes with no word, and the owner sees nothing in the chat window
+- file: fieldkit/zero/listen.py
+  swap:
+  - '        if _replied(tp, st["first"]):'
+  - '        if True:'
+  why: a reply without the first of the three lines would pass the check, so the miss is never written down

@@ -6,8 +6,8 @@
   why: B is opened while A is on CI (without it nothing is tested beside A)
 - file: fieldkit/method/batch.py
   swap:
-  - '        if x.get("pr") and gh:'
-  - '        if False:'
+  - '    if gh and x.get("pr"):'
+  - '    if False:'
   why: A red closes B's pull request, so B can never merge untested
 - file: fieldkit/method/batch.py
   swap:
@@ -16,7 +16,7 @@
   why: never more than two bundles in tests at once
 - file: fieldkit/method/batch.py
   swap:
-  - '        if not is_batch_pr(p) or p.get("isDraft"):'
+  - '        if not tested_batch_pr(p):'
   - '        if not is_batch_pr(p):'
   why: the draft next bundle is not the tested one that makes the run wait
 - file: fieldkit/method/batch.py

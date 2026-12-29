@@ -30,3 +30,5 @@ Each project gets it in its own harness (GitHub, Gorilla OpenCode, the Firefox b
 Count it: `fk learned --days N`. On 2026-12-29, over 365 days: 593 rules, 436 cookbook steps, 63 gates, 318 signatures.
 Rules with a test and mistakes recorded: NOT counted for this page; `fieldkit lessons check` is the check CI runs.
 Sources: [docs/research/LEARNING-LOOP-SOURCES.md](research/LEARNING-LOOP-SOURCES.md). Why: `fieldkit explain lessons-learned`.
+
+See what each harness has taken from the others: `fieldkit lessons wire`. See which rules have a check that can fail: `fieldkit lessons proofs`. Find disagreeing records: `fieldkit lessons notice`. All three read files only: no model, no network, same on Windows and Linux.

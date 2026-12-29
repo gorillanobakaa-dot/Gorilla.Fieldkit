@@ -103,6 +103,12 @@ def in_train(pr, pol=None):
     return any((x or {}).get("name") == train_label(pol) for x in pr.get("labels") or [])
 
 
+def tested_batch_pr(pr):
+    """G19.569: a train batch that is in its tests and may merge. A DRAFT batch pull request is the next bundle, tested
+    beside it and never merged before the first one did (`_open_prepared`)."""
+    return is_batch_pr(pr) and not pr.get("isDraft")
+
+
 def is_batch_pr(pr):
     """A PR `batch run` opened (never a `before-pr` or job PR, which belongs to its own session)."""
     return str(pr.get("headRefName") or "").startswith("night/batch-") and str(pr.get("title") or "").startswith("batch ")
@@ -565,8 +571,6 @@ def _join(repo, work, members, base, branch, pol, who, gaps, verify):
             left.append(dict(identity, why=got["why"], files=got["files"], **extra))
             journal(repo, "left-out", pr=m.get("pr"), source=m["branch"], branch=branch,
                     why=got["why"], files=got["files"])
-    if left:
-        tell_shared_files(repo, read_journal(repo))
     return joined, left
 
 
@@ -1095,7 +1099,7 @@ def _open_batch(repo, gh, pol):
     """A train batch PR still open: "" when there is none, it failed or its members are in main by another way (closed
     here, on that proof), else why to wait. Never on age: a queued batch is slow, not dead (long horizon)."""
     for p in gh.batch_prs():
-        if not is_batch_pr(p) or p.get("isDraft"):          # G19.569: the draft is the next bundle, not the tested one
+        if not tested_batch_pr(p):
             continue
         if _all_merged(repo, gh, p):                       # 2026-12-24: batch 3148 held the train and woke Zero for a merged PR
             gh.close(p["number"], "Closed by the merge train: every pull request in it is in main already.")
@@ -1380,12 +1384,26 @@ def open_halves(repo, gh, ahead, queue, splits, mk, base, pol, rep):
         open_half(repo, gh, ahead, queue[i:], splits, mk, base, pol, rep)
 
 
-def _apart(repo, gh, pol, max_n, only, rep, splits):
+def _apart(repo, gh, pol, max_n, only, rep, groups, level):
     """G19.568: while a red bundle is searched, the green changes that are NOT its members go into ONE new bundle of their
-    own, built and tested beside the halves, never behind them. 2026-12-29 14:01-14:45: a red bundle was searched one
-    member at a time while 17 to 18 green changes waited. -> [] or [(that bundle, splits + 1)]."""
-    new = newly_green(repo, gh, pol, max_n, only, rep, [])
-    return [(new, splits + 1)] if new else []
+    own, at the SAME level as the groups queued beside it (so open_halves builds them together), never behind them.
+    With 1 or 2 members left in the search they join the first group instead of leaving a row of one-member bundles.
+    2026-12-29 14:01-14:45: a red bundle was searched one member at a time while 17 to 18 green changes waited.
+    groups: [(members, level)] -> the same list with the outsiders added."""
+    if not level:                                      # the first level already took them (newly_green in the rebuilt rest)
+        return groups
+    few = sum(len(g) for g, _ in groups) <= 2
+    new = newly_green(repo, gh, pol, max_n, only, rep, groups[0][0] if few else [])
+    if not new:
+        return groups
+    return [(groups[0][0] + new, level)] + groups[1:] if few else [(new, level)] + groups
+
+
+def _rest_groups(repo, gh, pol, max_n, only, rep, rest, splits):
+    """G19.568: the members left after a culprit was dropped, as the groups to queue at their level: at level 0 they take the
+    newly green changes themselves, deeper they get the outsiders beside them (_apart)."""
+    mine = [(rest + ([] if splits else newly_green(repo, gh, pol, max_n, only, rep, rest)), splits)]
+    return _apart(repo, gh, pol, max_n, only, rep, mine, splits)
 
 
 def _base_head(gh, base):
@@ -1431,8 +1449,11 @@ def built_ahead(gh, ahead, group, mk, base="main"):
 
 
 def pr_of(gh, b, base, body, draft=False):
-    """-> (number, error) of the batch's pull request: the one opened ahead, else a new one."""
+    """-> (number, error) of the batch's pull request: the one opened ahead, else a new one. A draft opened ahead
+    (G19.569) is made ready here: the first bundle merged and main is its tree."""
     if b.get("ahead_pr"):
+        if b.get("draft"):
+            gh.ready(b["ahead_pr"])
         return b["ahead_pr"], ""
     return gh.create_pr(b["branch"], base, f"batch {b['branch'].split('/')[-1]}: {len(b['members'])} PRs", body,
                         **({"draft": True} if draft else {}))
@@ -1500,22 +1521,26 @@ def prepared_row(repo):
         elif x["kind"] in ("prepared-dropped", "prepared-used") and live and x.get("branch") == live["branch"]:
             live = None
         elif x["kind"] == "prepared-open" and live and x.get("branch") == live["branch"]:
-            live = dict(live, pr=x["pr"])
+            live = dict(live, pr=x["pr"])                 # G19.569: its draft pull request
     return live
 
 
 def drop_prepared(repo, why, gh=None):
-    """The prepared batch is thrown away (its branch stays on GitHub). Its draft pull request (G19.569) is closed, so
-    it can never merge: its members go into a new bundle without the dropped one. -> True when there was one."""
+    """The prepared batch is thrown away (its branch stays on GitHub). Its draft pull request (G19.569) is closed, so it
+    can never merge: its members go into a new bundle without the dropped one. -> True when there was one."""
     x = prepared_row(repo)
     if x and why.startswith("the tested batch") and x.get("a_head") == mp.rev(repo, "refs/remotes/origin/main"):
         return False                                     # G19.507 step 4: built on main, a red batch does not take it
     if x:
-        journal(repo, "prepared-dropped", branch=x["branch"], why=why, **({"pr": x["pr"]} if x.get("pr") else {}))
-        if x.get("pr") and gh:
-            gh.close(x["pr"], f"Closed by the merge train: the bundle it was built beside changed ({why}). "
-                              "Its members go into a new bundle, never merged untested.")
+        journal(repo, "prepared-dropped", branch=x["branch"], why=why, pr=x.get("pr"))
+        _close_draft(gh, x, why)
     return bool(x)
+
+
+def _close_draft(gh, x, why):
+    if gh and x.get("pr"):
+        gh.close(x["pr"], f"Closed by the merge train: the bundle it was built beside changed ({why}). "
+                          "Its members go into a new bundle, never merged untested.")
 
 
 def _members_of(repo, n):
@@ -1560,16 +1585,22 @@ def prepare_next(repo, gh, pol=None, base="main", max_n=None, only=None, builder
         return {"state": "already-prepared", "branch": have["branch"]}
     drop_prepared(repo, "the tested batch changed, or more pull requests are green now", gh)
     work = work or train.clone_for(repo, PREPARE_CLONE)            # never the holder's `batch-clone`: two programs, one clone
-    if not take:
-        return {"state": "nothing-to-prepare"}
-    res = _build_prepared(repo, a, take, pol, builder, push, work)
-    if res["state"] == "prepared" and not red:
-        res["pr"] = _open_prepared(repo, gh, pol, base, in_tests=sum(1 for p in gh.batch_prs() if is_batch_pr(p) and not p.get("isDraft")))
-    return res
+    return _prepared_and_open(repo, gh, a, take, red, (pol, base, builder, push, work))
 
 
 BUNDLES_IN_TESTS = 2   # G19.569. `fieldkit gh limits`: 40 machines seen, WORKING 34 (2026-12-29). One bundle's tests
 #                        use about half of them (17): two bundles = 34, the working level. A third would queue on GitHub.
+
+
+def _prepared_and_open(repo, gh, a, take, red, how):
+    """Build the next bundle on tested bundle `a` and, unless `a` is red, open its draft pull request at once."""
+    pol, base, builder, push, work = how
+    if not take:
+        return {"state": "nothing-to-prepare"}
+    res = _build_prepared(repo, a, take, pol, builder, push, work)
+    if res["state"] == "prepared" and not red:
+        res["pr"] = _open_prepared(repo, gh, pol, base, sum(1 for p in gh.batch_prs() if tested_batch_pr(p)))
+    return res
 
 
 def _open_prepared(repo, gh, pol, base, in_tests):
@@ -1584,8 +1615,7 @@ def _open_prepared(repo, gh, pol, base, in_tests):
         tests = _selection(gh, x["members"], x["work"], pol)
     except Unmapped:
         return 0                                          # no pull request: it is sent in turn, as before
-    b = {"branch": x["branch"], "members": x["members"]}
-    n = pr_of(gh, b, base, body_of(x["members"], [], tests, full=full_suite(pol)), draft=True)[0]
+    n = pr_of(gh, x, base, body_of(x["members"], [], tests, full=full_suite(pol)), draft=True)[0]
     if n:
         note_opened(repo, n, x["branch"], x["members"])
         journal(repo, "prepared-open", pr=n, branch=x["branch"])
@@ -1594,7 +1624,7 @@ def _open_prepared(repo, gh, pol, base, in_tests):
 
 def _tested_or_main(repo, gh, pol, base):
     """-> (the open batch, False), or for a red one (main as its stand-in, True); (None, False) with no open batch."""
-    a = next((p for p in gh.batch_prs() if is_batch_pr(p) and not p.get("isDraft")), None)
+    a = next((p for p in gh.batch_prs() if tested_batch_pr(p)), None)
     if a and gh.required_ok(a["headRefOid"], pol.get("need_checks") or train.NEED_OS)[0] == "red":
         return _main_as_tested(repo, a, base), True       # G19.507 step 4: a red batch's search tests the next one too
     return a, False
@@ -1646,11 +1676,11 @@ def preparer_ended(repo, sleep=time.sleep, lock=None):
     return waits
 
 
-def _waited_prepared(repo, gh, take, base, sleep):
+def _waited_prepared(repo, gh, take, base, sleep, pol=None, push=None):
     """-> the prepared batch `run` sends at once, after the preparer that is still building it has ended."""
     if waits := preparer_ended(repo, sleep):
         journal(repo, "waited-for-preparer", waits=waits)
-    return prepared_for(repo, gh, take, base)
+    return prepared_for(repo, gh, take, base, pol, push)
 
 
 def prepare_alone(repo, gh):
@@ -1667,11 +1697,34 @@ def prepare_alone(repo, gh):
         lock.release()
 
 
-def _prepared_covers(x, take):
-    """Every member of the prepared batch is in `take` at the same head, and no change turned green since it was built
-    (G19.569: 2026-12-29 15:29 a bundle prepared with one member was opened while other green changes had arrived)."""
-    heads = {(m["pr"], m["head"]) for m in take}
-    return {(m["pr"], m["head"]) for m in x["members"]} <= heads and not turned_green_since(x, take)
+def _late_of(x, take, pol):
+    """The green changes the prepared batch `x` never tried, as many as the size limit leaves room for."""
+    tried = {(p, h) for p, h in x.get("tried") or []}
+    have = {m["pr"] for m in x["members"]}
+    room = (pol.get("max") or 50) - len(x["members"])
+    return [m for m in take if (m["pr"], m["head"]) not in tried and m["pr"] not in have][:max(room, 0)]
+
+
+def _join_late(repo, x, take, base, pol, push):
+    """G19.569 step 4: the prepared batch is about to open. The changes green now that it never tried are joined on its
+    branch (up to the size limit); one that conflicts is left out and named (`joined` / `left-out` rows).
+    -> (members, head) of the batch to open."""
+    same = (x["members"], x["head"])
+    if not (late := _late_of(x, take, pol)):
+        return same
+    work = x["work"]
+    mp._git(work, "fetch", "--quiet", "origin", check=False)       # the members' newest heads
+    joined, _ = _join(repo, work, late, base, x["branch"], pol, mp.identity(work), integration_gaps, True)
+    if joined and (push or _queue_push())(work, base).get("ok"):
+        return x["members"] + joined, mp.rev(work, "HEAD")
+    if joined:                                           # not sent: the prepared head stays as it was tested
+        mp._git(work, "reset", "--hard", "--quiet", x["head"])
+    return same
+
+
+def _queue_push():
+    from .ship import queue_push
+    return queue_push
 
 
 def _pr_state(gh, n):
@@ -1682,7 +1735,37 @@ def _pr_state(gh, n):
         return None
 
 
-def prepared_for(repo, gh, take, base="main"):
+def _checked_out(repo, x, gh=None):
+    """The prepared branch is fetched and checked out at the head that was prepared; else it is dropped. -> bool"""
+    ref = f"refs/remotes/origin/{x['branch']}"
+    if x.get("pr") and _pr_state(gh, x["pr"]) not in ("OPEN", None):
+        drop_prepared(repo, "its draft pull request is not open any more", gh)
+        return False
+    try:
+        mp._git(x["work"], "fetch", "--quiet", "origin", x["branch"])
+        if mp.rev(x["work"], ref) != x["head"]:
+            raise RuntimeError("the prepared branch is not at the head that was prepared")
+        mp._git(x["work"], "checkout", "--quiet", "-B", x["branch"], ref)
+    except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+        drop_prepared(repo, f"the prepared branch cannot be used: {str(e)[:120]}", gh)
+        return False
+    return True
+
+
+def _used(repo, gh, x, take, base, pol, push):
+    """The build answer of the prepared batch `x`. One with a draft pull request keeps the head GitHub tested: nothing
+    is joined late (a head that changed was not tested, G19.569 step 2); it is sent as that pull request."""
+    if x.get("pr"):
+        journal(repo, "prepared-used", branch=x["branch"], late=[])
+        return {"ok": True, "state": "prepared", "branch": x["branch"], "head": x["head"], "members": x["members"],
+                "left": [], "work": x["work"], "ahead_pr": x["pr"], "draft": True, "base_was": _base_head(gh, base)}
+    members, head = _join_late(repo, x, take, base, pol or policy(), push)
+    journal(repo, "prepared-used", branch=x["branch"], late=[m["pr"] for m in members[len(x["members"]):]])
+    return {"ok": True, "state": "prepared", "branch": x["branch"], "head": head, "members": members,
+            "left": [], "work": x["work"]}
+
+
+def prepared_for(repo, gh, take, base="main", pol=None, push=None):
     """-> the build answer of the prepared batch when it still holds: main's tree is the tested batch's tree and every
     member of it is in `take` at the same head. Anything else throws the row away (the batch is built as before)."""
     x = prepared_row(repo)
@@ -1691,24 +1774,9 @@ def prepared_for(repo, gh, take, base="main"):
     mp._git(repo, "fetch", "--quiet", "origin", base, check=False)
     tree = mp._git(repo, "rev-parse", f"refs/remotes/origin/{base}^{{tree}}", check=False)
     tree = (getattr(tree, "stdout", tree) or "").strip()
-    if x.get("pr") and _pr_state(gh, x["pr"]) not in ("OPEN", None):
-        drop_prepared(repo, "its draft pull request is not open any more", gh)
-        return None
-    inside = _members_of(repo, x.get("a_pr"))                 # A's own members are in main now; main here may not know yet
-    if tree == x["a_tree"] and _prepared_covers(x, [m for m in take if m["pr"] not in inside]):
-        ref = f"refs/remotes/origin/{x['branch']}"
-        try:
-            mp._git(x["work"], "fetch", "--quiet", "origin", x["branch"])
-            if mp.rev(x["work"], ref) != x["head"]:
-                raise RuntimeError("the prepared branch is not at the head that was prepared")
-            mp._git(x["work"], "checkout", "--quiet", "-B", x["branch"], ref)
-        except (RuntimeError, OSError, subprocess.SubprocessError) as e:
-            drop_prepared(repo, f"the prepared branch cannot be used: {str(e)[:120]}", gh)
-            return None
-        journal(repo, "prepared-used", branch=x["branch"])
-        return dict({"ok": True, "state": "prepared", "branch": x["branch"], "head": x["head"], "members": x["members"],
-                     "left": [], "work": x["work"]},
-                    **({"ahead_pr": x["pr"], "draft": True, "base_was": _base_head(gh, base)} if x.get("pr") else {}))
+    heads = {(m["pr"], m["head"]) for m in take}
+    if tree == x["a_tree"] and {(m["pr"], m["head"]) for m in x["members"]} <= heads:
+        return _used(repo, gh, x, take, base, pol, push) if _checked_out(repo, x, gh) else None
     drop_prepared(repo, "main is not the tested batch, or a member's head changed", gh)
     return None
 
@@ -1835,7 +1903,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
                                      for m in c["take"] if (m["pr"], m["head"]) in bad_heads]
     rep["collected"] = [m["pr"] for m in take]
     journal_left(repo, rows, rep["left"])
-    pre = _waited_prepared(repo, gh, take, base, sleep) if take else None   # G19.476: built while the last was tested
+    pre = _waited_prepared(repo, gh, take, base, sleep, pol, push) if take else None   # G19.476: built while the last was tested
     builder = _first_prepared(pre, builder)
     sig = sorted(m["head"] for m in take) + [gh.base_head(base) if hasattr(gh, "base_head") else ""]
     if not pre and (early := _first_stop(repo, gh, rep, take, rows, pol, base, sig)):
@@ -1877,8 +1945,6 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         if not n:
             return _stopped(repo, rep, "pr-failed", err, "the branch is pushed; open the PR by hand", b["branch"])
         note_opened(repo, n, b["branch"], members)
-        if b.get("draft"):
-            gh.ready(n)                                # G19.569: A merged and main is A's tree: B was tested on it
         gh.auto_merge(n, b["head"], base)              # GitHub merges it even if this process dies
         r["pr"] = n
         open_halves(repo, gh, ahead, queue, splits, lambda g: mk(g, "-ahead"), base, pol, rep)   # G19.507: tested at the same time
@@ -1932,7 +1998,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
                 # only the part that owns no failed test takes new members: halves stay as they are for the search
                 new = newly_green(repo, gh, pol, max_n, only, rep, parts[0]) if parts[1] is named else []
                 at = after_ahead(ahead, queue)      # a half already tested goes first: green, it merges at once
-                queue[at:at] = _apart(repo, gh, pol, max_n, only, rep, splits) + [(parts[0] + new, splits + 1), (parts[1], splits + 1)]
+                queue[at:at] = _apart(repo, gh, pol, max_n, only, rep, [(parts[0] + new, splits + 1), (parts[1], splits + 1)], splits + 1)
             else:                                      # alone, and no failing test is its own: main's red or a flake
                 stopped.append({"pr": members[0]["pr"], "why": found.get("why") or "no failing test is its own",
                                 "log": log[-30:], "twice": twice, "member": members[0], "batch": n})
@@ -1946,8 +2012,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         rest = [m for m in members if m["pr"] != bad["pr"]]
         if rest:
             at = after_ahead(ahead, queue)
-            queue[at:at] = [(rest + ([] if splits else newly_green(repo, gh, pol, max_n, only, rep, rest)), splits)] \
-                + _apart(repo, gh, pol, max_n, only, rep, splits)
+            queue[at:at] = _rest_groups(repo, gh, pol, max_n, only, rep, rest, splits)
     settle_ahead(repo, gh, rep, ahead)
     for s in [s for s in stopped if s.get("twice")]:
         if rep["merged"]:           # the others passed that test on the same main: alone with it, red twice, it is this PR's
@@ -2156,43 +2221,25 @@ def conflict_lines(c):
             f"(over {CONFLICT_ALARM_MIN} min is an alarm; the keeper joins them first: fieldkit/lifecycle/conflictjoin.py)"]
 
 
-FILE_TOLD_AT = 5
-
-
-def left_out_by_file(rows, day=None):
-    """G19.569: {file: changes left out on `day`} from the journal's left-out rows, most first."""
-    day = day or _now()[:10]
-    n = {}
-    for r in rows:
-        if r.get("kind") == "left-out" and str(r.get("at", "")).startswith(day):
-            for f in set(r.get("files") or []):
-                n[f] = n.get(f, 0) + 1
-    return dict(sorted(n.items(), key=lambda kv: (-kv[1], kv[0])))
-
-
-def tell_shared_files(repo, rows, tell=None):
-    """-> the files named FILE_TOLD_AT times today and not yet said to Zero; each is said once a day."""
-    day = _now()[:10]
-    said = {r.get("file") for r in rows if r.get("kind") == "file-told" and str(r.get("at", "")).startswith(day)}
-    counts = left_out_by_file(rows, day)
-    due = [f for f, c in counts.items() if c >= FILE_TOLD_AT and f not in said]
-    for f in due:
-        say = tell or (lambda t: _tell_zero(repo, t))
-        if say(f"MERGE QUEUE: {f} left {counts[f]} changes out of a bundle today: a shared file; "
-               "give it a merge rule (fieldkit/method/mergedriver.py FILES)"):
-            journal(repo, "file-told", file=f)
-    return due
-
-
 def status(repo=".", gh=None):
     rows = read_journal(repo)
-    tell_shared_files(repo, rows)
     last = [r for r in rows if r["kind"] in ("built", "ci", "merged", "dropped", "stopped", "gate-refused")][-8:]
     from . import batchwatch
     found = _lost_or_why(gh, repo) if gh else {"lost": [], "not_checked": []}
     return {"ok": not found["not_checked"], "rows": len(rows), "last": last,
-            "left_out": [r for r in rows if r["kind"] == "left-out"][-10:], "left_out_files": left_out_by_file(rows), "run": batchwatch.last_run(),
-            "refusals": open_refusals(repo), "conflicting": conflicting(gh) if gh else None, "company_left": company_left(repo), **found}
+            "left_out": [r for r in rows if r["kind"] == "left-out"][-10:], "run": batchwatch.last_run(),
+            "left_per_file": left_per_file(rows), "refusals": open_refusals(repo), "conflicting": conflicting(gh) if gh else None, "company_left": company_left(repo), **found}
+
+
+def left_per_file(rows, day=None):
+    """G19.569 step 5: how many changes were left out today, per file named in the `left-out` rows. -> {file: count}"""
+    day = day or time.strftime("%Y-%m-%d")
+    out = {}
+    for r in rows:
+        if r["kind"] == "left-out" and str(r.get("at") or "").startswith(day):
+            for f in set(r.get("files") or []):
+                out[f] = out.get(f, 0) + 1
+    return dict(sorted(out.items(), key=lambda kv: -kv[1]))
 
 
 def _status_gh(repo):
@@ -2221,7 +2268,7 @@ def _run_lines(run):
 def status_lines(d):
     out = [f"{x['kind']} {json.dumps({k: v for k, v in x.items() if k != 'kind'})}" for x in d["last"]] or ["no batch yet"]
     out += _lost_lines(d) + list(d.get("refusals") or []) + conflict_lines(d.get("conflicting")) + _run_lines(d.get("run"))
-    out += [f"left out today for {f}: {c} change(s)" for f, c in (d.get("left_out_files") or {}).items()]
+    out += [f"left out today: {n}x {f}" for f, n in (d.get("left_per_file") or {}).items()]
     out += [f"#{pr} waits {m} min more for company (counted now from its first sight)" for pr, m in (d.get("company_left") or {}).items()]
     return out
 
