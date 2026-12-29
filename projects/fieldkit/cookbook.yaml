@@ -1032,6 +1032,12 @@ procedures:
       - {id: N1, does: "Read the idle line (SLOTS IDLE) and the note of each row's last job, because slotfill.gave_answer counts a done job with no pull request as an answer only when its ROWS line names the row or the row was its only one; rows that wait for the release are counted apart as waits for the release, and a blocked row is counted under the door its last job named (the owner, the public release, a green proofs run on main).",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_never_reached.py]}
 
+  - id: a-row-waits-for-a-green-proofs-run-on-main
+    title: "A row waits for a green proofs run that a headless job cannot read"
+    steps:
+      - {id: P1, does: "Read the order's proofs line (needs.proofs_line), because the keeper writes the last proofs run on main (number, verdict, time) into the order of a job whose row names one; the job reads it without a GitHub sign-in. A row whose run is green is closed by the keeper within one round of the run turning green; a red run is named as the reason, never a blocked count.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_needs_proofs_line.py]}
+
   - id: the-train-is-refused-again-and-again-and-no-change-is-refused-alone
     title: "The merge train says push-refused several times in a row and merges nothing"
     steps:
