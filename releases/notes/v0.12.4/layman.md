@@ -134,6 +134,11 @@ The fourth part is cleaning. People who try AI tools end up with many of them. E
 - After:  "Acknowledged" no longer counts. The AI must name what it did. That buys 20 minutes; if the slow-down is still there, the computer says it aloud and writes you one request. Every alarm goes into a diary where a changed or removed line shows.
 - Affects: Everyone who lets an AI work unattended; think of a smoke alarm that rings in your room when the caretaker only presses "silence"
 
+**An alarm you cannot hear is shown on the screen**
+- Before: The alarm was only spoken.
+- After:  It also shows as a notice in three short lines, in five languages.
+- Affects: Deaf and hard-of-hearing people; think of a smoke alarm with a flashing light
+
 **A job that waits for nobody**
 - Before: A job marked "blocked" stayed blocked until somebody read the note about it. Nobody did. Six jobs stood still for a day while free work places sat empty.
 - After:  A blocked job gets a second look by itself: a fresh worker reads whether the reason still holds. A wait that only a reader could end is treated as a stop and repaired.
