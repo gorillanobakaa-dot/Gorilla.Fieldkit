@@ -1,13 +1,14 @@
 # Each swap must make its test fail (don't rule hook.an-allowed-call-loads-no-module-it-does-not-need, row G19.566)
 #   fieldkit mutate --plan tests/hook_allowed_call_modules_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_zero_command.py -k allowed_call_loads
-- file: fieldkit/autopilot/answerfirst.py
+- file: fieldkit/autopilot/toolrouter.py
   swap:
-  - '    state = os.environ.get("FIELDKIT_AUTOPILOT_STATE") or (Path.home() / ".fieldkit" / "autopilot")'
-  - '    from . import hardlines; state = hardlines.STATE'
-  why: answer-first learns its folder through hardlines again and an allowed call loads plan and asking
-  tests: tests/test_zero_command.py
+  - '        if not os.path.isdir(os.path.join(state, "answerfirst")) or not os.listdir(os.path.join(state, "answerfirst")):'
+  - '        if False:'
+  why: answer-first is imported on every allowed call again, not only when a question waits
+  tests: tests/test_zero_command.py::test_an_allowed_call_loads_only_the_pinned_modules
 - file: fieldkit/core/heldfile.py
   swap:
-  - '        from fieldkit import asking                       # lazy: an allowed tool call must not load it'
-  - '        pass'
-  why: placeholder
+  - 'import errno'
+  - "import errno\nfrom fieldkit import asking"
+  why: the held-file module loads the asking module on every allowed call again
+  tests: tests/test_zero_command.py::test_an_allowed_call_loads_only_the_pinned_modules
