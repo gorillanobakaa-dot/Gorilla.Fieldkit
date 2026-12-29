@@ -785,6 +785,7 @@ def test_an_allowed_call_loads_only_the_pinned_modules(tmp_path):
     code = ("import sys,json;from fieldkit.autopilot import toolrouter;toolrouter.verdict(json.loads(sys.argv[1]));"
             "print(json.dumps(sorted(m for m in sys.modules if m.split('.')[0]=='fieldkit')))")
     env = dict(os.environ, FIELDKIT_AUTOPILOT_STATE=str(tmp_path / "ap"), FIELDKIT_COORDINATION_DIR=str(tmp_path / "coord"))
+    env.pop("FIELDKIT_OFFLINE", None)                    # the offline guard (fieldkit/__init__.py) is the caller's, not the hook's
     r = subprocess.run([sys.executable, "-c", code, c], capture_output=True, text=True, env=env,
                        cwd=str(Path(__file__).resolve().parents[1]), timeout=60)
     extra = set(json.loads(r.stdout.strip().splitlines()[-1])) - ALLOWED_CALL_MODULES
