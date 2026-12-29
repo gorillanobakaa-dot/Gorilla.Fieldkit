@@ -28,4 +28,10 @@ content:
   rows:       {internal-code: "it lists the plan rows; the row number is the word you type next"}
   step-audit: {internal-code: "it lists the plan row that will close each gap"}
   progress:   {internal-code: "it counts the plan rows by group"}
+  busy:       {internal-code: "it prints the names and command lines of the programs running now, as the computer gives them"}
+  memory:     {internal-code: "it prints the names and command lines of the programs running now, as the computer gives them"}
+  storm:      {internal-code: "it prints the names and command lines of the programs running now, as the computer gives them"}
+  procs:      {internal-code: "it prints the names and command lines of the programs running now, as the computer gives them"}
+  talkers:    {internal-code: "it prints the names and command lines of the programs running now, as the computer gives them"}
+  startup:    {internal-code: "it prints the names and command lines of the programs running now, as the computer gives them"}
   plan-close: {internal-code: "it lists each unfinished plan row for the review; the row number is the word you type next"}
