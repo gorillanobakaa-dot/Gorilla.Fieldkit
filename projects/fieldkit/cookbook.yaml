@@ -320,7 +320,9 @@ procedures:
       - {id: Y5, does: "After your yes on one request the screen keeps the answer and its time until you press Enter, and a key that does nothing there says so in one line.", say: {es: "Después de tu sí en una petición, la pantalla mantiene la respuesta y su hora hasta que pulses Intro, y una tecla que no hace nada allí lo dice en una línea.", it: "Dopo il tuo sì su una richiesta lo schermo tiene la risposta e la sua ora finché premi Invio, e un tasto che lì non fa nulla lo dice in una riga.", pt: "Depois do seu sim num pedido, o ecrã mantém a resposta e a sua hora até carregar em Enter, e uma tecla que ali não faz nada di-lo numa linha.", ro: "După da-ul tău la o cerere, ecranul păstrează răspunsul și ora lui până apeși Enter, iar o tastă care acolo nu face nimic o spune într-un rând."},
          run: "fieldkit review {n}", check: "fieldkit inbox show {n} --json", systems: [linux, windows, macos], next: Y6, enforced_by: [ci:test_one_request.py]}
       - {id: Y6, does: "A page that was only printed ends with END OF PAGE, which means you are back at the command line and a key pressed now goes there: to answer, open the list in your own window.", say: {es: "Una página que solo se imprimió termina con FIN DE PÁGINA: estás de vuelta en la línea de comandos y una tecla pulsada ahora va allí, no a la página; para responder, abre la lista en tu propia ventana.", it: "Una pagina solo stampata finisce con FINE PAGINA: sei tornato alla riga di comando e un tasto premuto ora va lì, non alla pagina; per rispondere, apri la lista nella tua finestra.", pt: "Uma página que só foi impressa termina com FIM DA PÁGINA: está de volta à linha de comandos e uma tecla premida agora vai para lá, não para a página; para responder, abra a lista na sua própria janela.", ro: "O pagină doar tipărită se termină cu SFÂRȘITUL PAGINII: ești înapoi la linia de comandă, iar o tastă apăsată acum merge acolo, nu la pagină; ca să răspunzi, deschide lista în fereastra ta."},
-         run: "fieldkit inbox", check: "fieldkit inbox show {n} --json", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_one_request.py]}
+         run: "fieldkit inbox", check: "fieldkit inbox show {n} --json", systems: [linux, windows, macos], next: Y7, enforced_by: [ci:test_one_request.py]}
+      - {id: Y7, does: "In Claude Code, typing approve N (or I approve N) by hand in the chat is the yes: the tool reads it from the session record on disk and closes the item; text an AI wrote, a tool result, a voice record or a paste never counts, and other agents are told the key press.", say: {es: "En Claude Code, escribir a mano approve N en el chat es el sí: la herramienta lo lee del registro de la sesión; texto de una IA, de una herramienta, de voz o pegado nunca cuenta.", it: "In Claude Code, scrivere a mano approve N nella chat è il sì: lo strumento lo legge dal registro della sessione; testo di un'IA, di uno strumento, vocale o incollato non conta mai.", pt: "No Claude Code, escrever à mão approve N no chat é o sim: a ferramenta lê-o do registo da sessão; texto de uma IA, de uma ferramenta, de voz ou colado nunca conta.", ro: "În Claude Code, a scrie de mână approve N în chat este da-ul: unealta îl citește din înregistrarea sesiunii; textul unui AI, al unei unelte, vocal sau lipit nu contează niciodată."},
+         run: "fieldkit inbox show {n}", check: "fieldkit inbox show {n} --json", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_typedyes.py]}
 
   - id: clean-machine-check
     title: "A repair for Linux, a new computer or a typed question: prove it on a clean CI machine"
@@ -1014,7 +1016,9 @@ procedures:
     title: "A red batch holds every green change for an hour"
     steps:
       - {id: H1, does: "Read the train's journal for the lines half-ahead and half-in-turn; a red batch has both halves in test at once, and the half that is green merges before the search of the red one.", say: {es: "Read the train's journal for the lines half-ahead and half-in-turn; a red batch has both halves in test at once, and the half that is green merges before the search of the red one.", it: "Read the train's journal for the lines half-ahead and half-in-turn; a red batch has both halves in test at once, and the half that is green merges before the search of the red one.", pt: "Read the train's journal for the lines half-ahead and half-in-turn; a red batch has both halves in test at once, and the half that is green merges before the search of the red one.", ro: "Read the train's journal for the lines half-ahead and half-in-turn; a red batch has both halves in test at once, and the half that is green merges before the search of the red one."},
-         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_batch.py]}
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: H2, enforced_by: [ci:test_batch.py]}
+      - {id: H2, does: "Read the train's journal while a red bundle is searched; the green changes that are not its members are one bundle of their own, tested beside the halves, and none waits behind the search.", say: {es: "Read the train's journal while a red bundle is searched; the green changes that are not its members are one bundle of their own, tested beside the halves, and none waits behind the search.", it: "Read the train's journal while a red bundle is searched; the green changes that are not its members are one bundle of their own, tested beside the halves, and none waits behind the search.", pt: "Read the train's journal while a red bundle is searched; the green changes that are not its members are one bundle of their own, tested beside the halves, and none waits behind the search.", ro: "Read the train's journal while a red bundle is searched; the green changes that are not its members are one bundle of their own, tested beside the halves, and none waits behind the search."},
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_red_search_holds_nobody.py]}
 
   - id: a-keeper-round-starts-too-many-programs
     title: "The keeper rests long because one round started hundreds of programs"
@@ -1148,6 +1152,12 @@ procedures:
       - {id: W1, does: "Let the keeper fetch the kept logs of the run the job names, because a job has no GitHub sign-in and a note to a reader can wait for days.",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_run_log_for_a_blocked_row.py]}
 
+  - id: places-stay-empty-after-a-merge
+    title: "Changes merged and the job places they free stay empty for many minutes"
+    steps:
+      - {id: E1, does: "Read in the keeper journal when the merge was written and when the row pass next ran, and make the code that writes the merge ask for the pass itself, because a timer finds an event late.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_merge_fills_places.py]}
+
   - id: half-the-job-places-stay-empty
     title: "Job places stay empty while open jobs read as waiting for a merge"
     steps:
@@ -1191,4 +1201,9 @@ procedures:
     title: "The owner approved an inbox item and no plan row or job ever took it"
     steps:
       - {id: N1, does: "Read `fieldkit keeper status` for the approved_stale line, read each named item (`fieldkit inbox show N --json`), then close what is out of date with `fieldkit inbox done N NOTE` or write one plan row that names the item so a job can start it.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_lifecycle_keeper.py]}
+  - id: an-approved-inbox-item-nobody-works
+    title: "The owner approved an inbox item, no plan row names it and no job works it"
+    steps:
+      - {id: N1, does: "Read `fieldkit keeper status` for the line APPROVED, NO PLAN ROW names them, then write a plan row that names each item (docs/plan/rows) or close it with `fieldkit inbox done N NOTE`; the keeper rule approved_stale says each one by number once and counts it in its state (approvedgap.unnamed).",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_lifecycle_keeper.py]}
