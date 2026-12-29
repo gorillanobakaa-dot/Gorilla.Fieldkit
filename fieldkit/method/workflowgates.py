@@ -118,3 +118,19 @@ def report_gate(root):
     text = (Path(root) / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
     found = unkept_reports((load_yaml(text) or {}).get("jobs") or {})
     return "; ".join(found) if found else None
+
+
+def kept_logs_standard(root):
+    """G19.535: the one standard of kept test logs (.github/kept_logs.yaml): {folder, name, workflows}, or None when absent."""
+    from ..core.settings import load_yaml
+    path = Path(root) / ".github" / "kept_logs.yaml"
+    return (load_yaml(path.read_text(encoding="utf-8")) or None) if path.is_file() else None
+
+
+def kept_logs_unlisted(root):
+    """Workflows that run tests (a pytest or e2e step) but are missing from the standard."""
+    std = kept_logs_standard(root) or {}
+    listed = set(std.get("workflows") or {})
+    flows = sorted(p.name for p in (Path(root) / ".github" / "workflows").glob("*.yml")
+                   if "pytest" in p.read_text(encoding="utf-8", errors="replace"))
+    return [f for f in flows if f not in listed]
