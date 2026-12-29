@@ -1627,6 +1627,13 @@ def prepare_alone(repo, gh):
         lock.release()
 
 
+def _prepared_covers(x, take):
+    """Every member of the prepared batch is in `take` at the same head, and no change turned green since it was built
+    (G19.569: 2026-12-29 15:29 a bundle prepared with one member was opened while other green changes had arrived)."""
+    heads = {(m["pr"], m["head"]) for m in take}
+    return {(m["pr"], m["head"]) for m in x["members"]} <= heads and not turned_green_since(x, take)
+
+
 def prepared_for(repo, gh, take, base="main"):
     """-> the build answer of the prepared batch when it still holds: main's tree is the tested batch's tree and every
     member of it is in `take` at the same head. Anything else throws the row away (the batch is built as before)."""
@@ -1636,12 +1643,7 @@ def prepared_for(repo, gh, take, base="main"):
     mp._git(repo, "fetch", "--quiet", "origin", base, check=False)
     tree = mp._git(repo, "rev-parse", f"refs/remotes/origin/{base}^{{tree}}", check=False)
     tree = (getattr(tree, "stdout", tree) or "").strip()
-    heads = {(m["pr"], m["head"]) for m in take}
-    if tree == x["a_tree"] and turned_green_since(x, take):
-        # G19.569: 2026-12-29 15:29 a bundle prepared with one member was opened while other green changes had arrived
-        drop_prepared(repo, "changes turned green since it was prepared: the batch is built again with them")
-        return None
-    if tree == x["a_tree"] and {(m["pr"], m["head"]) for m in x["members"]} <= heads:
+    if tree == x["a_tree"] and _prepared_covers(x, take):
         ref = f"refs/remotes/origin/{x['branch']}"
         try:
             mp._git(x["work"], "fetch", "--quiet", "origin", x["branch"])
