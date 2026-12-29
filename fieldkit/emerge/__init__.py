@@ -64,6 +64,14 @@ def plan_lines(pl):
     return out
 
 
+def _last_ok(p):
+    """False when the last report says a stage failed (G19.543): a status that exits 0 lets `cookbook done` pass."""
+    try:
+        return bool(json.loads(Path(p).read_text(encoding="utf-8")).get("ok", True))
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
     ap = argparse.ArgumentParser(prog="fieldkit emerge", description=__doc__,
@@ -133,7 +141,7 @@ def main(argv=None):
         for name in ("last-report.json", "overhead.json"):
             p = r.state_dir / name
             print(p.read_text(encoding="utf-8") if p.is_file() else f"{name}: none yet")
-        return 0
+        return 0 if _last_ok(r.state_dir / "last-report.json") else 3
     if a.action == "manifest":
         man, bad = {}, 0
         for s in r.sources:
