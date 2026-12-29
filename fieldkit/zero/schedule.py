@@ -223,6 +223,11 @@ def _text_of(name, run, texts=None):
         return ""
 
 
+def _standing(here, texts, run):
+    """-> the names of the timers to look at: those whose listed text matches `here`; with no listing, all of ours."""
+    return [t for t in sorted(texts) if here.search(texts[t])] if texts else windows_timers(run)
+
+
 def move_timers(old, new, platform=None, run=fkproc.run, home=None, scratch=None, texts=None):
     """Every timer of ours that stands in the working folder `old` is moved to the updated copy `new` -> [names].
     Each tool writes its own timer (thermal, link, capture, scorecard), and all of them ran the older code
@@ -237,7 +242,7 @@ def move_timers(old, new, platform=None, run=fkproc.run, home=None, scratch=None
         keep = Path(scratch)
         # found in the text itself: a place counted in the lowered text is wrong when lowering changes a length
         here = re.compile(re.escape(f"<WorkingDirectory>{was}</WorkingDirectory>"), re.IGNORECASE)
-        for n in [t for t in sorted(texts) if here.search(texts[t])] if texts else windows_timers(run):
+        for n in _standing(here, texts, run):
             xml = _text_of(n, run)                   # what is written back is this timer's own text, asked alone
             if not here.search(xml):
                 continue
@@ -268,6 +273,13 @@ def move_timers(old, new, platform=None, run=fkproc.run, home=None, scratch=None
 BUSY = (0x800710E0, 0x800710E0 - 2**32)
 
 
+def _windows_results(lines, texts, run):
+    """-> [(name, last result)] of our timers. The last result stands only in the `/V` table: one short question per
+    timer of ours costs a quarter of the processor time of the one table of every task on the computer (G19.132)."""
+    return [(n, r[6]) for n in (sorted(texts) if texts else windows_timers(run))
+            for r in csv.reader(lines("schtasks", "/Query", "/TN", n, "/FO", "CSV", "/V", "/NH")) if len(r) > 6]
+
+
 def failing(platform=None, run=fkproc.run, texts=None):
     """The Fieldkit timers whose last start failed -> [(name, code)]. 2026-12-18 to 22 every Windows timer ended with
     code 1 in its first second and nobody was told. Running, not started yet and findings (3) are not failures,
@@ -281,10 +293,7 @@ def failing(platform=None, run=fkproc.run, texts=None):
         except OSError:
             return []
     if platform == "win32":
-        # the last result stands only in the `/V` table: one short question per timer of ours costs a quarter of the
-        # processor time of the one table of every task on the computer (G19.132)
-        rows = [(n, r[6]) for n in (sorted(texts) if texts else windows_timers(run))
-                for r in csv.reader(lines("schtasks", "/Query", "/TN", n, "/FO", "CSV", "/V", "/NH")) if len(r) > 6]
+        rows = _windows_results(lines, texts, run)
     elif platform == "darwin":
         rows = [(r[2], r[1]) for r in map(str.split, lines("launchctl", "list")) if len(r) == 3 and r[2].startswith("com.fieldkit.")]
     else:

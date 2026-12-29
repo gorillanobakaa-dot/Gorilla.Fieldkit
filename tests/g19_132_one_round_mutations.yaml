@@ -86,8 +86,8 @@
   tests: [tests/test_g19_132_one_round_asks_once.py]
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - 'stdin=subprocess.DEVNULL, timeout=600, env=env)'
-  - 'stdin=subprocess.DEVNULL, timeout=600)'
+  - 'moving=True, env=env)'
+  - 'moving=True)'
   why: the folder of a plan shipment is compiled whole and thrown away again
   tests: [tests/test_g19_132_one_round_asks_once.py]
 - file: fieldkit/core/installed.py

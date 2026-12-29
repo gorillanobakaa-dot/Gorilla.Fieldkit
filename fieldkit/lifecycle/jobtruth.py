@@ -50,7 +50,7 @@ def _origin(wt):
     def ask():
         try:
             return proc.run(["git", "-C", str(wt), "remote", "get-url", "origin"], capture_output=True, text=True,
-                            timeout=15).stdout or ""
+                            timeout=15, moving=True).stdout or ""
         except (OSError, subprocess.SubprocessError):
             return ""
     return slotfill.origin_url(wt, ask)

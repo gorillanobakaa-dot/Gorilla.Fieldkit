@@ -1075,7 +1075,8 @@ class Ports(HookPorts):
         env = dict(os.environ, FIELDKIT_COMPILE_LATER="1")
 
         def run(*a, cwd=repo):
-            return fkproc.run(list(a), cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=600, env=env)
+            return fkproc.run(list(a), cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=600,
+                              moving=True, env=env)
         g = self.gh()
         open_prs = g._json("pr", "list", "-R", g.slug, "--state", "open", "--search", "Plan: in:title", "--json", "title,headRefName") or []
         blob = " ".join(str(x.get("title")) for x in open_prs if isinstance(x, dict))

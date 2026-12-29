@@ -214,6 +214,11 @@ def commit_of(tree, ref="HEAD"):
     return sha if sha and _SHA.fullmatch(sha) else None
 
 
+def sha_of(tree, ref="HEAD"):
+    """-> the commit `ref` stands on now: from git's files, else git is asked."""
+    return commit_of(tree, ref) or _git(tree, "rev-parse", ref)[1]
+
+
 def _ref(gitdir, commondir, ref):
     """-> the sha a ref names (loose file in the gitdir or common dir, else packed-refs), or None."""
     for d in (gitdir, commondir):
@@ -516,6 +521,13 @@ def _compile_after():
             os.environ["FIELDKIT_COMPILE_LATER"] = had
 
 
+def _checkout(tree, new):
+    """Move `tree` to the commit `new`. -> (git's exit code, its error text)."""
+    with _compile_after():
+        code, _, err = _git(tree, "checkout", "--detach", "--quiet", new)
+    return code, err
+
+
 def _same_common_dir(a, b):
     here, there = common_of(a), common_of(b)
     if here and there:
@@ -663,8 +675,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
     old, new = row["head"], row["main"]
     _load_the_rest()
     moved = _new_files_aside(tree, new)
-    with _compile_after():
-        code, _, err = _git(tree, "checkout", "--detach", "--quiet", new)
+    code, err = _checkout(tree, new)
     if code:
         return _fail(row, f"refused: checkout of {new[:10]} failed: {err[:160]}")
     row["action"] = "moved"
@@ -690,7 +701,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
             return _fail(row, f"moved {old[:10]} -> {new[:10]}{pip}")
     if not changed:
         pip = _wheel_level(run, tree=tree)             # any moved commit: a wheel copy is rebuilt, not only on pyproject
-    head = commit_of(tree) or _git(tree, "rev-parse", "HEAD")[1]
+    head = sha_of(tree)
     sib = _sync_sibling_installed(tree, head) + moved + sib_again
     ok, ver = _smoke(tree, run)
     if head != new:

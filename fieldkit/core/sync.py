@@ -249,21 +249,32 @@ def _upstream(repo, row):
     return up
 
 
+def _branch(repo):
+    """-> the branch `repo` stands on, "HEAD" when detached."""
+    from .installed import branch_of
+    on = branch_of(repo)                                 # G19.132: read from git's files, no program; None: git is asked
+    return (on or "HEAD") if on is not None else _git(repo, "rev-parse", "--abbrev-ref", "HEAD")
+
+
+def _sha(repo, name="HEAD", ref="HEAD"):
+    """-> the commit `name` stands on: from git's files by its full name `ref`, else git is asked."""
+    from .installed import commit_of
+    return commit_of(repo, ref) or _git(repo, "rev-parse", name)
+
+
 def state(repo, fetch=True):
     repo = Path(repo)
     row = {"repo": str(repo), "ok": False}
     if fetch:
         _git(repo, "fetch", "--quiet", "origin")
-    from .installed import branch_of, commit_of
-    on = branch_of(repo)                                 # G19.132: read from git's files, no program; None: git is asked
-    row["branch"] = (on or "HEAD") if on is not None else _git(repo, "rev-parse", "--abbrev-ref", "HEAD")
+    row["branch"] = _branch(repo)
     up = _upstream(repo, row)
     if not up:
         return row
     row["upstream"] = up
     ahead, behind = (int(x) for x in _git(repo, "rev-list", "--left-right", "--count", f"HEAD...{up}").split())
     porc = _git(repo, "status", "--porcelain", "--untracked-files=no")
-    row.update(ahead=ahead, behind=behind, dirty=bool(porc), upstream_sha=commit_of(repo, f"refs/remotes/{up}") or _git(repo, "rev-parse", up),
+    row.update(ahead=ahead, behind=behind, dirty=bool(porc), upstream_sha=_sha(repo, up, f"refs/remotes/{up}"),
                dirty_files=[ln.split(None, 1)[1].strip().strip('"') for ln in porc.splitlines() if len(ln.split(None, 1)) == 2])
     if ahead and row.get("detached"):
         row["verdict"], row["why"] = "DIVERGED", f"detached HEAD has {ahead} commit(s) {MAIN} lacks: left alone"
@@ -430,8 +441,7 @@ def apply(row, ci=None):
     if held:
         row["why"] += f"; refused: {held}; the build reads it, sync again when it ends"
         return row
-    from .installed import commit_of
-    old = commit_of(row["repo"]) or _git(row["repo"], "rev-parse", "HEAD")
+    old = _sha(row["repo"])
     # git's hook leaves the compiling and the generated files to warm_background below (351 s of the keeper, 2026-12-24)
     later = dict(os.environ, FIELDKIT_COMPILE_LATER="1", FIELDKIT_GENERATE_LATER="1")
     if row.get("detached"):

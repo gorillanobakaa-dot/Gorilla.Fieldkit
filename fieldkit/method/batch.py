@@ -1277,13 +1277,8 @@ def release_members(repo, gh, members, n, why):
         gh.comment(m["pr"], f"Batch PR #{n} was closed because the runner failed ({why}); this pull request joins the next batch.")
 
 
-def _land(gh, n, head, members):
-    """Merge the green batch PR and close its members. -> "" or GitHub's refusal: then nobody is closed, for their
-    commits are not in main (2026-12-23: a refusal was ignored and every member would have been closed as merged)."""
-    if gh.pr(n).get("state") != "MERGED":
-        done, said = gh.merge(n, head)
-        if not done and gh.pr(n).get("state") != "MERGED":
-            return said or "no reason given"
+def _close_members(gh, n, members):
+    """Close what the merged batch PR `n` brought; a member pushed again after the build stays open."""
     ended = now_of(gh, [m["pr"] for m in members])
     for m in members:                                  # GitHub closes them as merged; a still-open one is closed with a note
         if (ended.get(m["pr"]) or {}).get("state") in ("MERGED", "CLOSED"):
@@ -1297,6 +1292,16 @@ def _land(gh, n, head, members):
                                 "the commits after the first are not in main. This request stays open for the next batch.")
             continue
         gh.close(m["pr"], f"Merged through batch PR #{n} (its commits are in main).")
+
+
+def _land(gh, n, head, members):
+    """Merge the green batch PR and close its members. -> "" or GitHub's refusal: then nobody is closed, for their
+    commits are not in main (2026-12-23: a refusal was ignored and every member would have been closed as merged)."""
+    if gh.pr(n).get("state") != "MERGED":
+        done, said = gh.merge(n, head)
+        if not done and gh.pr(n).get("state") != "MERGED":
+            return said or "no reason given"
+    _close_members(gh, n, members)
     return ""
 
 
