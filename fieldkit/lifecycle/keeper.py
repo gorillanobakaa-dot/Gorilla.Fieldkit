@@ -3885,6 +3885,21 @@ def between_rules(p, cfg, st, ctx):
         st["between"] = {"looks": ctx["between"][0], "seconds": round(ctx["between"][1])}
 
 
+BETWEEN_LIST_S = 120
+
+
+def _between_prs(p, ctx):
+    """The PR list of a look between rules (G19.508 step 2). One `gh pr list` is kept for the next look while the
+    round has added no action since and it is under BETWEEN_LIST_S old; any action or a later time asks again."""
+    kept = ctx.get("between_list")
+    n, t = len(ctx["actions"]), time.monotonic()
+    if kept and kept[0] == n and t - kept[1] < BETWEEN_LIST_S:
+        return kept[2]
+    prs = p.prs()
+    ctx["between_list"] = (n, t, prs)
+    return prs
+
+
 def _look_between(p, cfg, st, ctx):
     """The two things a long pass may not make wait: a free job place, and green PRs with no batch under way
     (2026-12-23: a batch closed at 21:47, the pass lasted until 21:59, 69 green PRs waited for the next one). The PR list
@@ -3896,7 +3911,7 @@ def _look_between(p, cfg, st, ctx):
     from . import slotfill
     had = len(ctx["actions"])
     try:
-        fresh = dict(ctx, prs=p.prs())
+        fresh = dict(ctx, prs=_between_prs(p, ctx))
         ctx["actions"] += RULES["batch_join"](p, rc, st, fresh)
     except Exception as e:  # noqa: BLE001 - GitHub did not answer: the next look asks again
         ctx["actions"].append(_act("batch_join", "between", f"looking for a batch failed: {type(e).__name__}: {str(e)[:120]}", False))

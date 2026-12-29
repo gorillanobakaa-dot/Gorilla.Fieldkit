@@ -69,10 +69,19 @@ def test_same_heads_not_restarted_inside_the_pause_but_new_head_is(tenv):
     assert tenv.trains == 2
 
 
-def test_lock_live_pid_blocks_and_dead_pid_is_stale(tmp_path, monkeypatch):
+def test_reused_pid_is_no_train_run_even_when_caller_brings_alive(tmp_path, monkeypatch):
+    # G19.499 step 5: the system gave the lock's number to another program; a caller's own `alive` must not hide it.
     monkeypatch.setattr(train.mp, "state_dir", lambda repo: tmp_path)
     (tmp_path / "queue.lock").write_text("123 1700000000 train", encoding="utf-8")
-    assert train.running(".", alive=lambda p: True) == 123
+    monkeypatch.setattr(train, "_started", lambda pid: 1800000000)   # a program started later holds number 123
+    assert train.running(".", alive=lambda p: True) == 0
+    assert train._take_lock(".", alive=lambda p: True) is True
+
+
+def test_lock_live_pid_blocks_and_dead_pid_is_stale(tmp_path, monkeypatch):
+    monkeypatch.setattr(train.mp, "state_dir", lambda repo: tmp_path)
+    (tmp_path / "queue.lock").write_text("2000000001 1700000000 train", encoding="utf-8")   # made-up number, no real program
+    assert train.running(".", alive=lambda p: True) == 2000000001
     assert train._take_lock(".", alive=lambda p: True) is False
     assert train.running(".", alive=lambda p: False) == 0
     assert train._take_lock(".", alive=lambda p: False) is True
