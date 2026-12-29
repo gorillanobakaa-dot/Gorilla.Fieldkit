@@ -1239,6 +1239,12 @@ class Ports(HookPorts):
             return {}
         return {r["number"]: r for r in rows if isinstance(r, dict) and isinstance(r.get("number"), int)} if isinstance(rows, list) else {}
 
+    def published_releases(self):
+        """G19.553: tags of the published (not draft) releases, one read."""
+        g = self.gh()
+        rows = g._json("release", "list", "-R", g.slug, "--limit", "30", "--json", "tagName,isDraft") or []
+        return [r["tagName"] for r in rows if isinstance(r, dict) and not r.get("isDraft")]
+
     def run_state(self, n):
         g = self.gh()
         return (g._json("run", "view", str(n), "-R", g.slug, "--json", "conclusion") or {}).get("conclusion") or ""

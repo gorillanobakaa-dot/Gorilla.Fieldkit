@@ -1445,6 +1445,7 @@ RELEASE_PR = re.compile(r"(?:pull request|\bPR)\s*#?(\d{2,6})\b|#(\d{2,6})\b", r
 RELEASE_ROW = re.compile(r"(?<![\w.])([A-Z]{1,3}\d+(?:\.\d+[a-z]?)+)(?![\w.])")
 RELEASE_INBOX = re.compile(r"\binbox(?:\s+item)?\s*#?(\d{1,6})\b", re.I)
 RELEASE_RUN = re.compile(r"\brun\s*#?(\d{9,13})\b", re.I)
+RELEASE_VERSION = re.compile(r"\b(?:release|version)\s+v?(\d+\.\d+\.\d+)\b|\bv(\d+\.\d+\.\d+)\b", re.I)
 RELEASE_COMMIT = re.compile(r"\b(?:commit|fixed in)\s+([0-9a-f]{7,40})\b", re.I)
 BLOCK_KEYS = ("blocked_job", "blocked_mark", "blocked_why", "blocked_n", "blocked_at", "blocked_open")
 
@@ -1465,13 +1466,23 @@ def _inbox_over(p, why):
     return next((f"inbox item {n} is answered" for n in (RELEASE_INBOX.findall(why) if ask else ()) if ask(n)), "")
 
 
+def _release_over(p, why):
+    """G19.553 (1): "release 0.12.4" in a reason ends when GitHub shows it published. One list a pass, never one ask a row."""
+    ask = getattr(p, "published_releases", None)
+    named = [a or b for a, b in RELEASE_VERSION.findall(why)] if ask else []
+    if not named:
+        return ""
+    have = _once(("published_releases",), lambda: {str(t).lstrip("v") for t in (ask() or ())})
+    return next((f"release {v} is published" for v in named if v in have), "")
+
+
 def released(p, row, why):
     """-> what the blocked reason names that is over now: a merged pull request, or a row the plan no longer calls open.
     '' while it is still there, and when the reason names nothing a program can read. A look, never a job."""
     for n in (int(a or b) for a, b in RELEASE_PR.findall(why)):
-        if pr_state(p, n) == "MERGED":
-            return f"pull request {n} is merged"
-    over = _run_or_commit_over(p, why)
+        if pr_state(p, n) in ("MERGED", "CLOSED"):
+            return f"pull request {n} is {pr_state(p, n).lower()}"
+    over = _release_over(p, why) or _run_or_commit_over(p, why)
     if over:
         return over
     named = [i for i in RELEASE_ROW.findall(why) if i != row]
@@ -1492,7 +1503,7 @@ def _look_again(p, r, mine, now):
     last = max(mine.get("blocked_at", 0), mine.get("at", 0))
     if mine.get("blocked_n", 1) < 2 and mine.get("at", 0) < mine.get("blocked_at", 0):
         return "one job called it blocked: a second job checks that reason"
-    over = released(p, r["row"], mine.get("blocked_why") or "") if mine.get("blocked_open") else ""
+    over = released(p, r["row"], mine.get("blocked_why") or "")   # G19.553 (2): read always, not only when open at the block
     if over:
         return f"{over}: what the row waited for is over"
     return "a day passed: the reason is checked again" if now - last >= AGAIN_AFTER_TRIES_S else ""

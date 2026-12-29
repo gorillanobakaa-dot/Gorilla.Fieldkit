@@ -1727,3 +1727,13 @@ def test_g19_527_step3_rows_waiting_only_outside_raise_no_idle_alarm():
     assert slotfill.only_outside(counts({"A1": "owner-inbox-1", "A2": "waits for a public release"}))
     assert not slotfill.only_outside(counts({"A1": "owner-inbox-1", "A2": "needs-windows-run"}))
     assert not slotfill.only_outside({})
+
+
+def test_g19_553_a_published_release_or_a_closed_request_frees_the_row(env):
+    env.published_releases = lambda: ["v0.12.4", "v0.12.3"]
+    env.merged = {90: {"merged": False, "state": "CLOSED", "sha": ""}}
+    assert slotfill.released(env, "F4", "waits for release 0.12.4") == "release 0.12.4 is published"
+    assert slotfill.released(env, "F4", "waits for v0.12.5") == "", "not published yet"
+    assert slotfill.released(env, "F4", "waits for pull request 90") == "pull request 90 is closed"
+    mine = {"blocked_open": False, "blocked_why": "waits for release 0.12.4", "blocked_n": 2, "blocked_at": NOW, "at": NOW}
+    assert "published" in slotfill._look_again(env, {"row": "F4"}, mine, NOW), "read even when open was false at the block"
