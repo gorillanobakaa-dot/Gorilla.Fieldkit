@@ -753,6 +753,16 @@ def ready(repo, n, gh, pending=None, withdraw=False, remote=False):
     return declare(repo, n, gh, head, rep)
 
 
+def ready_known(n, gh, pr):
+    """G19.508: the keeper's declaration from the round's list row of PR n: no `gh pr view` per pull request.
+    The comment names the head of that row, so a head that moved since is never declared."""
+    rep = {"pr": n, "branch": pr["headRefName"], "head": pr["headRefOid"]}
+    ok, err = gh.comment(n, marker("ready", sha=pr["headRefOid"], by=_who()))
+    if not ok:
+        return dict(rep, ok=False, state="refused", error=err, next="the declaration was not written")
+    return _final(n, gh, rep, f"the train merges exactly {pr['headRefOid'][:10]}")
+
+
 def _who():
     """Goes into a PUBLIC comment: never the computer's name (121 pull requests carried it by 2026-12-24)."""
     who = os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("FIELDKIT_STATION") or "a command line"

@@ -540,3 +540,21 @@ entries:
     - fieldkit
     ships_in: '0.12.4'
     status: barrier-built
+  - id: gate.a-check-of-files-runs-before-the-push-not-after
+    seen:
+    - '2026-12-28 22:03 pull request 4156: the pack job got the job pass (owner, inbox 751); five shards red a minute after the push on tests/test_ci_gh_budget.py'
+    what_happened: 'A change of a workflow file broke a check that only reads files; the check lived in a test, so it ran at GitHub after the push and not on the computer before it.'
+    cost: 'one more round of GitHub tests (about 25 minutes of waiting) for a change the owner had approved'
+    rule_that_existed: 'preflight.yaml head: the static gates CI runs are run here in seconds before any push; this check had no gate'
+    why_it_was_skipped: check-after-cost
+    barriers:
+      in_command: 'fieldkit ship push runs the gate pass-holders (workflowgates.pass_gate) when a workflow file or .github/token_jobs.yaml changes'
+      hook: 'n/a: the push command is the door; a hand push is refused by the tool router'
+      fail_fast: 'the push is refused in under a second and names the job and the file to add it to'
+      ci_test: 'tests/test_ci_gh_budget.py::test_the_push_gate_names_a_job_that_holds_the_pass_unlisted'
+      mutation: 'tests/pass_holders_mutations.yaml'
+      signature: 'n/a: a failed test, read from the shard log'
+    every_project:
+    - fieldkit
+    ships_in: '0.12.4'
+    status: barrier-built

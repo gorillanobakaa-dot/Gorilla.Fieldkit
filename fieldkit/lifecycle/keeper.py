@@ -357,14 +357,15 @@ class HookPorts:
 
     def timer_state(self):
         from ..zero import schedule
-        return schedule.scheduled(job=JOB)[0]
+        self._listing = schedule.task_listing()   # ONE `schtasks /Query` per tick; timers_follow reuses it (G19.511)
+        return schedule.scheduled(job=JOB, listing=self._listing)[0]
 
     def timer_on(self):
         return install()
 
     def timers_follow(self):
         from ..zero import schedule
-        return schedule.follow_update()
+        return schedule.follow_update(listing=getattr(self, "_listing", None))
 
     def timer_stale(self):
         return timer_stale()
@@ -887,8 +888,10 @@ class Ports(HookPorts):
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:120]}"}
 
-    def mark_ready(self, n):                             # rule ready_done
+    def mark_ready(self, n, pr=None):                    # rule ready_done; pr: the round's list row, no `gh pr view`
         from ..method import train
+        if pr and pr.get("headRefOid") and pr.get("headRefName") and not pr.get("isDraft"):
+            return train.ready_known(n, self.gh(), pr)
         return train.ready(self.repo, n, self.gh(), remote=True)
 
     def merge_start(self, n):                            # rules clean_merge, job_truth: the rule has waited, so --direct
@@ -2353,7 +2356,7 @@ def rule_ready_done(p, cfg, st, ctx):
             continue
         if any(x.get("name") == "fk-queue" for x in pr.get("labels") or []) or ctx["ci"](head)[0] != "green":
             continue
-        r = getattr(p, "mark_ready", lambda n: None)(n)
+        r = getattr(p, "mark_ready", lambda n, pr=None: None)(n, pr)
         if r is None:
             continue
         st["done"][key] = ctx["stamp"]

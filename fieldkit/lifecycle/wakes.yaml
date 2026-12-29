@@ -6,7 +6,7 @@
 kinds:
   slots-empty: {ends_by: job, code: "fieldkit.lifecycle.keeper:refill", how: "slot filler refills free places from the oldest open rows", repeat_min: 60, after_repeat: "the alarm ladder: voice and owner inbox, at most once an hour"}
   aar: {ends_by: person, how: "a person fills in the draft after-action review; the inbox holds one item for it"}
-  batchred: {ends_by: job, how: "a repair job starts for the red batch"}
+  batchred: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_red_fix", how: "a repair job starts for the red batch"}
   ghost: {ends_by: program, code: "fieldkit.lifecycle.keeper:rule_batch_join", how: "the keeper drops a record proven gone"}
   unmerged: {ends_by: job, how: "a job finishes the unmerged branch"}
   stale_checkout: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_stale_checkout", how: "one repair job after repair_after_min"}
