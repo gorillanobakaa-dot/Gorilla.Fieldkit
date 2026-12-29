@@ -129,3 +129,13 @@
   - 'p.startswith((".github/workflows/", "rules/", "docs/"))]'
   - 'p.startswith(("no-workflows/",))]'
   why: a changed workflow file, rules page or doc no longer runs the e2e script that reads it (G19.529 step 3)
+- file: fieldkit/method/mainred.py
+  swap:
+  - 'if mine & set(b.get("jobs") or []) and abs('
+  - 'if abs('
+  why: a batch red on another job than main's is named as main's fault (G19.529 step 4)
+- file: fieldkit/method/mainred.py
+  swap:
+  - '<= window_s]'
+  - '<= window_s * 1000]'
+  why: a batch red long after main's red is named as main's fault (G19.529 step 4)
