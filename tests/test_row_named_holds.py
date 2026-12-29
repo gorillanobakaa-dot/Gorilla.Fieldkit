@@ -46,7 +46,7 @@ def test_the_open_list_never_asks_github_for_commits():
 def test_g19_554_the_keepers_note_on_a_part_done_row_never_holds_it():
     """2026-12-29 12:04-12:42: request 4395 (branch plan/flip-...) noted 17 rows that stayed open; all 17 were held."""
     rows = [
-        {"number": 4395, "title": "Plan: G19.231, G19.250 DONE by their merged PRs", "headRefName": "plan/flip-20261229-120327",
+        {"number": 4395, "title": "Plan: G19.231, G19.250 noted, still open", "headRefName": "plan/flip-20261229-120327",
          "files": [{"path": "docs/plan/rows/G19.231.md"}, {"path": "docs/plan/done/G19.250.md"}]},
         {"number": 7, "title": "x", "headRefName": "fix/w", "files": [{"path": "docs/plan/rows/G19.300.md"}]},
     ]
