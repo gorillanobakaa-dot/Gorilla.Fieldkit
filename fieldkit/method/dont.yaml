@@ -870,6 +870,11 @@ rules:
     cost: "2026-12-28: batch PR 4077 went red on a proof list of PR 4008 and was called unproven; the next batch (PR 4079) was built at 17:13 with the same head of PR 4008."
     do: "A red with no known culprit writes a searching row with the members' heads; no new batch takes those heads until a merged or dropped row ends the search (batch._held_heads)."
     proof: "tests/test_batch.py"
+  - id: loop.a-red-bundle-search-never-holds-green-changes
+    dont: "Search a red bundle while the green changes that are not its members wait behind the search (one-member bundles in a row, 17 to 18 changes idle)."
+    cost: "2026-12-29 14:01-14:45: a bundle red twice was searched one member at a time (bundles r2, r3) while 17 to 18 other green changes waited."
+    do: "Every green change outside the searched bundle goes into ONE bundle of its own, built and opened beside the halves (batch._apart, batch.open_halves); the halves are tested alongside, never before."
+    proof: "tests/test_red_search_holds_nobody.py"
   - id: loop.a-started-program-leaves-what-it-said
     dont: "Start a background program with its output sent to the null device."
     cost: "2026-12-23: the merge-train run the keeper started at 12:20 for 12 green pull requests was gone with no journal row; its output had gone nowhere, so nobody could say why, and no batch was built for 100 minutes."
@@ -2996,6 +3001,11 @@ rules:
     cost: "2026-12-27 to 2026-12-29: row G19.218 waited two days for the log of one test machine; the job had no GitHub sign-in, its note to Zero was acknowledged and nothing was fetched; the log named the cause in ten lines once read."
     do: "slotfill._run_log: the keeper downloads the kept logs of the run the blocked reason names (runlogs.fetch), the row is free in the same round and its order names the folder."
     proof: "tests/run_log_blocked_row_mutations.yaml"
+  - id: loop.a-merge-is-an-event-not-a-thing-to-find-at-the-next-beat
+    dont: "Let the rows a merge finishes and the job places they held wait for the timer's next beat or for a look that rests."
+    cost: "2026-12-29: 17 finished rows waited 38 minutes after their merge for the row pass; four of eight job places stood empty; places used over two hours: 23 to 38 percent."
+    do: "batch.journal calls keeper.merge_done at every merged row: one ask to the scheduler (resting_ok) and a mark the resting look takes once, so the row pass runs though it rests."
+    proof: "tests/merge_fills_places_mutations.yaml"
   - id: loop.bookkeeping-never-holds-work
     dont: "Let the keeper's own note about a row lock that row away from the workers while the note waits in the merge queue."
     cost: "2026-12-29 12:04 to 12:42: one bookkeeping request noted 17 part-done rows; for 38 minutes all 17 read as waiting for the merge and four of eight job places stood empty, on top of the hours lost the same morning to the failed row pass."
@@ -3070,6 +3080,11 @@ rules:
     dont: "Refuse a release on a must-include commit that this repository does not know, when the row says it belongs to another repository, or pass it without a word."
     cost: "2026-12-29, release 0.12.4: 12 rows named Gorilla OpenCode commits; the check failed them as not in the release, although they were never Fieldkit's to ship."
     do: "mustinclude._row_failures: an unknown commit on a row whose text says another repository is said as skipped 'other repository, not checked here'; any other unknown commit still refuses."
+    proof: "tests/test_mustinclude.py"
+  - id: data.a-work-folder-reads-the-list-of-the-main-folder
+    dont: "Release from a work folder without the must-include list and say nothing, so every earlier release skipped the check unseen."
+    cost: "2026-12-29, release 0.12.4: the check ran only because the tag was made in the main folder; in a work folder the list is absent and the check said nothing (G19.542)."
+    do: "mustinclude.checklist_path falls back to the main folder of the work folder (git common dir); a missing list is said in one line, never silently passed."
     proof: "tests/test_mustinclude.py"
   - id: loop.a-module-binds-its-system-library-at-import
     dont: "Import a system library (ctypes) inside a function that a watch thread calls, so the first call under a test's fake module keeps the fake for the whole run."
