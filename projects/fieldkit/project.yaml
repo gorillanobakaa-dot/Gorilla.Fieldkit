@@ -7,6 +7,21 @@ look:
   colours: ["#0B3FA8", "#1E7BE8", "#9CD0FF"]
   must: ["transparent background", "subject fills at least 90 percent of the frame", "a Lanczos frame per size"]
   palettes: {"Gorilla.Fieldkit": ["#0B3FA8", "#1E7BE8", "#9CD0FF"]}   # one product, its own flames (fieldkit/icons/palettes.yaml)
+goals:                    # G19.551: this project's own goal in three layers; fieldkit goals show; code: fieldkit/method/projectgoal.py
+  vision: "Free ADHD, autistic, non-speaking and non-IT people in daily life: a harness models run, unseen (docs/VISION.md)."
+  project:
+    words: "1,000 to 2,000 unattended merges a day"
+    number: 2000
+    unit: merges a day
+    period: day           # a rate: only the person files it done
+    read: "fieldkit ship numbers"
+    source: {file: kpi/kpi.json, field: merged_today}
+  session: "keep the goal visible and the learning harness a floor"
+  floors:                 # what was reached stays; the keeper alarms when a count falls under (or over) it
+    - {id: learn-mistakes-without-record, words: "mistakes found without a record", number: 0, dir: max, unit: mistakes, read: "fieldkit lessons notice", source: {call: "fieldkit.method.learncounts:unrecorded"}}
+    - {id: learn-rules-without-test, words: "don't-list rules that name no test", number: null, dir: max, unit: rules, read: "fieldkit lessons proofs", source: {call: "fieldkit.method.learncounts:untested_rules"}}
+    - {id: learn-lessons-not-taken, words: "every_project lessons a harness has not taken", number: 0, dir: max, unit: lessons, read: "fieldkit lessons wire", source: {call: "fieldkit.method.learncounts:lessons_not_taken"}}
+    - {id: learn-mistake-seen-again, words: "mistakes seen again after their check was written", number: 0, dir: max, unit: mistakes, read: "fieldkit lessons check", source: {call: "fieldkit.method.learncounts:seen_again"}}
 goal: "A deterministic harness: one command builds a product unattended; models run only on failure, and fixes become scripts."
 purpose: "The deterministic harness: tools, emerge recipes, build harness, agent net (public repo)."
 repos:

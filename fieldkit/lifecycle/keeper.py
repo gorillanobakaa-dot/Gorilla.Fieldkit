@@ -3664,6 +3664,13 @@ def rule_ci_reuse(p, cfg, st, ctx):
     return cireuse.rule_ci_reuse(p, cfg, st, ctx)
 
 
+def rule_goals(p, cfg, st, ctx):
+    """G19.551: the project's live goal number for the prompt hook, a reached goal filed as a floor, one alarm per floor
+    that fell (method/projectgoal.py). Reads files in this process; no program, no model."""
+    from ..method import projectgoal
+    return projectgoal.rule_goals(p, cfg, st, ctx)
+
+
 def rule_milestone_aar(p, cfg, st, ctx):
     """G15.47: a draft after-action review at each milestone; said once in Zero's hook file; no model (aarwake.py)."""
     from . import aarwake
@@ -3724,6 +3731,7 @@ RULES = {
     "job_folders": rule_job_folders,
     "job_needs": rule_job_needs,
     "kpi": rule_kpi,
+    "goals": rule_goals,
     "ci_reuse": rule_ci_reuse,
     "throughput": rule_throughput,
     "start_pending": rule_start_pending,

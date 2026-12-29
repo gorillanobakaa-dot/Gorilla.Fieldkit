@@ -1,0 +1,73 @@
+# G19.551 steps 6-13: every mutation must be CAUGHT:
+#   fieldkit guard -- python -m fieldkit mutate --plan tests/g19_551_goals_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19_551_goals.py
+- file: fieldkit/method/projectgoal.py
+  swap:
+  - and today >= float(pr["number"])
+  - and False
+  why: a reached goal is never filed as a floor
+- file: fieldkit/method/projectgoal.py
+  swap:
+  - show = start or n % EVERY_TURNS == 1
+  - show = True
+  why: the model is reminded at every turn
+- file: fieldkit/method/projectgoal.py
+  swap:
+  - MAX_WORDS = 30
+  - MAX_WORDS = 300
+  why: the goal line grows past 30 words
+- file: fieldkit/method/projectgoal.py
+  swap:
+  - return None if v is None else float(v)
+  - return 0.0 if v is None else float(v)
+  why: an unreadable count reads as 0
+- file: fieldkit/method/projectgoal.py
+  swap:
+  - 'if line and now - live.get("at", 0) > LIVE_MAX_S:'
+  - 'if False:'
+  why: a stale number is shown as today's
+- file: fieldkit/method/projectgoal.py
+  swap:
+  - 'if (v < float(number)) if below else (v > float(number)):'
+  - 'if False:'
+  why: a floor that fell raises no alarm
+- file: fieldkit/method/projectgoal.py
+  swap:
+  - 'if key in mine.setdefault("said", []):'
+  - 'if False:'
+  why: the same fallen floor is said every round
+- file: fieldkit/method/projectgoal.py
+  swap:
+  - (live.get("carry", "") if start or n == 1 else "")
+  - '""'
+  why: a new session shows no carried goal
+- file: fieldkit/method/projectgoal.py
+  swap:
+  - '    u = unit_of(root)
+
+    '
+  - '    u = "merges a day"
+
+    '
+  why: the refusal names a unit the project does not use
+- file: fieldkit/autopilot/room.py
+  swap:
+  - "if event not in (\"UserPromptSubmit\", \"SessionStart\") or not call.get(\"session_id\"):\n        return \"\"\n    try:\n        from ..method import projectgoal"
+  - "if False:\n        return \"\"\n    try:\n        from ..method import projectgoal"
+  why: the goal line is added at every event, also with no session
+- file: fieldkit/autopilot/room.py
+  swap:
+  - replysize.note(call, event), _goal(call, event), rows,
+  - replysize.note(call, event), rows,
+  why: the hook never adds the goal line
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '    "goals": rule_goals,
+
+    '
+  - ''
+  why: the keeper never runs the goals rule
+- file: fieldkit/cli.py
+  swap:
+  - '    if args[:1] == ["goals"]:'
+  - '    if args[:1] == ["goals-off"]:'
+  why: the verb goals is not reached

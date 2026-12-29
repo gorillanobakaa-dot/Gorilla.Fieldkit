@@ -977,3 +977,21 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.4'
     status: barrier-built
+  - id: owner.the-goal-was-forgotten-and-a-reached-one-slipped
+    seen:
+    - '2026-12-29 18:38 the owner: you keep on forgetting what our goal is; 18:48 what was reached must stay'
+    what_happened: 'the goal lived in text and in a session, so a model forgot it, a cap on it went unsaid and a reached goal could fall again unseen'
+    cost: 'a cap of about 430 merges a day against 1,000 to 2,000 stood unsaid; the owner had to ask'
+    rule_that_existed: 'none (the goal was words in CLAUDE.md and the KPI page)'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'fieldkit goals; ideas add --defect names the project unit'
+      hook: 'room._goal: one GOAL line at a start and every 10 turns, from one small file'
+      fail_fast: 'the keeper rule goals alarms when a floor falls'
+      ci_test: 'tests/test_g19_551_goals.py'
+      mutation: 'tests/g19_551_goals_mutations.yaml'
+      signature: 'n/a: no log line'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built

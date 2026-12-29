@@ -8005,3 +8005,23 @@ tools:
     twice: the second run finds nothing more to move and says so; nothing is moved twice
   modes:
     undo: [python, -m, fieldkit, aiclean, menu]
+
+- id: goals
+  title: "Project goal (fk goals) - the project's own goal in three layers (vision, project, session) from its project.yaml; a reached goal is filed done and kept as a floor the keeper alarms on; one 30-word GOAL line reaches the model at a start and every 10 turns"
+  harness: fieldkit
+  doors: {tui: null, tui_why: "it prints a few lines and writes one small file; the hook and the keeper call it"}
+  entry: [python, -m, fieldkit, goals]
+  path: ${FIELDKIT}/fieldkit/method/projectgoal.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, help: "show | check | reached | lift ID | session WORDS"}
+  effects: [writes-files]
+  safety: reversible
+  output: own
+  exits: {0: "done", 2: "bad arguments"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-goals-linux, windows: e2e-goals-windows}
+  person:
+    holds: ["what this project is for", "the number it should reach", "what was reached and must stay"]
+    twice: "a second run reads the same numbers again and changes nothing"
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_g19_551_goals.py"]
+  notes: "Owner 2026-12-29 (G19.551): the goal is the project's own, said by code. State in state/goals/."

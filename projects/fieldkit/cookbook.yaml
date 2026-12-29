@@ -1256,3 +1256,9 @@ procedures:
     steps:
       - {id: B1, does: "Read `fieldkit ship batch status`: the line left out today names each file and how many changes it cost; a prepared bundle joins the changes green at the moment it opens (batch._join_late), so a change still waiting is one that conflicts.",
          run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_569_late_green_joins.py]}
+
+  - id: the-goal-is-the-projects-own
+    title: "The model forgets the goal, or a reached goal falls again and nobody says"
+    steps:
+      - {id: G1, does: "Read the three layers and the floors (what was reached and stays), then read the live numbers once; a floor that fell is alarmed by the keeper, lift it only by the person's word",
+         run: "fieldkit goals show", check: "fieldkit goals check", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_551_goals.py]}

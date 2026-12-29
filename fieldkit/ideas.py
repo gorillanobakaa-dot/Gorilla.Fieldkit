@@ -140,8 +140,9 @@ def _check_costs(costs):
         return costs
     if costs and re.search(r"\d", costs):
         return costs
-    raise NeedsCosts("--defect needs --costs: what leaving this unbuilt costs the goal, with a number, "
-                     "or the words nothing-measured WHY\n" + COSTS_FIX)
+    from .method import projectgoal
+    raise NeedsCosts("--defect needs --costs: what leaving this unbuilt costs the goal, "
+                     + projectgoal.cost_ask(Path.cwd()) + ", or the words nothing-measured WHY\n" + COSTS_FIX)
 
 
 def _defect_fields(defect, source, costs):

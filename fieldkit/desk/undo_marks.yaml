@@ -148,6 +148,7 @@ own_undo:
   fieldkit-icons: set-icon keeps a backup and `icons restore BACKUP` puts the shortcuts back; cache --apply moves the old caches to a backup, never deletes them
   recycle-bin-viewer: 'it is itself the way back for the Recycle Bin: it puts items back where they were'
   review: fk undo takes back what you chose in the review (idea, inbox item)
+  goals: it only writes small files under state/goals/ (done goals, floors, the session goal); recycle that folder to undo (fk size recycle)
   ideas: fk undo takes back an idea that was added, accepted or forgotten
   gorilla-size-trash: 'it is itself the way back for the Recycle Bin: it puts items back where they were'
   antigravity-migrate-workflows: its own undo moves the files aside again, nothing is deleted (migrate-workflows undo)

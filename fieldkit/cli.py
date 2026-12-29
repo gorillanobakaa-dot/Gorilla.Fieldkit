@@ -2612,6 +2612,10 @@ def build_parser():
                          help="parked suggestions: written down while a job runs, never added to the running plan; "
                               "only the owner at a terminal accepts, keeps or forgets (fieldkit ideas list)")
     idp.add_argument("args", nargs=argparse.REMAINDER)
+    gop = sub.add_parser("goals", add_help=False,
+                         help="this project's own goal in three layers (vision, project, session), what was reached "
+                              "and stays as a floor (fieldkit goals show)")
+    gop.add_argument("args", nargs=argparse.REMAINDER)
     ovp = sub.add_parser("override", add_help=False,
                          help="pass a broken WORKFLOW gate once with a reason; logged, opens one repair per gate; "
                               "hard lines never (fieldkit override GATE --why TEXT)")
@@ -4755,6 +4759,9 @@ def _main(argv=None):
     if args[:1] == ["autoaccept"]:                  # I-04: what the harness accepted by itself, for the owner's review
         from .lifecycle import autoaccept
         return autoaccept.main(args[1:])
+    if args[:1] == ["goals"]:                       # the project's own goal: show, check, reached, lift, session
+        from .method import projectgoal
+        return projectgoal.main(args[1:])
     if args[:1] == ["ideas"]:                       # parked suggestions: never added to the plan that is running
         from . import ideas
         return ideas.main(args[1:])
