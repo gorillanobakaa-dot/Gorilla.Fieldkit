@@ -1404,6 +1404,13 @@ def waits_parked(led, r, named=None):
     return WAITS_PARKED.format(branch=hits[0]) if hits else ""
 
 
+def _mark_already_done(rows, ids, now):
+    """The job start answered AlreadyDone: every row of the brief is closed as done once more."""
+    for i in ids:
+        rows[i] = {**(rows.get(i) or {}), "closed": now, "kind": "done", "why": "already done",
+                   "again_done": (rows.get(i) or {}).get("again_done", 0) + 1}
+
+
 def _still_free(p, ctx, group, rows, waits):
     """-> the rows of `group` no job and no open pull request has NOW, not when the pass began (G18.113); the reason of
     every other row goes into `waits`."""
@@ -1797,9 +1804,7 @@ def rule_slot_fill(p, cfg, st, ctx):
         if ends_pass(a["what"]):
             return out + [a]                         # the computer's state, not the row's: no row is marked, the next pass tries again
         if "AlreadyDone" in a["what"]:
-            for i in ids:
-                rows[i] = {**(rows.get(i) or {}), "closed": ctx["now"], "kind": "done", "why": "already done",
-                             "again_done": (rows.get(i) or {}).get("again_done", 0) + 1}
+            _mark_already_done(rows, ids, ctx["now"])
             out.append(a)
             continue                                 # a done row never holds the free slot from the next rows
         if len(group) > 1:                           # G19.548 step 4: any refusal of a GROUP is asked again row by row,
