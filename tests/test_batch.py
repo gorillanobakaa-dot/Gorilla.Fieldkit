@@ -1721,3 +1721,4 @@ def test_g19_520_a_head_of_an_unfinished_red_search_is_not_built_into_the_next_b
     batch.journal(repo, "searching", pr=4009, members=[4008], heads=[[4008, "h1"]], state="candidates")
     batch.journal(repo, "dropped", pr=4008, head="h1", batch=1, how="bisect", runs=2)
     assert new_now() == []                                      # dropped at this head: waits for a new commit
+
