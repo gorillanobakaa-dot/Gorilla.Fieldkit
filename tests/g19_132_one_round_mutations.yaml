@@ -2,8 +2,8 @@
 #   fieldkit mutate --plan tests/g19_132_one_round_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19_132_one_round_asks_once.py
 - file: fieldkit/analytics/ghclient.py
   swap:
-  - 'if held[0] and time.monotonic() - held[1] < TOKEN_KEEP_S:'
-  - 'if False and held[0] and time.monotonic() - held[1] < TOKEN_KEEP_S:'
+  - 'time.monotonic() - held[1] < TOKEN_KEEP_S else ""'
+  - 'time.monotonic() - held[1] < 0 else ""'
   why: every client outside a round starts the login program again, 28 to 32 times in one merge queue run
   tests: [tests/test_g19_132_one_round_asks_once.py]
 - file: fieldkit/zero/schedule.py
