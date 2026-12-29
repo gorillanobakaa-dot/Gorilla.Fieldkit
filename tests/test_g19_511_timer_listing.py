@@ -41,3 +41,9 @@ def test_hog_schedule_answers_from_the_one_listing(monkeypatch):
     assert hog_install.scheduled("win32", run=no_program, listing=ls)[0] is False
     assert hog_install.scheduled("win32", run=no_program, listing={hog_install.TASK: "ready"})[0] is True
     assert hog_install.scheduled("win32", run=no_program, listing={hog_install.TASK: "disabled"})[0] is True
+
+
+def test_follow_update_uses_a_listing_handed_in_and_asks_nothing(monkeypatch):
+    monkeypatch.setattr(schedule, "task_listing", lambda *a, **k: (_ for _ in ()).throw(AssertionError("asked again")))
+    monkeypatch.setattr(schedule, "differs", lambda steps: False)
+    assert schedule.follow_update(listing={}) == []
