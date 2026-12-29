@@ -2182,6 +2182,17 @@ def close_finished_answered(p, pend, st, ctx):
     return out
 
 
+def _waits_written(p, row, rec, t, pend):
+    """G19.501: a blocked job's "waits for the release / a date" is written into the row's file. -> act lines."""
+    from . import batchrows, keeper
+    word = waits_word(batchrows.whole(t.get("note") or "").get(row, ("", ""))[1]) if t.get("status") == "blocked" else ""
+    if not word or rec.get("waits_done") == word or not waits_note(p, row, word, pend):
+        return []
+    rec["waits_done"] = word
+    return [keeper._act("plan_flip", f"row:{row}", f"row {row}: job {rec['job']} waits for {word}; "
+                        f"`waits: {word}` written, no model is asked before then", True)]
+
+
 def rule_plan_flip(p, cfg, st, ctx):
     """A keeper job from a plan row that ended with a MERGED PR: DONE + PR + merge commit into the plan row, counts redone."""
     from . import keeper
@@ -2225,13 +2236,7 @@ def rule_plan_flip(p, cfg, st, ctx):
                     if holds != "yes":
                         _tell_unchecked(p, row, ev, how, rec["job"])
             continue
-        if t.get("status") == "blocked":                # G19.501: "waits for the release / a date" is written into the row
-            word = waits_word(batchrows.whole(t.get("note") or "").get(row, ("", ""))[1])
-            if word and rec.get("waits_done") != word and waits_note(p, row, word, pend):
-                rec["waits_done"] = word
-                out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: job {rec['job']} waits for {word}; "
-                                       f"`waits: {word}` written, no model is asked before then", True))
-            continue
+        out += _waits_written(p, row, rec, t, pend)
         if t.get("status") != "done" or not n:
             continue
         # a batch job reports one PR, and rows it found finished on main are not in it: each closes on its own proof
