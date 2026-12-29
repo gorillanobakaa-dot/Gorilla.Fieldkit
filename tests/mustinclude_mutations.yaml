@@ -4,7 +4,7 @@
   swap: ['(?=[0-9a-f]*\d)[0-9a-f]{7,40}', '(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}']
   why: "a commit written with digits only passes the release gate unchecked"
 - file: fieldkit/method/mustinclude.py
-  swap: ['if OTHER_REPO.search(row["text"]):', 'if False:']
+  swap: ['and OTHER_REPO.search(row["text"]):', 'and False:']
   why: "G19.542 step 2: a commit of another repository refuses the release again"
 - file: fieldkit/method/mustinclude.py
   swap: ['return main if main.is_file() else here', 'return here']
