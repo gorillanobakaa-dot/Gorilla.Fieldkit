@@ -26,9 +26,9 @@
   tests: tests/test_red_search_holds_nobody.py
 - file: fieldkit/method/batch.py
   swap:
-  - "    for i in range(len(queue)):\n        open_half("
-  - "    for i in range(min(1, len(queue))):\n        open_half("
-  why: only the first waiting group is opened ahead, the others wait
+  - "    for i in range(len(queue)):"
+  - "    for i in range(len(queue) - 1):"
+  why: the last waiting group of a search is never opened ahead
   tests: tests/test_red_search_holds_nobody.py
 - file: fieldkit/method/batch.py
   swap:
