@@ -1,0 +1,26 @@
+# G19.569 step 7: fieldkit guard -- python -m fieldkit mutate --plan tests/batch_two_bundles_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_batch_prepared.py
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if res["state"] == "prepared" and not red:'
+  - '    if False:'
+  why: B is opened while A is on CI (without it nothing is tested beside A)
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if x.get("pr") and gh:'
+  - '        if False:'
+  why: A red closes B's pull request, so B can never merge untested
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if not x or in_tests >= BUNDLES_IN_TESTS or not hasattr(gh, "ready"):'
+  - '    if not x or not hasattr(gh, "ready"):'
+  why: never more than two bundles in tests at once
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if not is_batch_pr(p) or p.get("isDraft"):'
+  - '        if not is_batch_pr(p):'
+  why: the draft next bundle is not the tested one that makes the run wait
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if b.get("draft"):'
+  - '        if False:'
+  why: B is made ready only when run sends it after A merged

@@ -850,3 +850,21 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.4'
     status: barrier-built
+  - id: loop.one-bundle-in-tests-while-machines-stand-free
+    seen:
+    - '2026-12-29 15:20-18:20 merge train: 9 bundles, 57 changes, one bundle about every 20 minutes while 17 of 34 working machines stood free'
+    what_happened: 'the next bundle was built while the first was tested but its pull request was opened only after the first merged, so its tests started then'
+    cost: 'about 430 merges a day against a goal of 1,000 to 2,000'
+    rule_that_existed: 'loop.the-next-batch-is-built-while-the-last-is-tested (built, not tested)'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'batch._open_prepared in batch.prepare_next; batch.drop_prepared closes the draft'
+      hook: 'n/a: the merge train is the only caller'
+      fail_fast: 'n/a: nothing is refused'
+      ci_test: 'tests/test_batch_prepared.py'
+      mutation: 'tests/batch_two_bundles_mutations.yaml'
+      signature: 'n/a: no log line; the train journal shows prepared-open'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built

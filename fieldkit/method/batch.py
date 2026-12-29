@@ -140,11 +140,15 @@ class BatchGH(train.GH):
         return self.keep_files(self._json("pr", "list", "-R", self.slug, "--state", "open", "--limit", "1000", "--json",
                                           self.BFIELDS + ",files"))
 
-    def create_pr(self, branch, base, title, body):
+    def create_pr(self, branch, base, title, body, draft=False):
         rc, out, err = self._gh("pr", "create", "-R", self.slug, "--head", branch, "--base", base, "--title", title,
-                                "--body", body)
+                                "--body", body, *(["--draft"] if draft else []))
         m = re.search(r"/pull/(\d+)", out or "")
         return (int(m.group(1)) if m else None), (err or out).strip()[-300:]
+
+    def ready(self, n):
+        """A bundle opened as a draft (G19.569) becomes a real pull request: only now can GitHub merge it."""
+        return self._gh("pr", "ready", str(n), "-R", self.slug)[0] == 0
 
     def auto_merge(self, n, head, base="main"):
         from .ship import derived_wanted, expected_contexts
@@ -1091,7 +1095,7 @@ def _open_batch(repo, gh, pol):
     """A train batch PR still open: "" when there is none, it failed or its members are in main by another way (closed
     here, on that proof), else why to wait. Never on age: a queued batch is slow, not dead (long horizon)."""
     for p in gh.batch_prs():
-        if not is_batch_pr(p):
+        if not is_batch_pr(p) or p.get("isDraft"):          # G19.569: the draft is the next bundle, not the tested one
             continue
         if _all_merged(repo, gh, p):                       # 2026-12-24: batch 3148 held the train and woke Zero for a merged PR
             gh.close(p["number"], "Closed by the merge train: every pull request in it is in main already.")
@@ -1102,7 +1106,7 @@ def _open_batch(repo, gh, pol):
             return f"batch PR #{p['number']} is still open ({state}): GitHub merges it when its checks are green"
         why = f"its CI is red ({detail})" if state == "red" else "it conflicts with main"
         gh.close(p["number"], f"Closed by the merge train: {why}. Its members go into a new batch.")
-        drop_prepared(repo, f"the tested batch is out: {why}")
+        drop_prepared(repo, f"the tested batch is out: {why}", gh)
         journal(repo, "closed-batch", pr=p["number"], why=why)
     return ""
 
@@ -1426,11 +1430,12 @@ def built_ahead(gh, ahead, group, mk, base="main"):
     return mk(group)
 
 
-def pr_of(gh, b, base, body):
+def pr_of(gh, b, base, body, draft=False):
     """-> (number, error) of the batch's pull request: the one opened ahead, else a new one."""
     if b.get("ahead_pr"):
         return b["ahead_pr"], ""
-    return gh.create_pr(b["branch"], base, f"batch {b['branch'].split('/')[-1]}: {len(b['members'])} PRs", body)
+    return gh.create_pr(b["branch"], base, f"batch {b['branch'].split('/')[-1]}: {len(b['members'])} PRs", body,
+                        **({"draft": True} if draft else {}))
 
 
 def settle_ahead(repo, gh, rep, ahead):
@@ -1494,16 +1499,22 @@ def prepared_row(repo):
             live = x
         elif x["kind"] in ("prepared-dropped", "prepared-used") and live and x.get("branch") == live["branch"]:
             live = None
+        elif x["kind"] == "prepared-open" and live and x.get("branch") == live["branch"]:
+            live = dict(live, pr=x["pr"])
     return live
 
 
-def drop_prepared(repo, why):
-    """The prepared batch is thrown away (its branch stays on GitHub, nothing opens it). -> True when there was one."""
+def drop_prepared(repo, why, gh=None):
+    """The prepared batch is thrown away (its branch stays on GitHub). Its draft pull request (G19.569) is closed, so
+    it can never merge: its members go into a new bundle without the dropped one. -> True when there was one."""
     x = prepared_row(repo)
     if x and why.startswith("the tested batch") and x.get("a_head") == mp.rev(repo, "refs/remotes/origin/main"):
         return False                                     # G19.507 step 4: built on main, a red batch does not take it
     if x:
-        journal(repo, "prepared-dropped", branch=x["branch"], why=why)
+        journal(repo, "prepared-dropped", branch=x["branch"], why=why, **({"pr": x["pr"]} if x.get("pr") else {}))
+        if x.get("pr") and gh:
+            gh.close(x["pr"], f"Closed by the merge train: the bundle it was built beside changed ({why}). "
+                              "Its members go into a new bundle, never merged untested.")
     return bool(x)
 
 
@@ -1547,14 +1558,43 @@ def prepare_next(repo, gh, pol=None, base="main", max_n=None, only=None, builder
         take = [m for m in take if (m["pr"], m["head"]) not in _held_heads(read_journal(repo), repo)]
     if _prepared_holds(have, a, take):
         return {"state": "already-prepared", "branch": have["branch"]}
-    drop_prepared(repo, "the tested batch changed, or more pull requests are green now")
+    drop_prepared(repo, "the tested batch changed, or more pull requests are green now", gh)
     work = work or train.clone_for(repo, PREPARE_CLONE)            # never the holder's `batch-clone`: two programs, one clone
-    return _build_prepared(repo, a, take, pol, builder, push, work) if take else {"state": "nothing-to-prepare"}
+    if not take:
+        return {"state": "nothing-to-prepare"}
+    res = _build_prepared(repo, a, take, pol, builder, push, work)
+    if res["state"] == "prepared" and not red:
+        res["pr"] = _open_prepared(repo, gh, pol, base, in_tests=sum(1 for p in gh.batch_prs() if is_batch_pr(p) and not p.get("isDraft")))
+    return res
+
+
+BUNDLES_IN_TESTS = 2   # G19.569. `fieldkit gh limits`: 40 machines seen, WORKING 34 (2026-12-29). One bundle's tests
+#                        use about half of them (17): two bundles = 34, the working level. A third would queue on GitHub.
+
+
+def _open_prepared(repo, gh, pol, base, in_tests):
+    """G19.569: the prepared bundle B, built on tested bundle A's branch, gets its pull request NOW, as a DRAFT: GitHub
+    tests it beside A, and a draft can merge nowhere (no auto-merge). `run` marks it ready only after A merged and main
+    is A's tree; A red closes it (drop_prepared). 2026-12-29: one bundle about every 20 minutes (430 merges a day)
+    while GitHub had 34 machines and a bundle used 17. -> the pull request number, else 0."""
+    x = prepared_row(repo)
+    if not x or in_tests >= BUNDLES_IN_TESTS or not hasattr(gh, "ready"):
+        return 0
+    try:
+        tests = _selection(gh, x["members"], x["work"], pol)
+    except Unmapped:
+        return 0                                          # no pull request: it is sent in turn, as before
+    b = {"branch": x["branch"], "members": x["members"]}
+    n = pr_of(gh, b, base, body_of(x["members"], [], tests, full=full_suite(pol)), draft=True)[0]
+    if n:
+        note_opened(repo, n, x["branch"], x["members"])
+        journal(repo, "prepared-open", pr=n, branch=x["branch"])
+    return n or 0
 
 
 def _tested_or_main(repo, gh, pol, base):
     """-> (the open batch, False), or for a red one (main as its stand-in, True); (None, False) with no open batch."""
-    a = next((p for p in gh.batch_prs() if is_batch_pr(p)), None)
+    a = next((p for p in gh.batch_prs() if is_batch_pr(p) and not p.get("isDraft")), None)
     if a and gh.required_ok(a["headRefOid"], pol.get("need_checks") or train.NEED_OS)[0] == "red":
         return _main_as_tested(repo, a, base), True       # G19.507 step 4: a red batch's search tests the next one too
     return a, False
@@ -1634,6 +1674,14 @@ def _prepared_covers(x, take):
     return {(m["pr"], m["head"]) for m in x["members"]} <= heads and not turned_green_since(x, take)
 
 
+def _pr_state(gh, n):
+    """-> the state of pull request `n`, or None when it cannot be read (an unread state proves nothing)."""
+    try:
+        return (gh.pr(n) or {}).get("state")
+    except (RuntimeError, OSError, subprocess.SubprocessError):
+        return None
+
+
 def prepared_for(repo, gh, take, base="main"):
     """-> the build answer of the prepared batch when it still holds: main's tree is the tested batch's tree and every
     member of it is in `take` at the same head. Anything else throws the row away (the batch is built as before)."""
@@ -1643,7 +1691,11 @@ def prepared_for(repo, gh, take, base="main"):
     mp._git(repo, "fetch", "--quiet", "origin", base, check=False)
     tree = mp._git(repo, "rev-parse", f"refs/remotes/origin/{base}^{{tree}}", check=False)
     tree = (getattr(tree, "stdout", tree) or "").strip()
-    if tree == x["a_tree"] and _prepared_covers(x, take):
+    if x.get("pr") and _pr_state(gh, x["pr"]) not in ("OPEN", None):
+        drop_prepared(repo, "its draft pull request is not open any more", gh)
+        return None
+    inside = _members_of(repo, x.get("a_pr"))                 # A's own members are in main now; main here may not know yet
+    if tree == x["a_tree"] and _prepared_covers(x, [m for m in take if m["pr"] not in inside]):
         ref = f"refs/remotes/origin/{x['branch']}"
         try:
             mp._git(x["work"], "fetch", "--quiet", "origin", x["branch"])
@@ -1651,12 +1703,13 @@ def prepared_for(repo, gh, take, base="main"):
                 raise RuntimeError("the prepared branch is not at the head that was prepared")
             mp._git(x["work"], "checkout", "--quiet", "-B", x["branch"], ref)
         except (RuntimeError, OSError, subprocess.SubprocessError) as e:
-            drop_prepared(repo, f"the prepared branch cannot be used: {str(e)[:120]}")
+            drop_prepared(repo, f"the prepared branch cannot be used: {str(e)[:120]}", gh)
             return None
         journal(repo, "prepared-used", branch=x["branch"])
-        return {"ok": True, "state": "prepared", "branch": x["branch"], "head": x["head"], "members": x["members"],
-                "left": [], "work": x["work"]}
-    drop_prepared(repo, "main is not the tested batch, or a member's head changed")
+        return dict({"ok": True, "state": "prepared", "branch": x["branch"], "head": x["head"], "members": x["members"],
+                     "left": [], "work": x["work"]},
+                    **({"ahead_pr": x["pr"], "draft": True, "base_was": _base_head(gh, base)} if x.get("pr") else {}))
+    drop_prepared(repo, "main is not the tested batch, or a member's head changed", gh)
     return None
 
 
@@ -1824,6 +1877,8 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         if not n:
             return _stopped(repo, rep, "pr-failed", err, "the branch is pushed; open the PR by hand", b["branch"])
         note_opened(repo, n, b["branch"], members)
+        if b.get("draft"):
+            gh.ready(n)                                # G19.569: A merged and main is A's tree: B was tested on it
         gh.auto_merge(n, b["head"], base)              # GitHub merges it even if this process dies
         r["pr"] = n
         open_halves(repo, gh, ahead, queue, splits, lambda g: mk(g, "-ahead"), base, pol, rep)   # G19.507: tested at the same time
@@ -1858,11 +1913,11 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         found = (finder or find_culprit)(log, files, repo)
         r["culprit"] = {k: v for k, v in found.items() if k != "owners"}
         if found["state"] == "infra":                  # ci-wait already re-ran it: nothing to split
-            drop_prepared(repo, "the tested batch was red by the runner")
+            drop_prepared(repo, "the tested batch was red by the runner", gh)
             gh.close(n, "Batch CI red by the runner: " + found.get("why", ""))
             release_members(repo, gh, members, n, found.get("why", ""))
             return dict(rep, ok=False, state="infra", error=found.get("why"), next=found.get("next"), log=log[-30:])
-        drop_prepared(repo, "the tested batch was red: its members change")
+        drop_prepared(repo, "the tested batch was red: its members change", gh)
         note_search(repo, n, members, found)
         if found["state"] != "culprit":
             gh.close(n, "Batch CI red: " + (f"split in halves to find the PR ({found.get('why', '')})"

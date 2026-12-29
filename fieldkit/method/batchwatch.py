@@ -89,8 +89,8 @@ def inflight(prs, now=None, alive=None, red=None, born=None):
     now = time.time() if now is None else now
     from . import batch
     for p in prs:
-        if not isinstance(p, dict) or not str(p.get("headRefName") or "").startswith("night/batch-"):
-            continue
+        if not isinstance(p, dict) or not str(p.get("headRefName") or "").startswith("night/batch-") or p.get("isDraft"):
+            continue                                     # G19.569: a draft is the next bundle, tested beside the open one
         # a train batch that FAILED (red, or in conflict) blocks nothing: `batch run` closes it. A queued one waits.
         if batch.is_batch_pr(p) and (p.get("mergeable") == "CONFLICTING" or (red and red(p.get("headRefOid")))):
             continue

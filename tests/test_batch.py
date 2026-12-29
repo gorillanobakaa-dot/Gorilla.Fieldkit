@@ -61,6 +61,9 @@ class FakeGH:
         return git(self.bare, "rev-parse", f"refs/heads/{branch}")
 
     def batch_prs(self):
+        for p in self.prs_.values():          # GitHub closes a pull request whose branch was deleted
+            if p["state"] == "OPEN" and git(self.bare, "rev-parse", "--verify", "--quiet", f"refs/heads/{p['headRefName']}", check=False) == "":
+                p["state"] = "CLOSED"
         return [dict(p, headRefOid=self.head(p["headRefName"])) for p in self.prs_.values() if p["state"] == "OPEN"]
 
     def required_ok(self, head, need):
@@ -70,16 +73,24 @@ class FakeGH:
         return "none", "unknown head"
 
     def pr(self, n):
-        return dict(self.prs_[n], headRefOid=self.head(self.prs_[n]["headRefName"]))
+        try:
+            head = self.head(self.prs_[n]["headRefName"])
+        except AssertionError:                  # the branch is gone from GitHub: the pull request is still there
+            head = None
+        return dict(self.prs_[n], headRefOid=head)
 
     def files(self, n):
         br = self.prs_[n]["headRefName"]
         return git(self.bare, "diff", "--name-only", f"main...{br}").split()
 
-    def create_pr(self, branch, base, title, body):
+    def ready(self, n):
+        self.prs_[n]["isDraft"] = False
+        return True
+
+    def create_pr(self, branch, base, title, body, draft=False):
         n = self.next_n
         self.next_n += 1
-        self.prs_[n] = {"number": n, "headRefName": branch, "baseRefName": base, "isDraft": False,
+        self.prs_[n] = {"number": n, "headRefName": branch, "baseRefName": base, "isDraft": draft,
                         "createdAt": "2099", "state": "OPEN", "autoMergeRequest": None, "body": body}
         self.ci[n] = "green"
         return n, ""
