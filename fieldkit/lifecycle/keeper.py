@@ -1195,11 +1195,25 @@ class Ports(HookPorts):
         from . import slotfill
         return slotfill._once(("pr", str(n)), lambda: self._ask_pr(n))
 
+    PR_FINAL_KEEP = 300            # newest MERGED/CLOSED answers kept on disk (G19.508: they never change)
+
     def _ask_pr(self, n):
+        path = state_dir() / "pr-final.json"
+        try:
+            kept = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            kept = {}
+        if str(n) in kept:
+            return kept[str(n)]
         g = self.gh()
         r = g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,mergeCommit,title,body,headRefName,commits") or {}
         state = r.get("state") or ""
-        return {"merged": state == "MERGED", "state": state, "sha": (r.get("mergeCommit") or {}).get("oid") or "", "text": _pr_text(r)}
+        out = {"merged": state == "MERGED", "state": state, "sha": (r.get("mergeCommit") or {}).get("oid") or "", "text": _pr_text(r)}
+        if state in ("MERGED", "CLOSED"):
+            kept[str(n)] = out
+            with contextlib.suppress(OSError):
+                path.write_text(json.dumps(dict(list(kept.items())[-self.PR_FINAL_KEEP:])), encoding="utf-8", newline="\n")
+        return out
 
     def run_state(self, n):
         g = self.gh()
