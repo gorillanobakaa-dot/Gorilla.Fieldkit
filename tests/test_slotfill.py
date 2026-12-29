@@ -767,7 +767,7 @@ def test_the_idle_note_names_the_rows_with_no_definition(env):
 def test_the_brief_says_a_big_row_gets_its_first_stage(env):
     keeper.tick(env, CFG, NOW)
     text = (env.master.parent / "row-F4.md").read_text(encoding="utf-8")
-    assert "first stage" in text and "never skipped" in text
+    assert "EVERY open step" in text and "never skipped" in text      # G19.565: every step in one job, not the first stage
 
 
 # 2026-12-14, real money per FINISHED job (fk scorecard cost.routing.md, 460 chains): sonnet medium first is 4-6x

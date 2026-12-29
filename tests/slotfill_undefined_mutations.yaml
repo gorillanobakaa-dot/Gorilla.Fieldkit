@@ -3,7 +3,7 @@
   swap: ["_open(r[\"state\"]) and not UNDEFINED.search(r.get(\"what\") or \"\")]", "_open(r[\"state\"]) or not UNDEFINED.search(r.get(\"what\") or \"\")]"]
   why: a row with no definition is never started
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["   A large row is never skipped: do its first stage", "   A large row: do its first stage"]
+  swap: ["   A large row is never skipped. \"\"\" + ALL_STEPS", "   A large row. \"\"\" + ALL_STEPS"]
   why: the brief says a big row is never skipped
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["+ (f\" {len(blank)} open row(s) have no definition", "+ (\"\" and f\" {len(blank)} open row(s) have no definition"]

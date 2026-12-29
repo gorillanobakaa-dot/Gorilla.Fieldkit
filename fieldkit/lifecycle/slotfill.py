@@ -259,6 +259,14 @@ FIRST_BRANCH = "Before the first commit: `git switch -c fix/<row>-<two words>` (
 REFUSED_CALLS = ("Refused every time, so never typed: `sleep` (use `fieldkit task watch`), `pytest` (CI runs it), a loop that "
                  "starts one program per file (use `fieldkit many`), `git push`.")
 
+# What a job is told about a row of several steps. 2026-12-29: the order said "do its first stage that fits in one PR";
+# every job built one step and said partly, the row then waited 20 to 40 minutes for that merge, and a six-step row
+# took six rounds with job places empty (places used: 23 to 47 percent). One job, every step it can, one pull request.
+ALL_STEPS = """Build EVERY open step you can in this one job and send them together as ONE pull request: each
+   pull request waits 20 to 40 minutes for its merge, so one step per pull request makes a six-step row take six rounds.
+   Leave a step only when it needs what no job can get (the owner's answer, a public release, a night or a week of
+   records): name each step you left and why in your report note (`ROWS: X=partly:PR_NUMBER`, the number of the PR you sent)."""
+
 BRIEF = """# {row} ({repo}): {short}
 
 THE REAL QUESTION: what the owner asked for in plan row {row}: {short}
@@ -287,8 +295,8 @@ Repository: {repo}. Plan item: {row}. Status now: {state}.
 2. Do the row on a `fix/` or `feat/` branch (the mandate refuses `g/`) with a test that fails on the old code (`fieldkit mutate`). Tests run in CI.
    The guard reads the whole command line: a branch name or commit message holds none of the words clean, reset, rebase,
    stash. Never `git commit --amend`: make a second commit.
-   A large row is never skipped: do its first stage that fits in one PR, push it, and name the remaining stages in your
-   report note (`ROWS: X=partly:PR_NUMBER`, the number of the PR you sent). "Too big" alone is not a result.
+   A large row is never skipped. """ + ALL_STEPS + """
+   "Too big" alone is not a result.
    """ + FIRST_BRANCH + """
 3. Next: """ + PUSH_ALONE + """ (PR, auto-merge on green CI).
    """ + REFUSED_CALLS + """
@@ -475,7 +483,7 @@ OPEN_TEXT = """
 
 {steps}
 
-Do these steps. Never end with "nothing left to do" or "done" while the row file marks a step OPEN: a step that is
+Do ALL of these steps in this job, in one pull request. Never end with "nothing left to do" or "done" while the row file marks a step OPEN: a step that is
 already on main is marked DONE in the row file, with its commit, in your pull request.
 """
 

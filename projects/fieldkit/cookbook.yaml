@@ -1148,6 +1148,12 @@ procedures:
       - {id: H1, does: "Read which request each waiting row names, because a row held by the keeper's own bookkeeping request is work that nobody is doing.",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_named_holds.py]}
 
+  - id: a-job-of-several-steps-takes-all-day
+    title: "A job of several steps is built one step per round and takes all day"
+    steps:
+      - {id: S1, does: "Read the job's reports in the task list, and when each says partly after one step make the order ask for every open step in one change, because each change waits for its own merge.",
+         run: "fieldkit task list", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_job_builds_every_step.py]}
+
   - id: a-green-change-turns-the-batch-red-on-a-proof-list
     title: "A batch is red on one whole-tree test that the change's own tests never ran (a new proof list)"
     steps:
