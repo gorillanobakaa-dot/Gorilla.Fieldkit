@@ -11,8 +11,8 @@
   why: a member dropped at its head is not prepared again
 - file: fieldkit/method/batch.py
   swap:
-  - '            drop_prepared(repo, f"the prepared branch cannot be used: {str(e)[:120]}")'
-  - '            raise'
+  - '        drop_prepared(repo, f"the prepared branch cannot be used: {str(e)[:120]}")'
+  - '        raise'
   why: an unusable prepared branch is dropped and the batch is built as before
 - file: fieldkit/method/batch.py
   swap:

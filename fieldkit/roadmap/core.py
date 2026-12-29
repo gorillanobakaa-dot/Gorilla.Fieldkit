@@ -565,6 +565,35 @@ def _list(v):
     return [v] if isinstance(v, (str, int)) else list(v or [])
 
 
+STEP_LINE = re.compile(r"^\s*\d+\.\s*(DONE|OPEN|PARTLY|MISSING)\b", re.M)
+
+
+def step_counts(text):
+    """-> (steps done, all steps) of a row file's text: the numbered lines that start with DONE, OPEN, PARTLY or MISSING."""
+    marks = STEP_LINE.findall(text or "")
+    return marks.count("DONE"), len(marks)
+
+
+def part_done(names, steps):
+    """True when a row of `names` has some steps DONE and some not (`steps` is {row: (done, all)})."""
+    return any(0 < (steps or {}).get(r, (0, 0))[0] < (steps or {}).get(r, (0, 0))[1] for r in names)
+
+
+def partly_words(stage, facts, w):
+    """-> "PARTLY (3 of 6 steps)" for a stage whose rows are part done, else "" (G19.564)."""
+    names = list(map(str, _list(stage.get("row"))))
+    steps = facts.get("steps") or {}
+    if not part_done(names, steps):
+        return ""
+    d, t = (sum(steps[r][i] for r in names if r in steps) for i in (0, 1))
+    return w.get("partly", "PARTLY") + " " + w.get("steps_of", "({d} of {t} steps)").format(d=d, t=t)
+
+
+def state_label(stage, facts, w):
+    """The word a stage shows: PARTLY (3 of 6 steps) for a part-done row, else the word of its state."""
+    return (w[stage["_state"]], partly_words(stage, facts, w))[part_done(list(map(str, _list(stage.get("row")))), facts.get("steps"))]
+
+
 def derived_state(stage, facts):
     """The state the plan row or the pull request(s) of a stage give, or None when the stage names none, or when any
     row or pull request it names could not be read: "done" is never derived from a part of what was named."""
@@ -576,7 +605,7 @@ def derived_state(stage, facts):
             return "done"
         if any(r in (facts.get("live_rows") or ()) for r, g in zip(names, got) if g not in ("done", "dropped")):
             return "doing"                         # a job works on it now, whatever word the row still has
-        first = str(rows[names[0]]).upper()
+        first = (str(rows[names[0]]), "PARTLY")[part_done(names, facts.get("steps"))].upper()   # G19.564: part done = PARTLY
         return "doing" if first.startswith(("PARTLY", "DOING")) or "done" in got else "todo"
     nums = [int(n) for n in _list(stage.get("pr")) if str(n).isdigit()]
     if nums and all(n in prs for n in nums):
@@ -601,6 +630,18 @@ def stage_state(stage, facts, repo):
     return "todo"
 
 
+def row_steps(repo, stages):
+    """-> {row id: (steps done, all steps)} for the rows the stages name, read from the row files (G19.564)."""
+    ids = {str(r) for s in stages for r in _list(s.get("row"))}
+    if not ids:
+        return {}
+    try:
+        from fieldkit import planrows
+        return {k: step_counts(r.get("text")) for k, r in planrows.load(repo).items() if k in ids}
+    except Exception:  # noqa: BLE001 - no step count is no PARTLY label, never a failed page
+        return {}
+
+
 def model(cfg, repo, reads=None):
     facts, notes, warns = gather(cfg, repo, reads)
     stages = cfg.get("stages") or []
@@ -608,6 +649,7 @@ def model(cfg, repo, reads=None):
     unread = {"prs": [], "jobs": [], "rows": [], "stages": []}
     if need:
         facts["pr_seen"], unread["prs"] = pr_read(repo, need, facts)
+    facts["steps"] = row_steps(repo, stages)
     stages = [dict(s, _state=stage_state(s, facts, repo)) for s in stages]
     for s in stages:                                     # a typed word used because the plan or GitHub could not be read
         d = derived_state(s, facts)                      # or "not started" while the ledger, which may say otherwise, was not read
@@ -645,6 +687,14 @@ def _bar(done, total):
     return "[" + "#" * n + "." * (20 - n) + f"] {done}/{total}"
 
 
+def _steps_lines(f, w):
+    """The steps-done line of the part-done stages (G19.564), or nothing when no stage is part done."""
+    part = [v for v in (f.get("steps") or {}).values() if 0 < v[0] < v[1]]
+    if not part:
+        return []
+    return [f"{w.get('steps_progress', 'Steps done in part-done stages')}: {_bar(sum(v[0] for v in part), sum(v[1] for v in part))}", ""]
+
+
 def render(m, lang, now=None, since=None, text=False):
     """The page as lines: Markdown, or plain text for the terminal (text=True)."""
     cfg, f, w = m["cfg"], m["facts"], words(lang)
@@ -670,6 +720,7 @@ def render(m, lang, now=None, since=None, text=False):
         out += [w["unread"].format(n=unread_count(m)), ""]
     if m["stages"]:
         out += [f"{w['progress']}: {_bar(done, len(m['stages']))}", ""]
+        out += _steps_lines(f, w)
     if f.get("parity"):
         d, t = sum(v[0] for v in f["parity"].values()), sum(v[1] for v in f["parity"].values())
         out += [f"{w['parity']}: {_bar(d, t)}", ""]
@@ -692,7 +743,7 @@ def render(m, lang, now=None, since=None, text=False):
         out += [f"| {w['stage']} | {w['state']} |", "|---|---|"]
     for s in m["stages"]:
         label = f"{s.get('id', '')}. {s.get('title', '')}".strip(". ") + (f" ({s['words']})" if s.get("words") else "")
-        st = w[s["_state"]] + (" " + w["unconfirmed"] if s.get("_unconfirmed") else "")
+        st = state_label(s, f, w) + (" " + w["unconfirmed"] if s.get("_unconfirmed") else "")
         out.append(f"  {st:<12} {label}" if text else f"| {label} | {st} |")
     out.append("")
     if f.get("prs"):

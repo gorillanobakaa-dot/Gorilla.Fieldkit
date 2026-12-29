@@ -850,3 +850,57 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.4'
     status: barrier-built
+  - id: hook.an-allowed-call-loaded-modules-it-did-not-need
+    seen:
+    - '2026-12-29 15:37 and 15:43 main red, bundles 01:39 04:06 12:40 13:53 13:59: the whole-hook timing test took 121 ms against 100 ms'
+    what_happened: 'answerfirst imported hardlines (which reads the plan and asks) just to learn a folder name, and core.heldfile imported asking at the top, so an allowed call loaded 34 modules against 29'
+    cost: 'main red for 37 minutes with nothing merged, five red bundles, several split and retested'
+    rule_that_existed: 'hook.no-walk-before-every-command (cost only)'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'toolrouter._answer_first looks at the mark folder before importing answerfirst; heldfile imports asking inside its function'
+      hook: 'n/a: the hook is the thing measured'
+      fail_fast: 'n/a: nothing is refused'
+      ci_test: 'tests/test_zero_command.py::test_an_allowed_call_loads_only_the_pinned_modules'
+      mutation: 'tests/hook_allowed_call_modules_mutations.yaml'
+      signature: 'n/a: the test names the module'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
+  - id: data.a-must-include-check-read-dates-as-pull-requests
+    seen:
+    - '2026-12-29 08:05 release door refused the 0.12.4 tag with 48 entries; 96 rows failed, none a missing fix'
+    what_happened: 'the must-include check took a date, time or count in a cell for a pull request, and said nothing in a work folder where the list was absent, so earlier releases never met it'
+    cost: 'the tag push was refused and Zero read 96 rows by hand'
+    rule_that_existed: 'none for how a cell is read'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'mustinclude._prs reads a number only after PR, pull request, # or a link; checklist_path falls back to the main folder'
+      hook: 'n/a: the release door is the only caller'
+      fail_fast: 'n/a: the release door already refuses'
+      ci_test: 'tests/test_mustinclude.py::test_g19_542_dates_and_counts_are_no_pull_requests'
+      mutation: 'tests/mustinclude_mutations.yaml'
+      signature: 'n/a: no log line; the refusal names each row'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
+  - id: loop.a-prepared-bundle-opened-without-late-green-changes
+    seen:
+    - '2026-12-29 15:29 a bundle opened with one member while other changes turned green minutes later; 18:20 19 green changes waited beside a prepared bundle of 7'
+    what_happened: 'a prepared bundle was sent with the members it was built with; changes green after it was prepared waited one whole further round'
+    cost: 'about 6 changes per bundle, one bundle every 20 minutes, 19 finished changes idle at the door'
+    rule_that_existed: 'loop.the-prepared-batch-takes-what-turned-green-since (only while the tested batch was still open)'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'batch.prepared_for joins the late green changes (batch._join_late)'
+      hook: 'n/a: the merge train is the only caller'
+      fail_fast: 'n/a: nothing is refused'
+      ci_test: 'tests/test_g19_569_late_green_joins.py'
+      mutation: 'tests/g19_569_late_green_mutations.yaml'
+      signature: 'n/a: no log line; the journal shows joined rows and prepared-used late'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built

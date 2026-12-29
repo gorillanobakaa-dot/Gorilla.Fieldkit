@@ -561,8 +561,6 @@ def _join(repo, work, members, base, branch, pol, who, gaps, verify):
             left.append(dict(identity, why=got["why"], files=got["files"], **extra))
             journal(repo, "left-out", pr=m.get("pr"), source=m["branch"], branch=branch,
                     why=got["why"], files=got["files"])
-    if left:
-        tell_shared_files(repo, read_journal(repo))
     return joined, left
 
 
@@ -1376,12 +1374,26 @@ def open_halves(repo, gh, ahead, queue, splits, mk, base, pol, rep):
         open_half(repo, gh, ahead, queue[i:], splits, mk, base, pol, rep)
 
 
-def _apart(repo, gh, pol, max_n, only, rep, splits):
+def _apart(repo, gh, pol, max_n, only, rep, groups, level):
     """G19.568: while a red bundle is searched, the green changes that are NOT its members go into ONE new bundle of their
-    own, built and tested beside the halves, never behind them. 2026-12-29 14:01-14:45: a red bundle was searched one
-    member at a time while 17 to 18 green changes waited. -> [] or [(that bundle, splits + 1)]."""
-    new = newly_green(repo, gh, pol, max_n, only, rep, [])
-    return [(new, splits + 1)] if new else []
+    own, at the SAME level as the groups queued beside it (so open_halves builds them together), never behind them.
+    With 1 or 2 members left in the search they join the first group instead of leaving a row of one-member bundles.
+    2026-12-29 14:01-14:45: a red bundle was searched one member at a time while 17 to 18 green changes waited.
+    groups: [(members, level)] -> the same list with the outsiders added."""
+    if not level:                                      # the first level already took them (newly_green in the rebuilt rest)
+        return groups
+    few = sum(len(g) for g, _ in groups) <= 2
+    new = newly_green(repo, gh, pol, max_n, only, rep, groups[0][0] if few else [])
+    if not new:
+        return groups
+    return [(groups[0][0] + new, level)] + groups[1:] if few else [(new, level)] + groups
+
+
+def _rest_groups(repo, gh, pol, max_n, only, rep, rest, splits):
+    """G19.568: the members left after a culprit was dropped, as the groups to queue at their level: at level 0 they take the
+    newly green changes themselves, deeper they get the outsiders beside them (_apart)."""
+    mine = [(rest + ([] if splits else newly_green(repo, gh, pol, max_n, only, rep, rest)), splits)]
+    return _apart(repo, gh, pol, max_n, only, rep, mine, splits)
 
 
 def _base_head(gh, base):
@@ -1606,11 +1618,11 @@ def preparer_ended(repo, sleep=time.sleep, lock=None):
     return waits
 
 
-def _waited_prepared(repo, gh, take, base, sleep):
+def _waited_prepared(repo, gh, take, base, sleep, pol=None, push=None):
     """-> the prepared batch `run` sends at once, after the preparer that is still building it has ended."""
     if waits := preparer_ended(repo, sleep):
         journal(repo, "waited-for-preparer", waits=waits)
-    return prepared_for(repo, gh, take, base)
+    return prepared_for(repo, gh, take, base, pol, push)
 
 
 def prepare_alone(repo, gh):
@@ -1627,14 +1639,51 @@ def prepare_alone(repo, gh):
         lock.release()
 
 
-def _prepared_covers(x, take):
-    """Every member of the prepared batch is in `take` at the same head, and no change turned green since it was built
-    (G19.569: 2026-12-29 15:29 a bundle prepared with one member was opened while other green changes had arrived)."""
-    heads = {(m["pr"], m["head"]) for m in take}
-    return {(m["pr"], m["head"]) for m in x["members"]} <= heads and not turned_green_since(x, take)
+def _late_of(x, take, pol):
+    """The green changes the prepared batch `x` never tried, as many as the size limit leaves room for."""
+    tried = {(p, h) for p, h in x.get("tried") or []}
+    have = {m["pr"] for m in x["members"]}
+    room = (pol.get("max") or 50) - len(x["members"])
+    return [m for m in take if (m["pr"], m["head"]) not in tried and m["pr"] not in have][:max(room, 0)]
 
 
-def prepared_for(repo, gh, take, base="main"):
+def _join_late(repo, x, take, base, pol, push):
+    """G19.569 step 4: the prepared batch is about to open. The changes green now that it never tried are joined on its
+    branch (up to the size limit); one that conflicts is left out and named (`joined` / `left-out` rows).
+    -> (members, head) of the batch to open."""
+    same = (x["members"], x["head"])
+    if not (late := _late_of(x, take, pol)):
+        return same
+    work = x["work"]
+    mp._git(work, "fetch", "--quiet", "origin", check=False)       # the members' newest heads
+    joined, _ = _join(repo, work, late, base, x["branch"], pol, mp.identity(work), integration_gaps, True)
+    if joined and (push or _queue_push())(work, base).get("ok"):
+        return x["members"] + joined, mp.rev(work, "HEAD")
+    if joined:                                           # not sent: the prepared head stays as it was tested
+        mp._git(work, "reset", "--hard", "--quiet", x["head"])
+    return same
+
+
+def _queue_push():
+    from .ship import queue_push
+    return queue_push
+
+
+def _checked_out(repo, x):
+    """The prepared branch is fetched and checked out at the head that was prepared; else it is dropped. -> bool"""
+    ref = f"refs/remotes/origin/{x['branch']}"
+    try:
+        mp._git(x["work"], "fetch", "--quiet", "origin", x["branch"])
+        if mp.rev(x["work"], ref) != x["head"]:
+            raise RuntimeError("the prepared branch is not at the head that was prepared")
+        mp._git(x["work"], "checkout", "--quiet", "-B", x["branch"], ref)
+    except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+        drop_prepared(repo, f"the prepared branch cannot be used: {str(e)[:120]}")
+        return False
+    return True
+
+
+def prepared_for(repo, gh, take, base="main", pol=None, push=None):
     """-> the build answer of the prepared batch when it still holds: main's tree is the tested batch's tree and every
     member of it is in `take` at the same head. Anything else throws the row away (the batch is built as before)."""
     x = prepared_row(repo)
@@ -1643,18 +1692,13 @@ def prepared_for(repo, gh, take, base="main"):
     mp._git(repo, "fetch", "--quiet", "origin", base, check=False)
     tree = mp._git(repo, "rev-parse", f"refs/remotes/origin/{base}^{{tree}}", check=False)
     tree = (getattr(tree, "stdout", tree) or "").strip()
-    if tree == x["a_tree"] and _prepared_covers(x, take):
-        ref = f"refs/remotes/origin/{x['branch']}"
-        try:
-            mp._git(x["work"], "fetch", "--quiet", "origin", x["branch"])
-            if mp.rev(x["work"], ref) != x["head"]:
-                raise RuntimeError("the prepared branch is not at the head that was prepared")
-            mp._git(x["work"], "checkout", "--quiet", "-B", x["branch"], ref)
-        except (RuntimeError, OSError, subprocess.SubprocessError) as e:
-            drop_prepared(repo, f"the prepared branch cannot be used: {str(e)[:120]}")
+    heads = {(m["pr"], m["head"]) for m in take}
+    if tree == x["a_tree"] and {(m["pr"], m["head"]) for m in x["members"]} <= heads:
+        if not _checked_out(repo, x):
             return None
-        journal(repo, "prepared-used", branch=x["branch"])
-        return {"ok": True, "state": "prepared", "branch": x["branch"], "head": x["head"], "members": x["members"],
+        members, head = _join_late(repo, x, take, base, pol or policy(), push)
+        journal(repo, "prepared-used", branch=x["branch"], late=[m["pr"] for m in members[len(x["members"]):]])
+        return {"ok": True, "state": "prepared", "branch": x["branch"], "head": head, "members": members,
                 "left": [], "work": x["work"]}
     drop_prepared(repo, "main is not the tested batch, or a member's head changed")
     return None
@@ -1782,7 +1826,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
                                      for m in c["take"] if (m["pr"], m["head"]) in bad_heads]
     rep["collected"] = [m["pr"] for m in take]
     journal_left(repo, rows, rep["left"])
-    pre = _waited_prepared(repo, gh, take, base, sleep) if take else None   # G19.476: built while the last was tested
+    pre = _waited_prepared(repo, gh, take, base, sleep, pol, push) if take else None   # G19.476: built while the last was tested
     builder = _first_prepared(pre, builder)
     sig = sorted(m["head"] for m in take) + [gh.base_head(base) if hasattr(gh, "base_head") else ""]
     if not pre and (early := _first_stop(repo, gh, rep, take, rows, pol, base, sig)):
@@ -1877,7 +1921,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
                 # only the part that owns no failed test takes new members: halves stay as they are for the search
                 new = newly_green(repo, gh, pol, max_n, only, rep, parts[0]) if parts[1] is named else []
                 at = after_ahead(ahead, queue)      # a half already tested goes first: green, it merges at once
-                queue[at:at] = _apart(repo, gh, pol, max_n, only, rep, splits) + [(parts[0] + new, splits + 1), (parts[1], splits + 1)]
+                queue[at:at] = _apart(repo, gh, pol, max_n, only, rep, [(parts[0] + new, splits + 1), (parts[1], splits + 1)], splits + 1)
             else:                                      # alone, and no failing test is its own: main's red or a flake
                 stopped.append({"pr": members[0]["pr"], "why": found.get("why") or "no failing test is its own",
                                 "log": log[-30:], "twice": twice, "member": members[0], "batch": n})
@@ -1891,8 +1935,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         rest = [m for m in members if m["pr"] != bad["pr"]]
         if rest:
             at = after_ahead(ahead, queue)
-            queue[at:at] = [(rest + ([] if splits else newly_green(repo, gh, pol, max_n, only, rep, rest)), splits)] \
-                + _apart(repo, gh, pol, max_n, only, rep, splits)
+            queue[at:at] = _rest_groups(repo, gh, pol, max_n, only, rep, rest, splits)
     settle_ahead(repo, gh, rep, ahead)
     for s in [s for s in stopped if s.get("twice")]:
         if rep["merged"]:           # the others passed that test on the same main: alone with it, red twice, it is this PR's
@@ -2101,25 +2144,38 @@ def conflict_lines(c):
             f"(over {CONFLICT_ALARM_MIN} min is an alarm; the keeper joins them first: fieldkit/lifecycle/conflictjoin.py)"]
 
 
+def status(repo=".", gh=None):
+    rows = read_journal(repo)
+    last = [r for r in rows if r["kind"] in ("built", "ci", "merged", "dropped", "stopped", "gate-refused")][-8:]
+    from . import batchwatch
+    tell_shared_files(repo, rows)
+    found = _lost_or_why(gh, repo) if gh else {"lost": [], "not_checked": []}
+    return {"ok": not found["not_checked"], "rows": len(rows), "last": last,
+            "left_out": [r for r in rows if r["kind"] == "left-out"][-10:], "run": batchwatch.last_run(),
+            "left_per_file": left_per_file(rows), "refusals": open_refusals(repo), "conflicting": conflicting(gh) if gh else None, "company_left": company_left(repo), **found}
+
+
+def left_per_file(rows, day=None):
+    """G19.569 step 5: how many changes were left out today, per file named in the `left-out` rows. -> {file: count}"""
+    day = day or time.strftime("%Y-%m-%d")
+    out = {}
+    for r in rows:
+        if r["kind"] == "left-out" and str(r.get("at") or "").startswith(day):
+            for f in set(r.get("files") or []):
+                out[f] = out.get(f, 0) + 1
+    return dict(sorted(out.items(), key=lambda kv: -kv[1]))
+
+
+left_out_by_file = left_per_file
+
 FILE_TOLD_AT = 5
 
 
-def left_out_by_file(rows, day=None):
-    """G19.569: {file: changes left out on `day`} from the journal's left-out rows, most first."""
-    day = day or _now()[:10]
-    n = {}
-    for r in rows:
-        if r.get("kind") == "left-out" and str(r.get("at", "")).startswith(day):
-            for f in set(r.get("files") or []):
-                n[f] = n.get(f, 0) + 1
-    return dict(sorted(n.items(), key=lambda kv: (-kv[1], kv[0])))
-
-
 def tell_shared_files(repo, rows, tell=None):
-    """-> the files named FILE_TOLD_AT times today and not yet said to Zero; each is said once a day."""
-    day = _now()[:10]
+    """G19.569 step 5: -> the files named FILE_TOLD_AT times today and not yet said to Zero; each is said once a day."""
+    day = time.strftime("%Y-%m-%d")
     said = {r.get("file") for r in rows if r.get("kind") == "file-told" and str(r.get("at", "")).startswith(day)}
-    counts = left_out_by_file(rows, day)
+    counts = left_per_file(rows, day)
     due = [f for f, c in counts.items() if c >= FILE_TOLD_AT and f not in said]
     for f in due:
         say = tell or (lambda t: _tell_zero(repo, t))
@@ -2127,17 +2183,6 @@ def tell_shared_files(repo, rows, tell=None):
                "give it a merge rule (fieldkit/method/mergedriver.py FILES)"):
             journal(repo, "file-told", file=f)
     return due
-
-
-def status(repo=".", gh=None):
-    rows = read_journal(repo)
-    tell_shared_files(repo, rows)
-    last = [r for r in rows if r["kind"] in ("built", "ci", "merged", "dropped", "stopped", "gate-refused")][-8:]
-    from . import batchwatch
-    found = _lost_or_why(gh, repo) if gh else {"lost": [], "not_checked": []}
-    return {"ok": not found["not_checked"], "rows": len(rows), "last": last,
-            "left_out": [r for r in rows if r["kind"] == "left-out"][-10:], "left_out_files": left_out_by_file(rows), "run": batchwatch.last_run(),
-            "refusals": open_refusals(repo), "conflicting": conflicting(gh) if gh else None, "company_left": company_left(repo), **found}
 
 
 def _status_gh(repo):
@@ -2166,7 +2211,7 @@ def _run_lines(run):
 def status_lines(d):
     out = [f"{x['kind']} {json.dumps({k: v for k, v in x.items() if k != 'kind'})}" for x in d["last"]] or ["no batch yet"]
     out += _lost_lines(d) + list(d.get("refusals") or []) + conflict_lines(d.get("conflicting")) + _run_lines(d.get("run"))
-    out += [f"left out today for {f}: {c} change(s)" for f, c in (d.get("left_out_files") or {}).items()]
+    out += [f"left out today: {n}x {f}" for f, n in (d.get("left_per_file") or {}).items()]
     out += [f"#{pr} waits {m} min more for company (counted now from its first sight)" for pr, m in (d.get("company_left") or {}).items()]
     return out
 

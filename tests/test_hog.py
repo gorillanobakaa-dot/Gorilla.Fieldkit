@@ -685,7 +685,7 @@ def test_observe_walks_the_child_tree_once_a_minute_unless_a_pid_is_printed(monk
     walks = []
 
     class Sess:
-        pid = 1
+        pid = 2_000_000_001
 
         def create_time(self):
             return 5.0

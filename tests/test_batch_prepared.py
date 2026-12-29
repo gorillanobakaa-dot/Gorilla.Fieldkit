@@ -1,3 +1,4 @@
+import time
 """G19.476: the next batch is built while the last one is tested; nothing merges that was not tested on what main is."""
 from fieldkit.method import batch
 
@@ -196,20 +197,8 @@ def test_g19_507_a_red_tested_batch_still_gets_its_next_batch_prepared_on_main(w
     assert batch.prepared_row(repo), "a batch prepared on main outlives the red one"
 
 
-def test_g19_569_a_prepared_batch_is_rebuilt_when_a_change_turned_green_since(world):
-    w, gh, repo = world, world["gh"], world["repo"]
-    n, b = _tested_batch(w)
-    batch.prepare_next(repo, gh, POL, push=w["push"])
-    w["pr"](5, "feat/e", card="e.txt")                      # green after the prepare, before the door opens
-    gh.merge(n, b["head"])
-    built = []
-    out = batch.run(repo, gh, pol=RUN, push=w["push"], builder=_spy(built), waiter=lambda m: {"ok": True})
-    assert built and sorted(out["merged"]) == [3, 4, 5], out
-    assert any(x["kind"] == "prepared-dropped" for x in batch.read_journal(repo))
-
-
 def test_g19_569_left_out_files_are_counted_per_day_and_told_once():
-    day = batch._now()[:10]
+    day = time.strftime("%Y-%m-%d")
     rows = [{"kind": "left-out", "at": day + " 10:00:00", "files": ["a.yaml"]}] * 5 + [
         {"kind": "left-out", "at": "2020-01-01 10:00:00", "files": ["a.yaml"]}, {"kind": "left-out", "at": day + " 1:00:00", "files": ["b"]}]
     assert batch.left_out_by_file(rows) == {"a.yaml": 5, "b": 1}

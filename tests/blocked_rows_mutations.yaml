@@ -21,7 +21,7 @@
   swap: ["    return \"a day passed: the reason is checked again\" if now - last >= AGAIN_AFTER_TRIES_S else \"\"", "    return \"\""]
   why: "a row two jobs called blocked is never looked at again"
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["    over = released(p, r[\"row\"], mine.get(\"blocked_why\") or \"\") if mine.get(\"blocked_open\") else \"\"", "    over = \"\""]
+  swap: ["    over = released(p, r[\"row\"], why) if mine.get(\"blocked_open\") else _release_over(p, why)", "    over = \"\""]
   why: "the pull request the reason names merges and the row still waits (G19.181 waited two days)"
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["\"blocked_n\": n, \"blocked_at\": now, \"blocked_open\": not released(p, r[\"row\"], why)}", "\"blocked_n\": n, \"blocked_at\": now, \"blocked_open\": True}"]
