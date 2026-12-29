@@ -1,5 +1,6 @@
 """e2e: `fieldkit models bench plan` and `models preset` on this OS, with the real host reader. LM Studio is not on the runner:
 a small loopback server answers the one question the plan asks it (which models are installed)."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import subprocess
 import sys

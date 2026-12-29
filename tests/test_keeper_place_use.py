@@ -30,3 +30,14 @@ def test_the_status_line_says_the_share(monkeypatch):
     monkeypatch.setattr(routing, "running", lambda led: [])
     line = keeper.place_use_line({"a": job("10:00:00", "11:00:00"), "b": job("11:00:00", "11:36:00")}, NOW, cap=4)
     assert line == "job places used in the last 2 h: 20 % (96 of 480 place-minutes)"
+
+
+def test_g19_554_step6_the_standing_number_names_the_last_day_and_the_average():
+    st = {"place_days": [{"at": 1, "pct": 50, "rows": 3, "used": 240, "offered": 480},
+                         {"at": 2, "pct": 90, "rows": 3, "used": 432, "offered": 480}]}
+    assert keeper.place_day_line(st) == ("job places, last counted day: 90 % (432 of 480 place-minutes); "
+                                         "target 80 %; 2-day average 70 %")
+
+
+def test_g19_554_step6_says_so_before_the_first_day_is_counted():
+    assert "not counted yet" in keeper.place_day_line({})

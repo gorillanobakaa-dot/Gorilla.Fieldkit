@@ -61,6 +61,19 @@ def runs(*items):
     return {"workflow_runs": [{"id": i, "name": n, "status": s, "conclusion": c} for i, n, s, c in items]}
 
 
+def test_update_refused_for_a_member_of_an_open_batch(monkeypatch):
+    """G19.468: a member of a batch still in its tests gets no update; a request outside any batch does."""
+    from fieldkit.method import batch
+    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0: [{"kind": "opened", "pr": 50, "members": [5]}])
+    a = Actor()
+    r = ghact.update(5, "acme/App", gh=Reader({"repos/acme/App/pulls/5": pr(5, ms="behind", head="h5"),
+                                               "repos/acme/App/compare/": {"behind_by": 2}}), act=a)
+    assert r["result"] == "refused" and "still being tested" in r["why"] and r["next"] == "fk gh pr 50" and not a.did
+    r = ghact.update(9, "acme/App", gh=Reader({"repos/acme/App/pulls/9": pr(9, ms="behind", head="h9"),
+                                               "repos/acme/App/compare/": {"behind_by": 2}}), act=a)
+    assert r["result"] == "done" and a.did == [("update_branch", 9, "h9")]
+
+
 def test_rerun_refuses_a_waiting_run_it_is_not_a_failure():
     a = Actor()
     r = ghact.rerun(7, "acme/App", gh=Reader({"repos/acme/App/pulls/7": pr(7),

@@ -41,7 +41,7 @@ class Fake:
     def handoff_of(self, t): return "/h/HANDOFF.md"
     def room(self, obj, detail): self.rooms.append(detail)
     def watch_findings(self, led): return []
-    def watch_act(self, found, led): self.acted.append(found)
+    def watch_act(self, found, led, unsaid=()): self.acted.append(found)
     def timer_off(self): self.timer_calls.append("off"); return "removed"
     def timer_on(self): self.timer_calls.append("on"); return "installed"
 
@@ -105,8 +105,8 @@ def test_red_parked_or_not_own_starts_nothing(env):
     env.parked_set = {"fix/y"}
     env.led = {"T-1": ledger_row("T-1", "done", "/b", "/w", branch="fix/z")}
     r = keeper.tick(env, CFG, NOW)
-    assert env.started == [] and env.counted == ["fix/z"]
-    assert any("red-unproven:10" in a["key"] for a in r["actions"]) or env.acted, "an unattributed red goes to the wake rule"
+    assert env.counted == ["fix/z"]
+    assert not any("red-unproven" in a["key"] for a in r["actions"]), "an unproven red is a job, no note to Zero"
 
 
 def test_died_with_work_restarts_once_in_its_own_worktree_then_parks(env, tmp_path):
@@ -964,3 +964,14 @@ def test_g19_497_a_batch_run_that_still_works_gets_no_second_run_beside_it(monke
     d = batchwatch.decide(prs, parked=lambda b: False, now=1060, alive=lambda pid: pid == 4242)
     assert d["action"] == "none" and "never two batches at once" in d["why"], d
     assert batchwatch.decide(prs, parked=lambda b: False, now=1060, alive=lambda pid: False)["action"] == "run"
+
+
+def test_g19_550_approved_item_no_plan_row_names_is_counted_and_said(env, tmp_path):
+    p = Approved(tmp_path)
+    p.items = [approved_item(707), approved_item(724)]
+    p.plan_row_texts = lambda: ["state: OPEN\nRow G19.326 waits for inbox 724 (the owner's order)"]
+    keeper.tick(p, APPROVED_CFG, now=1_000_000.0 + 90_000)
+    assert keeper.load_state().get("unnamed_approved") == [707]
+    from fieldkit.lifecycle import approvedgap
+    assert "707" in approvedgap.line([707]) and approvedgap.line([]) == ""
+    assert approvedgap.named_numbers(["inbox items 707, 709 and 723"]) == {707, 709, 723}

@@ -12,3 +12,8 @@
 - file: fieldkit/autopilot/toolrouter.py
   swap: ["(\"breaker\", _breaker), (\"answer-first\", _answer_first))", "(\"answer-first\", _answer_first))"]
   why: "the PreToolUse hook enforces the breaker"
+- file: fieldkit/autopilot/breaker.py
+  swap:
+  - '                "row, then go on: change the call (any different call re-arms the breaker) or read the last result "'
+  - '                "row, then stop. "'
+  why: the refusal names the next step (G19.283 W47, owner yes inbox 706)

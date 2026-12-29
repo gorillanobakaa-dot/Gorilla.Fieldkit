@@ -16,3 +16,14 @@ def test_no_red_no_minutes():
     rows = [{"kind": "opened", "pr": 10, "members": [1], "at": "2026-12-28 10:00:00"},
             {"kind": "merged", "pr": 10, "members": [1], "at": "2026-12-28 10:20:00"}]
     assert batch.red_to_merge_minutes(rows) == []
+
+
+def test_minutes_verb_prints_the_median(tmp_path, monkeypatch, capsys):
+    rows = [
+        {"kind": "opened", "pr": 10, "members": [1], "at": "2026-12-28 10:00:00"},
+        {"kind": "ci", "pr": 10, "state": "red", "at": "2026-12-28 10:30:00"},
+        {"kind": "merged", "pr": 11, "members": [1], "at": "2026-12-28 11:00:00"},
+    ]
+    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0: rows)
+    assert batch.main(["minutes", "--repo", str(tmp_path)]) == 0
+    assert "median 30.0 min" in capsys.readouterr().out

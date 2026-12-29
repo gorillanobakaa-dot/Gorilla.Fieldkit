@@ -131,3 +131,20 @@ def test_g19_494_an_answer_about_other_rows_never_labels_this_one():
     assert ended and ended[0] == "J1", "the case is there: a job of two rows ended done and said nothing of F4"
     assert slotfill._last_job_says(P(), led, row, rows, False, False, ended, 100) == ("", False)
     assert "answered_job" not in rows["F4"], "no answer was recorded for a row the job never named"
+
+
+def test_g19_494_a_row_waiting_for_the_release_is_counted_apart():
+    class P:
+        def plan_rows(self):
+            return [{"row": "A1", "state": "PARTLY", "what": "x. Left: waits for the release."},
+                    {"row": "A2", "state": "PARTLY", "what": "plain work"}]
+    assert slotfill.idle_reasons(P(), {}, {"led": {}, "now": 0}) == "1 other, 1 waits for the release" or \
+        slotfill.idle_reasons(P(), {}, {"led": {}, "now": 0}) == "1 waits for the release, 1 other"
+
+
+def test_g19_515_idle_line_counts_rows_marking_steps_open():
+    class P:
+        def plan_rows(self):
+            return [{"row": "F1", "state": "OPEN", "open": ["4. OPEN: x"]}, {"row": "F2", "state": "OPEN"}]
+    out = slotfill.idle_reasons(P(), {}, {"led": {}, "now": 0})
+    assert out.endswith("; 1 of the waiting rows mark steps open in their file")

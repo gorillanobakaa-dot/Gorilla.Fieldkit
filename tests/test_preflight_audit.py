@@ -115,3 +115,15 @@ def test_e2e_smoke_gate_names_the_command_that_fails(tmp_path):
     found = e2esmoke.gate(r)
     assert found and "no-such-verb-xyz" in found
     assert e2esmoke.gate(repo(tmp_path / "ok", spec=SPEC)) is None
+
+
+def test_a_gate_module_only_the_branch_has_runs_from_the_branch_code(tmp_path):
+    """F29: a branch that adds a gate module the installed program lacks still has that gate run, from its own code."""
+    pkg = tmp_path / "fieldkit" / "method"
+    pkg.mkdir(parents=True)
+    (tmp_path / "fieldkit" / "__init__.py").write_text("", encoding="utf-8")
+    (pkg / "__init__.py").write_text("", encoding="utf-8")
+    (pkg / "branchonlygate.py").write_text("def gate(root):\n    return 'branch gate ran'\n", encoding="utf-8")
+    assert not sp._own_tree(tmp_path)
+    ok, said, _ = sp._run_fn({"id": "x", "fn": "fieldkit.method.branchonlygate:gate"}, tmp_path)
+    assert not ok and "branch gate ran" in said      # not "No module named fieldkit.method.branchonlygate"

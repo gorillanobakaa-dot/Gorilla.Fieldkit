@@ -245,7 +245,7 @@ PROVIDERS = [
        home("S", ".claude/projects"), home("S", ".claude/sessions"), home("S", ".claude/todos"),
        home("S", ".claude/file-history"), home("S", ".claude/plans"), at("shell-snapshots", home("S", ".claude/shell-snapshots")),
        home("S", ".claude/history.jsonl"), home("C", ".claude/settings.json"), home("K", ".claude/.credentials.json"),
-       home("X", ".claude/statsig"), home("E", ".claude/plugins"), home("C", ".claude/agents"), home("C", ".claude/skills"),
+       home("X", ".claude/statsig"), home("E", ".claude/plugins"), home("C", ".claude/agents"), home("C", ".claude/skills"),  # telemetry-ok: names another tool's local folder so the cleaner can find it; nothing is sent
        home("X", ".claude/ide"), home("B", ".claude/local"), home("B", ".local/bin/claude*"), home("B", ".local/share/claude"),
        at("cache", (ALL, "X", "{XCACHE}/claude")), (ALL, "X", "{XCACHE}/claude-cli-nodejs"), at("cli-cache", ("w", "X", "{LOCAL}/claude-cli-nodejs")),
        (ALL, "X", "{TEMP}/claude"), (ALL, "X", "{TEMP}/claude-*"),

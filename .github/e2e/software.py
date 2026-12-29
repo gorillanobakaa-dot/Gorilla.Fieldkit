@@ -1,4 +1,5 @@
 """End to end (P79): `fieldkit software` runs every wave-1 verb with a harmless program on Windows and Linux."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

@@ -5,6 +5,7 @@ Claude Code's hook (`python -m fieldkit.tokens.rotate --stop-hook`) and Antigrav
 row of a plan this script writes itself (2026-12-24: it asked for a row of the real plan, and turned red the day that
 plan had no free row left); the row is leased (`fieldkit next-order leases`), given back (`release`), and an owner's own
 chat is never held back. No GitHub call is needed: a failed open-PR read keeps nothing from working."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

@@ -59,3 +59,21 @@ def test_output_lines_keep_one_shard_and_turn_the_other_system_off():
     assert "matrix_windows=[1, 2, 3, 4]" in ciplan.output_lines(pl, "")
     got = ciplan.output_lines(pl, "windows:2")
     assert got == ["n_windows=4", "matrix_windows=[2]", "n_ubuntu=0", "matrix_ubuntu=[1]"]
+
+
+def _r(name, status, concl=None):
+    return {"name": name, "status": status, "conclusion": concl}
+
+
+def test_first_copy_to_end_with_a_result_is_the_result():
+    from fieldkit.method import train
+    n = "shard (windows-latest, 2)"
+    base = [_r("shard (ubuntu-latest, 1)", "completed", "success"), _r("shard (windows-latest, 1)", "completed", "success")]
+    wf = [{"name": "tests", "status": "in_progress", "event": "workflow_dispatch"}]
+    # copy green, slow original still running: green, the running copy is no re-run
+    assert train.ci_verdict(base + [_r(n, "in_progress"), _r(n, "completed", "success")], "a" * 40,
+                            need=(), workflows=wf)[0] == "green"
+    # copy red while the original still runs: wait for the original
+    assert train.ci_verdict(base + [_r(n, "in_progress"), _r(n, "completed", "failure")], "a" * 40, need=())[0] == "pending"
+    # both ended red: red
+    assert train.ci_verdict(base + [_r(n, "completed", "failure")] * 2, "a" * 40, need=())[0] == "red"

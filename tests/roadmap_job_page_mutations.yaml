@@ -1,7 +1,7 @@
 # `fk roadmap` in a folder with no project shows the newest job's page and its file (G19.504):
 #   fieldkit mutate --plan tests/roadmap_job_page_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_roadmap.py
 - file: fieldkit/roadmap/cli.py
-  swap: ["    page = None if typed else newest_job_page(folder)", "    page = None"]
+  swap: ["    page = None if typed or root else newest_job_page(folder)", "    page = None"]
   why: the home folder shows three empty stages again
 - file: fieldkit/roadmap/cli.py
   swap: ["    if (folder / FILE).exists() or guess_stages(folder)[1] != \"empty\":", "    if (folder / FILE).exists():"]
@@ -18,3 +18,6 @@
 - file: fieldkit/roadmap/cli.py
   swap: ["                row.update(_refresh_plan_copy(job))", "                pass"]
   why: "G19.504: the master plan copy beside the roadmap page is not refreshed with it (the owner copy goes stale)"
+- file: fieldkit/roadmap/cli.py
+  swap: ["    root = None if typed else checkout_of(folder)", "    root = None"]
+  why: "G19.506: the home folder shows another project's job page, not the checkout's roadmap"

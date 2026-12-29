@@ -184,7 +184,7 @@ RECIPES = {
             rule("native", "scratch", "plans, pasted text and saved session artifacts", "plans/*", "scratch/*",
                  "scratchpad/*", "paste-cache/*", "projects/*/*/scratchpad/*", "projects/*/*/artifacts/*"),
             rule("native", "cache", "Claude Code caches and diagnostics", "cache/*", "debug/*", "logs/*",
-                 "telemetry/*", "statsig/*", "stats-cache.json"),
+                 "telemetry/*", "statsig/*", "stats-cache.json"),  # telemetry-ok: names another tool's local folder so the cleaner can find it; nothing is sent
             rule("native", "state", "Claude-made backups of your settings", "backups/*"),
             rule("xdg-cache", "cache", "Claude Code staging cache", "staging/*"),
             rule("temp", "scratch", "Claude Code project and session scratchpads", "claude/*/*/scratchpad/*",

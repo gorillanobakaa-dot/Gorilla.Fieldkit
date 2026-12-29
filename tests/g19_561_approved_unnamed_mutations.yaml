@@ -1,0 +1,7 @@
+# fieldkit guard -- python -m fieldkit mutate --plan tests/g19_561_approved_unnamed_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_lifecycle_keeper.py -k g19_550
+- file: fieldkit/lifecycle/approvedgap.py
+  swap: ["                  if int(it[\"n\"]) not in named and", "                  if int(it[\"n\"]) in named and"]
+  why: an approved item that a row names is said, and one no row names is not
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["    st[\"unnamed_approved\"] = gap\n", "    st[\"unnamed_approved\"] = []\n"]
+  why: the keeper status no longer counts the approved items nobody works

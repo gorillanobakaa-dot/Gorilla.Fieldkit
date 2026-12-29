@@ -1,6 +1,7 @@
 """e2e (G9.15): the real `fieldkit ff-ftl-repair | ff-manifest-verify | ff-lesson-preflight | kernel-preflight |
 size-dupfuncs | net-webrtc-diag` entry points on this OS, each against a small fixture that is wrong and then right:
 exit 3 with the finding named, exit 0 after the repair, nothing written by a dry run, line endings kept."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import hashlib
 import json
 import subprocess

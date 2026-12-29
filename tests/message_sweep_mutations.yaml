@@ -49,3 +49,9 @@
   - 'idle or idle_of(n), root)'
   - 'idle, root)'
   why: every window and watch of the sweep holds a place for two minutes again
+- file: fieldkit/ui/message_rules.yaml
+  swap:
+  - '  busy:       {internal-code:'
+  - '  busy-off:   {internal-code:'
+  why: G19.546 a running program whose name holds a plan code fails the merge batch again, at random
+  tests: tests/test_message_sweep.py

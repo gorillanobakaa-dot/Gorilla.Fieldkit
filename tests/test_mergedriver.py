@@ -733,3 +733,58 @@ def test_g19_457_the_real_push_check_list_is_cut_into_every_entry_it_has():
     assert md._parses(real, "preflight")
     twice = real.replace("file_only_reasons:\n", 'file_only_reasons:\n  test_zero_fold.py: "said twice"\n')
     assert not md._parses(twice, "preflight")                          # YAML would keep one and drop the other
+
+
+def test_g19_457_two_jobs_that_each_add_a_goal_or_an_undo_note_merge(tmp_path):
+    for path, top, one, two in (("fieldkit/desk/goals.yaml", "goals", "  one:\n  - a\n", "  two:\n  - b\n"),
+                                ("fieldkit/desk/undo_marks.yaml", "cannot_undo", "  one: a\n", "  two: b\n")):
+        assert md.kind_of(path) is not None
+        base = f"{top}:\n  emerge: x\n  zed: y\n".replace("emerge: x", "emerge:\n  - x" if top == "goals" else "emerge: x")
+        ours = base.replace("  zed:", one + "  zed:")
+        theirs = base.replace("  zed:", two + "  zed:")
+        rc, out = _merge(tmp_path, path, base, ours, theirs)
+        assert rc == 0 and "  one:" in out and "  two:" in out and "<<<<" not in out
+
+
+def mistakes_repo(repo):
+    """The real mistake records, committed on main of the test clone."""
+    rel = "fieldkit/method/mistakes.yaml"
+    (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / rel, repo / rel)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "the mistake records")
+    return repo / rel
+
+
+def mistake_record(mid):
+    """One more mistake record at the END of the file: where every repair writes its own."""
+    def edit(w):
+        p = w / "fieldkit/method/mistakes.yaml"
+        t = p.read_text("utf-8")
+        t = t if t.endswith("\n") else t + "\n"
+        new = f"  - id: {mid}\n    seen:\n    - 'a test'\n    what_happened: 'repeat {mid}'\n    status: open\n"
+        p.write_bytes((t + new).encode("utf-8"))
+    return edit
+
+
+def test_two_repairs_that_each_add_a_mistake_record_at_the_end_merge(repo):
+    """2026-12-29: bundles left pull requests out 16 times in one day for "a real conflict in
+    fieldkit/method/mistakes.yaml": every repair adds its record at the end of that one file."""
+    f = mistakes_repo(repo)
+    ids = [r["id"] for r in yaml.safe_load(f.read_text("utf-8"))["entries"]]
+    branch(repo, "a", mistake_record("zz.first-repair"))
+    branch(repo, "b", mistake_record("zz.second-repair"))
+    git(repo, "merge", "-q", "--no-edit", "a")
+    r = git(repo, "merge", "--no-edit", "b", check=False)
+    assert r.returncode == 0, r.stdout + r.stderr                      # without the driver: CONFLICT at the end
+    text = f.read_text("utf-8")
+    after = [r["id"] for r in yaml.safe_load(text)["entries"]]
+    assert "<<<<<<<" not in text and sorted(after) == sorted(ids + ["zz.first-repair", "zz.second-repair"])
+    assert [i for i in after if not i.startswith("zz.")] == ids        # no record of main moved
+    assert git(repo, "status", "--porcelain").stdout == ""
+
+
+def test_the_mistake_records_are_given_to_the_merge_tool():
+    assert md.kind_of("fieldkit/method/mistakes.yaml") == "mistakes"
+    lines = (ROOT / ".gitattributes").read_text("utf-8").splitlines()
+    assert "fieldkit/method/mistakes.yaml merge=fieldkit-generated" in lines

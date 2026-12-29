@@ -1,0 +1,8 @@
+# G19.301: every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/ship_refs_whole_list_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ship_refs.py
+- file: fieldkit/method/shiprefs.py
+  swap:
+  - 'BULK_LIMIT = 1_000_000'
+  - 'BULK_LIMIT = 5000'
+  why: past 5000 pull requests every remote branch is asked alone, one GitHub call each
+  tests: [tests/test_ship_refs.py]

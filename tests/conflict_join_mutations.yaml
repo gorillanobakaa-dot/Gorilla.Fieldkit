@@ -33,3 +33,15 @@
   - '    return all(tag in ("equal", "insert") for tag, *_ in ops)'
   - '    return True'
   why: G19.480 a conflict where a side changed or removed a line is joined by keeping both
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if p.get("mergeable") != "CONFLICTING" or is_batch_pr(p):'
+  - '        if True:'
+  tests: [tests/test_g19_480_conflicting.py::test_counts_conflicting_and_oldest_age_and_alarms_over_an_hour]
+  why: G19.480 step 5 the status counts changes that do not conflict
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        if tries.get(key, 1 if key in st["done"] else 0) >= CONFLICT_TRIES or _no_job_needed(p, pr, ctx, conflict=True):'
+  - '        if key in st["done"] or _no_job_needed(p, pr, ctx, conflict=True):'
+  tests: [tests/test_conflict_join.py::test_g19_480_an_ended_job_with_the_same_head_is_offered_again_until_the_tries_are_used]
+  why: G19.480 step 3 a repair job that ended with the head unchanged is never offered again

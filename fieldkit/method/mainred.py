@@ -292,6 +292,40 @@ def _bisect_line(b, later=False):
     return []
 
 
+RECORD_OS = {"ubuntu-latest": "Linux", "windows-latest": "Windows", "macos-latest": "macOS"}
+
+
+def records_of(jobs, attempt=1):
+    """Pure: -> the saved record of each failed test machine, by the name tests.yml uploads it under. The record is
+    kept when the run log is not (2026-12-29 00:55: GitHub refused the log of a red run of main twice and the failed
+    test stood unnamed for an hour; the record named the one test file that machine ran)."""
+    found = (re.fullmatch(r"shard \(([\w.-]+), (\d+)\)", j or "") for j in jobs or [])
+    return [f"test-pass-{RECORD_OS[m.group(1)]}-{m.group(2)}-attempt-{attempt}" for m in found if m and m.group(1) in RECORD_OS]
+
+
+def _record_line(r):
+    """-> the line that says how to name the failed test without the run log, [] when no test machine failed."""
+    recs = records_of(r.get("failed_jobs"), int(r.get("newest_attempt") or 1))
+    run = re.search(r"/actions/runs/(\d+)", r.get("newest_url") or "")
+    if not recs or not run:
+        return []
+    return ["log refused or empty? read the failed machine's saved record, never ask for the log twice: "
+            f"gh run download {run.group(1)} -n {recs[0]} -D FOLDER (reuse.json files_run = the test files it ran, "
+            "proof.json nodes = the tests that passed; the one missing failed)"
+            + (f"; other failed machines: {', '.join(recs[1:])}" if recs[1:] else "")]
+
+
+def _kept_line(r):
+    """G19.535 step 5: -> the line that names the kept output of the failed jobs (any workflow, any system), read BEFORE
+    the run log; [] when no job failed or the run is unknown."""
+    run = re.search(r"/actions/runs/(\d+)", r.get("newest_url") or "")
+    if not r.get("failed_jobs") or not run:
+        return []
+    return [f"read the kept output of the failed jobs FIRST, the run log second: gh run download {run.group(1)} "
+            f"--pattern 'output-*' --pattern 'fieldkit-pytest-*' -D FOLDER (one file per script, the whole output; "
+            f"the failed test's name and error stand in it)"]
+
+
 def _failed_line(r):
     """-> the line of the failed jobs, [] when `r` does not carry them (a state that was not read from GitHub)."""
     if "failed_jobs" not in r:
@@ -312,7 +346,7 @@ def describe(r):
     return [f"main: RED since {r['first_red'][:8]} (last green {r['last_green'][:8] or 'not in the last 200 runs'})",
             f"batch: commits {r['last_green'][:8] or '?'}..{r['first_red'][:8]}, {len(r.get('merges') or [])} merge(s)",
             f"broken by one of: {who}", *_bisect_line(r.get("bisect") or {}, later_red(r)), r["url"],
-            *_failed_line(r),
+            *_failed_line(r), *_kept_line(r), *_record_line(r),
             *([f"read this one FIRST, the newest red ({r['newest_red'][:8]}); the first red may be repaired already and a "
                f"later merge may be the cause: {r.get('newest_url', '')}"] if later_red(r) else [])]
 
@@ -392,6 +426,31 @@ def rerun_due(r, seen):
     return m.group(1) if m and f"rerun:{m.group(1)}" not in seen else ""
 
 
+BATCH_SAME_MIN = 6        # G19.529 step 4: a batch red on main's job this close to main's red is main's fault
+
+
+def batch_same_job(main_jobs, main_at, batches, window_s=BATCH_SAME_MIN * 60):
+    """Pure: -> [(batch branch, [job names])] for each red batch that failed a job main failed too, within window_s of
+    main's red (2026-12-28 20:33: a batch of 11 went red on the very job main had failed). `batches`: dicts with
+    branch, jobs (failed job names) and at (epoch seconds). Names the job, never only the count."""
+    mine = set(main_jobs or [])
+    return [(b.get("branch", ""), sorted(mine & set(b.get("jobs") or []))) for b in batches or []
+            if mine & set(b.get("jobs") or []) and abs(float(b.get("at", 0)) - float(main_at)) <= window_s]
+
+
+def _say_batches(r, seen, ctx):
+    """ONE line per red run of main when a red batch failed the same job within BATCH_SAME_MIN minutes."""
+    sha = r.get("newest_red")
+    same = batch_same_job(r.get("failed_jobs"), r.get("red_at", 0), r.get("batch_runs"))
+    if not sha or not same or f"told:batch:{sha}" in seen:
+        return
+    seen[f"told:batch:{sha}"] = ctx["now"]
+    ctx["wake"].append({"key": f"mainred-batch:{sha}", "state": "RED", "whole": True,
+                        "line": f"main is red at {sha[:8]} and {len(same)} batch(es) went red within {BATCH_SAME_MIN} min "
+                                "on the same job: " + "; ".join(f"{b} on {', '.join(j)}" for b, j in same),
+                        "next": "fieldkit ci mainred; repair main first, the batches fail on its fault"})
+
+
 def _say_failed_jobs(r, seen, ctx):
     """G19.174: ONE line to Zero per red run of main, with EVERY failed job, also while a fix job runs: a fix of one
     job does not repair the other (2026-12-26: the second failed job stood unread for two hours). A run GitHub did not
@@ -417,6 +476,7 @@ def _said_red(r, cfg, seen, ctx):
             seen.pop(k)
         return
     _say_failed_jobs(r, seen, ctx)
+    _say_batches(r, seen, ctx)
     t0 = seen.setdefault(key, ctx["now"])
     if ctx["now"] - t0 < float(cfg.get("said_after_min", 15)) * 60 or f"told:{key}" in seen:
         return

@@ -366,10 +366,10 @@ def run_server_once(monkeypatch, tmp_path, mb):
 
 
 def test_a_server_over_its_budget_ends_and_leaves_the_reason(tmp_path, monkeypatch):
-    d = run_server_once(monkeypatch, tmp_path, [61.2])
-    assert d["calls"] == 1 and d["ended"] == f"61 MB resident, over its {server.CEILING_MB} MB budget" and d["past"] == []
-    d = run_server_once(monkeypatch, tmp_path, [61.2])
-    assert d["past"] == [[1, f"61 MB resident, over its {server.CEILING_MB} MB budget"]]
+    d = run_server_once(monkeypatch, tmp_path, [91.2])
+    assert d["calls"] == 1 and d["ended"] == f"91 MB resident, over its {server.CEILING_MB} MB budget" and d["past"] == []
+    d = run_server_once(monkeypatch, tmp_path, [91.2])
+    assert d["past"] == [[1, f"91 MB resident, over its {server.CEILING_MB} MB budget"]]
 
 
 def test_a_server_under_its_budget_goes_on_answering(tmp_path, monkeypatch):

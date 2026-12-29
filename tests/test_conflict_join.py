@@ -162,3 +162,13 @@ def test_g19_480_a_changed_line_stays_a_conflict(tmp_path):
     _g(tmp_path, "commit", "-qam", "two")
     _g(tmp_path, "merge", "--no-commit", "side")
     assert not mergeproof._keep_both(str(tmp_path), "t.py")
+
+
+def test_g19_480_an_ended_job_with_the_same_head_is_offered_again_until_the_tries_are_used(started):
+    key = f"conflict:{PR['headRefName']}:{PR['headRefOid']}"
+    port, st = Port(False), {"done": {key: "then", "join:" + key: "then"}, "conflict_tries": {key: 1}}
+    _round(port, st)
+    assert len(started) == 1, "a job ended and left the head as it was: it is offered again"
+    st["conflict_tries"][key] = keeper.CONFLICT_TRIES
+    _round(port, st)
+    assert len(started) == 1, "the tries are used: no further job for this head"

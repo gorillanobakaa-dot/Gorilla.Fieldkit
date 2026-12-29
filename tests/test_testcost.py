@@ -105,15 +105,17 @@ def test_a_deleted_file_that_no_test_names_is_not_called_untested(repo):
     assert testcost.plan(repo, paths=["fieldkit/lonely.py"])["unmapped"] == ["fieldkit/lonely.py"]
 
 
-def test_hook_computes_tree_key_only_for_local_suite_modes():
+def test_hook_asks_testcost_once_for_key_seen_and_staged():
+    # G19.519 step 3 (2026-12-29): the key, the full-suite pass on it and the covering tests are ONE start
+    # (`testcost hookstate`), not three. The key is still the tree the tests see (passed_files reads it).
     hook = (ROOT / "hooks" / "pre-commit").read_text(encoding="utf-8")
-    guard = 'if [ -n "$FIELDKIT_LOCAL_TESTS" ] || [ -n "$FIELDKIT_FULL_SUITE" ]; then'
-    key = "-m fieldkit.testcost key"
-    assert hook.count(key) == 1
-    assert key in hook.split(guard, 1)[1].split("\nfi", 1)[0]
-    assert hook.index(key) < hook.index("fieldkit.testcost seen full-suite")
-    assert "fieldkit.testcost staged" in hook
-    assert "fieldkit privacy scan . --git" in hook
+    assert hook.count("-m fieldkit.testcost hookstate") == 1
+    assert hook.index("-m fieldkit.testcost hookstate") < hook.index('"$SEEN" = 1')
+    for old in ("-m fieldkit.testcost key", "fieldkit.testcost staged", "fieldkit.testcost seen"):
+        assert old not in hook, old
+    assert "-m fieldkit.method.hookrun tail" in hook      # the privacy scan runs inside this one program
+    hookrun = (ROOT / "fieldkit" / "method" / "hookrun.py").read_text(encoding="utf-8")
+    assert '_cli("privacy", "scan", ".", "--git")' in hookrun
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="needs git")

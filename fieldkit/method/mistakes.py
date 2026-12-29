@@ -81,7 +81,7 @@ def waiting(data=None):
     data = load() if data is None else data
     return [(str(e.get("id")), str(e.get("status"))) for e in data.get("entries") or [] if e.get("status") != "verified"]
 
-def new(mid, path=None, today=None):
+def new(mid, path=None, today=None, what=""):
     """Append the blank template as entry MID; -> the entry. ValueError for a bad or taken id."""
     from ..core import settings
     import yaml
@@ -92,7 +92,7 @@ def new(mid, path=None, today=None):
     if any(e.get("id") == mid for e in data.get("entries") or []):
         raise ValueError(f"{mid} is already recorded: add today's evidence to its seen list")
     day = today or time.strftime("%Y-%m-%d %H:%M")
-    entry = {"id": mid, "seen": [f"{day} EVIDENCE: job id, PR or log line"], "what_happened": "", "cost": "",
+    entry = {"id": mid, "seen": [f"{day} EVIDENCE: job id, PR or log line"], "what_happened": what, "cost": "",
              "rule_that_existed": "", "why_it_was_skipped": "other", "barriers": {k: "" for k in BARRIERS},
              "every_project": ["fieldkit"], "ships_in": "", "status": "open"}
     text = re.sub(r"^entries:\s*\[\]\s*$", "entries:", p.read_text(encoding="utf-8"), flags=re.M)
@@ -156,6 +156,13 @@ def dont_check(rules=None, root=None, projects=None):
             out.append({"id": Path(f).parent.name, "why": f"projects/{Path(f).parent.name}/project.yaml does not link "
                                                           f"{DONT_REF} in its cookbook: list"})
     return out
+
+
+def entries_gate(root):
+    """Push gate: the mistakes library of THIS branch is sound. -> "" or the findings. 2026-12-29, pull request 4253:
+    an entry whose id had no area went red in two e2e jobs after the push; this answers before it."""
+    f = Path(root) / "fieldkit" / "method" / "mistakes.yaml"
+    return "; ".join(f"{x['id']}: {x['why']}" for x in check(load(f))) if f.is_file() else ""
 
 
 def dont_gate(root):
@@ -225,6 +232,34 @@ def dont_brief(text, path=None):
              or any(x.lower() in low for x in (head.get("when_editing") or {}).get(a) or [])]
     return _dont_block(areas, dont_load(path), "DON'T / DO for this job (" + ", ".join(areas) + "; measured roadblocks of "
                        "this harness; a change that does one of these is sent back):") if areas else ""
+
+
+_FILE_WORD = re.compile(r"[\w./-]+\.(?:py|yaml|yml|md|sh|ps1|rs|json)\b")
+_VERB_WORD = re.compile(r"\b(?:fieldkit|fk)\s+([a-z][\w-]+(?:\s+[a-z][\w-]+)?)")
+
+
+def _rule_tokens(text):
+    """-> the lower-case tokens of `text` that can name a rule: file paths, their names and stems, `ship push`."""
+    toks = set()
+    for f in _FILE_WORD.findall(text):
+        base = f.rsplit("/", 1)[-1]
+        toks.update({f, base, base.rsplit(".", 1)[0]})
+    for v in _VERB_WORD.findall(text):
+        toks.update({v, v.split()[0]})
+    return {t.lower() for t in toks if len(t) >= 6}
+
+
+def rule_at(text, rules=None):
+    """-> `RULE id: its do line` for the one don't rule that names the file or command in `text`, else "" (G19.562).
+    A refusal or warning shows it at the moment of the action, so nobody reads the whole list first. The longest
+    token (path, file stem, `ship push`) found in a rule's id, dont or do line wins; no token found, no rule."""
+    try:
+        toks = _rule_tokens(str(text or "").replace("\\", "/"))
+        hays = [(r, " ".join(str(r.get(k) or "") for k in ("id", "dont", "do")).lower()) for r in (dont_load() if rules is None else rules)]
+        hits = [(len(t), r) for r, hay in hays for t in toks if t in hay]
+        return f"RULE {max(hits, key=lambda h: h[0])[1]['id']}: {max(hits, key=lambda h: h[0])[1]['do']}" if hits else ""
+    except Exception:  # noqa: BLE001 - a hint never stops a refusal
+        return ""
 
 
 def dont_lines(words=(), rules=None):

@@ -883,7 +883,7 @@ def test_g17_87_the_idle_line_names_a_row_two_jobs_called_blocked(env, tmp_path)
     _blocked_twice(env)
     keeper.tick(env, CFG, NOW + 600)
     msg = _idle_line(env, NOW + 600)
-    assert "1 " + slotfill.WAITS_BLOCKED in msg, msg
+    assert "1 " + slotfill.blocked_on("owner-command") in msg and "waits for the owner" in msg, msg   # G19.527: the door is named
 
 
 def test_a_merged_part_pr_notes_the_row_and_leaves_it_open(env, tmp_path):
@@ -1570,6 +1570,40 @@ def test_an_answered_row_whose_text_changed_is_new_work(env):
     assert _f4(env)
 
 
+@pytest.mark.parametrize("note, blocked", [
+    ("G19.252 stays PARTLY: verified, not complete", False),
+    ("Result: G19.483 is not complete, and I changed nothing", False),
+    ("G19.496 stays PARTLY (verify found it not complete; no code written)", False),
+    ("G19.253 is still PARTLY on main, not DONE", False),
+    ("G19.481 PARTLY: merged code and tests on main (cd7f8f7da)", False),
+    ("F4 stays PARTLY: a Linux start is missing. No edit", True),
+    ("G19.231 stays PARTLY: open items 7-9 need the installed keeper check and an owner inbox number", True),
+    ("G19.165 PARTLY: round three merged on main; missing: public release containing it", True),
+    ("push-gate-timeout", True)])
+def test_g19_515_a_job_that_only_says_partly_and_names_no_block_did_not_block_its_row(note, blocked):
+    """2026-12-28 14:08: eight of 22 "blocked" rows had a verify job that said "stays PARTLY" and stopped, as ordered."""
+    t = {"status": "blocked", "brief": "row-F4.md", "note": note}
+    assert bool(slotfill.said_blocked(("J", t), "F4")) is blocked
+    assert slotfill.only_partly(note) is not blocked
+
+
+def test_g19_515_nothing_left_on_a_row_with_open_steps_gets_one_more_job_with_the_steps(env):
+    """2026-12-28 13:39: 4 of 8 places free; seven rows with OPEN steps waited on a job's "nothing left to do"."""
+    body = "---\nstate: PARTLY\n---\nA thing.\n\nSteps\n1. DONE: code.\n2. OPEN: write the test.\n3. OPEN: the next public release carries it.\n"
+    assert slotfill.row_of_text("G19.900", body)["open"] == ["2. OPEN: write the test."], "the release step is no work for a job"
+    assert slotfill.row_of_text("G19.900", body.replace("2. OPEN", "2. DONE"))["open"] == []
+    rows = _answered_once(env, "already fixed on main; no change needed")
+    here = env.plan_rows()
+    env.plan_rows = lambda: [dict(r, open=["2. OPEN: write the test."]) if r["row"] == "F4" else r for r in here]
+    st = _run(env, rows, 60)
+    assert len(_f4(env)) == 1 and "- 2. OPEN: write the test." in _f4(env)[0].read_text(encoding="utf-8")
+    assert st["rows"]["F4"].get("open_mark"), "the mark outlives the start of the job"
+    env.led["J2"] = dict(env.led["J1"], at="2026-12-24 15:10:00")
+    st["rows"]["F4"].update(job="J2", verify=1.0)
+    _run(env, st["rows"], 120)
+    assert len(_f4(env)) == 1, "the same answer again waits: never job after job"
+
+
 def test_a_job_that_says_the_row_is_still_open_answered_nothing(env):
     _run(env, _answered_once(env, "ROWS: F4=open"), 60)
     assert _f4(env)
@@ -1640,3 +1674,75 @@ def test_g19_265_the_keeper_answers_a_read_the_job_asked_for(tmp_path):
     assert asked == [("run", "7"), ("pull request", "9")]
     out = (tmp_path / "needs-answers.txt").read_text(encoding="utf-8")
     assert 'pull request 9 = {"state": "MERGED"}' in out and "run 7 = unreadable" in out
+
+
+def test_g19_456_a_hold_inside_the_slot_fill_rule_says_its_reason(monkeypatch):
+    """Each early return of the rule (queue first, queue start took a place) writes why into slots_next."""
+    class P:
+        def __init__(self, queue):
+            self.q = queue
+
+        def queue(self, f):
+            return self.q
+
+    for queue, actions, want in ((["a.md"], [], slotfill.HELD_FOR_QUEUE),
+                                 ([], [{"rule": "queue_start", "ok": True}], slotfill.HELD_FOR_QUEUE_START)):
+        st = {"queue": {}, "done": {}}
+        assert slotfill.rule_slot_fill(P(queue), {}, st, {"actions": actions, "led": {}}) == []
+        assert st["slots_next"] == want
+
+def test_g19_231_an_answered_inbox_item_in_the_reason_frees_the_row():
+    """G19.231 (8): "blocked: inbox 649" ends when the owner approved or closed item 649."""
+    class P:
+        answered = {"649"}
+        def inbox_answered(self, n): return n in self.answered
+        def pr_merged(self, n): return {"state": "OPEN"}
+        def on_main(self, commit="", paths=()): return "no"
+    assert "inbox item 649" in slotfill.released(P(), "G1.1", "waits for inbox 649")
+    assert slotfill.released(P(), "G1.1", "waits for inbox 650") == ""
+
+
+def test_g19_527_the_idle_line_says_who_a_blocked_row_waits_for():
+    class P:
+        def plan_rows(self):
+            return [{"row": n, "state": "PARTLY", "what": "x"} for n in ("A1", "A2", "A3", "A4", "A5")]
+    why = {"A1": "owner-inbox-722", "A2": "waits for a public release carrying PR 3814", "A5": "owner-decision",
+           "A3": "waits for run 52155039126 (green proofs run on main)", "A4": "needs-windows-run"}
+    st = {"slot_waits": {n: slotfill.WAITS_BLOCKED for n in why}, "rows": {n: {"blocked_why": w} for n, w in why.items()}}
+    msg = slotfill.idle_reasons(P(), st, {"led": {}, "now": 0})
+    assert msg.startswith("2 blocked, said twice: waits for the owner"), msg
+    assert "1 blocked, said twice: waits for the public release" in msg
+    assert "1 blocked, said twice: waits for a green proofs run on main" in msg
+    assert f"1 {slotfill.WAITS_BLOCKED}" in msg, "a reason that names no door keeps the old words"
+    assert slotfill.blocked_on("") == slotfill.blocked_on(None) == slotfill.WAITS_BLOCKED
+
+
+def test_g19_527_step3_rows_waiting_only_outside_raise_no_idle_alarm():
+    class P:
+        def plan_rows(self):
+            return [{"row": n, "state": "PARTLY", "what": "x"} for n in ("A1", "A2")]
+    def counts(why):
+        st = {"slot_waits": {n: slotfill.WAITS_BLOCKED for n in why}, "rows": {n: {"blocked_why": w} for n, w in why.items()}}
+        return (slotfill.idle_reasons(P(), st, {"led": {}, "now": 0}), st["idle_counts"])[1]
+    assert slotfill.only_outside(counts({"A1": "owner-inbox-1", "A2": "waits for a public release"}))
+    assert not slotfill.only_outside(counts({"A1": "owner-inbox-1", "A2": "needs-windows-run"}))
+    assert not slotfill.only_outside({})
+
+
+def test_g19_548_a_refused_group_is_asked_again_row_by_row(env):
+    """Step 4: any refusal of the job start (lint, model, parked) that the group-wide check did not foresee is asked again per row."""
+    rows = "".join(f"| R{i} | Fieldkit | TODO | {i} | Row number {i} of the plan |\n" for i in range(1, 6))
+    env.status.write_text(STATUS.split("| E10")[0] + rows, encoding="utf-8")
+    env.free = 2
+    real, asked = env.start, []
+
+    def start(brief, **kw):
+        if Path(brief).name.count("-R") > 1:               # a group brief names several rows
+            asked.append(Path(brief).name)
+            raise ValueError("brief refused because of R2")
+        return real(brief, **kw)
+    env.start = start
+    cfg = {**CFG, "rules": {**CFG["rules"], "slot_fill": {"enabled": True, "rows_per_job": 3}}}
+    keeper.tick(env, cfg, NOW)
+    assert asked, "the case is there: a group brief was refused"
+    assert [b.name for b, _ in env.started] == ["row-R1.md", "row-R2.md"], "the refused group is split; its rows start alone"

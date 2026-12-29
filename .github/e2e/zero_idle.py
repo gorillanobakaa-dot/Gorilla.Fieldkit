@@ -1,5 +1,6 @@
 """e2e (I-60): on a fresh install, the real `fieldkit zero` entry points on this OS never take the seat from a Zero
 whose process runs, even long after its lease lapsed; once that process is gone, only the named 2IC takes it."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

@@ -2,24 +2,28 @@
 # ends_by: program = code ends the wait by itself; job = the keeper starts a job; person = a reader must act (G19.254).
 # A kind that says its note again names repeat_min and after_repeat: what happens when the second note finds the same state (G19.246).
 # A kind is the word before the first ":" of a wake key. tests/test_wakes_named.py fails on a kind that is not here.
+# code: module:function that does the ending with no reader; tests/test_wakes_named.py resolves it. Every program or job kind now names its code.
 kinds:
-  slots-empty: {ends_by: job, how: "slot filler refills free places from the oldest open rows", repeat_min: 60, after_repeat: "the alarm ladder: voice and owner inbox, at most once an hour"}
+  slots-empty: {ends_by: job, code: "fieldkit.lifecycle.keeper:refill", how: "slot filler refills free places from the oldest open rows", repeat_min: 60, after_repeat: "the alarm ladder: voice and owner inbox, at most once an hour"}
   aar: {ends_by: person, how: "a person fills in the draft after-action review; the inbox holds one item for it"}
-  batchred: {ends_by: job, how: "a repair job starts for the red batch"}
-  ghost: {ends_by: program, how: "the keeper drops a record proven gone"}
-  unmerged: {ends_by: job, how: "a job finishes the unmerged branch"}
-  stale_checkout: {ends_by: job, how: "one repair job after repair_after_min"}
+  batchred: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_red_fix", how: "a repair job starts for the red batch"}
+  ghost: {ends_by: program, code: "fieldkit.lifecycle.keeper:rule_batch_join", how: "the keeper drops a record proven gone"}
+  unmerged: {ends_by: job, code: "fieldkit.lifecycle.keeper:_green_unmerged", how: "a job finishes the unmerged branch"}
+  stale_checkout: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_stale_checkout", how: "one repair job after repair_after_min"}
   timer_failed: {ends_by: person, how: "a person restores the timer; the inbox holds one item for it, not a wake line per round"}
-  red-unproven: {ends_by: job, how: "a whole run is started and read"}
-  rotating: {ends_by: program, how: "the successor session starts the rotation"}
+  red-unproven: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_red_fix", how: "no note is sent: rule_red_fix starts the fix job that judges the red"}
+  rotating: {ends_by: program, code: "fieldkit.lifecycle.keeper:rule_silent_child", how: "the successor session starts the rotation"}
   silent: {ends_by: person, how: "a person checks the silent seat; the inbox holds one item, and the keeper says it once a day"}
-  hung: {ends_by: program, how: "the stall watch ends the proven-hung tree"}
-  approved: {ends_by: job, how: "a brief file is written for a session, then inbox done"}
-  stale: {ends_by: job, how: "permanence findings get a tidy job"}
-  tidy: {ends_by: job, how: "fieldkit tidy plan"}
-  price: {ends_by: job, how: "a plan row re-reads the price page"}
-  unpriced: {ends_by: job, how: "a row adds the price"}
-  stuck: {ends_by: job, how: "repair job for the pull request"}
-  died: {ends_by: job, how: "died_restart rule"}
-  unhandled: {ends_by: job, how: "headless job when old"}
-  stalled: {ends_by: job, how: "headless job when old"}
+  hung: {ends_by: program, code: "fieldkit.lifecycle.keeper:rule_prompt_hung", how: "the stall watch ends the proven-hung tree"}
+  approved: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_approved_stale", how: "a brief file is written for a session, then inbox done"}
+  rulefail: {ends_by: person, how: "a keeper rule failed three rounds in a row: Zero or a repair row fixes the rule; the count restarts at its first pass"}
+  approved-unnamed: {ends_by: person, how: "Zero writes a plan row that names the inbox item, or marks the item done"}
+  stale: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_permanence", how: "permanence findings get a tidy job"}
+  tidy: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_tidy", how: "fieldkit tidy plan"}
+  price: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_price_check", how: "a plan row re-reads the price page"}
+  unpriced: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_price_check", how: "a row adds the price"}
+  stuck: {ends_by: job, code: "fieldkit.lifecycle.keeper:_stuck_look", how: "repair job for the pull request"}
+  died: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_died_restart", how: "died_restart rule"}
+  done: {ends_by: program, code: "fieldkit.lifecycle.slotfill:rule_plan_flip", how: "a finished job is marked on its plan row by the keeper, and the after-action draft records it; no line goes to Zero"}
+  unhandled: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_wake", how: "headless wake job when old; no line to Zero while the job can start"}
+  stalled: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_wake", how: "headless job when old"}

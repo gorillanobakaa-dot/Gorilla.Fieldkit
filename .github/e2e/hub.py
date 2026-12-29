@@ -1,6 +1,7 @@
 """e2e: the real `fieldkit hub` entry point on this OS against a small Hub that checks signatures the way
 src/hub/src/members.rs does: status says UP, say is signed and accepted, read hands over the lines after the cursor
 and nothing twice, a wrong key is refused, and with the Hub gone status says DOWN with a NEXT line."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import hashlib
 import hmac
 import os

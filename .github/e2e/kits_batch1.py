@@ -1,5 +1,6 @@
 """End to end on the runner's own system: every kit that claims it starts through `fieldkit kit`, and the file
 checks give a real answer on real files."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import subprocess
 import sys
 import tempfile

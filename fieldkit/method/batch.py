@@ -37,6 +37,7 @@ Never: force-push, hand-resolve a conflict, batch a red or parked PR, bisect an 
 batch.yaml. Exit 0 done, 3 refused or left something out (with why), 2 bad usage.
 """
 import argparse
+import calendar
 import hashlib
 import json
 import math
@@ -112,6 +113,9 @@ def journal(repo, kind, **kw):
     row = dict(kw, kind=kind, at=_now())
     with (mp.state_dir(repo) / JOURNAL).open("a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(row, sort_keys=True) + "\n")
+    if kind == "merged":                    # the rows this merge finishes and the places they held: looked at now
+        from ..lifecycle import keeper
+        keeper.merge_done()
     return row
 
 
@@ -129,7 +133,7 @@ def read_journal(repo, last=0):
 # -- GitHub, through gh (a fake in the tests) --------------------------------------------------------------------------
 class BatchGH(train.GH):
     BFIELDS = ("number,title,headRefName,baseRefName,headRefOid,isDraft,createdAt,state,autoMergeRequest,"
-               "labels,mergeable")
+               "labels,mergeable,updatedAt")
 
     def batch_prs(self):
         # G19.251: 1000 = batch.yaml batch.max, one number; a full list means PRs past it wait for the next batch
@@ -378,6 +382,17 @@ def owner_files(paths):
     return [p for p in paths if hardlines.ENFORCING.search(p)]
 
 
+def owner_yes(owners, messages, text_of=None):
+    """True when a commit cites an approved inbox item (`Owner-approved: inbox N`) whose text names EVERY one of these
+    files: the push gate's own rule (method/ownerfiles.py). Such a change rides the train like any other.
+    G19.528, 2026-12-28: pull requests 4107 and 4125 carried the owner's yes, were green, and were left out of six
+    batches in 35 minutes; the line said which command merges them and nobody ran it. A yes the owner gave must not
+    need a second person to carry it; a change with no yes is left out as before (PR 2851, 2026-12-23)."""
+    from . import ownerfiles
+    text = (text_of or ownerfiles.approved_text)({int(n) for n in ownerfiles.CITED.findall(messages or "")})
+    return bool(owners) and all(f in text for f in owners)
+
+
 def merge_member(work, member, pol, who, verify=True):
     """Merge one PR head into the checked-out batch branch. -> {"ok": True, "regenerated": [...]} or
     {"ok": False, "why", "files"}; on a refusal the tree is back as it was (merge --abort). verify=False: the commit
@@ -469,21 +484,46 @@ def refused_alone(work, start, branch, joined, pol, who, base, said):
     files the refusal names are asked; when it names none, every member. -> [(member, the gates' words)].
     G18.94, 2026-12-23 14:26: a batch of 13 was refused for the proof rows of two members. The refusal stopped the
     whole batch and named nobody, and the next run built the same 13 again: 25 minutes a round, nothing merged."""
+    named = named_by(work, start, joined, said)
+    asked = [(m, _alone(work, start, branch, m, pol, who, base)) for m in named or joined]
+    bad = [(m, why) for m, why in asked if why and "TimeoutExpired" not in why]   # a busy machine is not the member's fault
+    return bad or only_together(named, joined, asked, said)
+
+
+def named_by(work, start, joined, said):
+    """The members that change a file the refusal's words name."""
     files = {m["pr"]: mp._git(work, "diff", "--name-only", f"{start}...{_ref(m)}").split() for m in joined}
-    named = [m for m in joined if any(f in said for f in files[m["pr"]])]
-    bad = []
-    for m in named or joined:
-        mp._git(work, *_no_hooks(work), "checkout", "--quiet", "-B", branch, start)
-        if merge_member(work, m, pol, who, verify=False)["ok"]:
-            ok, why = _gate(work, base)
-            if not ok and "TimeoutExpired" not in why:    # a busy machine is not the member's fault
-                bad.append((m, why))
-    return bad
+    return [m for m in joined if any(f in said for f in files[m["pr"]])]
+
+
+def _alone(work, start, branch, m, pol, who, base):
+    """The gates' words for one member alone on the base; '' when they pass it or it could not be joined."""
+    mp._git(work, *_no_hooks(work), "checkout", "--quiet", "-B", branch, start)
+    if not merge_member(work, m, pol, who, verify=False)["ok"]:
+        return ""
+    ok, why = _gate(work, base)
+    return "" if ok else why
+
+
+GATE_ALONE = "alone on today's main the gates a push runs refuse it"
+GATE_TOGETHER = ("alone on today's main the gates pass it; joined with the other changes of the batch they refuse the "
+                 "batch and name a file this change changes, so it waits for the next batch and the rest merges")
+
+
+def only_together(named, joined, asked, said):
+    """Nobody is refused alone, yet the joined batch is: the members whose files the refusal names leave, the rest
+    merges. Never when the refusal names every member or an ask got no clean answer (nobody is put out on a guess).
+    G19.510, 2026-12-28 12:11-12:34: one change moved a plan row a rule on main named as proof; each of 16 changes was
+    green alone, the batch was refused three times in 23 minutes and merged nothing."""
+    if not named or len(named) == len(joined) or any(why for _, why in asked):
+        return []
+    return [(dict(m, what=GATE_TOGETHER), said) for m in named]
 
 
 def _refused_here(work, before, seen, gaps, base):
     """Why a member that merged cleanly still may not ride: {} when it may."""
-    if owners := owner_files(mp._git(work, "diff", "--name-only", before, "HEAD").splitlines()):
+    owners = owner_files(mp._git(work, "diff", "--name-only", before, "HEAD").splitlines())
+    if owners and not owner_yes(owners, mp._git(work, "log", f"{before}..HEAD", "--format=%B")):
         return {"why": f"changes {', '.join(owners)}: the train never takes a file only the owner changes; "
                        "`fieldkit ship ci-wait PR --merge` merges it when an approved inbox item names the file"}
     new = [x for x in gaps(work, base) if x not in seen]
@@ -1173,6 +1213,7 @@ def drop_member(repo, gh, rep, bad, n, found, log):
     row = _drop_repair_row(bad, found)
     gh.comment(bad["pr"], f"Dropped from {f'batch PR #{n}' if n else 'the batch being built'}: "
                           f"{found.get('what') or 'it fails joined with the others'} ({found.get('how')}). "
+                          f"{train.kept_hint(bad.get('head') or bad['branch'])}"
                           f"The keeper starts a repair job for it (row {row}); its new commit joins a later batch. Brief: {brief.name} in the clone's git folder (fieldkit/)"   # never a local path
                           "\n\n```\n" + "\n".join(log[-25:]) + "\n```")
     rep["dropped"].append({"pr": bad["pr"], "how": found.get("how"), "runs": found.get("runs", 0), "brief": str(brief)})
@@ -1245,12 +1286,41 @@ def _dropped_heads(rows, gates=None):
             and not (gates and x.get("how") == GATE_DROP and x.get("gates") != gates)}
 
 
+def _searching_heads(rows):
+    """{(pr, head)} of members of a red batch whose culprit is not known: they stay out of every new batch until that
+    search ends (G19.520 step 4). The search ends when a batch with the member merged (`merged`), or the member is
+    dropped (`dropped`). 2026-12-28, batch PR 4077: the red was called unproven, and the next batch (PR 4079) was built
+    at 17:13 with the same head of PR 4008 that the red had named no culprit for."""
+    out = {}
+    for x in rows:
+        if x["kind"] == "searching":
+            out.update({pr: head for pr, head in x.get("heads") or []})
+        elif x["kind"] == "merged":
+            for pr in x.get("members") or []:
+                out.pop(pr, None)
+        elif x["kind"] == "dropped":
+            out.pop(x.get("pr"), None)
+    return {(pr, head) for pr, head in out.items()}
+
+
+def note_search(repo, n, members, found):
+    """G19.520 step 4: a red whose culprit is not known opens a search for its members (no branch in the caller)."""
+    if found["state"] != "culprit":
+        journal(repo, "searching", pr=n, members=[m["pr"] for m in members],
+                heads=[[m["pr"], m["head"]] for m in members], state=found["state"])
+
+
+def _held_heads(rows, repo):
+    """Heads no new batch takes: dropped at this gate list, or still in an unfinished search (G19.520 step 4)."""
+    return _dropped_heads(rows, gates_sig(repo)) | _searching_heads(rows)
+
+
 def newly_green(repo, gh, pol, max_n, only, rep, group):
     """The PRs that turned green while the red batch was on CI: the rebuilt batch pays a whole CI run anyway, so it
     takes them too. A PR this run has already seen never comes in again, so the run still ends.
     2026-12-24: a batch was rebuilt with 2 members while 18 green PRs waited for the run after it."""
     room = (max_n or pol.get("max") or 50) - len(group)
-    bad = _dropped_heads(read_journal(repo), gates_sig(repo))
+    bad = _held_heads(read_journal(repo), repo)
     new = [m for m in collect(gh, pol, max_n, only=only)["take"]
            if m["pr"] not in rep["collected"] and (m["pr"], m["head"]) not in bad][:max(0, room)]
     rep["collected"] += [m["pr"] for m in new]
@@ -1295,6 +1365,23 @@ def open_half(repo, gh, ahead, queue, splits, mk, base, pol, rep):
     return n
 
 
+def open_halves(repo, gh, ahead, queue, splits, mk, base, pol, rep):
+    """G19.568: every waiting group of the same search level (the halves and the bundle of green changes that are not in
+    the search) is built and opened now, not only the first; one that cannot be built ahead goes in turn."""
+    for i in range(len(queue)):
+        if queue[i][1] != splits:
+            break
+        open_half(repo, gh, ahead, queue[i:], splits, mk, base, pol, rep)
+
+
+def _apart(repo, gh, pol, max_n, only, rep, splits):
+    """G19.568: while a red bundle is searched, the green changes that are NOT its members go into ONE new bundle of their
+    own, built and tested beside the halves, never behind them. 2026-12-29 14:01-14:45: a red bundle was searched one
+    member at a time while 17 to 18 green changes waited. -> [] or [(that bundle, splits + 1)]."""
+    new = newly_green(repo, gh, pol, max_n, only, rep, [])
+    return [(new, splits + 1)] if new else []
+
+
 def _base_head(gh, base):
     return gh.base_head(base) if hasattr(gh, "base_head") else None
 
@@ -1304,15 +1391,31 @@ def after_ahead(ahead, queue):
     return int(bool(queue and ahead.get(_key(queue[0][0]))))
 
 
+def _red_ahead(gh, hit):
+    return bool(hit and hit.get("head") and hasattr(gh, "ci_state") and gh.ci_state(hit["head"])[0] == "red")
+
+
+def _unless_pushed(gh, hit):
+    """-> the batch built ahead, or None (closed) when a member has another head on GitHub now than the batch holds."""
+    moved = [m for m in (hit or {}).get("members") or []
+             if m.get("head") and (gh.pr(m["pr"]) or {}).get("headRefOid") not in (None, m["head"])]
+    if moved:
+        gh.close(hit["ahead_pr"], "Closed by the merge train: a member was pushed again since this batch was built "
+                                  "ahead. Its members go into a new batch at their new heads.")
+    return None if moved else hit
+
+
 def built_ahead(gh, ahead, group, mk, base="main"):
     """-> the batch of this group: the one opened ahead when its members are the same and main stands where it stood,
     else a new build. Main moved: the batch built ahead may conflict with it and was tested without it, so it is
     closed and built again (a head that cannot be read counts as moved). One that holds some of these members with
     others is closed too."""
-    hit = ahead.pop(_key(group), None)
+    hit = _unless_pushed(gh, ahead.pop(_key(group), None))     # G19.507 step 5: a pushed member: build at its new head
     now = _base_head(gh, base)
     if hit and now and hit["base_was"] == now:
         return hit
+    if _red_ahead(gh, hit):
+        return hit             # G19.507 step 3: its red run is the verdict (main moving cannot turn it green): no second run
     mine = set(_key(group))
     for b in [hit] + [ahead.pop(k) for k in [k for k, b in ahead.items() if b and mine & set(k)]]:
         if b:
@@ -1395,6 +1498,8 @@ def prepared_row(repo):
 def drop_prepared(repo, why):
     """The prepared batch is thrown away (its branch stays on GitHub, nothing opens it). -> True when there was one."""
     x = prepared_row(repo)
+    if x and why.startswith("the tested batch") and x.get("a_head") == mp.rev(repo, "refs/remotes/origin/main"):
+        return False                                     # G19.507 step 4: built on main, a red batch does not take it
     if x:
         journal(repo, "prepared-dropped", branch=x["branch"], why=why)
     return bool(x)
@@ -1431,17 +1536,33 @@ def prepare_next(repo, gh, pol=None, base="main", max_n=None, only=None, builder
     open nothing, write one `prepared` row. -> {"state", ...}. Nothing is merged that A's test did not cover: `prepared_for`
     uses the row only when main's tree is A's tree."""
     pol = pol or policy()
-    a = next((p for p in gh.batch_prs() if is_batch_pr(p)), None)
-    if not a or gh.required_ok(a["headRefOid"], pol.get("need_checks") or train.NEED_OS)[0] == "red":
+    a, red = _tested_or_main(repo, gh, pol, base)
+    if not a:
         return {"state": "no-open-batch"}
     have = prepared_row(repo)
-    inside = _members_of(repo, a["number"])
-    take = _prepare_take(repo, collect_unmerged(repo, gh, pol, max_n, only, base)["take"], inside)
+    take = _prepare_take(repo, collect_unmerged(repo, gh, pol, max_n, only, base)["take"], _members_of(repo, a["number"]))
+    if red:
+        take = [m for m in take if (m["pr"], m["head"]) not in _held_heads(read_journal(repo), repo)]
     if _prepared_holds(have, a, take):
         return {"state": "already-prepared", "branch": have["branch"]}
     drop_prepared(repo, "the tested batch changed, or more pull requests are green now")
     work = work or train.clone_for(repo, PREPARE_CLONE)            # never the holder's `batch-clone`: two programs, one clone
     return _build_prepared(repo, a, take, pol, builder, push, work) if take else {"state": "nothing-to-prepare"}
+
+
+def _tested_or_main(repo, gh, pol, base):
+    """-> (the open batch, False), or for a red one (main as its stand-in, True); (None, False) with no open batch."""
+    a = next((p for p in gh.batch_prs() if is_batch_pr(p)), None)
+    if a and gh.required_ok(a["headRefOid"], pol.get("need_checks") or train.NEED_OS)[0] == "red":
+        return _main_as_tested(repo, a, base), True       # G19.507 step 4: a red batch's search tests the next one too
+    return a, False
+
+
+def _main_as_tested(repo, a, base):
+    """A red batch `a` never merges, so the next batch stands on main: -> `a` with main's name and head, or None."""
+    mp._git(repo, "fetch", "--quiet", "origin", base, check=False)
+    head = mp.rev(repo, f"refs/remotes/origin/{base}")
+    return dict(a, headRefName=base, headRefOid=head) if head else None
 
 
 def next_name(repo, a):
@@ -1560,6 +1681,45 @@ def _last_refusal(last):
     return f" (last refusal: {' '.join(str(last.get('why') or last.get('state') or '').split())})"
 
 
+MAIN_FIX = "fix/main-"                   # the branch name of a repair of a red main (gate main-fix-lesson)
+
+
+def main_red_stop(gh, rep, take, base="main"):
+    """-> the run's answer when `base` fails a check every batch must pass and no member repairs it, else None.
+    2026-12-28 19:53 to 21:04: main was red on one check; the train built three batches of 11 to 30 finished changes
+    on it, each ran 20 to 30 minutes and failed on main's own fault ("main's failure, not counted"). An hour of
+    machines, nothing merged. A batch that holds a repair of main (branch fix/main-*) is built: it can be green."""
+    if not all(hasattr(gh, x) for x in ("required_checks", "failed_checks", "base_head")):
+        return None
+    red = sorted(set(gh.required_checks(base)) & set(gh.failed_checks(gh.base_head(base))))
+    if not red or any(str(m.get("branch", "")).startswith(MAIN_FIX) for m in take):
+        return None
+    if _main_outage(gh, base):
+        return None
+    why = f"waits for a green {base}: {base} is red on {', '.join(red)}"
+    return dict(rep, ok=False, state="main-red", left=rep["left"] + [{"pr": m["pr"], "why": why} for m in take],
+                next=f"{base} is red on {', '.join(red)}: no batch is built on it (it would fail on {base}'s own fault); "
+                     f"a repair of {base} (branch {MAIN_FIX}*) is taken at once: fieldkit ci mainred")
+
+
+def _main_outage(gh, base):
+    """G19.530 step 4: main's red is only the runner's own outage (strikes.infra on its failed log): the failed jobs are
+    re-run at once and the red is not read as main's fault. -> True when the red is an outage, else False (a log that
+    cannot be read is no proof: False, the batch is stopped as before)."""
+    if not (hasattr(gh, "failed_log") and hasattr(gh, "rerun_failed")):
+        return False
+    head = gh.base_head(base)
+    try:
+        log = gh.failed_log(head)
+    except Exception:  # noqa: BLE001 - an unreadable log is no outage proof
+        return False
+    lines = log.splitlines() if isinstance(log, str) else list(log or ())
+    if not strikes.infra(lines):
+        return False
+    gh.rerun_failed(head)
+    return True
+
+
 def _early_stop(repo, gh, rep, take, rows, pol, base, sig):
     """The answers that end a run before anything is built: the same refusal again, a lone PR (company wait, solo),
     fewer than two PRs. -> the run's answer, or None when the group is built."""
@@ -1577,6 +1737,11 @@ def _early_stop(repo, gh, rep, take, rows, pol, base, sig):
         return dict(rep, ok=False, state="nothing-to-batch",
                     next="fewer than 2 PRs are ready: push each with --auto and ci-wait one by one is the way")
     return None
+
+
+def _first_stop(repo, gh, rep, take, rows, pol, base, sig):
+    """Main's state is asked before every other early answer (G19.530): -> the run's answer, or None to build."""
+    return main_red_stop(gh, rep, take, base) or _early_stop(repo, gh, rep, take, rows, pol, base, sig)
 
 
 def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=None, builder=None, waiter=None,
@@ -1603,7 +1768,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
     c = collect_unmerged(repo, gh, pol, max_n, only, base)
     # a PR dropped at this head waits for a new commit: the same head would only fail again
     rows = read_journal(repo)
-    bad_heads = _dropped_heads(rows, gates_sig(repo))
+    bad_heads = _held_heads(rows, repo)
     take = [m for m in c["take"] if (m["pr"], m["head"]) not in bad_heads]
     rep["left"] = list(c["left"]) + [{"pr": m["pr"], "why": "dropped from a batch at this head: it needs a new commit"}
                                      for m in c["take"] if (m["pr"], m["head"]) in bad_heads]
@@ -1612,7 +1777,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
     pre = _waited_prepared(repo, gh, take, base, sleep) if take else None   # G19.476: built while the last was tested
     builder = _first_prepared(pre, builder)
     sig = sorted(m["head"] for m in take) + [gh.base_head(base) if hasattr(gh, "base_head") else ""]
-    if not pre and (early := _early_stop(repo, gh, rep, take, rows, pol, base, sig)):
+    if not pre and (early := _first_stop(repo, gh, rep, take, rows, pol, base, sig)):
         return early
     waiter = waiter or (lambda n: progress_wait(gh, n))
     queue, rnd, made, stopped, ahead = [(take, 0)], 0, stamp(), [], {}
@@ -1624,7 +1789,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         b = built_ahead(gh, ahead, group, mk, base)
         for x in b.get("refused", []):                 # G18.94: out at this head, told on its own PR with the gate's words
             drop_member(repo, gh, rep, x, None, {"how": GATE_DROP, "runs": 0, "failed": ["none: a gate of the push"],
-                                                 "what": "alone on today's main the gates a push runs refuse it"}, x["why"].split("; "))
+                                                 "what": x.get("what", GATE_ALONE)}, x["why"].split("; "))
         rep["left"] += [x for x in b.get("left", []) if x not in rep["left"]]
         r = {"round": rnd, "branch": b.get("branch"), "state": b.get("state")}
         rep["rounds"].append(r)
@@ -1653,7 +1818,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         note_opened(repo, n, b["branch"], members)
         gh.auto_merge(n, b["head"], base)              # GitHub merges it even if this process dies
         r["pr"] = n
-        open_half(repo, gh, ahead, queue, splits, lambda g: mk(g, "-ahead"), base, pol, rep)   # G19.507: tested at the same time
+        open_halves(repo, gh, ahead, queue, splits, lambda g: mk(g, "-ahead"), base, pol, rep)   # G19.507: tested at the same time
         res = waiter(n)
         r["ci"] = res.get("state") or ("green" if res.get("ok") else "red")
         journal(repo, "ci", pr=n, branch=b["branch"], state=r["ci"], tests=failed_names(res))
@@ -1690,6 +1855,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
             release_members(repo, gh, members, n, found.get("why", ""))
             return dict(rep, ok=False, state="infra", error=found.get("why"), next=found.get("next"), log=log[-30:])
         drop_prepared(repo, "the tested batch was red: its members change")
+        note_search(repo, n, members, found)
         if found["state"] != "culprit":
             gh.close(n, "Batch CI red: " + (f"split in halves to find the PR ({found.get('why', '')})"
                                             if len(members) > 1 else found.get("why", found["state"])))
@@ -1703,7 +1869,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
                 # only the part that owns no failed test takes new members: halves stay as they are for the search
                 new = newly_green(repo, gh, pol, max_n, only, rep, parts[0]) if parts[1] is named else []
                 at = after_ahead(ahead, queue)      # a half already tested goes first: green, it merges at once
-                queue[at:at] = [(parts[0] + new, splits + 1), (parts[1], splits + 1)]
+                queue[at:at] = _apart(repo, gh, pol, max_n, only, rep, splits) + [(parts[0] + new, splits + 1), (parts[1], splits + 1)]
             else:                                      # alone, and no failing test is its own: main's red or a flake
                 stopped.append({"pr": members[0]["pr"], "why": found.get("why") or "no failing test is its own",
                                 "log": log[-30:], "twice": twice, "member": members[0], "batch": n})
@@ -1716,7 +1882,9 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         gh.close(n, f"Batch CI red; culprit PR #{bad['pr']} dropped, the batch is rebuilt without it.")
         rest = [m for m in members if m["pr"] != bad["pr"]]
         if rest:
-            queue.insert(after_ahead(ahead, queue), (rest + ([] if splits else newly_green(repo, gh, pol, max_n, only, rep, rest)), splits))
+            at = after_ahead(ahead, queue)
+            queue[at:at] = [(rest + ([] if splits else newly_green(repo, gh, pol, max_n, only, rep, rest)), splits)] \
+                + _apart(repo, gh, pol, max_n, only, rep, splits)
     settle_ahead(repo, gh, rep, ahead)
     for s in [s for s in stopped if s.get("twice")]:
         if rep["merged"]:           # the others passed that test on the same main: alone with it, red twice, it is this PR's
@@ -1895,6 +2063,36 @@ def _lost_or_why(gh, repo):
         return {"lost": [], "not_checked": [{"pr": None, "why": " ".join(str(e).split()) or type(e).__name__}]}
 
 
+CONFLICT_ALARM_MIN = 60
+
+
+def conflicting(gh, now=None):
+    """G19.480 step 5: {count, oldest_min} of open finished changes GitHub calls CONFLICTING (age since GitHub last
+    touched the head); None when the list could not be read, which is not 'none conflict'."""
+    try:
+        prs = gh.batch_prs()
+    except (RuntimeError, OSError, ValueError, subprocess.SubprocessError):
+        return None
+    now = time.time() if now is None else now
+    ages = []
+    for p in prs or []:
+        if p.get("mergeable") != "CONFLICTING" or is_batch_pr(p):
+            continue
+        try:
+            ages.append(max(0, int((now - calendar.timegm(time.strptime(p["updatedAt"], "%Y-%m-%dT%H:%M:%SZ"))) / 60)))
+        except (KeyError, ValueError, TypeError):
+            ages.append(0)
+    return {"count": len(ages), "oldest_min": max(ages) if ages else 0}
+
+
+def conflict_lines(c):
+    if not c or not c["count"]:
+        return []
+    alarm = "ALARM: " if c["oldest_min"] > CONFLICT_ALARM_MIN else ""
+    return [f"{alarm}{c['count']} finished change(s) conflict with main; the oldest for {c['oldest_min']} min "
+            f"(over {CONFLICT_ALARM_MIN} min is an alarm; the keeper joins them first: fieldkit/lifecycle/conflictjoin.py)"]
+
+
 def status(repo=".", gh=None):
     rows = read_journal(repo)
     last = [r for r in rows if r["kind"] in ("built", "ci", "merged", "dropped", "stopped", "gate-refused")][-8:]
@@ -1902,7 +2100,7 @@ def status(repo=".", gh=None):
     found = _lost_or_why(gh, repo) if gh else {"lost": [], "not_checked": []}
     return {"ok": not found["not_checked"], "rows": len(rows), "last": last,
             "left_out": [r for r in rows if r["kind"] == "left-out"][-10:], "run": batchwatch.last_run(),
-            "refusals": open_refusals(repo), "company_left": company_left(repo), **found}
+            "refusals": open_refusals(repo), "conflicting": conflicting(gh) if gh else None, "company_left": company_left(repo), **found}
 
 
 def _status_gh(repo):
@@ -1930,7 +2128,7 @@ def _run_lines(run):
 
 def status_lines(d):
     out = [f"{x['kind']} {json.dumps({k: v for k, v in x.items() if k != 'kind'})}" for x in d["last"]] or ["no batch yet"]
-    out += _lost_lines(d) + list(d.get("refusals") or []) + _run_lines(d.get("run"))
+    out += _lost_lines(d) + list(d.get("refusals") or []) + conflict_lines(d.get("conflicting")) + _run_lines(d.get("run"))
     out += [f"#{pr} waits {m} min more for company (counted now from its first sight)" for pr, m in (d.get("company_left") or {}).items()]
     return out
 
@@ -1995,7 +2193,19 @@ def _show_lost(repo, n):
     return 0
 
 
+def _minutes(a):
+    """`batch minutes`: G19.507 step 2, one line from the journal (red_to_merge_minutes)."""
+    got = red_to_merge_minutes(read_journal(a.repo))
+    mins = sorted(m for _, m in got)
+    mid = mins[len(mins) // 2] if mins else None
+    r = {"ok": True, "members": len(got), "median_min": mid, "minutes": got}
+    emit(r, a.json, lambda d: [f"{d['members']} members merged after a red batch, median {d['median_min']} min"])
+    return 0
+
+
 def _status(a):
+    if a.verb == "minutes":
+        return _minutes(a)
     if a.lost:
         return _show_lost(a.repo, a.lost)
     r = status(a.repo, _status_gh(a.repo))
@@ -2005,7 +2215,7 @@ def _status(a):
 
 def main(argv=None, prog="fieldkit ship batch"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("verb", choices=["collect", "build", "run", "status", "select", "before-pr"])
+    ap.add_argument("verb", choices=["collect", "build", "run", "status", "select", "before-pr", "minutes"])
     ap.add_argument("--branches", nargs="+", help="local source branches for before-pr")
     ap.add_argument("--max", type=int, dest="max_n", help="at most N PRs in the batch")
     ap.add_argument("--only", type=int, nargs="*", help="only these PR numbers")
@@ -2019,7 +2229,7 @@ def main(argv=None, prog="fieldkit ship batch"):
             r = before_pr(a.repo, a.branches or [], a.base)
             emit(r, a.json, lines)
             return 0 if r["ok"] else 3
-        if a.verb == "status":
+        if a.verb in ("status", "minutes"):
             return _status(a)
         gh = BatchGH(a.repo)
         if a.verb == "collect":

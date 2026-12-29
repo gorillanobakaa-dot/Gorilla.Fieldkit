@@ -43,8 +43,10 @@ def test_a_resting_keeper_starts_the_batch_and_only_once(monkeypatch, capsys, tm
 
 def test_a_resting_train_look_asks_nothing(monkeypatch):
     monkeypatch.setattr(registry, "rest_left", lambda name, *a, **k: 30)
+    monkeypatch.setattr(registry, "note_loop", lambda *a, **k: None)
+    monkeypatch.setattr(registry, "count_children", lambda: True)
     monkeypatch.setattr(keeper, "train_look", lambda: (_ for _ in ()).throw(AssertionError("asked while resting")))
-    monkeypatch.setattr(keeper, "slot_look", lambda: (_ for _ in ()).throw(AssertionError("asked while resting")))
+    monkeypatch.setattr(keeper, "slot_look", lambda: [])       # G19.545: the free-place look alone never rests
     monkeypatch.setattr(keeper, "main_look", lambda: (_ for _ in ()).throw(AssertionError("asked while resting")))
     monkeypatch.setattr(keeper, "flip_look", lambda: (_ for _ in ()).throw(AssertionError("asked while resting")))
     monkeypatch.setattr(keeper, "red_look", lambda: (_ for _ in ()).throw(AssertionError("asked while resting")))
@@ -244,3 +246,20 @@ def test_g19_488_no_free_place_or_no_red_asks_nothing(monkeypatch, tmp_path):
     assert keeper.red_look(port) == [] and port.asked == 0, "no place for a repair job: GitHub is not asked"
     port = RedPort(free=2, state="green")
     assert keeper.red_look(port) == [] and seen == [], "nothing red: the rule is not run"
+
+
+def test_g19_545_the_free_place_look_runs_while_every_loop_rests(monkeypatch):
+    """Owner 2026-12-29: no rest with places empty. Every loop rests, its own look too: the free-place look still
+    runs at each pass; the four other looks keep their rest."""
+    asked, noted = [], []
+    monkeypatch.setattr(registry, "rest_left", lambda name, *a, **k: 900)
+    monkeypatch.setattr(registry, "note_loop", lambda name, *a, part=False: noted.append(name))
+    monkeypatch.setattr(registry, "count_children", lambda: True)
+    monkeypatch.setattr(keeper, "tick", lambda **k: (_ for _ in ()).throw(AssertionError("a resting keeper ran a round")))
+    for other in ("main_look", "train_look", "flip_look", "red_look"):
+        monkeypatch.setattr(keeper, other, lambda: (_ for _ in ()).throw(AssertionError("asked while resting")))
+    monkeypatch.setattr(keeper, "slot_look", lambda: asked.append(1) or [])
+    assert keeper.main(["tick", "--scheduled"]) == 0
+    assert keeper.main(["tick", "--scheduled"]) == 0
+    assert asked == [1, 1], "the look for free places ran at both passes"
+    assert noted == [keeper.SLOT_LOOK, keeper.SLOT_LOOK], "its cost is still written down under its own name"

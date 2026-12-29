@@ -58,6 +58,15 @@ def windows_key(getwch) -> str:
     return _NAMED.get(c, c)
 
 
+def alarm_lines():
+    """G19.470 step 3: the standing alarm as plain lines for the list screen; [] when none stands or it cannot be read."""
+    try:
+        from .lifecycle import keeper
+        return [x for x in keeper.alarm_screen_lines().splitlines() if x.strip()]
+    except Exception:  # noqa: BLE001 - a list screen must always draw
+        return []
+
+
 class Keyboard:
     """The real keys. A resized window is a key too ("resize"), so the screen is redrawn without a key press (owner,
     2026-12-01). flush() drops what was typed while a command ran, so it cannot answer the next item."""
@@ -203,7 +212,7 @@ class InboxView:
     name, state, actions = "INBOX", "open", ("a", "f", "d", "p")
     keys, view_keys, result_keys = KEYS, VIEW_KEYS, RESULT_KEYS
     stays = False                    # True: what was answered stays on screen until a key
-    empty = "INBOX: empty - nothing waits for the owner"
+    empty = "INBOX: empty - nothing waits for the owner (this is one moment; a new request shows here when it comes, nothing needs doing now)"
 
     def entries(self, root):
         from . import review
@@ -253,7 +262,7 @@ class ReviewView(InboxView):
     """`fk review` and `fk inbox`: parked ideas and inbox entries together, newest first, with the keys of every list.
     An idea has no 'done': `d` on one changes nothing and says so."""
     name, state = "REVIEW", "waiting"
-    empty = "REVIEW: empty - nothing waits for the owner"
+    empty = "REVIEW: empty - nothing waits for the owner (this is one moment; a new request shows here when it comes, nothing needs doing now)"
 
     def __init__(self, root=None):
         self.root = root
@@ -402,6 +411,8 @@ class Index:
         self.top = max(min(self.top, self.sel), self.sel - room + 1, 0)
         head = f"{self.view.name}: {len(self.items)} {self.view.state}, newest first" +                (f", {len(self.marked)} marked" if self.marked else "")
         body = [(head[:self.col(width) - 3], 1, False), ("", 1, False)]
+        for ln in alarm_lines()[:4]:        # G19.470: the standing alarm, the same three plain lines, on the first screen
+            body.append((ln[:self.col(width) - 3], 1, False))
         for i in range(self.top, min(self.top + room, len(self.items))):
             e = self.items[i]
             row = f"{'>' if i == self.sel else ' '}{'*' if e['ref'] in self.marked else ' '} {self.view.row(e)}"

@@ -2,6 +2,7 @@
 starts Opus, extreme without the owner's allow is refused (exit 3) and names the cheaper model. Linux and Windows.
 The two model names are read from the table the tool reads (fieldkit/lifecycle/profiles.yaml): 2026-12-23 the owner
 moved the table to a new Opus, this script still named the old one, and main was red after a batch of 17."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

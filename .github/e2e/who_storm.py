@@ -2,6 +2,7 @@
 changes nothing. A runner may keep no such record: then the answer names what is missing and the exit is 3, never a
 traceback. A time that is not one is refused (exit 2). The resource watchdog's loop warnings name this command, so the
 words it prints are run here as they stand."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess
