@@ -687,6 +687,14 @@ def _bar(done, total):
     return "[" + "#" * n + "." * (20 - n) + f"] {done}/{total}"
 
 
+def _steps_lines(f, w):
+    """The steps-done line of the part-done stages (G19.564), or nothing when no stage is part done."""
+    part = [v for v in (f.get("steps") or {}).values() if 0 < v[0] < v[1]]
+    if not part:
+        return []
+    return [f"{w.get('steps_progress', 'Steps done in part-done stages')}: {_bar(sum(v[0] for v in part), sum(v[1] for v in part))}", ""]
+
+
 def render(m, lang, now=None, since=None, text=False):
     """The page as lines: Markdown, or plain text for the terminal (text=True)."""
     cfg, f, w = m["cfg"], m["facts"], words(lang)
@@ -712,6 +720,7 @@ def render(m, lang, now=None, since=None, text=False):
         out += [w["unread"].format(n=unread_count(m)), ""]
     if m["stages"]:
         out += [f"{w['progress']}: {_bar(done, len(m['stages']))}", ""]
+        out += _steps_lines(f, w)
     if f.get("parity"):
         d, t = sum(v[0] for v in f["parity"].values()), sum(v[1] for v in f["parity"].values())
         out += [f"{w['parity']}: {_bar(d, t)}", ""]

@@ -1181,6 +1181,11 @@ procedures:
     steps:
       - {id: C1, does: "Count in the merge door's record which file the left-out changes name, and when it is a list every repair adds to, give that file to the merge tool so entries from both sides are kept.",
          run: "fieldkit ship batch status", check: "fieldkit merge-driver install", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_mergedriver.py]}
+  - id: finished-changes-seem-to-wait-at-the-merge-door
+    title: "Finished changes seem to wait at the merge door"
+    steps:
+      - {id: W1, does: "Read the door's own record of the last hour before naming a cause: how many members each bundle took, how many minutes lie between two merges and which changes were left out and why.",
+         run: "fieldkit ship batch status", check: "fieldkit ship numbers", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_batch_prepared.py]}
   - id: a-green-change-turns-the-batch-red-on-a-proof-list
     title: "A batch is red on one whole-tree test that the change's own tests never ran (a new proof list)"
     steps:
@@ -1190,7 +1195,9 @@ procedures:
     title: "The owner approved an item and the job it allows still does not start"
     steps:
       - {id: A1, does: "Read the state line of the plan row and the approval of the inbox item it names, and when the item is approved make the reader of rows take the approval as the fact, because a state line is only a note about it.",
-         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_rechecked_before_start.py]}
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: A2, enforced_by: [ci:test_row_rechecked_before_start.py]}
+      - {id: A2, does: "When a job says it is blocked for the owner, read the inbox for the item it names before believing it, and when the item reads approved give the job back to the workers with the approval as the fact.",
+         run: "fieldkit inbox list", check: "fieldkit queue status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_rechecked_before_start.py]}
 
   - id: a-group-of-rows-is-refused-for-one-row
     title: "A job for several rows is refused at the start because of one of its rows"
@@ -1244,3 +1251,8 @@ procedures:
     steps:
       - {id: C1, does: "Park a defect with its cost in numbers (merges a day, minutes, hours, money) or with the words nothing-measured WHY, then show the printed lines in the chat as they are",
          run: "fieldkit ideas add --help", check: "fieldkit ideas list --defects", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_551_parked_costs.py]}
+  - id: a-prepared-bundle-leaves-green-changes-behind
+    title: "Green changes stand at the merge door while a prepared bundle is opened without them"
+    steps:
+      - {id: B1, does: "Read `fieldkit ship batch status`: the line left out today names each file and how many changes it cost; a prepared bundle joins the changes green at the moment it opens (batch._join_late), so a change still waiting is one that conflicts.",
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_569_late_green_joins.py]}

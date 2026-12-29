@@ -1,0 +1,11 @@
+# G19.569: fieldkit guard -- python -m fieldkit mutate --plan tests/g19_569_late_green_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19_569_late_green_joins.py
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if not (late := _late_of(x, take, pol)):'
+  - '    if True:'
+  why: a change green after prepared is joined when the bundle opens
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if r["kind"] == "left-out" and str(r.get("at") or "").startswith(day):'
+  - '        if r["kind"] == "left-out":'
+  why: the left-out count is for today only
