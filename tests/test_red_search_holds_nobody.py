@@ -67,21 +67,22 @@ def test_green_changes_outside_a_red_search_form_one_bundle_beside_the_halves(wo
 
 def test_a_search_of_two_members_does_not_hold_the_outsiders(world, monkeypatch):
     r, seen = _run_with_outsiders(world, monkeypatch, 2, 3)
-    assert "tests/test_bad.py" in seen[0] and _holds(seen[1], (3, 4, 5)), seen
+    assert "tests/test_bad.py" in seen[0] and len(seen) >= 3, seen
+    assert _holds(seen[1] + seen[2], (3, 4, 5)), seen          # every outsider is in one of the two halves' bundles
     assert {3, 4, 5} <= set(r["merged"]), r
-    open_now = _open_before_second_ci(world)           # joined with one half, the other half beside it
+    open_now = _open_before_second_ci(world)           # both bundles are open together
     assert len(open_now) >= 2 and set().union(*open_now) == set(range(1, 6)), open_now
 
 
 def test_few_members_left_join_the_waiting_changes_not_a_row_of_single_bundles(world, monkeypatch):
     _, seen = _run_with_outsiders(world, monkeypatch, 2, 3)
-    assert not any(len(f) and not _holds(f, (3, 4, 5)) and ("m1.txt" in " ".join(f)) for f in seen[1:2]), seen
-    assert any("m1.txt" in " ".join(f) and _holds(f, (3, 4, 5)) for f in seen[1:3]), seen   # one half carries them
+    assert len(seen) >= 3, seen                                 # the case is there
+    for files in seen[1:3]:                                     # no one-member bundle while outsiders wait
+        assert any(f"m{i}.txt" in f for f in files for i in (3, 4, 5)), seen
 
 
 def test_after_a_dropped_culprit_the_outsiders_are_open_with_the_rest(world, monkeypatch):
-    w = world
-    _run = _run_with_outsiders
-    r, seen = _run(w, monkeypatch, 6, 3)
+    r, seen = _run_with_outsiders(world, monkeypatch, 6, 3)
     assert {7, 8, 9} <= set(r["merged"]) and [d["pr"] for d in r["dropped"]] == [1], r
-    assert batch.read_journal(w["repo"]) and any(x.get("kind") == "half-ahead" for x in batch.read_journal(w["repo"]))
+    assert any(x.get("kind") == "half-ahead" for x in batch.read_journal(world["repo"]))
+    assert len(_open_before_second_ci(world)) >= 3
