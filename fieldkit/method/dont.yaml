@@ -344,7 +344,7 @@ rules:
     dont: "Start a model, a repair job or an alarm for a change whose failing tests are the ones failing on main."
     cost: "Every red on main turned every open change red and started paid repair jobs for a fault that was not theirs."
     do: "Failing set inside main's failing set: hold, no model. Main green again: update the branch ONCE. Red after that is its own."
-    proof: "open: tests/test_red_only_by_main.py arrives with its repair"
+    proof: "tests/test_red_only_by_main.py"
   - id: ci.no-branch-update-for-a-red-head
     dont: "Bring main into a change whose own checks are red, to see if it turns green."
     cost: "2026-12-23, train.json: 8 branch updates in one run of the one-at-a-time train, 5 on changes red before and red after. Each bought a whole run (36 to 39 machine-minutes) and moved the head under that change's repair job. The keeper also started a train every 30 minutes for changes the merge train was about to take."
@@ -575,7 +575,7 @@ rules:
     dont: "Prune the program and leave its tests: doubled tests, tests that cannot fail, proof rows that match nothing."
     cost: "2026-12-23 (the command session's count): 266 of 3,548 proof rows match their file 0 times or more than once and prove nothing. CI minutes, not run-time milliseconds, hold the merges back."
     do: "A deleted function takes its tests with it (`Weakens-tests: WHY` in the commit). A test earns its minutes: it fails when the rule it names is broken, and no other test already does."
-    proof: "open: the proof-row check is plan row G17.102"
+    proof: "tests/test_rule_scans.py"
   # ---- porting Python to Rust -------------------------------------------------------------------------------------
   - id: port.measure-first
     dont: "Port by taste, or port everything."
@@ -1344,7 +1344,7 @@ rules:
     dont: "Run a proof plan with fewer test files than its header names, or repair the code because such a run says 'survived'."
     cost: "2026-12-24: three 'survivors' in one night were false: the test that holds the rule stood in a file the command left out. Each cost a second place in a queue of 15-20 minutes per proof."
     do: "Copy the command from the plan's header. When a row survives, first ask which test file covers the broken module; if it is missing from the header, add it there."
-    proof: "open: no check"
+    proof: "tests/test_rule_scans.py"
   - id: code.one-odd-line-ends-no-run
     dont: "Let one line that is too long, is not UTF-8 or has an unexpected shape end a program that reads many."
     cost: "2026-12-24: the search program closed its session at the first long question, and a failed test without a name stopped the reading of every CI log in that run."
