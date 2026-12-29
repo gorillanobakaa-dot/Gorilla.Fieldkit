@@ -2966,3 +2966,8 @@ rules:
     cost: "2026-12-28 21:20: main was red on e2e-auditbin-fetch-linux, 'HTTP Error 403: rate limit exceeded' after 0 s; the train read it as main's fault and built nothing while a re-run alone would have cleared it."
     do: "batch._main_outage reads main's failed log with strikes.infra: an outage proof re-runs the failed jobs at once and the batch is not stopped; a log with a failed test or one that cannot be read stays a red main."
     proof: "tests/test_batch_main_red.py"
+  - id: loop.a-row-zero-works-gets-no-second-worker
+    dont: "Fill a job place with a row that Zero builds in its own work folder, because no headless job runs on it and no request exists yet."
+    cost: "2026-12-29: Zero built row G19.535; the keeper started two jobs on it; each wrote another shape of one data file and Zero's pull request conflicted three times, each join restarting about 230 test jobs."
+    do: "slotfill.mark_row writes the row and its folder into the keeper's state (zero-rows.json); not_in_a_request holds a marked row until the folder is gone, and an open request already holds its row."
+    proof: "tests/test_g19_540_zero_row.py"
