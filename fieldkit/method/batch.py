@@ -2132,7 +2132,19 @@ def _show_lost(repo, n):
     return 0
 
 
+def _minutes(a):
+    """`batch minutes`: G19.507 step 2, one line from the journal (red_to_merge_minutes)."""
+    got = red_to_merge_minutes(read_journal(a.repo))
+    mins = sorted(m for _, m in got)
+    mid = mins[len(mins) // 2] if mins else None
+    r = {"ok": True, "members": len(got), "median_min": mid, "minutes": got}
+    emit(r, a.json, lambda d: [f"{d['members']} members merged after a red batch, median {d['median_min']} min"])
+    return 0
+
+
 def _status(a):
+    if a.verb == "minutes":
+        return _minutes(a)
     if a.lost:
         return _show_lost(a.repo, a.lost)
     r = status(a.repo, _status_gh(a.repo))
@@ -2142,7 +2154,7 @@ def _status(a):
 
 def main(argv=None, prog="fieldkit ship batch"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("verb", choices=["collect", "build", "run", "status", "select", "before-pr"])
+    ap.add_argument("verb", choices=["collect", "build", "run", "status", "select", "before-pr", "minutes"])
     ap.add_argument("--branches", nargs="+", help="local source branches for before-pr")
     ap.add_argument("--max", type=int, dest="max_n", help="at most N PRs in the batch")
     ap.add_argument("--only", type=int, nargs="*", help="only these PR numbers")
@@ -2156,7 +2168,7 @@ def main(argv=None, prog="fieldkit ship batch"):
             r = before_pr(a.repo, a.branches or [], a.base)
             emit(r, a.json, lines)
             return 0 if r["ok"] else 3
-        if a.verb == "status":
+        if a.verb in ("status", "minutes"):
             return _status(a)
         gh = BatchGH(a.repo)
         if a.verb == "collect":
