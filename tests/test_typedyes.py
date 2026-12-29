@@ -34,8 +34,15 @@ def test_other_text_never_counts(tmp_path):
     assert typedyes.typed_yes(763, _file(tmp_path, _rec("approve 763")), now=10 ** 12) is False
 
 
-def test_an_agent_with_no_session_record_gets_no_answer(tmp_path):
-    # Other agents keep no record this reads: no file means no typed yes, and the caller falls through.
+def test_an_agent_with_no_session_record_gets_no_answer(tmp_path, monkeypatch):
+    # No typed yes in a record that exists: no answer, no refusal line, the caller falls through.
+    from fieldkit import review
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.setattr(review, "can_ask", lambda: False)
+    rec = tmp_path / ".claude" / "projects" / "p" / "s.jsonl"
+    rec.parent.mkdir(parents=True)
+    rec.write_text("{}\n", encoding="utf-8")
     assert typedyes.typed_yes(763, []) is False
     said = []
     assert typedyes.answer(763, root=tmp_path, say=said.append) is None
