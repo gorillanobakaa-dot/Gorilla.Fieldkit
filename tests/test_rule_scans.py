@@ -23,3 +23,24 @@ def test_the_scan_sees_a_planted_general_name(tmp_path):
     (tmp_path / "test_x.py").write_text("PLAN = 1\n", encoding="utf-8")
     (tmp_path / "test_y.py").write_text("PLAN_TABLE_TEXT = 1\n", encoding="utf-8")
     assert offenders(tmp_path) == ["test_x.py"]
+
+
+# Rule ci.no-hand-run-test-script (row G19.544 step 2): no program of the harness imports a test module to run it by hand.
+TEST_IMPORT = re.compile(r"^\s*(?:import|from)\s+(?:tests?\b|test_\w+)", re.M)
+
+
+def importers(folder):
+    return sorted(str(p.relative_to(folder)) for p in Path(folder).rglob("*.py")
+                  if TEST_IMPORT.search(p.read_text(encoding="utf-8", errors="replace")))
+
+
+def test_no_program_of_the_harness_imports_a_test_module():
+    root = HERE.parent / "fieldkit"
+    assert any(root.rglob("*.py")), "the folder scanned is the case: it must hold programs"
+    assert importers(root) == []
+
+
+def test_the_import_scan_sees_a_planted_test_import(tmp_path):
+    (tmp_path / "run_tests.py").write_text("import test_x\ntest_x.test_a()\n", encoding="utf-8")
+    (tmp_path / "ok.py").write_text("import os\n", encoding="utf-8")
+    assert importers(tmp_path) == ["run_tests.py"]
