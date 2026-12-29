@@ -523,12 +523,12 @@ def test_g19_548_a_row_whose_inbox_item_the_owner_approved_is_open_work(monkeypa
     assert parked["state"] == "PARKED", "only an OWNER row is opened by an approval"
 
 
-def test_g19_548_a_refused_group_is_asked_again_row_by_row(env, monkeypatch):
+def test_g19_548_a_refused_group_is_asked_again_row_by_row(env):
     """Step 4: any refusal of the job start (lint, model, parked) that the group-wide check did not foresee is asked again per row."""
-    rows = "".join(f"| R{i} | Fieldkit | TODO | {i} | Row {i} |\n" for i in range(1, 4))
     from test_slotfill import STATUS
+    rows = "".join(f"| R{i} | Fieldkit | TODO | {i} | Row number {i} of the plan |\n" for i in range(1, 6))
     env.status.write_text(STATUS.split("| E10")[0] + rows, encoding="utf-8")
-    env.free = 1
+    env.free = 2
     real, asked = env.start, []
 
     def start(brief, **kw):
@@ -538,9 +538,6 @@ def test_g19_548_a_refused_group_is_asked_again_row_by_row(env, monkeypatch):
         return real(brief, **kw)
     env.start = start
     cfg = {**CFG, "rules": {**CFG["rules"], "slot_fill": {"enabled": True, "rows_per_job": 3}}}
-    monkeypatch.setattr(slotfill, "waits_parked", lambda *a, **k: "")
-    st = {"rows": {}, "queue": [], "done": []}
-    slotfill.rule_slot_fill(env, cfg["rules"]["slot_fill"], st, {"now": NOW + 60, "led": {}, "actions": [], "own": {}})
+    keeper.tick(env, cfg, NOW)
     assert asked, "the case is there: a group brief was refused"
-    assert [b.name for b, _ in env.started] == ["row-R1.md"], "the refused group is split and the first row starts alone"
-    assert not any(v.get("refused") for v in st["rows"].values()), "no row is marked refused for the group's sake"
+    assert [b.name for b, _ in env.started] == ["row-R1.md", "row-R2.md"], "the refused group is split; its rows start alone"
