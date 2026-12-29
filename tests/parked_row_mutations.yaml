@@ -12,3 +12,15 @@
   swap: ["    if not work:\n        return \"\"\n    if named is None:", "    if named is None:"]
   why: "every free row pays a read of the parked list though it has no earlier job"
   tests: tests/test_row_rechecked_before_start.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['    return ns if ns and all(ok(int(n)) for n in ns) else []', '    return []']
+  why: "a row the owner approved stays closed to every job until somebody edits its state line"
+  tests: tests/test_row_rechecked_before_start.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['    return ns if ns and all(ok(int(n)) for n in ns) else []', '    return ns if ns and any(ok(int(n)) for n in ns) else []']
+  why: "a row opens though one of its inbox items is not approved"
+  tests: tests/test_row_rechecked_before_start.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['if st and _word(planrows._unquoted(st.group(1).strip())) == "OWNER" else []', 'if st else []']
+  why: "a row the owner parked is opened by an old approval it names"
+  tests: tests/test_row_rechecked_before_start.py
