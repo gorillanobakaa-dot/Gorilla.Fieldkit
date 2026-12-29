@@ -21,3 +21,17 @@ def test_the_open_steps_of_a_row_carry_no_half_command():
     body = "Steps\n1. DONE: x\n" + LONG + "\n5. OPEN: short\n6. OPEN: the release page says it\n"
     steps = slotfill.open_steps(body)
     assert len(steps) == 2 and steps[1] == "5. OPEN: short" and all(s.count("`") % 2 == 0 for s in steps)
+
+
+def test_the_idle_line_counts_a_refused_order_apart():
+    rows = [{"row": "X1", "state": "OPEN", "what": "w"}]
+
+    class P:
+        def plan_rows(self):
+            return rows
+
+    st = {"rows": {"X1": {"refused": 100, "refused_why": "order names a command that does not exist"}}}
+    ctx = {"led": {}, "now": 150}
+    assert slotfill.idle_reasons(P(), st, ctx).startswith("1 " + slotfill.WAITS_ORDER)
+    st["rows"]["X1"]["refused_why"] = "brief refused"
+    assert slotfill.idle_reasons(P(), st, ctx).startswith("1 refused, waits")

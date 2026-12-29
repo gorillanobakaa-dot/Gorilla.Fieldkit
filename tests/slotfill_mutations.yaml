@@ -12,7 +12,7 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["    if ((cfg.get(\"rules\") or {}).get(\"slot_fill\") or {}).get(\"enabled\"):\n        return None", "    if False:\n        return None"]
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["rows[i] = {**(rows.get(i) or {}), \"refused\": ctx[\"now\"]}   # the other rows get the slot", "rows[i] = {**(rows.get(i) or {}), \"tries\": MAX_TRIES}   # the other rows get the slot"]
+  swap: ["rows[i] = {**(rows.get(i) or {}), \"refused\": ctx[\"now\"], \"refused_why\": \" \".join(a[\"what\"].split())}   # the other rows get the slot", "rows[i] = {**(rows.get(i) or {}), \"tries\": MAX_TRIES}   # the other rows get the slot"]
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["    return bool(last and ctx[\"now\"] - last < every) or _only_outside_now(p, st, ctx)", "    return bool(last) or _only_outside_now(p, st, ctx)"]
 - file: fieldkit/lifecycle/slotfill.py

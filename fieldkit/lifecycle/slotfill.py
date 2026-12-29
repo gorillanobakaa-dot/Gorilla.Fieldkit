@@ -1131,7 +1131,13 @@ WAITS_MARK = "done and merged: the next whole keeper pass marks the row done"
 WAITS_RUNNING = "a job runs on it"
 WAITS_NAMED_PLAN = "its named plan has a job"
 WAITS_ANSWERED = "its last job found nothing left to do: waits for a change in the row's text"
+WAITS_ORDER = "order refused: it names a command that does not exist, tried again after the refusal wait"
 WAITS_GAP_GONE = "closed: this computer no longer has the gap"
+
+
+def _refused_word(m):
+    """G19.539 step 2: a refused order that names a command that does not exist is counted apart from other refusals."""
+    return WAITS_ORDER if "command" in str(m.get("refused_why") or "").lower() else "refused, waits"
 
 
 def _tries_word(led, row, mine):
@@ -1196,7 +1202,7 @@ def idle_reasons(p, st, ctx):
         elif _live(ctx["led"], r["row"]) or (ctx["led"].get(m.get("job") or "") or {}).get("status") == "started":
             k = "has a job"
         elif ctx["now"] - m.get("refused", -REFUSED_AGAIN_S) < REFUSED_AGAIN_S:
-            k = "refused, waits"
+            k = _refused_word(m)
         else:
             k = _waits_release(r)
         k = _reason_group(k)
@@ -1693,7 +1699,7 @@ def rule_slot_fill(p, cfg, st, ctx):
             out.append(a)
             continue                                 # a done row never holds the free slot from the next rows
         for i in ids:
-            rows[i] = {**(rows.get(i) or {}), "refused": ctx["now"]}   # the other rows get the slot in this same tick
+            rows[i] = {**(rows.get(i) or {}), "refused": ctx["now"], "refused_why": " ".join(a["what"].split())}   # the other rows get the slot in this same tick
         out.append(a)
         note = getattr(p, "finding", None)           # keeper item 1: a refused brief is a findings row, never a stop
         if note:
