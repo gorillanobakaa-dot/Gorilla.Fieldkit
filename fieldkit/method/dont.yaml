@@ -1855,6 +1855,11 @@ rules:
     cost: "2026-12-25: `fieldkit dual-track release-prep --input FILE` answered unrecognized arguments; the writer ran the script by its path."
     do: "Hand the rest of the command line to the script untouched, and test it with a leading option."
     proof: "tests/test_cards_one.py"
+  - id: data.a-date-is-no-pull-request
+    dont: "Read every number in a must-include cell as a pull request (2026, 14, 00 of a date or time)."
+    cost: "2026-12-29: the 0.12.4 release door refused with 48 entries; 60 rows named a date or count as a pull request."
+    do: "A number is a pull request only after PR, pull request, # or a /pull/ link, or when the cell is only numbers (mustinclude._prs)."
+    proof: "tests/test_mustinclude.py"
   - id: data.a-count-has-one-reader
     dont: "Count the plan rows a second way on the roadmap page, or show a stage by its bare row number."
     cost: "2026-12-25: the page said 6 left, `plan master left` said 15; stages read `E8. E8`."

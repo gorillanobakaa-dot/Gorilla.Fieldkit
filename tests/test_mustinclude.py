@@ -117,3 +117,12 @@ def test_a_pull_request_written_with_its_letters_is_read():
     for text in ("PR2134", "pr 2134", "PR #2134", "#2134"):
         assert mustinclude.parse(row.format(text))[0]["prs"] == ["2134"], text
     assert mustinclude.parse(row.format("XPR2134")) == []
+
+
+def test_g19_542_dates_and_counts_are_no_pull_requests():
+    from fieldkit.method import mustinclude as m
+    assert m._refs("merged 2026-12-29 14:00, 3 files") == ([], [])
+    assert m._refs("PR 1214, 1828 on 29 December 2026") == ([], ["1214", "1828"])
+    assert m._refs("pull request #77") == ([], ["77"])
+    assert m._refs("https://github.com/o/r/pull/9") == ([], ["9"])
+    assert m._refs("11") == ([], ["11"])
