@@ -9,6 +9,7 @@ en:
   mine_n: 'UNREAD {n} for this session'
   open_late: 'UNREAD {n} open, {late} past the Zero deadline'
   all_read: 'UNREAD 0: every note was acked or answered'
+  asks_open: 'ASKS OPEN {n}: acked but no action named, oldest {age} min ({ids})'
 es:
   marked_acked: '{n} fila(s) marcada(s) como leída(s)'
   marked_answered: '{n} fila(s) marcada(s) como respondida(s)'
