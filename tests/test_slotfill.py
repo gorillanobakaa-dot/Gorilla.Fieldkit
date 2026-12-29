@@ -1737,3 +1737,22 @@ def test_g19_553_a_published_release_or_a_closed_request_frees_the_row(env):
     assert slotfill.released(env, "F4", "waits for pull request 90") == "pull request 90 is closed"
     mine = {"blocked_open": False, "blocked_why": "waits for release 0.12.4", "blocked_n": 2, "blocked_at": NOW, "at": NOW}
     assert "published" in slotfill._look_again(env, {"row": "F4"}, mine, NOW), "read even when open was false at the block"
+
+
+def test_g19_548_a_refused_group_is_asked_again_row_by_row(env):
+    """Step 4: any refusal of the job start (lint, model, parked) that the group-wide check did not foresee is asked again per row."""
+    rows = "".join(f"| R{i} | Fieldkit | TODO | {i} | Row number {i} of the plan |\n" for i in range(1, 6))
+    env.status.write_text(STATUS.split("| E10")[0] + rows, encoding="utf-8")
+    env.free = 2
+    real, asked = env.start, []
+
+    def start(brief, **kw):
+        if Path(brief).name.count("-R") > 1:               # a group brief names several rows
+            asked.append(Path(brief).name)
+            raise ValueError("brief refused because of R2")
+        return real(brief, **kw)
+    env.start = start
+    cfg = {**CFG, "rules": {**CFG["rules"], "slot_fill": {"enabled": True, "rows_per_job": 3}}}
+    keeper.tick(env, cfg, NOW)
+    assert asked, "the case is there: a group brief was refused"
+    assert [b.name for b, _ in env.started] == ["row-R1.md", "row-R2.md"], "the refused group is split; its rows start alone"
