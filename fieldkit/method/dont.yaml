@@ -3036,3 +3036,8 @@ rules:
     cost: "2026-12-29, release 0.12.4: `cookbook done` moved R1 to R2 because `emerge status` exited 0 while the privacy stage had failed."
     do: "fieldkit emerge status exits 3 when last-report.json says ok is false (emerge._status); a check of a step reads the exit code, so a status used as a check must set it."
     proof: "tests/test_g19_543_emerge_status_exit.py"
+  - id: loop.a-lesson-of-one-harness-is-listed-for-every-other
+    dont: "Record a mistake with every_project naming other harnesses and never show whether those harnesses took it."
+    cost: "2026-12-29: the field every_project was read by nothing; the lessons of one harness never reached the others."
+    do: "`fieldkit lessons wire` (fieldkit/method/lessonwire.py) lists per harness the lessons taken (its cookbook names the record id) and not taken."
+    proof: "tests/test_g19_551_lesson_wire.py"
