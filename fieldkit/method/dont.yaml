@@ -3126,3 +3126,8 @@ rules:
     cost: "2026-12-29 20:07: alarm SLOTS IDLE, 4 of 8 places free, 17 of 56 open rows had all tries used and waited a day; Zero gave the tries back by hand."
     do: "slotfill._fresh_looks starts a used-up row again at once when a place is free and main's head differs from the head recorded at its last try (or its text changed), oldest first; every start records both (slotfill._seen_at_start), never only the restart; unchanged it waits and says so in plain words; rows waiting for the owner, the release or a records count are left to their own readers until those say the wait is over; each restart is journaled again-after-tries once its job has started."
     proof: tests/test_again_after_tries.py
+  - id: loop.one-question-per-timer-is-one-table
+    dont: "Start one program per timer, per pull request or per client for an answer one call returns for all."
+    cost: "2026-12-29 21:54 to 21:59: 5174 programs in 5 minutes (1530 in the worst), one keeper tick 501 programs and 222 CPU-seconds, one merge queue run 260 to 450 programs; the owner could not take a screenshot."
+    do: "One `schtasks /Query /V` for every timer (zero.schedule.failing). Count with `fieldkit who storm --minutes 15` before and after. Cookbook: computer-slow-after-start, step W2b."
+    proof: "tests/test_g19_132_one_round_asks_once.py"
