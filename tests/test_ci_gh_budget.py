@@ -4,26 +4,12 @@ from pathlib import Path
 
 import yaml
 
-from fieldkit.method import train
+from fieldkit.method import train, workflowgates
 
 WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 
-# Jobs that may carry the token: the snapshot job, and each job below with its reason. A new job with a token is a
-# new door on the quota: add it here with its reason (and use the snapshot if it reads the open PRs).
-ALLOWED = {
-    ("tests.yml", "selection"): "the one ci-durations fetch of the run, handed on as an artifact; and the nightly "
-                                "coverage map for the selection (one list call, one download, no loop)",
-    ("tests.yml", "durations"): "fallback fetch only when selection handed none on",
-    ("tests.yml", "shard-ubuntu-latest"): "FIELDKIT_CI_READ_TOKEN: reuse-CI evidence reads per shard (next to cut: hand them over in the selection artifact)",
-    ("tests.yml", "shard-windows-latest"): "same as the Linux shard",
-    ("tests.yml", "e2e-pack"): "owner, inbox 751: one release-list read by auditbin_fetch.py, only after GitHub refused "
-                               "a read without a pass (ci_e2e_run.pack_env keeps it from every other script)",
-    ("proofs.yml", "pick"): "the one coverage map fetch of a proof run, handed to its shards as an artifact",
-    ("e2e-l15.yml", "snapshot"): "the one read of the open PRs for the ship-batch jobs",
-}
-# own workflow, one run a day, not part of the PR run; the two data packs (G9.7 win-kb, G9.13 lex) are started by hand
-# and hold the token only for `gh release create` when a person sets publish=true
-OWN_WORKFLOWS = ("leakgate-linux.yml", "release.yml", "lex-pack.yml", "win-kb-pack.yml")
+# The allowed jobs, each with its reason, are data: .github/token_jobs.yaml (the push gate reads the same file).
+ALLOWED, OWN_WORKFLOWS = workflowgates.pass_lists(WORKFLOWS.parents[1])
 SNAPSHOT_USERS = [f"e2e-ship-batch-{k}-{o}" for k in ("collect", "select") for o in ("linux", "windows")]
 SNAPSHOT_JOB = "snapshot"
 
@@ -34,16 +20,9 @@ def _jobs():
             yield f.name, name, job
 
 
-def has_token(job):
-    text = yaml.safe_dump(job)
-    return "github.token" in text or "GITHUB_TOKEN" in text
-
-
 def unknown_token_jobs(jobs):
     """(file, job) pairs that hold the shared token and are neither allowed nor a snapshot user."""
-    return [(f, n) for f, n, job in jobs
-            if has_token(job) and (f, n) not in ALLOWED and f not in OWN_WORKFLOWS
-            and not (f == "e2e-l15.yml" and (n in SNAPSHOT_USERS or n.startswith("e2e-ship-batch-")))]
+    return workflowgates.unknown_pass_jobs(jobs, ALLOWED, OWN_WORKFLOWS)
 
 
 def snapshot_problems(name, job):
@@ -60,6 +39,19 @@ def snapshot_problems(name, job):
 
 def test_only_known_jobs_carry_the_token():
     assert not unknown_token_jobs(list(_jobs())), unknown_token_jobs(list(_jobs()))
+
+
+def test_the_push_gate_names_a_job_that_holds_the_pass_unlisted(tmp_path):
+    """2026-12-28: a change gave a job the pass, the push went out and five shards went red a minute later."""
+    root = WORKFLOWS.parents[1]
+    assert workflowgates.pass_gate(root) is None
+    (tmp_path / ".github" / "workflows").mkdir(parents=True)
+    (tmp_path / ".github" / "token_jobs.yaml").write_text("allowed: []\nown_workflows: [own.yml]\n", encoding="utf-8")
+    job = "jobs:\n  fetch:\n    steps:\n    - run: gh api x\n      env: {GH_TOKEN: '${{ github.token }}'}\n"
+    for name in ("tests.yml", "own.yml"):
+        (tmp_path / ".github" / "workflows" / name).write_text(job, encoding="utf-8")
+    found = workflowgates.pass_gate(tmp_path)
+    assert "tests.yml: fetch" in found and "own.yml" not in found and ".github/token_jobs.yaml" in found
 
 
 def test_the_guard_can_fail():

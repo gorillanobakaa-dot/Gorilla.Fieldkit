@@ -55,3 +55,18 @@ def test_a_settled_whole_answer_is_kept_by_head_and_a_running_one_is_not(tmp_pat
     g4 = FakeGH(running)
     p._whole_rollups(g4, rows("bbb"))
     assert len(g3.asked) == 1 and len(g4.asked) == 1       # still running: asked every round
+
+
+def test_an_unsettled_cut_list_is_read_whole_once_a_round(tmp_path):
+    """G19.511 step 3: the first look and the look between rules ask `gh pr view` once per head in one round."""
+    from fieldkit.lifecycle import slotfill
+    g = FakeGH([{"status": "IN_PROGRESS"}])
+    rows = lambda: [{"number": 1, "headRefOid": "aaa", "statusCheckRollup": [{"name": "x"}] * keeper.Ports.CUT}]
+    slotfill.round_begin()
+    try:
+        p = keeper.Ports(tmp_path)
+        p._whole_rollups(g, rows())
+        p._whole_rollups(g, rows())
+    finally:
+        slotfill.round_end()
+    assert len(g.asked) == 1

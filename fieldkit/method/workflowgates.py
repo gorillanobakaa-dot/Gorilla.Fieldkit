@@ -2,6 +2,7 @@
 
     pinned_gate   every action CI runs is pinned to a full commit SHA, never a moving tag (P132)
     slots_gate    the runner budget fits the account, and every workflow has the shared concurrency form (C3)
+    pass_gate     a job that holds the shared job pass is listed with its reason in .github/token_jobs.yaml
 
 The tests in CI (tests/test_actions_pinned.py, test_workflow_actions_pinned.py, test_ci_slots.py) call the same functions,
 so each rule is written once. A gate answers None (pass) or the findings as one line (fieldkit/method/preflight.yaml).
@@ -56,3 +57,64 @@ def slots_gate(root):
     for f in _yaml_files(root / ".github" / "workflows"):
         found += concurrency_problems(f.name, load_yaml(f.read_text(encoding="utf-8")))
     return "; ".join(dict.fromkeys(found)) or None
+
+
+PASS_LIST = ".github/token_jobs.yaml"
+E2E_L15, BATCH_READERS = "e2e-l15.yml", "e2e-ship-batch-"      # those jobs read the open PRs through the one snapshot
+
+
+def pass_lists(root):
+    """-> ({(file, job): why}, own workflow names) of .github/token_jobs.yaml."""
+    from ..core.settings import load_yaml
+    doc = load_yaml((Path(root) / PASS_LIST).read_text(encoding="utf-8")) or {}
+    return ({(a["file"], a["job"]): a["why"] for a in doc.get("allowed") or []}, tuple(doc.get("own_workflows") or ()))
+
+
+def holds_pass(job):
+    text = str(job)
+    return "github.token" in text or "GITHUB_TOKEN" in text
+
+
+def unknown_pass_jobs(jobs, allowed, own):
+    """(file, job) pairs of (file, name, job) that hold the shared pass and are neither listed nor a snapshot reader."""
+    return [(f, n) for f, n, job in jobs
+            if holds_pass(job) and (f, n) not in allowed and f not in own
+            and not (f == E2E_L15 and n.startswith(BATCH_READERS))]
+
+
+def pass_gate(root):
+    """The push gate `pass-holders`: None, or each job that holds the job pass without a listed reason. 2026-12-28: a
+    change gave a job the pass; only tests/test_ci_gh_budget.py knew the list, so five shards went red after the push."""
+    from ..core.settings import load_yaml
+    allowed, own = pass_lists(root)
+    jobs = [(f.name, n, job) for f in sorted((Path(root) / ".github" / "workflows").glob("*.yml"))
+            for n, job in ((load_yaml(f.read_text(encoding="utf-8")) or {}).get("jobs") or {}).items()]
+    found = unknown_pass_jobs(jobs, allowed, own)
+    return (", ".join(f"{f}: {n}" for f, n in found) + f" hold(s) the job pass and stand(s) in no line of {PASS_LIST}") if found else None
+
+
+REPORT, KEPT_LOG = "junit-", "keep the shard log"
+
+
+def unkept_reports(jobs):
+    """Pure. `jobs`: {name: job} of tests.yml. -> a line per test job whose report or own log is lost after a failed
+    test (2026-12-29 00:55: the report step ran only when every test passed, so the red run named no failed test)."""
+    out = []
+    for name, job in jobs.items():
+        steps = job.get("steps") or []
+        report = [s for s in steps if REPORT in str((s.get("with") or {}).get("name", ""))]
+        if not report:
+            continue
+        if "always()" not in str(report[0].get("if", "")):
+            out.append(f"{name}: the report is saved only when every test passed")
+        if not any(KEPT_LOG in str(s.get("name", "")) and str(s.get("if")) == "always()" for s in steps):
+            out.append(f"{name}: no kept log after a failed or cancelled job")
+    return out
+
+
+def report_gate(root):
+    """The push gate `report-kept`: None, or each test job of tests.yml that loses its report or log on a failure."""
+    from ..core.settings import load_yaml
+    text = (Path(root) / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+    found = unkept_reports((load_yaml(text) or {}).get("jobs") or {})
+    return "; ".join(found) if found else None

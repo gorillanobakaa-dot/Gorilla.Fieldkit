@@ -1282,12 +1282,41 @@ def _dropped_heads(rows, gates=None):
             and not (gates and x.get("how") == GATE_DROP and x.get("gates") != gates)}
 
 
+def _searching_heads(rows):
+    """{(pr, head)} of members of a red batch whose culprit is not known: they stay out of every new batch until that
+    search ends (G19.520 step 4). The search ends when a batch with the member merged (`merged`), or the member is
+    dropped (`dropped`). 2026-12-28, batch PR 4077: the red was called unproven, and the next batch (PR 4079) was built
+    at 17:13 with the same head of PR 4008 that the red had named no culprit for."""
+    out = {}
+    for x in rows:
+        if x["kind"] == "searching":
+            out.update({pr: head for pr, head in x.get("heads") or []})
+        elif x["kind"] == "merged":
+            for pr in x.get("members") or []:
+                out.pop(pr, None)
+        elif x["kind"] == "dropped":
+            out.pop(x.get("pr"), None)
+    return {(pr, head) for pr, head in out.items()}
+
+
+def note_search(repo, n, members, found):
+    """G19.520 step 4: a red whose culprit is not known opens a search for its members (no branch in the caller)."""
+    if found["state"] != "culprit":
+        journal(repo, "searching", pr=n, members=[m["pr"] for m in members],
+                heads=[[m["pr"], m["head"]] for m in members], state=found["state"])
+
+
+def _held_heads(rows, repo):
+    """Heads no new batch takes: dropped at this gate list, or still in an unfinished search (G19.520 step 4)."""
+    return _dropped_heads(rows, gates_sig(repo)) | _searching_heads(rows)
+
+
 def newly_green(repo, gh, pol, max_n, only, rep, group):
     """The PRs that turned green while the red batch was on CI: the rebuilt batch pays a whole CI run anyway, so it
     takes them too. A PR this run has already seen never comes in again, so the run still ends.
     2026-12-24: a batch was rebuilt with 2 members while 18 green PRs waited for the run after it."""
     room = (max_n or pol.get("max") or 50) - len(group)
-    bad = _dropped_heads(read_journal(repo), gates_sig(repo))
+    bad = _held_heads(read_journal(repo), repo)
     new = [m for m in collect(gh, pol, max_n, only=only)["take"]
            if m["pr"] not in rep["collected"] and (m["pr"], m["head"]) not in bad][:max(0, room)]
     rep["collected"] += [m["pr"] for m in new]
@@ -1345,12 +1374,22 @@ def _red_ahead(gh, hit):
     return bool(hit and hit.get("head") and hasattr(gh, "ci_state") and gh.ci_state(hit["head"])[0] == "red")
 
 
+def _unless_pushed(gh, hit):
+    """-> the batch built ahead, or None (closed) when a member has another head on GitHub now than the batch holds."""
+    moved = [m for m in (hit or {}).get("members") or []
+             if m.get("head") and (gh.pr(m["pr"]) or {}).get("headRefOid") not in (None, m["head"])]
+    if moved:
+        gh.close(hit["ahead_pr"], "Closed by the merge train: a member was pushed again since this batch was built "
+                                  "ahead. Its members go into a new batch at their new heads.")
+    return None if moved else hit
+
+
 def built_ahead(gh, ahead, group, mk, base="main"):
     """-> the batch of this group: the one opened ahead when its members are the same and main stands where it stood,
     else a new build. Main moved: the batch built ahead may conflict with it and was tested without it, so it is
     closed and built again (a head that cannot be read counts as moved). One that holds some of these members with
     others is closed too."""
-    hit = ahead.pop(_key(group), None)
+    hit = _unless_pushed(gh, ahead.pop(_key(group), None))     # G19.507 step 5: a pushed member: build at its new head
     now = _base_head(gh, base)
     if hit and now and hit["base_was"] == now:
         return hit
@@ -1616,10 +1655,30 @@ def main_red_stop(gh, rep, take, base="main"):
     red = sorted(set(gh.required_checks(base)) & set(gh.failed_checks(gh.base_head(base))))
     if not red or any(str(m.get("branch", "")).startswith(MAIN_FIX) for m in take):
         return None
+    if _main_outage(gh, base):
+        return None
     why = f"waits for a green {base}: {base} is red on {', '.join(red)}"
     return dict(rep, ok=False, state="main-red", left=rep["left"] + [{"pr": m["pr"], "why": why} for m in take],
                 next=f"{base} is red on {', '.join(red)}: no batch is built on it (it would fail on {base}'s own fault); "
                      f"a repair of {base} (branch {MAIN_FIX}*) is taken at once: fieldkit ci mainred")
+
+
+def _main_outage(gh, base):
+    """G19.530 step 4: main's red is only the runner's own outage (strikes.infra on its failed log): the failed jobs are
+    re-run at once and the red is not read as main's fault. -> True when the red is an outage, else False (a log that
+    cannot be read is no proof: False, the batch is stopped as before)."""
+    if not (hasattr(gh, "failed_log") and hasattr(gh, "rerun_failed")):
+        return False
+    head = gh.base_head(base)
+    try:
+        log = gh.failed_log(head)
+    except Exception:  # noqa: BLE001 - an unreadable log is no outage proof
+        return False
+    lines = log.splitlines() if isinstance(log, str) else list(log or ())
+    if not strikes.infra(lines):
+        return False
+    gh.rerun_failed(head)
+    return True
 
 
 def _early_stop(repo, gh, rep, take, rows, pol, base, sig):
@@ -1670,7 +1729,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
     c = collect_unmerged(repo, gh, pol, max_n, only, base)
     # a PR dropped at this head waits for a new commit: the same head would only fail again
     rows = read_journal(repo)
-    bad_heads = _dropped_heads(rows, gates_sig(repo))
+    bad_heads = _held_heads(rows, repo)
     take = [m for m in c["take"] if (m["pr"], m["head"]) not in bad_heads]
     rep["left"] = list(c["left"]) + [{"pr": m["pr"], "why": "dropped from a batch at this head: it needs a new commit"}
                                      for m in c["take"] if (m["pr"], m["head"]) in bad_heads]
@@ -1757,6 +1816,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
             release_members(repo, gh, members, n, found.get("why", ""))
             return dict(rep, ok=False, state="infra", error=found.get("why"), next=found.get("next"), log=log[-30:])
         drop_prepared(repo, "the tested batch was red: its members change")
+        note_search(repo, n, members, found)
         if found["state"] != "culprit":
             gh.close(n, "Batch CI red: " + (f"split in halves to find the PR ({found.get('why', '')})"
                                             if len(members) > 1 else found.get("why", found["state"])))
@@ -2092,7 +2152,19 @@ def _show_lost(repo, n):
     return 0
 
 
+def _minutes(a):
+    """`batch minutes`: G19.507 step 2, one line from the journal (red_to_merge_minutes)."""
+    got = red_to_merge_minutes(read_journal(a.repo))
+    mins = sorted(m for _, m in got)
+    mid = mins[len(mins) // 2] if mins else None
+    r = {"ok": True, "members": len(got), "median_min": mid, "minutes": got}
+    emit(r, a.json, lambda d: [f"{d['members']} members merged after a red batch, median {d['median_min']} min"])
+    return 0
+
+
 def _status(a):
+    if a.verb == "minutes":
+        return _minutes(a)
     if a.lost:
         return _show_lost(a.repo, a.lost)
     r = status(a.repo, _status_gh(a.repo))
@@ -2102,7 +2174,7 @@ def _status(a):
 
 def main(argv=None, prog="fieldkit ship batch"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("verb", choices=["collect", "build", "run", "status", "select", "before-pr"])
+    ap.add_argument("verb", choices=["collect", "build", "run", "status", "select", "before-pr", "minutes"])
     ap.add_argument("--branches", nargs="+", help="local source branches for before-pr")
     ap.add_argument("--max", type=int, dest="max_n", help="at most N PRs in the batch")
     ap.add_argument("--only", type=int, nargs="*", help="only these PR numbers")
@@ -2116,7 +2188,7 @@ def main(argv=None, prog="fieldkit ship batch"):
             r = before_pr(a.repo, a.branches or [], a.base)
             emit(r, a.json, lines)
             return 0 if r["ok"] else 3
-        if a.verb == "status":
+        if a.verb in ("status", "minutes"):
             return _status(a)
         gh = BatchGH(a.repo)
         if a.verb == "collect":

@@ -41,7 +41,7 @@ class Fake:
     def handoff_of(self, t): return "/h/HANDOFF.md"
     def room(self, obj, detail): self.rooms.append(detail)
     def watch_findings(self, led): return []
-    def watch_act(self, found, led): self.acted.append(found)
+    def watch_act(self, found, led, unsaid=()): self.acted.append(found)
     def timer_off(self): self.timer_calls.append("off"); return "removed"
     def timer_on(self): self.timer_calls.append("on"); return "installed"
 
@@ -105,8 +105,8 @@ def test_red_parked_or_not_own_starts_nothing(env):
     env.parked_set = {"fix/y"}
     env.led = {"T-1": ledger_row("T-1", "done", "/b", "/w", branch="fix/z")}
     r = keeper.tick(env, CFG, NOW)
-    assert env.started == [] and env.counted == ["fix/z"]
-    assert any("red-unproven:10" in a["key"] for a in r["actions"]) or env.acted, "an unattributed red goes to the wake rule"
+    assert env.counted == ["fix/z"]
+    assert not any("red-unproven" in a["key"] for a in r["actions"]), "an unproven red is a job, no note to Zero"
 
 
 def test_died_with_work_restarts_once_in_its_own_worktree_then_parks(env, tmp_path):

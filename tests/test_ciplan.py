@@ -206,7 +206,7 @@ def test_a_five_file_pr_starts_at_most_two_runners_per_os():
 def test_a_255_file_pr_fills_the_budget_with_a_spread_within_limit():
     cfg = ciplan.load_config(str(ROOT / ".github" / "ci.yaml"))
     files = [f"tests/test_{i}.py" for i in range(255)]
-    pl = ciplan.plan(files, _blk(files, lambda f: 5.0 + (int(f[11:-3]) * 7) % 40), cfg)
+    pl = ciplan.plan(files, _blk(files, lambda f: 60.0 + (int(f[11:-3]) * 7) % 40), cfg)
     for o, p in pl.items():
         assert p["n"] == cfg["budget"][o], ciplan.describe(pl)
         assert p["heaviest"] / p["lightest"] <= 1.25

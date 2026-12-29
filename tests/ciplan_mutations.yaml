@@ -91,3 +91,8 @@
   - '        if p["n"] > 1 and spread(p) > warn and not p["single"]:'
   - '        if False:'
   why: a lopsided plan must warn
+- file: fieldkit/method/ciplan.py
+  swap:
+  - '        cfg["budget"] = {"windows": w["windows"], "linux": w["linux"]}'
+  - '        cfg["budget"] = {"windows": 16, "linux": 16}'
+  why: the run budget is the measured working limit, never a typed number (owner yes, inbox 724)

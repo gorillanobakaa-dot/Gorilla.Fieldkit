@@ -14,7 +14,7 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["rows[i] = {**(rows.get(i) or {}), \"refused\": ctx[\"now\"]}   # the other rows get the slot", "rows[i] = {**(rows.get(i) or {}), \"tries\": MAX_TRIES}   # the other rows get the slot"]
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["    if last and ctx[\"now\"] - last < every:\n        return []", "    if last:\n        return []"]
+  swap: ["    return bool(last and ctx[\"now\"] - last < every) or _only_outside_now(p, st, ctx)", "    return bool(last) or _only_outside_now(p, st, ctx)"]
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["        st[\"slots_idle\"] = ctx[\"now\"]\n        _idle_ladder(msg, ctx[\"now\"])", "        _idle_ladder(msg, ctx[\"now\"])"]
 - file: fieldkit/lifecycle/slotfill.py
@@ -133,3 +133,7 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["    if rec.get(\"pr_closed\") == n:\n        return {}", "    if False:\n        return {}"]
   tests: [tests/test_row_own_proof.py::test_g19_132_a_closed_unmerged_request_is_asked_once_not_every_round]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        st[\"slots_next\"] = HELD_FOR_QUEUE_START\n", "        pass\n"]
+  why: a place held for a queue start says nothing in the status line
+  tests: [tests/test_slotfill.py::test_g19_456_a_hold_inside_the_slot_fill_rule_says_its_reason]

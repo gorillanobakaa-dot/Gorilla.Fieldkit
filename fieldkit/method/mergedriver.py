@@ -70,6 +70,10 @@ FILES = {
     # every repair with a file-only test adds a line to this file's map of reasons, every new gate an entry to its list
     # (2026-12-27 17:28: the train left out 3563, 3577 and 3626; each had added one line at the same place)
     "fieldkit/method/preflight.yaml": "preflight",
+    # G19.457 step 3: the train's own journal (20,113 rows, read 2026-12-29) names these two add-only maps as "a real
+    # conflict" 33 and 18 times; each job adds one two-space entry under the one top-level key
+    "fieldkit/desk/goals.yaml": "goals",
+    "fieldkit/desk/undo_marks.yaml": "undo",
 }
 STARTS = {"trace": re.compile(r"^([A-Za-z0-9][\w.-]*):"),
           "cards": re.compile(r"^- id:\s*(\S+)"), "groups": re.compile(r"^  - name:\s*(\S+)"),
@@ -79,7 +83,7 @@ STARTS = {"trace": re.compile(r"^([A-Za-z0-9][\w.-]*):"),
 # one line per entry, keyed by the id the line starts with
 ROWS = {"plan": re.compile(r"^\|\s*([A-Z]{1,3}-?\d[\w.]*)\s*\|"), "plain": re.compile(r"^([a-z][a-z-]*:[^|]+)\|")}
 # the entries are the two-space keys under this top-level key
-SECTIONS = {"aliases": "aliases", "pages": "pages"}
+SECTIONS = {"aliases": "aliases", "pages": "pages", "goals": "goals", "undo": "cannot_undo"}
 ENTRY = re.compile(r"^  ([A-Za-z0-9_][\w.-]*):")
 # a file of several top-level sections (the push-check list): a section is one block, and a section both sides changed is
 # merged by its OWN entries; a section with no row here stays whole (two changes of it are a conflict)

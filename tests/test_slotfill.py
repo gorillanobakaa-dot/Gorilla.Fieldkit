@@ -1676,6 +1676,21 @@ def test_g19_265_the_keeper_answers_a_read_the_job_asked_for(tmp_path):
     assert 'pull request 9 = {"state": "MERGED"}' in out and "run 7 = unreadable" in out
 
 
+def test_g19_456_a_hold_inside_the_slot_fill_rule_says_its_reason(monkeypatch):
+    """Each early return of the rule (queue first, queue start took a place) writes why into slots_next."""
+    class P:
+        def __init__(self, queue):
+            self.q = queue
+
+        def queue(self, f):
+            return self.q
+
+    for queue, actions, want in ((["a.md"], [], slotfill.HELD_FOR_QUEUE),
+                                 ([], [{"rule": "queue_start", "ok": True}], slotfill.HELD_FOR_QUEUE_START)):
+        st = {"queue": {}, "done": {}}
+        assert slotfill.rule_slot_fill(P(queue), {}, st, {"actions": actions, "led": {}}) == []
+        assert st["slots_next"] == want
+
 def test_g19_231_an_answered_inbox_item_in_the_reason_frees_the_row():
     """G19.231 (8): "blocked: inbox 649" ends when the owner approved or closed item 649."""
     class P:
@@ -1700,3 +1715,15 @@ def test_g19_527_the_idle_line_says_who_a_blocked_row_waits_for():
     assert "1 blocked, said twice: waits for a green proofs run on main" in msg
     assert f"1 {slotfill.WAITS_BLOCKED}" in msg, "a reason that names no door keeps the old words"
     assert slotfill.blocked_on("") == slotfill.blocked_on(None) == slotfill.WAITS_BLOCKED
+
+
+def test_g19_527_step3_rows_waiting_only_outside_raise_no_idle_alarm():
+    class P:
+        def plan_rows(self):
+            return [{"row": n, "state": "PARTLY", "what": "x"} for n in ("A1", "A2")]
+    def counts(why):
+        st = {"slot_waits": {n: slotfill.WAITS_BLOCKED for n in why}, "rows": {n: {"blocked_why": w} for n, w in why.items()}}
+        return (slotfill.idle_reasons(P(), st, {"led": {}, "now": 0}), st["idle_counts"])[1]
+    assert slotfill.only_outside(counts({"A1": "owner-inbox-1", "A2": "waits for a public release"}))
+    assert not slotfill.only_outside(counts({"A1": "owner-inbox-1", "A2": "needs-windows-run"}))
+    assert not slotfill.only_outside({})

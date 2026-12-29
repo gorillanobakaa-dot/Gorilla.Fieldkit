@@ -89,6 +89,11 @@ rules:
     do: "Cap by measured dollars per session and per day. The fixed money line and the lock after it stay: they are the brake for a model gone wrong (owner 2026-12-22)."
     proof: tests/test_rotate.py
   # ---- hooks and loops ------------------------------------------------------------------------------------------
+  - id: loop.a-shortened-line-never-splits-a-command
+    dont: "Shorten a line of a job order by a plain cut at N characters."
+    cost: "2026-12-29: row G19.475's step was cut in the middle of the command `fieldkit installed live --list`, the order was refused as naming a command that does not exist, twice per round, and the row could not start while 8 job places stood empty; the refusal read like a bad row, not like a bad cut."
+    do: "slotfill.short_step cuts at a space and takes a whole `command` out when the cut falls inside it; the row file keeps the whole step."
+    proof: "tests/slotfill_stepcut_mutations.yaml"
   - id: loop.pay-for-the-laptop-not-for-yours
     dont: "Call a loop, hook or watcher cheap because this computer hardly notices, or trust a temperature limit to protect an old one."
     cost: "2026-12-24: one keeper round cost 113 CPU-seconds (budget 5), 2,612 in 6 hours. A 2010 laptop has 2 slow cores and a BIOS that keeps the fan quiet until 80-90 C: it slows to a crawl or switches off, and for some people it is the only link to the world."
@@ -859,6 +864,11 @@ rules:
     dont: "Leave a red group open so the next pass closes it and builds the same members again."
     cost: "2026-12-23: 15 batches built, 1 merged. One test red twice on batch PR 2662 left the batch open; the next pass rebuilt the same four members, a whole-suite run on three systems each time."
     do: "Every red ends in one of three: a member dropped at its head, a smaller group, or a test named as nobody's that is not searched for twice."
+    proof: "tests/test_batch.py"
+  - id: loop.a-red-batch-member-is-held-until-its-search-ends
+    dont: "Build the next batch with a member head that was in a red batch whose culprit is not known yet."
+    cost: "2026-12-28: batch PR 4077 went red on a proof list of PR 4008 and was called unproven; the next batch (PR 4079) was built at 17:13 with the same head of PR 4008."
+    do: "A red with no known culprit writes a searching row with the members' heads; no new batch takes those heads until a merged or dropped row ends the search (batch._held_heads)."
     proof: "tests/test_batch.py"
   - id: loop.a-started-program-leaves-what-it-said
     dont: "Start a background program with its output sent to the null device."
@@ -2926,3 +2936,23 @@ rules:
     cost: "2026-12-28 18:15: both Gorilla OpenCode shortcuts were changed to the program itself on 'repair shortcuts'; the taskbar then showed Windows Terminal's icon. The shortcut targets conhost on purpose (.github/verify-candidate-install.ps1 in the Gorilla OpenCode repository); it was put back at 18:18."
     do: "Read the installer's own check (verify-*.ps1, the recipe) first and `fieldkit who started NAME`, which says which shortcut lends a name to which program. Change it only when the check agrees, and change the check in the same step."
     proof: "tests/test_who_started_lenders.py"
+  - id: gate.a-check-of-files-runs-before-the-push-not-after
+    dont: "Keep a list a check needs (who may hold the job pass, who may do X) inside a test file, where only CI reads it after the push."
+    cost: "2026-12-28 22:03: pull request 4156 gave the pack job GitHub's job pass by the owner's yes (inbox 751); the list of allowed holders stood only in tests/test_ci_gh_budget.py, the push went out green on its gates and five shards went red a minute later; one more round of tests for a check that reads files in under a second."
+    do: "Put the list in a data file (.github/token_jobs.yaml), the rule in one product function (workflowgates.pass_gate) and name it as a push gate in preflight.yaml (pass-holders); the CI test calls the same function."
+    proof: "tests/pass_holders_mutations.yaml"
+  - id: ci.a-new-proof-row-is-run-before-the-merge
+    dont: "Merge a new or changed proof row that only the whole proofs run on main will try, hours later."
+    cost: "2026-12-28 22:55: the row added with pull request 4156 (the pack runs its scripts with the pass the step holds) merged green; the whole proofs run on main of 22:57 went red on it at 00:30 (158 of 160 clean), and six plan rows that wait for a green proofs run waited one more round."
+    do: "fieldkit ship push --auto starts the proofs workflow on the pushed branch for the proof lists the branch changed (proofpush.after_push) and says PROOFS started; read that run before the merge."
+    proof: "tests/proofpush_mutations.yaml"
+  - id: ci.a-refused-log-is-read-from-the-saved-record
+    dont: "Ask GitHub for the log of a red run a second time the same way, or say the failed test cannot be named."
+    cost: "2026-12-29 00:55 to 01:52: main was red at cf7445d0, GitHub refused the run log three times (empty, then a stream error), Zero reported the test as not known and the owner had to ask for a way around; the name stood in the failed machine's saved record all the time."
+    do: "fieldkit ci mainred (and the keeper's red line) prints the command: gh run download RUN -n test-pass-OS-N-attempt-A; reuse.json files_run names the test files that machine ran, proof.json nodes the tests that passed; the missing one failed."
+    proof: "tests/mainred_record_mutations.yaml"
+  - id: loop.a-main-red-on-the-outage-alone-is-rerun-not-waited-on
+    dont: "Stop the merge train for a red main whose failed log holds only the runner's own outage (GitHub refused a request)."
+    cost: "2026-12-28 21:20: main was red on e2e-auditbin-fetch-linux, 'HTTP Error 403: rate limit exceeded' after 0 s; the train read it as main's fault and built nothing while a re-run alone would have cleared it."
+    do: "batch._main_outage reads main's failed log with strikes.infra: an outage proof re-runs the failed jobs at once and the batch is not stopped; a log with a failed test or one that cannot be read stays a red main."
+    proof: "tests/test_batch_main_red.py"

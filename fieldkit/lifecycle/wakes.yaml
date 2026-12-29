@@ -6,20 +6,20 @@
 kinds:
   slots-empty: {ends_by: job, code: "fieldkit.lifecycle.keeper:refill", how: "slot filler refills free places from the oldest open rows", repeat_min: 60, after_repeat: "the alarm ladder: voice and owner inbox, at most once an hour"}
   aar: {ends_by: person, how: "a person fills in the draft after-action review; the inbox holds one item for it"}
-  batchred: {ends_by: job, how: "a repair job starts for the red batch"}
+  batchred: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_red_fix", how: "a repair job starts for the red batch"}
   ghost: {ends_by: program, code: "fieldkit.lifecycle.keeper:rule_batch_join", how: "the keeper drops a record proven gone"}
-  unmerged: {ends_by: job, how: "a job finishes the unmerged branch"}
+  unmerged: {ends_by: job, code: "fieldkit.lifecycle.keeper:_green_unmerged", how: "a job finishes the unmerged branch"}
   stale_checkout: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_stale_checkout", how: "one repair job after repair_after_min"}
   timer_failed: {ends_by: person, how: "a person restores the timer; the inbox holds one item for it, not a wake line per round"}
-  red-unproven: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_red_fix", how: "a whole run is started and read"}
-  rotating: {ends_by: program, how: "the successor session starts the rotation"}
+  red-unproven: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_red_fix", how: "no note is sent: rule_red_fix starts the fix job that judges the red"}
+  rotating: {ends_by: program, code: "fieldkit.lifecycle.keeper:rule_silent_child", how: "the successor session starts the rotation"}
   silent: {ends_by: person, how: "a person checks the silent seat; the inbox holds one item, and the keeper says it once a day"}
   hung: {ends_by: program, code: "fieldkit.lifecycle.keeper:rule_prompt_hung", how: "the stall watch ends the proven-hung tree"}
   approved: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_approved_stale", how: "a brief file is written for a session, then inbox done"}
   stale: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_permanence", how: "permanence findings get a tidy job"}
   tidy: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_tidy", how: "fieldkit tidy plan"}
   price: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_price_check", how: "a plan row re-reads the price page"}
-  unpriced: {ends_by: job, how: "a row adds the price"}
+  unpriced: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_price_check", how: "a row adds the price"}
   stuck: {ends_by: job, code: "fieldkit.lifecycle.keeper:_stuck_look", how: "repair job for the pull request"}
   died: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_died_restart", how: "died_restart rule"}
   done: {ends_by: program, code: "fieldkit.lifecycle.slotfill:rule_plan_flip", how: "a finished job is marked on its plan row by the keeper, and the after-action draft records it; no line goes to Zero"}
