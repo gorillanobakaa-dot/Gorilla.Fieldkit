@@ -941,3 +941,21 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.4'
     status: barrier-built
+  - id: loop.a-free-place-stood-empty-behind-all-tries-used
+    seen:
+    - '2026-12-29 20:07 alarm SLOTS IDLE: 4 of 8 places free, 17 of 56 open rows had all tries used'
+    what_happened: 'a row past its four tries was looked at again only once a day, though main had moved and a place was free'
+    cost: 'half the job places idle for up to a day; Zero gave the tries back by hand'
+    rule_that_existed: 'loop.a-wait-only-a-reader-can-end-is-a-stop (blocked rows only)'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'slotfill._fresh_looks restarts a used-up row when main moved since its last try'
+      hook: 'n/a: the keeper slot fill tick is the only caller'
+      fail_fast: 'n/a: nothing is refused'
+      ci_test: 'tests/test_again_after_tries.py'
+      mutation: 'tests/again_after_tries_mutations.yaml'
+      signature: 'n/a: the journal line again-after-tries counts the restarts'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
