@@ -1721,3 +1721,15 @@ def test_g19_520_a_head_of_an_unfinished_red_search_is_not_built_into_the_next_b
     batch.journal(repo, "searching", pr=4009, members=[4008], heads=[[4008, "h1"]], state="candidates")
     batch.journal(repo, "dropped", pr=4008, head="h1", batch=1, how="bisect", runs=2)
     assert new_now() == []                                      # dropped at this head: waits for a new commit
+
+
+def test_g19_507_red_to_merge_minutes_and_oldest_wait():
+    rows = [
+        {"kind": "opened", "pr": 10, "members": [1, 2, 3], "at": "2026-12-28 10:00:00"},
+        {"kind": "closed-batch", "pr": 10, "why": "its CI is red (x)", "at": "2026-12-28 10:30:00"},
+        {"kind": "merged", "members": [1], "at": "2026-12-28 11:00:00"},
+        {"kind": "merged", "members": [2], "at": "2026-12-28 11:10:00"},
+    ]
+    r = batch.red_to_merge(rows, 7, now="2026-12-28 12:00:00")
+    assert r["merged"] == 2 and r["median_min"] == 40.0
+    assert r["waiting"] == 1 and r["oldest_wait_min"] == 90.0
