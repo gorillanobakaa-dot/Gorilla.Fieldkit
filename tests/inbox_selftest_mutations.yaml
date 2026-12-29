@@ -12,6 +12,6 @@
                     rec["inbox_lease"] = rec.get("lease_until")
   - |2-
                         inbox.add(title, why + " (Zero checks with: fieldkit zero rollcall)", "", kind="hardline",
-                                  explain={"project": "Fieldkit", "plain": "A test.", "approve_effect": "Nothing.", "leave_effect": "Nothing."})
+                                  explain={"project": "Fieldkit", "plain": "A test.", "approve_effect": "Nothing.", "leave_effect": "Nothing.", "refuses": "none: a test"})
                     rec["inbox_lease"] = rec.get("lease_until")
   why: the rollcall never files a silent or missing station for the owner
