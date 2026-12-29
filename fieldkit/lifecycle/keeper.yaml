@@ -1,12 +1,12 @@
 # The keeper's rule table (plan P9, 2026-11-12). Data first: switch a rule off or change a limit here, not in keeper.py.
 # One pass = `fieldkit keeper tick`; the timer runs it every every_min minutes while any task, PR or queue item is open.
-every_min: 5
+every_min: 5               # the round's interval; not measured (G19.250)
 hours: 24                 # an ended task older than this is history, not work to restart
 model_jobs_per_day: 4     # red_fix + died_restart + wake together, per 24 h: jobs nobody asked for (queue_start is owner work)
 rules:
   throughput:             # no merge into main for after_min with a queued PR: once per stall a room line, a ledger item
     enabled: true         # and one headless diagnosis job (method/throughput.py; counts toward model_jobs_per_day)
-    after_min: 45
+    after_min: 45         # not measured (G19.250); a stall is said and diagnosed, nothing is dropped
     model: sonnet
     plan: G12.1           # a row of docs/plan/rows, or `task start` refuses the job and nothing is diagnosed
   batch_join:             # the merge train (method/batch.yaml train): ONE `fieldkit ship batch run` (never while one runs)
@@ -25,10 +25,10 @@ rules:
     depth: 2
   clean_merge:            # P59: CLEAN + auto-merge on + green CI and still open after after_min: `ship ci-wait N --merge`, once per head
     enabled: true
-    after_min: 10
+    after_min: 10         # not measured (G19.250); a wait before a merge try, the PR stays queued
   job_truth:              # G15.4: a done job whose PR is not merged after after_min: ci-wait --merge, repair job, or --again once
     enabled: true
-    after_min: 60
+    after_min: 60         # not measured (G19.250); after it the merge or a repair job is tried, nothing is dropped
   ready_done:             # G15.46: a green PR whose job ended done is declared ready (`ship ready`) by the keeper, once per head
     enabled: true
   red_fix:                # a PR red by its OWN fault (strikes), not parked: one fix job per (branch, head) from a generated brief
@@ -39,7 +39,7 @@ rules:
     max_restarts: 1       # the second death of the same brief is parked; not measured (G19.250)
   sent_back:              # G17.111: a job the reviewer sent back and nobody followed: one second round, the finding in its brief
     enabled: true
-    max_rounds: 1         # a second send-back of the same job is said once; Zero reads the finding
+    max_rounds: 1         # not measured (G19.250); a second send-back of the same job is said once; Zero reads the finding
   waiting_start:          # a job `task start` saved because the computer was hot (lifecycle/waiting.py), oldest first
     enabled: true
   dead_jobs:              # G19.236: a job marked started whose process is gone (or is now another program) is written
@@ -60,13 +60,13 @@ rules:
     silent_after_min: 30  # no report, room activity or live ci-wait for this long
   approved_stale:         # an inbox item the owner APPROVED and not done after after_h: a Zero job plus a note to Zero
     enabled: true
-    after_h: 1
+    after_h: 1            # not measured (G19.250); the wait before a job for an approved item
     plan: P59             # the plan id its brief carries
   start_pending:          # a costguard note that found no place is started when one is free (never retires a session)
     enabled: true
   permanence:             # UNPUSHED or UNMERGED work older than this: said in the room for Zero (fieldkit permanence check)
     enabled: true
-    stale_after_h: 2
+    stale_after_h: 2      # not measured (G19.250); only says it in the room, stops nothing
     every_min: 30         # G18.71: the scan takes 28-74 s; between scans the last entries are said again
   tidy:                   # repository drift check (fieldkit tidy status) every 2 h: tells Zero when anything is stale
     enabled: true
@@ -77,7 +77,7 @@ rules:
     enabled: true         # is fast-forwarded to it (fieldkit installed sync; never dirty, never reset). hookd reimports per call
   stale_checkout:         # G13.12: a checkout left on old code while jobs start: fast-forwarded to green main each tick;
     enabled: true         # still behind after stale_after_min (dirty, diverged, build holds it): Zero is told once
-    stale_after_min: 30
+    stale_after_min: 30   # not measured (G19.250); told to Zero once
     repair_after_min: 60   # G15.46: behind this long: ONE repair job (no inbox item)
   timer_failed:           # a Fieldkit timer whose last start failed is told to Zero once (2026-12-22: all of them, unseen for days)
     enabled: true
@@ -141,7 +141,7 @@ rules:
   main_red:               # G11.44: main's full run is red: one fix job naming the merges (method/mainred.py); no model
     enabled: true         # unless it is red
     again_h: 24           # still red this long after the job started: one more
-    max_jobs_per_streak: 3  # a fix job that ENDED (failed, died, blocked, stopped, done without a PR) with main still red: the next starts at once, up to this many
+    max_jobs_per_streak: 3  # not measured (G19.250); a fix job that ENDED (failed, died, blocked, stopped, done without a PR) with main still red: the next starts at once, up to this many
     revert_one: true      # G12.5: the red range names ONE merge: a revert PR of it within one CI cycle, the PR goes back to its author
     rerun_once: true      # a new red streak first re-runs its failed jobs once: a pass on the same commit is a flake
     said_after_min: 15    # G12.2: red this long with no fix job running: said to Zero once per streak
@@ -154,7 +154,7 @@ rules:
     enabled: true         # ended in a failure; said once in plain words (cookbook/watch.py), a repair job within the wake limit
   wake:                   # what only a model can decide: said in the room and in Zero's hook file at once,
     enabled: true              # and, only when max_per_day is over 0, a headless job once the finding is this old
-    headless_after_min: 45
+    headless_after_min: 45   # not measured (G19.250); the finding waits, never dropped
     max_per_day: 4        # headless wake jobs per 24 h, inside model_jobs_per_day (owner 2026-12-15, inbox 532; was 0 since 2026-12-08)
     states: [RED, GHOST, HUNG, DIED, UNHANDLED, STALLED, UNMERGED, UNPUSHED]   # only an alarm that blocks work starts a job; the rest waits for Zero
     reserve_for_main_red: 1   # while main is red, an alarm never takes the last unasked job of the day: main's fix comes first
