@@ -1563,6 +1563,7 @@ command:sitrep roundup|Lists every open AI session and its last status, read fro
 command:sitrep state|Writes, refreshes or checks the state file of a job folder, with proof for each done item.|Scrie, reîmprospătează sau verifică fișierul de stare al unui job, cu dovadă pentru fiecare punct gata.
 command:lessons record|Counts which known mistake a failed check shows.|Numără ce greșeală cunoscută arată o verificare picată.
 command:lessons causes|Names the three mistakes that came back most this week and whether a check stops each.|Numește cele trei greșeli care au revenit cel mai des săptămâna asta și dacă o verificare o oprește pe fiecare.
+command:lessons wire|Shows, for each harness, which lessons of the others it has taken and which it has not, and why.|Arată, pentru fiecare harness, ce lecții ale celorlalte a luat și care nu, și de ce.
 command:lessons fixcheck|Says whether a fix of a red main also wrote its lesson into the mistakes library.|Spune dacă o reparație a unui main roșu a scris și lecția în biblioteca de greșeli.
 command:lessons slip|Records that an agent made a known mistake again and counts repeats.|Notează că un agent a făcut din nou o greșeală cunoscută și numără repetările.
 command:lessons mistake|Records a mistake that happened again from the template, so every barrier gets filled.|Notează o greșeală care s-a repetat din șablon, ca fiecare barieră să fie completată.
