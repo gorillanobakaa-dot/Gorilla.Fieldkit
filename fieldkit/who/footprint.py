@@ -94,6 +94,23 @@ def counted(table):
     return got, mine
 
 
+WAITS = (("zero listen", "zero listen"), ("ci-wait", "ci-wait"), ("task watch", "task watch"), ("hook server", "hookd"))
+
+
+def idle_waits(mine) -> list:
+    """-> [{kind, count, mb}] largest first: Fieldkit's own listeners and waits (G19.521 step 5), counted so the largest is repaired first."""
+    got = {}
+    for r in mine:
+        cmd = (r.get("cmd") or "").lower()
+        for kind, word in WAITS:
+            if word in cmd:
+                g = got.setdefault(kind, {"kind": kind, "count": 0, "mb": 0.0})
+                g["count"] += 1
+                g["mb"] += (r.get("bytes") or 0) / MB
+                break
+    return sorted(got.values(), key=lambda g: -g["mb"])
+
+
 def groups(table, old_mb=OLD_MB, budget_mb=None) -> dict:
     """-> {"rows": [{group, count, mb}], "own_mb", "own_count", "old_mb", "old_share", "line"}."""
     budget_mb = written_budget(old_mb) if budget_mb is None else budget_mb
@@ -103,7 +120,7 @@ def groups(table, old_mb=OLD_MB, budget_mb=None) -> dict:
     line = (f"FIELDKIT ITSELF: {own['count']} program(s), {own['mb']:.0f} MB; on the {old_mb / 1024:.0f} GB laptop it is "
             f"written for that is {share:.0f} % of all its memory")
     return {"rows": [got[g] for g in ORDER], "own_mb": own["mb"], "own_count": own["count"], "old_mb": old_mb,
-            "old_share": share, "line": line, **against_budget(mine, own["mb"], budget_mb)}
+            "old_share": share, "line": line, "waits": idle_waits(mine), **against_budget(mine, own["mb"], budget_mb)}
 
 
 def alarm_words(g) -> str:
