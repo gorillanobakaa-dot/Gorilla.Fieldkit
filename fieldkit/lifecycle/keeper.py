@@ -1817,7 +1817,7 @@ def _resting_look():
     wait for the rest to end."""
     _resting_part(MAIN_LOOK, lambda: main_look())
     _resting_part(TRAIN_LOOK, lambda: train_look())
-    _resting_part(FLIP_LOOK, lambda: flip_look(), rests=not merge_asked())     # a merge never waits for the rest; before the free-place look: a row it frees starts in this same run
+    _resting_part(FLIP_LOOK, lambda: flip_look(), rests=not merge_asked())     # a merge never waits; a row it frees starts in this same run
     _resting_part(RED_LOOK, lambda: red_look())       # before the free-place look: a finished change's repair goes first
     _resting_part(SLOT_LOOK, lambda: slot_look(), SLOT_START, rests=False)
 
