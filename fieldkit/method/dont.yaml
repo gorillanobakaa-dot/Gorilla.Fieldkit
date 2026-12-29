@@ -3006,6 +3006,11 @@ rules:
     cost: "2026-12-29: 17 finished rows waited 38 minutes after their merge for the row pass; four of eight job places stood empty; places used over two hours: 23 to 38 percent."
     do: "batch.journal calls keeper.merge_done at every merged row: one ask to the scheduler (resting_ok) and a mark the resting look takes once, so the row pass runs though it rests."
     proof: "tests/merge_fills_places_mutations.yaml"
+  - id: loop.every-door-that-merges-asks-the-keeper
+    dont: "Add the keeper's ask at one road to a merge (the train) and leave the other roads (ci-wait --merge, GitHub's own auto-merge) to the timer."
+    cost: "2026-12-29: the train asked at every merged row, but a lone pull request merged by `ship ci-wait --merge` still left its finished rows and free job places waiting for the next beat."
+    do: "train.ci_wait calls keeper.merge_done after the merge reads MERGED; a new road to a merge is searched for the same call."
+    proof: "tests/merge_fills_places_mutations.yaml"
   - id: loop.bookkeeping-never-holds-work
     dont: "Let the keeper's own note about a row lock that row away from the workers while the note waits in the merge queue."
     cost: "2026-12-29 12:04 to 12:42: one bookkeeping request noted 17 part-done rows; for 38 minutes all 17 read as waiting for the merge and four of eight job places stood empty, on top of the hours lost the same morning to the failed row pass."
