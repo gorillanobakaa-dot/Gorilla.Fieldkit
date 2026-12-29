@@ -70,7 +70,7 @@ def parse(text, unread=None):
             dropped += [] if m or _title(lines, i) else [cells[0]]
             continue
         skip = (m.group(1).strip().rstrip("|").strip() or "no reason given") if m else ""
-        rows.append({"fix": cells[0], "commits": commits, "prs": prs, "skip": skip})
+        rows.append({"fix": cells[0], "commits": commits, "prs": prs, "skip": skip, "text": lines[i]})
     return rows
 
 
@@ -80,6 +80,14 @@ def _git(repo, *args):
 
 def _ancestor(repo, commit, release):
     return _git(repo, "merge-base", "--is-ancestor", commit, release).returncode == 0
+
+
+def _known(repo, commit):
+    return _git(repo, "cat-file", "-e", f"{commit}^{{commit}}").returncode == 0
+
+
+# A row that says its commit belongs to another repository (G19.542 step 2): the commit is not in this one.
+OTHER_REPO = re.compile(r"another repository|other repository", re.I)
 
 
 _MERGED = {}  # (slug, PR number) -> merge commit. Only a MERGED PR is kept: a merged pull request never changes back.
@@ -158,6 +166,9 @@ def check(repo=".", slug="", release="HEAD", path=None, pr_merge=None):
             skipped.append(f"{row['fix']}: left out on purpose ({row['skip']})")
             continue
         for c in row["commits"]:
+            if not _known(repo, c) and OTHER_REPO.search(row["text"]):
+                skipped.append(f"{row['fix']}: commit {c} is other repository, not checked here")
+                continue
             if not _ancestor(repo, c, release):
                 failed.append(f"{row['fix']}: commit {c} is not in this release")
         for n in row["prs"]:
