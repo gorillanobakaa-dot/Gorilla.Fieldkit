@@ -287,6 +287,12 @@ def _press(e):
     return "a", _w("press_approve")
 
 
+def _cost_line(raw):
+    """G19.551: what a parked idea costs the goal, on the item's first lines, when the cost holds a number."""
+    c = raw.get("costs") or ""
+    return ["!! Parked, and it costs the goal: " + c] if any(ch.isdigit() for ch in c) else []
+
+
 def _item_lines(k, e, titles, root=None):
     """One review item as the numbered message of G15.30 (FM 101-5-2 style): press first, then how, then every term.
     Style marks (inboxmsg) are painted on a terminal and dropped everywhere else; the numbers still carry the order."""
@@ -301,8 +307,7 @@ def _item_lines(k, e, titles, root=None):
            m.PRESS + _w("what_to_press", sel=selection), m.PRESS + "      " + said]
     if advice:
         out.append(m.PRESS + _w("advises", advice=advice))
-    if raw.get("costs") and any(ch.isdigit() for ch in raw["costs"]):   # G19.551: the cost is on the first lines
-        out.append("!! Parked, and it costs the goal: " + raw["costs"])
+    out += _cost_line(raw)
     out.append(m.HOW + _w("how_h"))
     if e["command"]:
         out.append(m.HOW + _w("command", c=e["command"]))
