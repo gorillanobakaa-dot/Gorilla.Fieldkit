@@ -267,7 +267,8 @@ ALL_STEPS = """Build EVERY open step you can in this one job and send them toget
    Leave a step only when it needs what no job can get (the owner's answer, a public release, a night or a week of
    records): name each step you left and why in your report note (`ROWS: X=partly:PR_NUMBER`, the number of the PR you sent).
    Add NO new plan row (owner 2026-12-29: the list must end): a fault you find that is not this row's work is parked
-   with `fieldkit ideas add TITLE --why WORDS --defect --from agent:NAME`, for the next version."""
+   with `fieldkit ideas add TITLE --why WORDS --defect --costs "WHAT IT COSTS THE GOAL, with a number" --from agent:NAME`
+   (or `--costs "nothing-measured WHY"`), for the next version."""
 
 BRIEF = """# {row} ({repo}): {short}
 

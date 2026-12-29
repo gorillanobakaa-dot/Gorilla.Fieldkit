@@ -868,3 +868,21 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.4'
     status: barrier-built
+  - id: owner.a-parked-finding-hid-what-it-costs
+    seen:
+    - '2026-12-29 18:27 Zero parked the finding one bundle is tested at a time as an idea; 18:35 the owner asked and learned it caps the merge door'
+    what_happened: 'a finding was parked for the next version and nobody said it caps the project at about 430 merges a day'
+    cost: 'the owner found out only by asking: 8 minutes, and a cap of about 430 merges a day against a goal of 1,000 to 2,000 stood unsaid'
+    rule_that_existed: 'none (the order was stop adding jobs and park findings as ideas)'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'fieldkit ideas add --defect refuses without --costs (exit 2); a cost with a number prints three lines for the chat'
+      hook: 'n/a: the command is the door'
+      fail_fast: 'n/a: the refusal is the fail-fast'
+      ci_test: 'tests/test_g19_551_parked_costs.py'
+      mutation: 'tests/g19_551_parked_costs_mutations.yaml'
+      signature: 'n/a: no log line'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built

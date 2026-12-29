@@ -193,7 +193,8 @@ def entries(root=None):
                 f"It is closed: plan row {row['row']} already carries it and stays as it is; no new row is made."
                 if built else "It becomes a new row in the plan, with a brief a worker can start.")
         out.append({"type": "idea", "group": "idea", "plan": row["row"] if row else "", "ref": e["id"], "title": e["title"],
-                    "what": e["what"] + (f" {built}." if built else "")
+                    "what": e["what"] + (f" COSTS THE GOAL while parked: {e['costs']}." if e.get("costs") and any(c.isdigit() for c in e["costs"]) else "")
+                    + (f" {built}." if built else "")
                     + (f" PARTLY BUILT: merged PR {', '.join(partly)} names this idea." if partly else ""),
                     "if_approve": appr,
                     "if_leave": "It stays parked here; the running plan does not change.", "command": "", "words": False,

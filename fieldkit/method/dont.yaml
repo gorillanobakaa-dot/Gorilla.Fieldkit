@@ -3111,3 +3111,8 @@ rules:
     cost: "2026-12-29: rule plan_flip failed 15 rounds in three hours and no alarm said so (plan row G19.563)."
     do: "keeper.note_rule_run counts the rounds in a row per rule (state rule_fails); at three one wake rulefail names the rule and the error's first line; a pass sets the count to zero."
     proof: tests/test_g19_563_rule_fails_thrice.py
+  - id: owner.say-the-cost-before-parking-or-obeying
+    dont: "Park a finding, or follow an order, that slows the goal without saying its cost in numbers first."
+    cost: "2026-12-29: the finding 'one bundle is tested at a time' was parked as an idea and nobody said it caps the merge door at about 430 merges a day against a goal of 1,000 to 2,000; the owner found out by asking (G19.551)."
+    do: "`fieldkit ideas add ... --defect` refuses (exit 2) without --costs TEXT (a number: merges a day, minutes, hours, money) or the words nothing-measured WHY; a cost with a number prints '!! Parked, and it costs the goal' for the chat and shows in `fk review`. Say the cost, then push back."
+    proof: tests/test_g19_551_parked_costs.py

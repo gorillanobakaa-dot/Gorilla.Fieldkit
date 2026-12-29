@@ -1233,3 +1233,8 @@ procedures:
     steps:
       - {id: F1, does: "Read state rule_fails in `fieldkit keeper status` (rounds in a row per rule) and the wake line rulefail that names the rule and the error's first line; repair the rule's code, the count restarts at its first passing round (keeper.note_rule_run).",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_563_rule_fails_thrice.py]}
+  - id: a-parked-finding-says-what-it-costs
+    title: "A finding is parked for the next version and the owner is not told what it costs the goal"
+    steps:
+      - {id: C1, does: "Park a defect with its cost in numbers: `fieldkit ideas add TITLE --why WORDS --defect --from agent:NAME --costs \"WHAT, with a number\"` (or `--costs \"nothing-measured WHY\"`); without --costs it exits 2 with the fix line. Show the three printed lines in the chat as they are, then say: build it today, or leave it parked.",
+         run: "fieldkit ideas add --help", check: "fieldkit ideas list --defects", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_551_parked_costs.py]}
