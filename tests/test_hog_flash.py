@@ -218,3 +218,22 @@ def test_two_windows_are_not_a_problem_and_three_are(monkeypatch, capsys):
 def test_off_windows_there_is_nothing_to_watch(monkeypatch, capsys):
     monkeypatch.setattr(flash.sys, "platform", "linux")
     assert flash.visible() == {} and flash.main(1) == 0
+
+
+def test_the_watch_keeps_the_real_ctypes_when_a_test_fakes_it(monkeypatch):
+    """G19.218 (2026-12-29): an earlier test put a fake ctypes in sys.modules; the window watch, first called under it,
+    kept the fake and overflowed the stack in the test worker. The watch must hold the real module from its import."""
+    import ctypes as real
+    assert flash.ctypes is real
+    monkeypatch.setitem(sys.modules, "ctypes", object())      # a fake that answers nothing useful
+    assert flash.ctypes is real
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the window watch reads user32 only on Windows")
+def test_the_user32_handles_are_made_from_the_real_ctypes_after_a_fake(monkeypatch):
+    import ctypes as real
+    flash._user32.cache_clear()
+    monkeypatch.setitem(sys.modules, "ctypes", object())
+    u, cb_t, ctypes_used, w = flash._user32()
+    assert ctypes_used is real
+    flash._user32.cache_clear()

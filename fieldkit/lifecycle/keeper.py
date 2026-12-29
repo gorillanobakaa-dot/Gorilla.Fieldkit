@@ -371,6 +371,16 @@ class HookPorts:
         return timer_stale()
 
 
+def flip_title(files, rows):
+    """G19.554: the title says DONE only for rows whose file reads state: DONE; the others are 'noted'."""
+    def is_done(r):
+        return any(r in rel and re.search(r"(?m)^state:\s*DONE", text) for rel, text in files.items())
+    done = [r for r in rows if is_done(r)]
+    noted = [r for r in rows if r not in done]
+    parts = ([f"{', '.join(done)} DONE by their merged PRs"] if done else []) + ([f"{', '.join(noted)} noted, still open"] if noted else [])
+    return "Plan: " + "; ".join(parts)
+
+
 def flip_pr(run, files, rows, stamp, root=None):
     """G15.19: the plan-file changes {repo-relative path: text} become ONE pull request ("Plan: ROWS DONE by their merged
     PRs") from a scratch worktree of origin/main; the main checkout is never written. -> (ok, plain line).
@@ -397,7 +407,7 @@ def flip_pr(run, files, rows, stamp, root=None):
             dest = Path(wt) / rel
             if dest.is_file():
                 dest.write_text(text, encoding="utf-8")
-        title = f"Plan: {', '.join(rows)} DONE by their merged PRs"
+        title = flip_title(files, rows)
         planrows.tidy(wt)             # G19.232: a DONE row lies in docs/plan/done, or the push gate refuses the shipment
         run("git", "add", "-A", cwd=wt)
         if not run("git", "status", "--porcelain", cwd=wt).stdout.strip():
@@ -1262,6 +1272,11 @@ class Ports(HookPorts):
         except Exception:  # noqa: BLE001 - GitHub refused or is down: the round goes on, one question a number
             return {}
         return {r["number"]: r for r in rows if isinstance(r, dict) and isinstance(r.get("number"), int)} if isinstance(rows, list) else {}
+
+    def run_log(self, run):
+        """G19.555: the kept logs of GitHub run `run` for a job that named it; the keeper has the sign-in, a job has none."""
+        from . import runlogs
+        return runlogs.fetch(run, self.gh().slug)
 
     def run_state(self, n):
         g = self.gh()
