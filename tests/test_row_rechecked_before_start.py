@@ -526,7 +526,8 @@ def test_g19_548_a_row_whose_inbox_item_the_owner_approved_is_open_work(monkeypa
 def test_g19_548_a_refused_group_is_asked_again_row_by_row(env, monkeypatch):
     """Step 4: any refusal of the job start (lint, model, parked) that the group-wide check did not foresee is asked again per row."""
     rows = "".join(f"| R{i} | Fieldkit | TODO | {i} | Row {i} |\n" for i in range(1, 4))
-    env.status.write_text(("| Row | Repository | State | Line | What |\n|---|---|---|---|---|\n") + rows, encoding="utf-8")
+    from test_slotfill import STATUS
+    env.status.write_text(STATUS.split("| E10")[0] + rows, encoding="utf-8")
     env.free = 1
     real, asked = env.start, []
 
