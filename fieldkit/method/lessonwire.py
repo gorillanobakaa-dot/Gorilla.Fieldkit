@@ -30,6 +30,18 @@ def table(entries, root):
     return out
 
 
+def offers(entries, root):
+    """-> {harness: [{"id", "check", "why"}]}: each lesson a harness has not taken, offered as a check to add to
+    its cookbook. Made from the records alone: no hand step. G19.560."""
+    by_id = {str(e.get("id")): e for e in entries}
+    out = {}
+    for n, v in table(entries, root).items():
+        out[n] = [{"id": i, "check": " ".join(str(by_id[i].get("what_happened") or "").split()),
+                   "why": f"recorded for {', '.join(map(str, by_id[i].get('every_project') or []))}; projects/{n}/cookbook.yaml names no step with this id"}
+                  for i in v["not_taken"]]
+    return out
+
+
 def lines(tab):
     """-> the printed table, one line per harness, and the NEXT line."""
     rows = [f"{n}: {len(v['taken'])} taken, {len(v['not_taken'])} not taken" +
