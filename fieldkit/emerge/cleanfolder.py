@@ -14,7 +14,7 @@ _FOUND = re.compile(r"found: (.+?):\d+ ")
 def _git(src, *args):
     """-> stdout of git in `src`, or None when git failed (not a repository, git missing)."""
     try:
-        r = fkproc.run(["git", "-C", str(src), *args], capture_output=True, text=True, timeout=120)
+        r = fkproc.run(["git", "-C", str(src), *args], capture_output=True, text=True, timeout=120)  # waiter: a git read; the repository is untouched if it gives up
     except (OSError, subprocess.SubprocessError):
         return None
     return r.stdout if r.returncode == 0 else None

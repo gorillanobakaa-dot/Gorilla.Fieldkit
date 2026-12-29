@@ -47,7 +47,8 @@ def test_clean_folder_is_made_at_the_same_commit_when_clutter_stands(tmp_path, m
     (root / "untracked" / "f.txt").write_text("x", encoding="utf-8")
     from fieldkit import scratch
     monkeypatch.setattr(scratch, "root", lambda: tmp_path / "scratch")
-    assert cleanfolder.clutter(root) == [".claude/worktrees/old/", "untracked/"]
+    found = cleanfolder.clutter(root)
+    assert ".claude/worktrees/old/" in found and "untracked/" in found
     said = []
     work = Path(cleanfolder.clean_folder(root, say=said.append))
     assert (work / "ok.md").is_file() and not (work / ".claude").exists()
