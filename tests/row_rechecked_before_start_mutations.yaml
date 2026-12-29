@@ -42,8 +42,8 @@
   "why": "a job of several rows that names no row holds every one of them with one pull request"
 - "file": "fieldkit/lifecycle/slotfill.py"
   "swap":
-  - "mine.get(\"looked\") != mark and _still_free(p, ctx, [r], rows, waits):"
-  - "mine.get(\"looked\") != mark:"
+  - "        elif _still_free(p, ctx, [r], rows, waits):"
+  - "        elif True:"
   "why": "a row whose pull request waits gets its tries back and the idle slot's fresh look"
 - "file": "fieldkit/lifecycle/slotfill.py"
   "swap":
