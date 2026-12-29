@@ -35,6 +35,7 @@ from pathlib import Path
 
 from ..core.host import host, platform_ok
 from . import trustci
+from .cleanfolder import outside_tree
 from .recipe import MODES, files_of, sha256_file
 
 OK, WARN, STOP = "ok", "warn", "stop"
@@ -981,17 +982,18 @@ class Emerge:
             max_fix = int(self.recipe.by_id[sid].get("max_fix", 2))
             if self._spent_rerun(sid, fixable, n_fix, max_fix):
                 continue
-            from .cleanfolder import outside_tree
             clutter = outside_tree(self._source_root(), tail) if fixable and self.allow_fix else []
-            if clutter or not (fixable and self.allow_fix and n_fix < max_fix):
+            if clutter:
+                self._always(report, sid)
+                report.update(ok=False, stopped_at=sid)
+                self.say(f"STOPPED at {sid}: clutter, not the release: {', '.join(clutter)} (no model fix run)")
+                return
+            if not (fixable and self.allow_fix and n_fix < max_fix):
                 self._always(report, sid)
                 report["ok"] = False
                 report["stopped_at"] = sid
                 why = (f"stage {sid} failed" + (f" after {n_fix} fix attempt(s)" if n_fix else "")
                        + f" (key {key[:12]}). Log tail:\n{tail[-1500:]}")
-                if clutter:
-                    why = f"clutter, not the release: every finding lies outside the tracked tree ({', '.join(clutter)}). " + why
-                    self.say(f"clutter, not the release: {', '.join(clutter)} (no model fix run)")
                 report["inbox"] = self._inbox(f"emerge {self.recipe.name}: stage {sid} failed", why)
                 self.say(f"STOPPED at {sid}: in the owner's inbox (fieldkit inbox), the log tail in the report")
                 return

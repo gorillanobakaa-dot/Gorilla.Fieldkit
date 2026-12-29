@@ -1,7 +1,7 @@
 # Each weakening of the clean-folder rule must be CAUGHT:
 #   fieldkit mutate --plan tests/g19_544_clean_folder_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19_544_clean_release_folder.py
 - file: fieldkit/build/failure_checks.py
-  swap: ["    if names is not None:\n        return [root / n for n in sorted(names)]\n", "    if False:\n        return [root / n for n in sorted(names)]\n"]
+  swap: ["if names is not None:", "if False:"]
   why: the rolling-tag scan reads the tracked tree only
   tests: [tests/test_g19_544_clean_release_folder.py::test_rolling_scan_ignores_a_nested_work_folder]
 - file: fieldkit/emerge/cleanfolder.py
