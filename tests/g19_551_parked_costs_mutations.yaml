@@ -2,8 +2,8 @@
 #   fieldkit guard -- python -m fieldkit mutate --plan tests/g19_551_parked_costs_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19_551_parked_costs.py
 - file: fieldkit/ideas.py
   swap:
-  - "    if defect:\n        costs = _check_costs(costs)\n"
-  - "    if False:\n        costs = _check_costs(costs)\n"
+  - "\"costs\": _check_costs(costs)"
+  - "\"costs\": costs"
   why: a defect is parked with no cost
 - file: fieldkit/ideas.py
   swap:
@@ -12,11 +12,11 @@
   why: nothing-measured prints the warning too
 - file: fieldkit/ideas.py
   swap:
-  - "        return 2 if isinstance(ex, NeedsCosts) else 1"
-  - "        return 1"
+  - "    code = 2\n"
+  - "    code = 1\n"
   why: the refusal exits 1, not 2
 - file: fieldkit/ideas.py
   swap:
-  - "                for ln in cost_lines(e[\"title\"], e.get(\"costs\")):\n                    print(ln)\n"
-  - "                pass\n"
+  - "for ln in cost_lines(e[\"title\"], e.get(\"costs\")) + list("
+  - "for ln in [] + list("
   why: the three lines are never printed
