@@ -1404,6 +1404,13 @@ def waits_parked(led, r, named=None):
     return WAITS_PARKED.format(branch=hits[0]) if hits else ""
 
 
+def _mark_already_done(rows, ids, now):
+    """The job start answered AlreadyDone: every row of the brief is closed as done once more."""
+    for i in ids:
+        rows[i] = {**(rows.get(i) or {}), "closed": now, "kind": "done", "why": "already done",
+                   "again_done": (rows.get(i) or {}).get("again_done", 0) + 1}
+
+
 def _still_free(p, ctx, group, rows, waits):
     """-> the rows of `group` no job and no open pull request has NOW, not when the pass began (G18.113); the reason of
     every other row goes into `waits`."""
@@ -1716,7 +1723,9 @@ def rule_slot_fill(p, cfg, st, ctx):
     if groups:                                       # the rows were chosen on the ledger the pass began with, and the
         with contextlib.suppress(Exception):         # rules before this one may have taken minutes: read it again
             ctx["led"] = p.ledger()
-    for chosen in groups:
+    queue = list(groups)
+    while queue:
+        chosen = queue.pop(0)
         if out and not p.admit(ctx["led"], None)[0]:
             break                                    # every free slot is filled: the six-slot cap and the heat gate stay in admit
         group = _still_free(p, ctx, chosen, rows, waits)
@@ -1795,11 +1804,12 @@ def rule_slot_fill(p, cfg, st, ctx):
         if ends_pass(a["what"]):
             return out + [a]                         # the computer's state, not the row's: no row is marked, the next pass tries again
         if "AlreadyDone" in a["what"]:
-            for i in ids:
-                rows[i] = {**(rows.get(i) or {}), "closed": ctx["now"], "kind": "done", "why": "already done",
-                             "again_done": (rows.get(i) or {}).get("again_done", 0) + 1}
+            _mark_already_done(rows, ids, ctx["now"])
             out.append(a)
             continue                                 # a done row never holds the free slot from the next rows
+        if len(group) > 1:                           # G19.548 step 4: any refusal of a GROUP is asked again row by row,
+            queue[:0] = [[r] for r in group]         # so the one row the start refuses never holds the others
+            continue
         for i in ids:
             rows[i] = {**(rows.get(i) or {}), "refused": ctx["now"], "refused_why": " ".join(a["what"].split())}   # the other rows get the slot in this same tick
         out.append(a)
