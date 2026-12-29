@@ -2132,40 +2132,14 @@ def _show_lost(repo, n):
     return 0
 
 
-def _stamp(at):
-    return calendar.timegm(time.strptime(at, "%Y-%m-%d %H:%M:%S"))
-
-
-def red_to_merge(rows, days=7, now=None):
-    """G19.507 step 2: minutes from a red batch to the merge of its members, from the journal alone.
-    Red = a `closed-batch` row whose reason says red; members come from that batch's `opened` row; the end is
-    the first later `merged` row naming the member. Members not merged yet are counted apart (the oldest wait)."""
-    now = _stamp(now) if now else time.time()
-    members = {x["pr"]: x.get("members") or [] for x in rows if x.get("kind") == "opened" and x.get("pr")}
-    merged = {}
-    for x in rows:
-        if x.get("kind") == "merged":
-            for m in x.get("members") or []:
-                merged.setdefault(m, []).append(_stamp(x["at"]))
-    mins, waiting = [], []
-    for x in rows:
-        if x.get("kind") != "closed-batch" or "red" not in str(x.get("why", "")):
-            continue
-        t0 = _stamp(x["at"])
-        if t0 < now - days * 86400:
-            continue
-        for m in members.get(x["pr"], []):
-            later = [t for t in merged.get(m, []) if t >= t0]
-            if later:
-                mins.append((min(later) - t0) / 60)
-            else:
-                waiting.append((now - t0) / 60)
-    mins.sort()
-    mid = round(mins[len(mins) // 2], 1) if mins else None
-    old = round(max(waiting), 1) if waiting else None
-    lines = [f"last {days} days: {len(mins)} members merged after a red batch, median {mid} min; "
-             f"{len(waiting)} not merged yet, oldest waiting {old} min"]
-    return {"merged": len(mins), "median_min": mid, "waiting": len(waiting), "oldest_wait_min": old, "lines": lines}
+def _minutes(a):
+    """`batch minutes`: G19.507 step 2, one line from the journal (red_to_merge_minutes)."""
+    got = red_to_merge_minutes(read_journal(a.repo))
+    mins = sorted(m for _, m in got)
+    mid = mins[len(mins) // 2] if mins else None
+    r = {"ok": True, "members": len(got), "median_min": mid, "minutes": got}
+    emit(r, a.json, lambda d: [f"{d['members']} members merged after a red batch, median {d['median_min']} min"])
+    return 0
 
 
 def _status(a):
@@ -2183,7 +2157,6 @@ def main(argv=None, prog="fieldkit ship batch"):
     ap.add_argument("--max", type=int, dest="max_n", help="at most N PRs in the batch")
     ap.add_argument("--only", type=int, nargs="*", help="only these PR numbers")
     ap.add_argument("--lost", type=int, help="status: show the commits of this closed pull request that main lacks")
-    ap.add_argument("--days", type=int, default=7, help="minutes: look back this many days")
     ap.add_argument("--base", default="main")
     ap.add_argument("--repo", default=".")
     ap.add_argument("--json", action="store_true")
@@ -2196,9 +2169,7 @@ def main(argv=None, prog="fieldkit ship batch"):
         if a.verb == "status":
             return _status(a)
         if a.verb == "minutes":
-            r = dict(red_to_merge(read_journal(a.repo), a.days), ok=True)
-            emit(r, a.json, lambda d: d["lines"])
-            return 0
+            return _minutes(a)
         gh = BatchGH(a.repo)
         if a.verb == "collect":
             r = dict(collect(gh, None, a.max_n), ok=True)
