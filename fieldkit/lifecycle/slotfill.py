@@ -1513,7 +1513,9 @@ def _look_again(p, r, mine, now):
     last = max(mine.get("blocked_at", 0), mine.get("at", 0))
     if mine.get("blocked_n", 1) < 2 and mine.get("at", 0) < mine.get("blocked_at", 0):
         return "one job called it blocked: a second job checks that reason"
-    over = released(p, r["row"], mine.get("blocked_why") or "")   # G19.553 (2): read always, not only when open at the block
+    why = mine.get("blocked_why") or ""
+    # G19.553 (2): a release is read always; a reason over at the block (a merged request) frees the row only when it was open then
+    over = released(p, r["row"], why) if mine.get("blocked_open") else _release_over(p, why)
     if over:
         return f"{over}: what the row waited for is over"
     return "a day passed: the reason is checked again" if now - last >= AGAIN_AFTER_TRIES_S else ""
