@@ -1175,6 +1175,11 @@ procedures:
     steps:
       - {id: C1, does: "Count in the merge door's record which file the left-out changes name, and when it is a list every repair adds to, give that file to the merge tool so entries from both sides are kept.",
          run: "fieldkit ship batch status", check: "fieldkit merge-driver install", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_mergedriver.py]}
+  - id: finished-changes-seem-to-wait-at-the-merge-door
+    title: "Finished changes seem to wait at the merge door"
+    steps:
+      - {id: W1, does: "Read the door's own record of the last hour before naming a cause: how many members each bundle took, how many minutes lie between two merges and which changes were left out and why.",
+         run: "fieldkit ship batch status", check: "fieldkit ship numbers", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_batch_prepared.py]}
   - id: a-green-change-turns-the-batch-red-on-a-proof-list
     title: "A batch is red on one whole-tree test that the change's own tests never ran (a new proof list)"
     steps:
