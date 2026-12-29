@@ -452,3 +452,11 @@ def test_who_started_answers_for_a_stretch_of_time(monkeypatch, capsys):
     said = []
     storm.say(storm.storm(minutes=5, at=T0 + 30, lines=lines, loops_path="none", platform="win32"), said.append)
     assert said[-1] == f'NEXT: fieldkit who started python.exe --at "{at}" --minutes 6'
+
+
+def test_g19_518_storm_says_starts_per_second_and_the_top_maker():
+    from fieldkit.who import storm
+    r = {"start": 0.0, "end": 100.0, "total": 50, "parents": [{"parent": "git", "count": 30}]}
+    assert storm.plain_line(r) == "  In plain words: 0.50 programs started a second on average; most by git (30 of 50)"
+    r["parents"] = []
+    assert "most by" not in storm.plain_line(r)

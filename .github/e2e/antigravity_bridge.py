@@ -1,4 +1,5 @@
 """e2e: the real `python -m fieldkit antigravity` entry on this OS: session list, fenced round trip with a stand-in agy, bind gate."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import stat

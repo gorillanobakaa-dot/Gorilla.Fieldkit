@@ -12,8 +12,8 @@
   why: the keeper's own port asks main about the row
 - file: fieldkit/lifecycle/slotfill.py
   swap:
-  - 'm = rowproof.judged(p, row, _merged(p, n))'
-  - 'm = _merged(p, n)'
+  - 'm = rowproof.judged(p, row, _merged_kept(p, rec, n))'
+  - 'm = _merged_kept(p, rec, n)'
   why: the rule reads the merged pull request against main's own word
 - file: fieldkit/lifecycle/rowproof.py
   swap:

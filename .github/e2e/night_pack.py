@@ -2,6 +2,7 @@
 runner: an empty pack is refused, a release pack is prepared from a release-publish plan, status reads it back, and a
 scheduled run without the owner's arming does nothing (or is refused as not a person's terminal). Arm needs the
 owner's terminal and is never exercised here."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import subprocess
 import sys

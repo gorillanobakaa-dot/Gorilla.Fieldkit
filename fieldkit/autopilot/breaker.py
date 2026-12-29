@@ -44,7 +44,8 @@ def repeat_refusal(call):
             return None
         return (f"CIRCUIT BREAKER (L2, repeated call): this exact {call.get('tool_name')} call has now been made {n} "
                 "times in a row. It is a loop: stop repeating it. Write what you know into HANDOFF.md or the Board "
-                "row, then try a different approach or hand the job over. A wait goes through `fieldkit wait`, one "
+                "row, then go on: change the call (any different call re-arms the breaker) or read the last result "
+                "first, or hand the job over (`fieldkit rotate handover`). A wait goes through `fieldkit wait`, one "
                 "wake, never polling.")
     except Exception:  # noqa: BLE001 - a breaker must never break the session: fail open
         return None

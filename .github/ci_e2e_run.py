@@ -87,6 +87,17 @@ def put_back(run=subprocess.run):
     return left
 
 
+PASS_FOR = ("auditbin_fetch.py",)     # owner, inbox 751: the only scripts that may see the job's GitHub pass (GH_TOKEN)
+
+
+def pack_env(root, command, env=None):
+    """own_env, and the job's GitHub pass only for a script named in PASS_FOR: every other script runs without it."""
+    env = own_env(root, env)
+    if not any(name in command for name in PASS_FOR):
+        env.pop("GH_TOKEN", None)
+    return env
+
+
 def run_pack(jobs, root, call=subprocess.call, clock=time.monotonic, tidy=put_back, out=print):
     """-> [{job, rc, seconds, left}] for every job, in order; never stops at a red one."""
     rows = []
@@ -94,7 +105,7 @@ def run_pack(jobs, root, call=subprocess.call, clock=time.monotonic, tidy=put_ba
         out(f"::group::e2e {label}: {command}")
         t0 = clock()
         try:
-            rc = call(argv_of(command), env=own_env(Path(root) / f"{k:02d}"))
+            rc = call(argv_of(command), env=pack_env(Path(root) / f"{k:02d}", command))
         except OSError as e:                      # the interpreter could not start it: red for this script, on to the next
             out(f"could not start: {e}")
             rc = 127

@@ -320,7 +320,7 @@ def test_size_scans_run_under_the_watch(monkeypatch):
     events = []
 
     class P:
-        pid = 42
+        pid = 2_000_000_001
 
         def wait(self):
             raise KeyboardInterrupt
@@ -336,7 +336,7 @@ def test_size_scans_run_under_the_watch(monkeypatch):
     monkeypatch.setattr(size.fkproc, "kill_tree", lambda pid: events.append(("kill", pid)))
     monkeypatch.setattr(lowprio, "watch_child", lambda pid, label: (Stop(), T()))
     assert size._run_scan("x.exe", ["dupes", "."]) == 130
-    assert events == [("kill", 42), "stop", "join"], "Ctrl+C must end the scan and the watch"
+    assert events == [("kill", 2_000_000_001), "stop", "join"], "Ctrl+C must end the scan and the watch"
 
 
 # --- 10: the menu asks WHERE first --------------------------------------------------------------------------------------

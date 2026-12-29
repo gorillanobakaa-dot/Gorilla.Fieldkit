@@ -1,7 +1,9 @@
 """The e2e menu check accepts both row wordings, so a menu wording change never breaks main (emergency 2026-12-12)."""
 import importlib.util
+import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".github" / "e2e"))   # the script imports keep_output
 spec = importlib.util.spec_from_file_location("at_terminal", Path(__file__).resolve().parents[1] / ".github" / "e2e" / "at_terminal.py")
 at = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(at)

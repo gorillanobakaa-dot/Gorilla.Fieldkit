@@ -348,10 +348,10 @@ def test_sync_names_why_an_off_os_copy_stays(inst, monkeypatch):
 
 
 def test_hook_runs_the_validator_only_for_the_watched_paths():
-    hook = (ROOT / "hooks" / "pre-commit").read_text(encoding="utf-8")
-    m = re.search(r"grep -qE '([^']+)'; then\n  if ! \"\$PY\" -m fieldkit skills validate", hook)
-    assert m, "the skills block is missing from the hook"
-    rx = re.compile(m.group(1))
+    from fieldkit.method import hookrun
+    row = next((g for g in hookrun.GROUPS["tail"] if g["name"] == "skills"), None)
+    assert row, "the skills row is missing from the hook's tail group"
+    rx = re.compile(row["staged"])
     for p in ("skills/fieldkit-size/SKILL.md", "third_party/anthropic-skills/ADOPTION.yaml", "install_skills.py",
               "fieldkit/skills/spec.py"):
         assert rx.search(p) and p.startswith(skills.WATCHED), p
@@ -521,3 +521,11 @@ def test_the_skill_check_steps_to_the_end_of_a_transcript_first(monkeypatch):
     asked = []
     monkeypatch.setattr(ondemand, "_to_since", lambda fh, since: asked.append(since))
     assert ondemand._loaded(io.BytesIO(b""), 5) == set() and asked == [5]
+
+
+def test_find_skill_md_gives_the_stored_name_on_a_case_blind_disk(tmp_path, monkeypatch):
+    (tmp_path / "skill.md").write_text("x")
+    real = Path.is_file
+    # a disk that opens SKILL.md for skill.md (Windows, macOS): the name asked for answers yes
+    monkeypatch.setattr(Path, "is_file", lambda self: self.name.lower() == "skill.md" or real(self))
+    assert spec.find_skill_md(tmp_path).name == "skill.md"

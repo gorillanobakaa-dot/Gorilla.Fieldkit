@@ -1,4 +1,5 @@
 """e2e: the real `fieldkit zero chain` and `zero escalate` on this OS, on a net in temporary folders."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

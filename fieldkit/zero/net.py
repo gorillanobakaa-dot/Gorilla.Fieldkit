@@ -92,6 +92,8 @@ SITREP = (("job", "job"), ("state", "state"), ("branch", "branch/PR"), ("waiting
 # INCOMPLETE in the roll call.
 SITREP4 = (("started", "started from"), ("done", "done so far"), ("now", "doing now"), ("left", "left to do"))
 SITREP_MAX = 300
+# per_minute 6: measured 2026-12-28 over the whole net log: 5133 notes, 3285 sender-minutes, p99 = 6 a minute, worst bursts
+# 50-195 a minute. 6 holds a normal minute whole; a burst over it is queued and sent in order (G19.274), never refused.
 DEFAULTS = {"interval_min": 15, "answer_min": 10, "retries": 3, "quiet": "", "per_minute": 6}
 TRAFFIC = ("open", "handover", "close", "rollcall", "msg")
 COMMAND = ("open", "handover", "close", "rollcall")       # command traffic: never held by quiet hours

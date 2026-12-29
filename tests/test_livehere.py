@@ -416,3 +416,51 @@ def test_g19_496_files_a_writer_left_missing_are_written_back_and_said_once(two,
     assert (tree / "fieldkit/keeper.py").exists()
     assert "1 missing file(s) written back" in capsys.readouterr().err
     assert "fieldkit/keeper.py" in (L.folder(tree) / "restored.txt").read_text(encoding="utf-8")
+
+
+def test_g19_505_the_line_says_what_reached_the_fk_copy(tmp_path, monkeypatch):
+    monkeypatch.setattr(L, "run_copy", lambda tree, git=None: None)
+    assert "waits for the next update" in L._run_copy_word(tmp_path, f"{L.LIVE}: x", None)
+    assert L._run_copy_word(tmp_path, f"{L.NOT}: x", None) == ""
+    there = tmp_path / "site"
+    (tmp_path / "fieldkit").mkdir()
+    (tmp_path / "fieldkit/a.py").write_text("new\n")
+    monkeypatch.setattr(L, "run_copy", lambda tree, git=None: there)
+    monkeypatch.setattr(L, "_live_files", lambda tree: {"fieldkit/a.py"})
+    assert "1 file(s) reached" in L._run_copy_word(tmp_path, f"{L.LIVE}: x", None)
+    assert (there / "fieldkit/a.py").read_text() == "new\n"
+
+
+_OTHER = """
+import sys, pathlib
+from fieldkit.core import livehere as L
+tree, mark = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+(mark / "asked").write_text("1")
+with L.alone(tree):
+    (mark / "inside").write_text("1")
+"""
+
+
+def test_g19_496_a_second_program_waits_in_the_real_lock_until_the_first_leaves(two, tmp_path):
+    """Step 5: two real processes, the real system lock: the second enters only after the first has left."""
+    import os
+    import sys
+    import time
+    tree, _ = two
+    mark = tmp_path / "mark"
+    mark.mkdir()
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join(filter(None, [str(L.__file__).rsplit("fieldkit", 1)[0], os.environ.get("PYTHONPATH")])))
+    with L.alone(tree):
+        p = subprocess.Popen([sys.executable, "-c", _OTHER, str(tree), str(mark)], env=env)
+        try:
+            end = time.monotonic() + 60
+            while not (mark / "asked").exists() and time.monotonic() < end and p.poll() is None:
+                time.sleep(0.05)
+            assert (mark / "asked").exists(), "the case: the second program is at the lock"
+            time.sleep(1.5)                                  # the second polls once a second: a broken lock lets it in now
+            assert not (mark / "inside").exists(), "the second program got in while the first held the lock"
+        except BaseException:
+            p.kill()
+            raise
+    assert p.wait(timeout=60) == 0
+    assert (mark / "inside").exists()

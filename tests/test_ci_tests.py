@@ -218,7 +218,16 @@ def test_a_file_that_judges_every_test_runs_the_whole_suite_in_the_pull_request(
     tests, why = ci.selection("origin/main")
     assert tests is None and "whole suite" in why
     fake(monkeypatch, {"tests": ["tests/test_x.py"], "unmapped": [], "docs_only": False, "changed": ["fieldkit/x.py"]})
-    assert ci.selection("origin/main")[0] == ["tests/test_x.py"]
+    assert ci.selection("origin/main")[0] == ["tests/test_package_wide_scans.py", "tests/test_x.py"]
+
+
+def test_a_change_with_code_also_runs_the_tests_that_read_every_module(monkeypatch):
+    """G19.507 step 6: a change that skipped the package-wide scans was green alone and red in the batch."""
+    assert Path("tests/test_package_wide_scans.py").is_file()           # the case is there
+    fake(monkeypatch, {"tests": ["tests/test_x.py"], "unmapped": [], "docs_only": False, "changed": ["fieldkit/x.py"]})
+    assert "tests/test_package_wide_scans.py" in ci.selection("origin/main")[0]
+    fake(monkeypatch, {"tests": [], "unmapped": [], "docs_only": True, "changed": ["docs/x.md"]})
+    assert ci.selection("origin/main")[0] == []
 
 
 def test_only_full_runs_the_whole_suite():

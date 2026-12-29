@@ -69,6 +69,9 @@ def test_a_refused_one_or_a_process_that_died_puts_its_rows_back(sent, result):
 def test_the_process_writes_its_result_even_when_it_crashes(tmp_path, monkeypatch):
     f = tmp_path / "s.json"
     f.write_text(json.dumps({"files": {"a": "b"}, "rows": ["X1"]}), encoding="utf-8")
+    from fieldkit.hog import registry
+    monkeypatch.setattr(registry, "count_children", lambda: None)
+    monkeypatch.setattr(registry, "note_loop", lambda name, **k: None)
     monkeypatch.setattr(keeper.Ports, "ship_flips_now", lambda self, files, rows: 1 / 0)
     assert flipship.main([str(f)]) == 1
     done = json.loads(f.with_suffix(".done").read_text(encoding="utf-8"))
@@ -88,3 +91,17 @@ def test_the_looks_between_rules_are_counted_with_their_time(monkeypatch):
     keeper.between_rules(None, {}, st, ctx)
     keeper.between_rules(None, {}, st, ctx)
     assert st["between"]["looks"] == 2 and st["between"]["seconds"] >= 0
+
+
+def test_g19_518_the_shipment_process_counts_its_children_and_writes_its_loop_row(tmp_path, monkeypatch):
+    """G19.518 step 3: the process that ships a plan flip is a loop of its own: children counted, one row written."""
+    from fieldkit.hog import registry
+    from fieldkit.lifecycle import flipship, keeper
+    calls = []
+    monkeypatch.setattr(registry, "count_children", lambda: calls.append("count"))
+    monkeypatch.setattr(registry, "note_loop", lambda name, **k: calls.append(name))
+    monkeypatch.setattr(keeper.Ports, "ship_flips_now", lambda self, files, rows: (True, "ok"))
+    f = tmp_path / "a.json"
+    f.write_text('{"files": [], "rows": ["X"]}', encoding="utf-8")
+    assert flipship.main([str(f)]) == 0
+    assert calls == ["count", flipship.LOOP]

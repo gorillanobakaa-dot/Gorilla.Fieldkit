@@ -1,4 +1,5 @@
 """e2e: a detached fieldkit command with output over a page, stdout=DEVNULL, paging forced on, must exit (2026-12-15)."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import os
 import subprocess
 import sys

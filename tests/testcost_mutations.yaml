@@ -29,7 +29,7 @@
   swap: ["    todo = [r for r in direct if file_check(r) not in passed]", "    todo = direct"]
   why: a test that already passed on this exact tree is not run again
 - file: fieldkit/testcost.py
-  swap: ['            record("deferred", "skipped", 0', '            record("deferred-x", "skipped", 0']
+  swap: ['        record("deferred", "skipped", 0', '        record("deferred-x", "skipped", 0']
   why: what is deferred to CI is journaled
 - file: fieldkit/testcost.py
   swap: ["    cap = max(1, min(int(policy[\"max_files\"]), int(policy[\"budget_seconds\"] // max(policy[\"est_seconds_per_file\"], 0.1))))", "    cap = max(1, int(policy[\"max_files\"]))"]

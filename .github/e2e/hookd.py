@@ -1,5 +1,6 @@
 """e2e: the real switch, server and thin client. A refusal comes through the warm server, and still comes when the
 server is gone."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import shutil

@@ -158,6 +158,13 @@ def dont_check(rules=None, root=None, projects=None):
     return out
 
 
+def entries_gate(root):
+    """Push gate: the mistakes library of THIS branch is sound. -> "" or the findings. 2026-12-29, pull request 4253:
+    an entry whose id had no area went red in two e2e jobs after the push; this answers before it."""
+    f = Path(root) / "fieldkit" / "method" / "mistakes.yaml"
+    return "; ".join(f"{x['id']}: {x['why']}" for x in check(load(f))) if f.is_file() else ""
+
+
 def dont_gate(root):
     """Push gate: the don't list of THIS branch is sound. -> "" or the findings. 2026-12-23, PR 2723: a rule in an area
     that does not exist (`limit.`) went red in CI after 7 minutes; this answers before the push, in 0.2 s."""

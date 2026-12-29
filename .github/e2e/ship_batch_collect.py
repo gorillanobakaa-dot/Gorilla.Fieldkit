@@ -1,5 +1,6 @@
 """e2e: the real `fieldkit ship batch collect` entry point on this OS, against this repository's open pull requests
 through gh (GH_TOKEN, read only): every PR is either taken or left with a reason; nothing is merged or pushed."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

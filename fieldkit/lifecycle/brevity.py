@@ -513,8 +513,8 @@ def hold_text():
         resume()                                       # proof: the session that set it has ended
         return None
     return None if h is None else (f"HOLD since {h.get('at')}: {h.get('why')}. No push, merge or CI re-run while it is "
-                                   "set; carry on with local work. Zero or the owner lifts it; a model never does. "
-                                   "Command: fk resume (fieldkit brevity resume)")
+                                   "set; carry on with local work. Only Zero or the owner lifts it, with this command: fieldkit brevity resume "
+                                   "(short: fk resume); a model never runs it on its own")
 
 
 def hold_refusal(call):

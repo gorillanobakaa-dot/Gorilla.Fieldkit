@@ -150,6 +150,8 @@ def left_line(root=None, earlier=True):
     from . import planclose
     words = Path(__file__).with_name("master_words.yaml")
     line = uilang.say(words, "left", **{k: c[k] for k in ("left", "done", "dropped", "total")})
+    if earlier and not c["dropped"]:
+        line += uilang.say(words, "zero_dropped")
     life = planclose.lifetime(root or ROOT) if earlier else {"plans": 0}
     return line + (uilang.say(words, "lifetime", **life) if life["plans"] else "")
 
@@ -540,6 +542,17 @@ def second_lists(root=None, files=None):
     return out
 
 
+def _order_lines(orders):
+    """The lines for owner orders that name no plan row, ending with the command that clears an old brief."""
+    if not orders:
+        return []
+    lines = [f"master plan: {rel} has an owner order that names no plan row ({'; '.join(h)}): add the row, write its id there"
+             for rel, h in orders]
+    lines.append(f"NEXT: for each brief of a finished job (an old one): fieldkit size recycle {orders[0][0]} "
+                 "(state/briefs is not tracked, a brief is no plan); for a live order: write the row id of the plan in its section")
+    return lines
+
+
 def check(root=None, files=None):
     """-> (exit code, lines). 3 when a second list exists; each line names the one command that merges it."""
     found = second_lists(root, files)
@@ -554,8 +567,7 @@ def check(root=None, files=None):
              for i, r in clash.items()]
     if clash:
         lines.append("NEXT: fk master resolve (each hidden row gets a free id, its old one kept as `was:`; nothing is dropped)")
-    lines += [f"master plan: {rel} has an owner order that names no plan row ({'; '.join(h)}): add the row, write its id there"
-              for rel, h in orders]
+    lines += _order_lines(orders)
     if not found:
         return 3, lines
     lines += [f"master plan: {rel} is a second list ({why}); one command merges it: fk master merge {rel}"

@@ -1,0 +1,27 @@
+#   fieldkit mutate --plan tests/mainred_record_mutations.yaml -- python -m pytest -q -x tests/test_mainred_record.py
+# G19.533: a red main names the failed machine's saved record, so a refused run log does not hide the failed test
+- file: fieldkit/method/mainred.py
+  swap:
+  - 'for m in found if m and m.group(1) in RECORD_OS]'
+  - 'for m in found if m and m.group(1) not in RECORD_OS]'
+  why: no failed test machine gets its record named and an unknown system raises an error
+- file: fieldkit/method/mainred.py
+  swap:
+  - 'recs = records_of(r.get("failed_jobs"), int(r.get("newest_attempt") or 1))'
+  - 'recs = records_of(r.get("merges"), int(r.get("newest_attempt") or 1))'
+  why: the report reads the wrong list and never says how to name the failed test
+- file: fieldkit/method/mainred.py
+  swap:
+  - '*_failed_line(r), *_kept_line(r), *_record_line(r),'
+  - '*_failed_line(r), *_kept_line(r),'
+  why: the line is built and never shown in the report
+- file: fieldkit/method/mainred.py
+  swap:
+  - 'if recs[1:] else "")]'
+  - 'if not recs[1:] else "")]'
+  why: the other failed machines are left out and a lone one gets an empty list
+- file: fieldkit/method/mainred.py
+  swap:
+  - '*_failed_line(r), *_kept_line(r), *_record_line(r),'
+  - '*_failed_line(r), *_record_line(r),'
+  why: G19.535 the kept-output line is built and never shown in the report

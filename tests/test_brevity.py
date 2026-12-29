@@ -324,3 +324,11 @@ def test_g19_290_a_hold_whose_writer_is_gone_lets_the_push_go(monkeypatch):
     assert "stop" in brevity.hold_gate() and "fk resume" in brevity.hold_gate()   # writer lives: refuses
     monkeypatch.setattr(proc, "create_time", lambda pid, how=None: None)         # writer gone
     assert brevity.hold_gate() is None and brevity.hold_state() is None
+
+
+def test_g19_290_a_live_hold_names_who_lifts_it_and_the_exact_command():
+    brevity.hold("main is being fixed")
+    text = brevity.hold_gate()
+    assert text and "main is being fixed" in text
+    assert "fieldkit brevity resume" in text and "fk resume" in text and "Zero or the owner" in text
+    assert brevity.resume() and brevity.hold_gate() is None

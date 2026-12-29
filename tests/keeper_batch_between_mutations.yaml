@@ -3,7 +3,7 @@
   swap: ["                between_rules(p, cfg, st, ctx)", "                refill(p, cfg, st, ctx)"]
   why: green pull requests wait for the end of a long pass again
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["fresh = dict(ctx, prs=p.prs())", "fresh = ctx"]
+  swap: ["fresh = dict(ctx, prs=_between_prs(p, ctx))", "fresh = ctx"]
   why: the closed batch still counts as under way
 - file: fieldkit/lifecycle/keeper.py
   swap: ['if not (rc.get("enabled") and rc.get("run", True) and', 'if not (rc.get("run", True) and']
@@ -12,5 +12,5 @@
   swap: ['if not (rc.get("enabled") and rc.get("run", True) and', 'if not (rc.get("enabled") and']
   why: a rule that only watches starts a batch
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["    try:\n        fresh = dict(ctx, prs=p.prs())", "    if not ctx[\"prs\"]:\n        return\n    try:\n        fresh = dict(ctx, prs=p.prs())"]
+  swap: ["    try:\n        fresh = dict(ctx, prs=_between_prs(p, ctx))", "    if not ctx[\"prs\"]:\n        return\n    try:\n        fresh = dict(ctx, prs=_between_prs(p, ctx))"]
   why: a first list that could not be read ends every look of the pass (G19.132)

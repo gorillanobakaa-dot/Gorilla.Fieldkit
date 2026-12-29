@@ -1,5 +1,6 @@
 """e2e: the real `fieldkit parity os` entry point on this OS: the record of what each OS has, read from the cards,
 modules, stages and skills; exit 0 with no gap, 3 while gaps are listed (read only, nothing written)."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

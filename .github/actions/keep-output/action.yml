@@ -1,0 +1,24 @@
+name: keep the output (G19.535)
+description: >
+  The last step of every job that runs tests: what the job printed, written to files as it ran, is saved for 3 days,
+  also when the job failed or was cancelled (`if: always()` on the step that uses this). One standard for Linux,
+  Windows and macOS. The files: RUNNER_TEMP/fieldkit-output/ (.github/e2e/keep_output.py, one file per e2e script)
+  and RUNNER_TEMP/fieldkit-pytest-*.log (.github/ci_tests.py). Fetch one:
+  gh run download RUN -n output-WORKFLOW-JOB-INDEX-OS-attempt-N -D FOLDER. Why: on 2026-12-29 GitHub handed out no run log for
+  a red run three times and the job had kept nothing (owner order, inbox 761).
+inputs:
+  tag:
+    description: "WORKFLOW-JOB-INDEX (the workflow's short name, the job's id, its place in the matrix), so that two jobs never share a name"
+    required: true
+runs:
+  using: composite
+  steps:
+    - continue-on-error: true   # a save that fails is said in the run, it never turns a green job red
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      with:
+        name: output-${{ inputs.tag }}-${{ runner.os }}-attempt-${{ github.run_attempt }}
+        path: |
+          ${{ runner.temp }}/fieldkit-output/
+          ${{ runner.temp }}/fieldkit-pytest-*.log
+        if-no-files-found: ignore
+        retention-days: 3

@@ -1,5 +1,6 @@
 """E2E (fresh install, Windows and Linux): P77, one master plan. A new install has the hook, the gate, the keeper entry,
 the YAML and the rule text, and the gate is red on a planted second list and green after `fk master merge`."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import subprocess
 import sys
@@ -21,7 +22,8 @@ import fieldkit  # noqa: E402
 pkg = Path(fieldkit.__file__).parent
 assert (pkg / "masterplan_allow.yaml").is_file(), "the allow list (YAML) ships with the package"
 assert (pkg / "one_list_check.py").is_file()
-for needle, where in (("plan master check", ROOT / "hooks" / "pre-commit"),
+for needle, where in (("fieldkit.method.hookrun", ROOT / "hooks" / "pre-commit"),          # G19.518: the hook runs its
+                      ('_cli("plan", "master", "check")', pkg / "method" / "hookrun.py"),   # cheap gates as one program
                       ("plan master check", ROOT / ".github" / "workflows" / "tests.yml"),
                       ("masterplan.check", pkg / "lifecycle" / "keeper.py"),
                       ("ONE SOURCE OF TRUTH", ROOT / "rules" / "CORE.md")):

@@ -1,6 +1,7 @@
 """e2e: the generated platform files match their generators on this OS (plan F4.3, FINDINGS 8.5): cmdtree.json had a
 drift check, platform_index.json and docs/PLATFORMS.md had none, so a card's `platforms` could change while the gate
 and the table still showed the old answer."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import subprocess
 import sys

@@ -22,7 +22,7 @@ gates:
 - id: hold
   what: no HOLD is set (fk hold stops every push until fk resume)
   fn: fieldkit.lifecycle.brevity:hold_gate
-  fix: "wait: Zero lifts it with `fk resume`; carry on with local work"
+  fix: "only Zero or the owner lifts it: `fieldkit brevity resume` (short `fk resume`); a model carries on with local work"
   source: "G11.34 (owner, 2026-12-10): stop pushes without waking any session"
   timeout: 10
 
@@ -190,6 +190,15 @@ gates:
   reads: ["tests/testmap.yaml", "tests/*mutations*.yaml", "fieldkit/method/mergedriver.py"]
   fix: "start every row of the named file with `- file:` (proof rows) or `- glob:` (test map), and make it load as YAML"
   source: "PR 2711 (2026-12-23): a proof file green alone made a batch of 35 red twice; 2026-12-22: cmdtree_mutations.yaml"
+  timeout: 20
+
+- id: proof-list-test
+  what: every changed proof list names a test that exists (the comment line with its command, or the test of its name)
+  fn: fieldkit.method.proofcmd:proof_list_gate
+  when: ["tests/*mutations*.yaml", "*/*mutations*.yaml", "fieldkit/method/proofcmd.py"]
+  reads: ["tests/*mutations*.yaml", "*/*mutations*.yaml", "fieldkit/method/proofcmd.py"]
+  fix: "add the command line of the list as its first comment: # fieldkit mutate --plan LIST -- python -m pytest tests/test_X.py"
+  source: "G19.520, 2026-12-28: PR 4008 added a list with no command; its tests were green, batch PR 4077 went red"
   timeout: 20
 
 - id: registry
@@ -364,6 +373,15 @@ gates:
   source: "G19.166 (owner 2026-12-25 23:50): the folder a person opens holds only unfinished rows"
   timeout: 30
 
+- id: row-marked-in-its-pr
+  what: a commit that names a plan row also changes the row's file (one merge, no second pull request to mark it)
+  fn: fieldkit.planrows:mark_gate
+  when: ["**"]
+  at: push
+  fix: "write the row's state line in docs/plan/rows/ID.md in the same branch (a partly done row says what merged and what is left), commit"
+  source: "G19.458 step 4: 963 row-naming commits since 2026-12-26, 353 (37 %) changed their row file"
+  timeout: 30
+
 - id: pages-check
   what: the site pages and llms.txt match what the generator writes
   cmd: [python, -m, fieldkit, pages, check]
@@ -397,6 +415,13 @@ gates:
   source: "PR 2592 and PR 2588, 2026-12-23: two plan rows; and 8 of 250 red runs of 2026-12-17..24 (tests/test_cmdtree.py): a check of two seconds"
   reads: *naming
 
+- id: swap-left
+  what: no changed file still holds the swapped (second) half of a proof row where the first half belongs
+  fn: fieldkit.method.swapleft:swap_left_gate
+  timeout: 60
+  fix: "`git diff -- FILE` shows the swapped line; put the original text back (git checkout -- FILE if the diff is only that line), then push again"
+  source: "G19.489, 2026-12-28: a time limit ended fieldkit mutate inside a swap and the swapped line stayed in the work folder"
+
 - id: proof-rows
   what: no proof plan row (tests/*mutations*.yaml) this branch touches was killed by it - the text a row swaps is still in its file exactly once
   fn: fieldkit.method.mutate:plans_gate
@@ -412,6 +437,51 @@ gates:
   timeout: 20
   fix: "write the full commit SHA of the action the finding names and keep the tag as a comment: uses: OWNER/NAME@SHA # v4 (copy the line another workflow already uses)"
   source: "main run 50907954789, 2026-12-21: two e2e jobs used moving tags. The gate of tests/test_actions_pinned.py and tests/test_workflow_actions_pinned.py (G19.159)"
+
+- id: fast-yaml
+  what: no module under fieldkit/ reads YAML with the slow reader (yaml.safe_load); load_yaml is 9 times faster
+  fn: fieldkit.core.settings:slow_reader_gate
+  when: ["fieldkit/*.py"]
+  reads: ["fieldkit/**/*.py"]
+  timeout: 30
+  fix: "in the module the finding names: from fieldkit.core.settings import load_yaml, and read the text with load_yaml(TEXT)"
+  source: "pull request 4164, 2026-12-28: a new function read YAML the slow way; every shard went red a minute after the push on tests/test_cmdtree.py (G18.19), a check that only reads files"
+
+- id: pass-holders
+  what: every workflow job that holds GitHub's job pass (github.token) is listed with its reason
+  fn: fieldkit.method.workflowgates:pass_gate
+  when: [".github/workflows/*.yml", ".github/token_jobs.yaml", "fieldkit/method/workflowgates.py"]
+  reads: [".github/workflows/*.yml", ".github/token_jobs.yaml", "fieldkit/method/workflowgates.py"]
+  timeout: 20
+  fix: "add the job to .github/token_jobs.yaml with its reason (file, job, why); a job that only reads the open pull requests uses the snapshot instead"
+  source: "pull request 4156, 2026-12-28: the pack job got the pass by the owner's yes; five shards went red a minute after the push on tests/test_ci_gh_budget.py, a check of files that takes under a second here"
+
+- id: report-kept
+  what: every test job keeps its report and its own log also when a test failed
+  fn: fieldkit.method.workflowgates:report_gate
+  when: [".github/workflows/tests.yml", "fieldkit/method/workflowgates.py"]
+  reads: [".github/workflows/tests.yml", "fieldkit/method/workflowgates.py"]
+  timeout: 20
+  fix: "give the step that saves .ci-proof/junit.xml `always()` in its `if:`, and keep the step `keep the shard log` with `if: always()` in every test job"
+  source: "2026-12-29 00:55: main went red, GitHub refused the run log and the failed machine had saved no report, because the saving step ran only when every test passed (owner yes, inbox 759); the CI test tests/test_ci_report_kept.py calls the same function"
+
+- id: mistakes-list
+  what: every entry of the mistakes library has a dotted id, a known reason and its barriers
+  fn: fieldkit.method.mistakes:entries_gate
+  when: ["fieldkit/method/mistakes.yaml", "fieldkit/method/mistakes.py"]
+  reads: ["fieldkit/method/mistakes.yaml", "fieldkit/method/mistakes.py"]
+  timeout: 20
+  fix: "repair the entry the finding names in fieldkit/method/mistakes.yaml (id AREA.words, why_it_was_skipped one of WHY in fieldkit/method/mistakes.py)"
+  source: "2026-12-29 02:48, pull request 4253: an entry with an id without area passed the push and failed e2e lessons on Linux and Windows; tests/test_ci_output_kept.py calls the same function"
+
+- id: output-kept
+  what: every job that runs tests saves what it printed as a file, also after a failure, on every system
+  fn: fieldkit.method.workflowgates:output_gate
+  when: &kept [".github/workflows/*.yml", ".github/kept_logs.yaml", ".github/e2e/*.py", "fieldkit/method/workflowgates.py"]
+  reads: *kept
+  timeout: 20
+  fix: "give the job this last step: `- if: always()` / `uses: ./.github/actions/keep-output` / `with: {tag: \"WORKFLOW-JOB-${{ strategy.job-index }}\"}`, and start the e2e script with `import keep_output  # noqa: F401`"
+  source: "2026-12-29: about 240 test jobs kept nothing after a failure and GitHub refused the run log three times (owner order 02:13, inbox 761); the CI test tests/test_ci_output_kept.py calls the same function"
 
 - id: workflow-slots
   what: the runner budget fits the account, and every workflow has the shared concurrency block

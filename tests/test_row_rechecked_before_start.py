@@ -465,3 +465,59 @@ def test_g19_492_the_brief_names_the_github_reader_that_works_in_a_job():
     assert "`fk gh pr N`" in brief and "`fk gh log RUN`" in brief, "the reader is named with what it reads"
     assert "never a reason to call a row blocked" in brief
     assert brief.index("`fk gh log RUN`") < brief.index("needs.txt"), "the reader first, the request file for the rest"
+
+
+def test_a_row_that_waits_for_a_date_gets_no_job_before_it_g19_501():
+    import time
+    txt = "---\nstate: partly\nwaits: 2027-01-04\n---\nWait for the release.\n"
+    r = slotfill.row_of_text("G19.9", txt)
+    assert r["waits"] == "2027-01-04"            # the case is there
+    before, after = time.mktime((2027, 1, 3, 12, 0, 0, 0, 0, -1)), time.mktime((2027, 1, 5, 12, 0, 0, 0, 0, -1))
+    assert "2027-01-04" in slotfill.waits_date(r, before)
+    assert slotfill.waits_date(r, after) == ""
+    assert slotfill.waits_date(slotfill.row_of_text("G19.9", "---\nstate: partly\n---\nx\n"), before) == ""
+
+
+def test_a_row_that_waits_for_the_release_gets_no_job_g19_501():
+    r = slotfill.row_of_text("G19.9", "---\nstate: partly\nwaits: release\n---\nx\n")
+    assert r["waits"] == "release"               # the case is there
+    assert "public release" in slotfill.waits_date(r, 0)
+
+
+def test_g19_548_a_row_whose_branch_is_parked_is_left_out_and_the_others_start(env, tmp_path, monkeypatch):
+    """2026-12-29 10:13: G19.249's branch was parked; the job start refused the whole group of four, pass after pass."""
+    led = {"J1": job(tmp_path, "14:09:09", status="blocked", rows="F4", branch="fix/f4-brakes-list",
+                     pr="https://github.com/o/r/pull/3700", note="ROWS: F4=partly:3700")}
+    named = lambda text: ["fix/f4-brakes-list"] if "fix/f4-brakes-list" in text or "#3700" in text else []   # noqa: E731
+    assert "fix/f4-brakes-list is parked" in slotfill.waits_parked(led, {"row": "F4"}, named)
+    def never(text):
+        raise AssertionError("a row with no earlier job reads no parked list")
+    assert slotfill.waits_parked(led, {"row": "F5"}, never) == ""
+    assert slotfill.waits_parked(led, {"row": "F4"}, lambda text: []) == ""
+    monkeypatch.setattr(slotfill, "waits_date", lambda r, now: "")
+    monkeypatch.setattr(slotfill, "taken_now", lambda *a, **k: "")
+    monkeypatch.setattr(slotfill, "waits_mark", lambda *a, **k: "")
+    monkeypatch.setattr(slotfill, "not_in_a_request", lambda p, free, waits, again=False: free)
+    monkeypatch.setattr(slotfill, "waits_parked",
+                        lambda led_, r, named_=None: "its earlier job's branch x is parked" if r["row"] == "F4" else "")
+    waits = {}
+    free = slotfill._still_free(env, {"led": led, "now": NOW}, [{"row": "F3"}, {"row": "F4"}, {"row": "F5"}], {}, waits)
+    assert [r["row"] for r in free] == ["F3", "F5"], "the other rows of the group start"
+    assert "parked" in waits["F4"] and "F3" not in waits
+
+
+def test_g19_548_a_row_whose_inbox_item_the_owner_approved_is_open_work(monkeypatch):
+    """2026-12-29 11:12: five rows said OWNER (inbox N) for up to a day after the owner had approved N; no job started."""
+    said = {719: True, 720: False}
+    assert slotfill.owner_answered("OWNER: approve the change (inbox 719); step 3 open", said.get) == ["719"]
+    assert slotfill.owner_answered("OWNER: inbox 719 and inbox [720]", said.get) == [], "one item not approved: it waits"
+    assert slotfill.owner_answered("OWNER: one check by the owner at a clean computer", said.get) == [], "no number: it waits"
+    monkeypatch.setattr(slotfill, "inbox_approved", lambda n: said.get(n, False))
+    text = "---\nstate: \"OWNER: approve the guarded change (inbox {n})\"\nplan: G19\n---\n# F4 a row\n\n1. OPEN: build it\n"
+    yes = slotfill.row_of_text("F4", text.format(n=719))
+    assert yes["state"] == "OPEN" and yes["what"].startswith("[the owner approved inbox 719")
+    assert [r["row"] for r in slotfill.startable([yes])] == ["F4"]
+    no = slotfill.row_of_text("F4", text.format(n=720))
+    assert no["state"] == "OWNER" and slotfill.startable([no]) == []
+    parked = slotfill.row_of_text("F4", text.format(n=719).replace("OWNER:", "PARKED: owner said not now,"))
+    assert parked["state"] == "PARKED", "only an OWNER row is opened by an approval"

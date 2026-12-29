@@ -1,5 +1,6 @@
 """e2e (owner order 2026-12-11, L2): fieldkit timers on this OS, through the real entry point. The inventory prints, the
 check passes on this tree, and a stop that reads a clock with no row is found (exit 3)."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import subprocess
 import sys
 import tempfile

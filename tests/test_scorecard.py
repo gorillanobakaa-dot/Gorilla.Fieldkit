@@ -218,3 +218,23 @@ def test_weekly_timer_is_a_valid_calendar(capsys):
     job = {"task": "t", "unit": "u", "label": "l", "args": ["x"], "every": 10080, "what": "w"}
     assert "OnCalendar=weekly" in zs.systemd_units("py", "/r", every=10080, job=job)[1]
     assert sc.main(["--schedule"]) == 0 and "Nothing changed" in capsys.readouterr().out
+
+
+def test_a_kept_read_of_another_version_of_the_reader_is_read_again(tmp_path, monkeypatch):
+    log = tmp_path / "s.jsonl"
+    log.write_text("{}\n")
+    opened = []
+
+    def fake(path):
+        opened.append(path)
+        return {"at": None, "prs": set(), "usage_rows": b"", "models": {}, "efforts": {}, "branches": {}}
+
+    monkeypatch.setattr(sc, "read_transcript", fake)
+    store = sc.open_kept(tmp_path / "reads.sqlite")
+    assert store is not None
+    sc.read_transcript_kept(log, store, version="v1")
+    sc.read_transcript_kept(log, store, version="v1")
+    assert len(opened) == 1                      # same version: the kept result is used
+    sc.read_transcript_kept(log, store, version="v2")
+    assert len(opened) == 2                      # another version of the reader: opened again
+    store.close()

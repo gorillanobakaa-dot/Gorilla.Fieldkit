@@ -1,5 +1,6 @@
 """e2e: the real `fieldkit keeper tick --dry-run` entry point on this OS: it reads and says what is open, changes
 nothing (no action taken, the dry flag set)."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

@@ -1,5 +1,6 @@
 """e2e: the real `fieldkit zero anchor`, its hook and `rotate check` on this OS, in temporary folders. The Zero seat
 holder gets COMPACT (exit 1) and its anchor back; another session over the same line gets ROTATE (exit 2)."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import socket

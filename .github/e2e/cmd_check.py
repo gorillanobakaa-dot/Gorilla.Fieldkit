@@ -1,5 +1,6 @@
 """e2e: the real `python -m fieldkit cmd` entry point on this OS (plan P9): the committed tree is fresh, a real
 command passes, the owner's 2026-11-12 sudoers line (no such verb) fails with exit 3 and a did-you-mean."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import subprocess
 import sys
