@@ -4,6 +4,7 @@
 of the generic contract, with a real sleeping process, is stopped by `fieldkit task stop ID` through the registry: the
 process ends, the evidence names it, and the worktree is kept.
 """
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

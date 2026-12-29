@@ -1,5 +1,6 @@
 """End-to-end check for `fieldkit web` (`browsers`, `fetch`, `more`, `download`, `search`) on CI runners."""
 from __future__ import annotations
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 
 import json
 import os

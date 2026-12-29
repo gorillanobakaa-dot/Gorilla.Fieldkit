@@ -2,6 +2,7 @@
 run against the owner's original before it moved in (G19.200): the practice folder lists, every item lies inside it,
 backup, pause and undo, remove (refused without --yes) and undo, keep-only (refused without --yes) and undo, the cost
 report, and a wrong name that changes nothing. The self-check comes first. Exit 1 names every failed step."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

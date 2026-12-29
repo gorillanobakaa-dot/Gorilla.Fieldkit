@@ -7,6 +7,7 @@ folders, and every public cookbook loads and prints its first step.
 3. for each one, `fieldkit cookbook text ID` (generated from the YAML) names its procedures, and
    `fieldkit cookbook next ID PROCEDURE --json` prints that procedure's first step with its command and its check.
 """
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import re

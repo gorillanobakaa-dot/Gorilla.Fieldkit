@@ -1,5 +1,6 @@
 """e2e: the real `fieldkit onestart check` entry point on this OS: every owner-only prerequisite a job may need is
 listed as PRESENT, MISSING or UNKNOWN (read only; `ask` would change things and is not run here)."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

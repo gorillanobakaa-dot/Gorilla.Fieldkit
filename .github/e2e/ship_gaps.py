@@ -1,6 +1,7 @@
 """e2e: the real `fieldkit ship gaps` on this OS, with an empty gh config and no token (on a runner: signed out): it must
 say so in one plain line and exit 3, in text and in --json, never a traceback. The table itself is tested with a fake
 reader in tests/test_shipgaps.py."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess
