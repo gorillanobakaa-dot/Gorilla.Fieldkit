@@ -1434,6 +1434,12 @@ def _waits_outside(r, mine):
     return bool(OUTSIDE_WAIT.search(mine.get("blocked_why") or "")) or _waits_release(r) != "other"
 
 
+def _main_moved(mine, head):
+    """G19.556 -> True when main's head differs from the head recorded at the row's last try; a row with no record
+    gets the current head written and waits (nothing is known to have changed)."""
+    return bool(head and mine.get("look_head") and head != mine["look_head"])
+
+
 def _fresh_looks(p, ctx, exhausted, rows, waits, want, acts=None):
     """-> at most `want` rows that used every try and whose text changed since their last look, or main moved since
     their last try (G19.556), oldest last try first; each gets its tries back. One whose pull request waits or that has
@@ -1442,16 +1448,11 @@ def _fresh_looks(p, ctx, exhausted, rows, waits, want, acts=None):
     head = (getattr(p, "main_head", None) or (lambda: ""))() or ""
     for _at, r in sorted(exhausted, key=lambda x: x[0]):
         mine, mark = rows.get(r["row"]) or {}, row_mark(p, r)
-        if _waits_outside(r, mine):
+        if len(out) >= want or _waits_outside(r, mine):
             continue
-        old = mine.get("look_head", "")
-        if len(out) >= want:
-            break
-        text_new = mine.get("looked") != mark
-        main_new = bool(head and old and head != old)
-        if not (text_new or main_new):
-            if head and not old:
-                rows[r["row"]] = {**mine, "look_head": head}
+        main_new = _main_moved(mine, head)
+        if mine.get("looked") == mark and not main_new:
+            rows[r["row"]] = {**mine, "look_head": mine.get("look_head") or head}
             waits[r["row"]] = (f"tried {mine.get('tries', MAX_TRIES)} times; main has not changed since; "
                                "next look when main moves")
             continue
@@ -1462,10 +1463,13 @@ def _fresh_looks(p, ctx, exhausted, rows, waits, want, acts=None):
                               "reset_why": "a slot was idle and every try of this row was used: a fresh look"}
             out.append(r)
             if main_new and acts is not None:
-                from . import keeper
-                acts.append(keeper._act("slot_fill", "again-after-tries", f"row {r['row']}: main moved {old[:10]} -> "
-                                        f"{head[:10]}, started again", True))
+                acts.append(_again_act(r["row"], mine["look_head"], head))
     return out
+
+
+def _again_act(row, old, new):
+    from . import keeper
+    return keeper._act("slot_fill", "again-after-tries", f"row {row}: main moved {old[:10]} -> {new[:10]}, started again", True)
 
 
 def _tell(p, text):
