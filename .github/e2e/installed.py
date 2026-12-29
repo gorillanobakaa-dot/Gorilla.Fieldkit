@@ -2,6 +2,7 @@
 
 BEHIND is found (exit 3), sync moves it (exit 0, HEAD = origin/main), check passes; a dirty tree is refused and left
 untouched; a diverged tree is refused."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import os
 import subprocess
 import sys

@@ -1,5 +1,6 @@
 """End to end: test and build gorilla-audit, then drive it only through `fieldkit audit` (help, md, deps,
 sessions on a made-up Gorilla OpenCode database, a whole audit that is stopped and continued)."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import http.server
 import json
 import threading

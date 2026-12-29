@@ -1,6 +1,7 @@
 """e2e: one tool's real `python -m fieldkit ...` entry point on this OS, safe paths only (read-only, a throwaway root,
 or the refusal a CI runner must get). Usage: python .github/e2e/vaio_batch.py TOOL_ID. Written for the v0.10.0
 release (docs/INTEGRATION.md [5-e2e]: a tool is done on an OS only after its entry point ran there)."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

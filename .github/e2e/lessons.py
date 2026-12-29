@@ -1,5 +1,6 @@
 """e2e: the real `fieldkit lessons` entry point on this OS: a planted red log is counted once per commit against the
 CI signatures; `lessons check` passes when every signature seen twice has a gate; `lessons rate` reports the repeat."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

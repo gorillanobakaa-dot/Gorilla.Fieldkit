@@ -1,4 +1,5 @@
 """End to end: `fieldkit programs` finds the programs of a folder, writes their cards, and the cards load as tools."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import os
 import subprocess
 import sys

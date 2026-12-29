@@ -7,6 +7,7 @@
    passphrase and the guarded store's password, which no runner has): `sweep` approves the covered item, keeps the
    hard-line item, files a mandate-job for Zero, the review lists the approval, and `revoke` closes the door.
 """
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

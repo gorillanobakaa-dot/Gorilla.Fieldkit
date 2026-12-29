@@ -1,5 +1,6 @@
 """e2e: the real `python -m fieldkit models menu|remember` entry points on this OS (plan P39): the live menu, the data
 check, and the owner's recorded choice for headless jobs written where FIELDKIT_LIFECYCLE_DIR says, a stale name refused."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

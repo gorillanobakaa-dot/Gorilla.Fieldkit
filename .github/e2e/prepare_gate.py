@@ -1,6 +1,7 @@
 """e2e: the real `python -m fieldkit prepare` entry point on this OS (plan P37, P9 "prepare first, execute second"):
 a job whose tools are all there is READY (exit 0); a brief that needs a tool the runner lacks (nfpm) is NOT READY
 (exit 3) naming the missing tool, its recipe and its fallback, and --check set nothing up."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import subprocess
 import sys
