@@ -250,8 +250,9 @@ def failing(platform=None, run=fkproc.run):
         except OSError:
             return []
     if platform == "win32":
-        rows = [(n, r[6]) for n in windows_timers(run)
-                for r in csv.reader(lines("schtasks", "/Query", "/TN", n, "/FO", "CSV", "/V", "/NH")) if len(r) > 6]
+        # G19.132: ONE `schtasks /Query /V` for every task (names and last results), not one start per timer (22 a round).
+        rows = [(r[1].strip("\\"), r[6]) for r in csv.reader(lines("schtasks", "/Query", "/FO", "CSV", "/V", "/NH"))
+                if len(r) > 6 and r[1].strip("\\").lower().startswith("fieldkit")]
     elif platform == "darwin":
         rows = [(r[2], r[1]) for r in map(str.split, lines("launchctl", "list")) if len(r) == 3 and r[2].startswith("com.fieldkit.")]
     else:

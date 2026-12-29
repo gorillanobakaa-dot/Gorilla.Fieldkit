@@ -344,7 +344,7 @@ rules:
     dont: "Start a model, a repair job or an alarm for a change whose failing tests are the ones failing on main."
     cost: "Every red on main turned every open change red and started paid repair jobs for a fault that was not theirs."
     do: "Failing set inside main's failing set: hold, no model. Main green again: update the branch ONCE. Red after that is its own."
-    proof: "open: tests/test_red_only_by_main.py arrives with its repair"
+    proof: "tests/test_red_only_by_main.py"
   - id: ci.no-branch-update-for-a-red-head
     dont: "Bring main into a change whose own checks are red, to see if it turns green."
     cost: "2026-12-23, train.json: 8 branch updates in one run of the one-at-a-time train, 5 on changes red before and red after. Each bought a whole run (36 to 39 machine-minutes) and moved the head under that change's repair job. The keeper also started a train every 30 minutes for changes the merge train was about to take."
@@ -515,7 +515,7 @@ rules:
     dont: "Write 'OpenCode' alone for the owner's coding agent in a report, brief or text a person reads."
     cost: "2026-12-24: the owner ordered the full name every time; the bare word names the upstream project, a different program."
     do: "Write 'Gorilla OpenCode'. The upstream project is named only as upstream."
-    proof: "open: no program yet finds the bare word in reports; `fieldkit sitrep check` is the place to add it"
+    proof: "tests/test_bare_opencode_scan.py"
   - id: code.every-change-says-its-lines
     dont: "Add code without saying how many lines the change adds and removes."
     cost: "2026-12-17 to 2026-12-23: the code grew from 296,085 to 331,889 lines (12 %) in six days while trimming was the order; of 15 trim rows 4 were done. No report carried the count until the owner asked."
@@ -575,7 +575,7 @@ rules:
     dont: "Prune the program and leave its tests: doubled tests, tests that cannot fail, proof rows that match nothing."
     cost: "2026-12-23 (the command session's count): 266 of 3,548 proof rows match their file 0 times or more than once and prove nothing. CI minutes, not run-time milliseconds, hold the merges back."
     do: "A deleted function takes its tests with it (`Weakens-tests: WHY` in the commit). A test earns its minutes: it fails when the rule it names is broken, and no other test already does."
-    proof: "open: the proof-row check is plan row G17.102"
+    proof: "tests/test_rule_scans.py"
   # ---- porting Python to Rust -------------------------------------------------------------------------------------
   - id: port.measure-first
     dont: "Port by taste, or port everything."
@@ -1324,7 +1324,7 @@ rules:
     dont: "Prove in a test that a program was not started by looking for its bare word in the whole command line."
     cost: "2026-12-24: a test looked for `pytest`; on GitHub the temporary folder is named `pytest-of-runner`, so a good pull request was red."
     do: "Look for the exact argument (` -m pytest`), or compare the list of arguments."
-    proof: "open: a habit"
+    proof: "tests/test_rule_scans.py"
   - id: loop.a-job-that-says-blocked-is-believed
     dont: "Read what a finished job says only from one line in one exact form, and treat every other ending as nothing said."
     cost: "2026-12-24 02:51 to 02:59: one plan row got three jobs in eight minutes. Each ended with the status blocked and said in plain words what was missing, but without the `ROWS:` line, so the keeper started the next one."
@@ -1344,7 +1344,7 @@ rules:
     dont: "Run a proof plan with fewer test files than its header names, or repair the code because such a run says 'survived'."
     cost: "2026-12-24: three 'survivors' in one night were false: the test that holds the rule stood in a file the command left out. Each cost a second place in a queue of 15-20 minutes per proof."
     do: "Copy the command from the plan's header. When a row survives, first ask which test file covers the broken module; if it is missing from the header, add it there."
-    proof: "open: no check"
+    proof: "tests/test_rule_scans.py"
   - id: code.one-odd-line-ends-no-run
     dont: "Let one line that is too long, is not UTF-8 or has an unexpected shape end a program that reads many."
     cost: "2026-12-24: the search program closed its session at the first long question, and a failed test without a name stopped the reading of every CI log in that run."
@@ -3116,3 +3116,18 @@ rules:
     cost: "2026-12-29: rule plan_flip failed 15 rounds in three hours and no alarm said so (plan row G19.563)."
     do: "keeper.note_rule_run counts the rounds in a row per rule (state rule_fails); at three one wake rulefail names the rule and the error's first line; a pass sets the count to zero."
     proof: tests/test_g19_563_rule_fails_thrice.py
+  - id: loop.a-prepared-bundle-takes-the-changes-green-before-it-opens
+    dont: "Open a prepared bundle with only the members it was built with while other changes turned green after it was prepared."
+    cost: "2026-12-29 15:20-18:20: 57 changes in 9 bundles, about 6 each; at 18:20 19 green changes stood at the door beside a prepared bundle of 7; one bundle opened with ONE member at 15:29."
+    do: "batch.prepared_for joins the green changes the prepared bundle never tried onto its branch at the moment it is opened (batch._join_late, up to the size limit); one that conflicts is left out and named. `fieldkit ship batch status` says per file how many were left out today."
+    proof: "tests/test_g19_569_late_green_joins.py"
+  - id: loop.a-free-place-starts-a-used-up-job-when-main-moved
+    dont: "Leave a job place empty for a day because a row used its four tries, when main moved since its last try; or burn a try on a row nothing changed for."
+    cost: "2026-12-29 20:07: alarm SLOTS IDLE, 4 of 8 places free, 17 of 56 open rows had all tries used and waited a day; Zero gave the tries back by hand."
+    do: "slotfill._fresh_looks starts a used-up row again at once when a place is free and main's head differs from the head recorded at its last try (or its text changed), oldest first; every start records both (slotfill._seen_at_start), never only the restart; unchanged it waits and says so in plain words; rows waiting for the owner, the release or a records count are left to their own readers until those say the wait is over; each restart is journaled again-after-tries once its job has started."
+    proof: tests/test_again_after_tries.py
+  - id: loop.one-question-per-timer-is-one-table
+    dont: "Start one program per timer, per pull request or per client for an answer one call returns for all."
+    cost: "2026-12-29 21:54 to 21:59: 5174 programs in 5 minutes (1530 in the worst), one keeper tick 501 programs and 222 CPU-seconds, one merge queue run 260 to 450 programs; the owner could not take a screenshot."
+    do: "One `schtasks /Query /V` for every timer (zero.schedule.failing). Count with `fieldkit who storm --minutes 15` before and after. Cookbook: computer-slow-after-start, step W2b."
+    proof: "tests/test_g19_132_one_round_asks_once.py"

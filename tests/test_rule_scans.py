@@ -44,3 +44,57 @@ def test_the_import_scan_sees_a_planted_test_import(tmp_path):
     (tmp_path / "run_tests.py").write_text("import test_x\ntest_x.test_a()\n", encoding="utf-8")
     (tmp_path / "ok.py").write_text("import os\n", encoding="utf-8")
     assert importers(tmp_path) == ["run_tests.py"]
+
+
+# Rule code.no-word-search-in-a-command-line (row G19.544 step 2): no test looks for the bare word pytest in a whole command line.
+WHOLE_LINE = re.compile(r"""["']pytest["']\s+(?:not\s+)?in\s+(?:["'] ["']\.join\(|cmdline|cmd_line|command_line)""")
+
+
+def line_searchers(folder):
+    return sorted(p.name for p in Path(folder).glob("test_*.py")
+                  if p.name != Path(__file__).name and WHOLE_LINE.search(p.read_text(encoding="utf-8", errors="replace")))
+
+
+def test_no_test_looks_for_the_bare_word_pytest_in_a_whole_command_line():
+    assert any(HERE.glob("test_*.py")), "the folder scanned is the case: it must hold tests"
+    assert line_searchers(HERE) == []
+
+
+def test_the_command_line_scan_sees_a_planted_bare_word(tmp_path):
+    (tmp_path / "test_x.py").write_text('assert "pytest" not in " ".join(argv)\n', encoding="utf-8")
+    (tmp_path / "test_y.py").write_text('assert " -m pytest" not in " ".join(argv)\n', encoding="utf-8")
+    assert line_searchers(tmp_path) == ["test_x.py"]
+
+
+# Rules tool.a-proof-runs-every-test-file-of-its-plan and code.tests-are-code-too (row G19.544 step 2):
+# every test file or test a proof list names exists, in the header command and in each row's `tests:`.
+HEADER_FILE = re.compile(r"[\w/.-]+\.py")
+
+
+def missing_tests(folder):
+    import yaml
+    out = []
+    for f in sorted(Path(folder).glob("*_mutations.yaml")):
+        text = f.read_text(encoding="utf-8", errors="replace")
+        names = [t for line in text.splitlines() if line.startswith("#") and "pytest" in line
+                 for t in HEADER_FILE.findall(line) if t.startswith("tests/")]
+        for row in yaml.safe_load(text) or []:
+            ts = row.get("tests") or [] if isinstance(row, dict) else []
+            names += [t.split("::")[0] for t in ([ts] if isinstance(ts, str) else ts)]
+        out += [f"{f.name}: {n}" for n in names if not (Path(folder).parent / n).exists()]
+    return out
+
+
+def test_every_proof_list_names_test_files_that_exist():
+    assert any(HERE.glob("*_mutations.yaml")), "the folder scanned is the case: it must hold proof lists"
+    assert missing_tests(HERE) == []
+
+
+def test_the_proof_list_scan_sees_a_planted_missing_file(tmp_path):
+    t = tmp_path / "tests"
+    t.mkdir()
+    (t / "test_real.py").write_text("", encoding="utf-8")
+    (t / "x_mutations.yaml").write_text(
+        "# fieldkit mutate --plan x -- python -m pytest tests/test_real.py tests/test_gone.py\n"
+        "- file: a.py\n  tests: [tests/test_real.py::test_a, tests/test_nope.py::test_b]\n", encoding="utf-8")
+    assert missing_tests(t) == ["x_mutations.yaml: tests/test_gone.py", "x_mutations.yaml: tests/test_nope.py"]
