@@ -18,6 +18,9 @@ from ..core import heldfile
 from . import jobpid
 
 
+LOOP = "keeper plan flip shipment"
+
+
 def folder(repo):
     return Path(repo) / "state" / "keeper" / "flips"
 
@@ -105,12 +108,15 @@ def rule(p, cfg, st, ctx, work, alive=None):
 def main(argv=None):
     f = Path((sys.argv[1:] if argv is None else argv)[0])
     ship = _read(f)
+    from ..hog import registry
     from . import keeper
+    registry.count_children()                        # G19.518 step 3: its git and gh starts are a loop's cost, named
     try:
         ok, why = keeper.Ports().ship_flips_now(ship["files"], ship["rows"])
     except Exception as e:  # noqa: BLE001 - said in the result: the keeper puts the rows back
         ok, why = False, f"{type(e).__name__}: {str(e)[:200]}"
     _write(f.with_suffix(".done"), {"ok": bool(ok), "why": why})
+    registry.note_loop(LOOP)
     return 0 if ok else 1
 
 
