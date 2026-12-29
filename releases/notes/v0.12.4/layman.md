@@ -144,6 +144,11 @@ The fourth part is cleaning. People who try AI tools end up with many of them. E
 - After:  Heat or a full room ends that round only. The next round, a few minutes later, tries again. No job is marked.
 - Affects: Old and warm laptops most; the heat limit itself stays
 
+**A change to a hook now runs the checks that read the hook**
+- Before: A change that was green on GitHub broke the main line on a whole-system check it never ran. Every batch of finished changes behind it went red too, for forty minutes before anyone saw it.
+- After:  A change to a git hook, a workflow file, a rules page or a document now runs every whole-system check that names that file, before it merges. The keeper also says, with the check's name, when a batch is red on the same check as main.
+- Affects: Nobody has to do anything; the main line stays green
+
 **The whole code was read for ways an AI slows you down**
 - Before: Each slow-down was found by accident, one at a time, when the owner asked why nothing moved.
 - After:  On 27 December the whole of Fieldkit was read for brakes: waits nobody ends, limits nobody chose, alarms nobody acts on. 223 were written down, each with its file and line, each in one row of the plan. The first repairs are in this release; the rest are listed in the open, in docs/plan.
