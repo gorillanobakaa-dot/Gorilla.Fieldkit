@@ -119,6 +119,7 @@ def _save(data, root=None):
 
 class NeedsCosts(Refused):
     """A defect parked without saying what leaving it unbuilt costs the goal (exit 2)."""
+    code = 2
 
 
 COSTS_FIX = ('fix: add --costs "what leaving it unbuilt costs, with a number (merges a day, minutes, hours, money)" '
@@ -143,6 +144,15 @@ def _check_costs(costs):
                      "or the words nothing-measured WHY\n" + COSTS_FIX)
 
 
+def _defect_fields(defect, source, costs):
+    """The extra record fields of a defect (empty for an idea); refuses an owner defect and a defect with no cost."""
+    if not defect:
+        return {}
+    if source == "owner":
+        raise Refused("--defect is for what an agent found broken: --from agent:NAME (an owner suggestion is an idea)")
+    return {"defect": True, "costs": _check_costs(costs)}
+
+
 def add(title, why, what=None, source="owner", root=None, now=None, defect=False, costs=None):
     """Park an idea, or with defect=True queue a defect an agent found (never shown to the owner; a fix job under the
     plan row it breaks). -> the new entry. The store is created here, by an add and by nothing else."""
@@ -151,15 +161,12 @@ def add(title, why, what=None, source="owner", root=None, now=None, defect=False
         raise Refused("an idea needs a title and --why (what it would do)")
     if not re.fullmatch(r"owner|agent:[\w.@-]+", source):
         raise Refused("--from is owner or agent:NAME")
-    if defect and source == "owner":
-        raise Refused("--defect is for what an agent found broken: --from agent:NAME (an owner suggestion is an idea)")
-    if defect:
-        costs = _check_costs(costs)
+    extra = _defect_fields(defect, source, costs)
     ensure_md(root)
     data = _load(root)
     n = max([int(m.group(1)) for e in data["ideas"] if (m := re.fullmatch(r"I-(\d+)", e["id"]))] or [0]) + 1
     e = {"id": f"I-{n:02d}", "date": _stamp(now), "title": title, "why": why, "what": _clean(what) or why,
-         "source": source, "status": "parked", **({"defect": True, "costs": costs} if defect else {})}
+         "source": source, "status": "parked", **extra}
     data["ideas"].append(e)
     with _journal("idea-add", root, id=e["id"], title=title):
         _save(data, root)
@@ -497,9 +504,8 @@ def main(argv=None):
                 print(json.dumps({**e, "vision_hits": hits}, indent=1))
             else:
                 print(f"parked as {e['id']}")
-                for ln in cost_lines(e["title"], e.get("costs")):
-                    print(ln)
-                for ln in vision_check.warning_lines(hits, sys.stdout.isatty(), uilang.screen()):
+                for ln in cost_lines(e["title"], e.get("costs")) + list(
+                        vision_check.warning_lines(hits, sys.stdout.isatty(), uilang.screen())):
                     print(ln)
             return 0
         if a.action == "list":
@@ -528,7 +534,7 @@ def main(argv=None):
         return 0
     except Refused as ex:
         print(f"fieldkit ideas: {ex}", file=sys.stderr)
-        return 2 if isinstance(ex, NeedsCosts) else 1
+        return getattr(ex, "code", 1)
     except (OSError, ValueError) as ex:
         print(f"fieldkit ideas: the store could not be read or written: {ex}", file=sys.stderr)
         return 1
