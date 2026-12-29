@@ -270,6 +270,12 @@ procedures:
          run: "fieldkit ship push --tag v{v}", check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows], next: R3, enforced_by: [gate:tag-guard, ci:test_redleft.py]}
       - {id: R3, uses: github/publish, with: {tag: "v{v}"}, systems: [linux, windows], next: null}
 
+  - id: the-release-stage-fails-on-other-work-folders
+    title: "A release stage fails on files of another work folder"
+    steps:
+      - {id: N1, does: "Read the path of each finding, because a path under a nested work folder is another branch and the scan skips a folder that both git pointers call a linked work folder of this repository.",
+         run: "fieldkit emerge status fieldkit", check: "fieldkit emerge status fieldkit", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_core_telemetry.py]}
+
   - id: github-marketplace
     title: "Put the Fieldkit action on the GitHub Marketplace"
     steps:
