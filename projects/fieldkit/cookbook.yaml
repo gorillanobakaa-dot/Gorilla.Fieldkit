@@ -1189,7 +1189,9 @@ procedures:
     title: "The owner approved an item and the job it allows still does not start"
     steps:
       - {id: A1, does: "Read the state line of the plan row and the approval of the inbox item it names, and when the item is approved make the reader of rows take the approval as the fact, because a state line is only a note about it.",
-         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_rechecked_before_start.py]}
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: A2, enforced_by: [ci:test_row_rechecked_before_start.py]}
+      - {id: A2, does: "When a job says it is blocked for the owner, read the inbox for the item it names before believing it, and when the item reads approved give the job back to the workers with the approval as the fact.",
+         run: "fieldkit inbox list", check: "fieldkit queue status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_rechecked_before_start.py]}
 
   - id: a-group-of-rows-is-refused-for-one-row
     title: "A job for several rows is refused at the start because of one of its rows"

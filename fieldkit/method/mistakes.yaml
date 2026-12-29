@@ -614,6 +614,7 @@ entries:
     status: barrier-built
   - id: loop.approved-rows-still-waited-for-the-owner
     seen:
+    - '2026-12-29 19:15, SEEN AGAIN after its repair (pull request 4390): rows G19.482, G19.526, G19.570 and G19.460 stood as blocked for the owner though inbox items 772, 758, 723 and 707 read approved; the blocked reason was written by a worker in its own words (owner-item-772, owner check, owner-test), which the reader of approvals does not match; Zero opened them by hand with fk queue retry'
     - '2026-12-29 11:12 owner asked which 19 jobs wait: rows G19.290 326 473 482 534 said OWNER (inbox 742 764 719 720 763), every item approved, the oldest on 2026-12-28 14:03'
     what_happened: 'Zero closed the inbox items after the approval and did not edit the state lines of the rows; no job is started for an OWNER row, so five approved jobs stood for up to a day'
     cost: 'five approved jobs not worked for up to 21 hours; the owner had to find it'
