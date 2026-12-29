@@ -52,8 +52,7 @@ def test_the_failed_windows_timers_are_found_in_any_language():
     names = {"Fieldkit keeper": "1", "Fieldkit hog watch": "0", "Fieldkit task watch": "267009",
              "Fieldkit net comms check": "3", "Fieldkit scorecard audit": "-1073741502"}
     answers = {n: _row(n, c) for n, c in names.items()}
-    answers["all"] = "".join(f'"\\{n}","N/A","Bereit"\n' for n in [*names, "OneOther"])
-    answers["OneOther"] = _row("OneOther", "1")
+    answers["all"] = "".join(_row(n, c) for n, c in [*names.items(), ("OneOther", "1")])
     assert schedule.failing("win32", _run(answers)) == [("Fieldkit keeper", "1"), ("Fieldkit scorecard audit", "-1073741502")]
 
 
@@ -63,7 +62,7 @@ def test_a_timer_that_is_switched_off_is_no_failure():
 
     def run(args, **kw):
         name = args[args.index("/TN") + 1] if "/TN" in args else ""
-        out = "".join(f'"\\{n}","N/A","Bereit"\n' for n in xml) if not name else xml[name] if "/XML" in args else _row(name, "4")
+        out = "".join(_row(n, "4") for n in xml) if not name else xml[name]
         return types.SimpleNamespace(stdout=out, returncode=0)
     assert schedule.failing("win32", run) == [("Fieldkit keeper", "4")]
 
@@ -155,7 +154,7 @@ def test_a_refused_start_because_the_last_round_still_runs_is_busy_not_failed():
     """G18.43: 0x800710E0 (unsigned or signed) is a slow round; a real fault code still counts."""
     names = {"Fieldkit keeper": "2147946720", "Fieldkit net": "-2147020576", "Fieldkit hog": "1"}
     answers = {n: _row(n, c) for n, c in names.items()}
-    answers["all"] = "".join(f'"\\{n}","N/A","Bereit"\n' for n in names)
+    answers["all"] = "".join(_row(n, c) for n, c in names.items())
     assert schedule.failing("win32", _run(answers)) == [("Fieldkit hog", "1")]
 
 
@@ -218,3 +217,4 @@ def test_g19_545_a_jobs_end_asks_for_the_pass_while_the_round_rests(monkeypatch,
     import inspect
     import fieldkit.lifecycle as lifecycle
     assert "schedule.run_now(keeper.JOB, resting_ok=True)" in inspect.getsource(lifecycle), "the job's end asks that way"
+
