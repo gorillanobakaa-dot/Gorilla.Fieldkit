@@ -482,3 +482,25 @@ def test_a_row_that_waits_for_the_release_gets_no_job_g19_501():
     r = slotfill.row_of_text("G19.9", "---\nstate: partly\nwaits: release\n---\nx\n")
     assert r["waits"] == "release"               # the case is there
     assert "public release" in slotfill.waits_date(r, 0)
+
+
+def test_g19_548_a_row_whose_branch_is_parked_is_left_out_and_the_others_start(env, tmp_path, monkeypatch):
+    """2026-12-29 10:13: G19.249's branch was parked; the job start refused the whole group of four, pass after pass."""
+    led = {"J1": job(tmp_path, "14:09:09", status="blocked", rows="F4", branch="fix/f4-brakes-list",
+                     pr="https://github.com/o/r/pull/3700", note="ROWS: F4=partly:3700")}
+    named = lambda text: ["fix/f4-brakes-list"] if "fix/f4-brakes-list" in text or "#3700" in text else []   # noqa: E731
+    assert "fix/f4-brakes-list is parked" in slotfill.waits_parked(led, {"row": "F4"}, named)
+    def never(text):
+        raise AssertionError("a row with no earlier job reads no parked list")
+    assert slotfill.waits_parked(led, {"row": "F5"}, never) == ""
+    assert slotfill.waits_parked(led, {"row": "F4"}, lambda text: []) == ""
+    monkeypatch.setattr(slotfill, "waits_date", lambda r, now: "")
+    monkeypatch.setattr(slotfill, "taken_now", lambda *a, **k: "")
+    monkeypatch.setattr(slotfill, "waits_mark", lambda *a, **k: "")
+    monkeypatch.setattr(slotfill, "not_in_a_request", lambda p, free, waits, again=False: free)
+    monkeypatch.setattr(slotfill, "waits_parked",
+                        lambda led_, r, named_=None: "its earlier job's branch x is parked" if r["row"] == "F4" else "")
+    waits = {}
+    free = slotfill._still_free(env, {"led": led, "now": NOW}, [{"row": "F3"}, {"row": "F4"}, {"row": "F5"}], {}, waits)
+    assert [r["row"] for r in free] == ["F3", "F5"], "the other rows of the group start"
+    assert "parked" in waits["F4"] and "F3" not in waits

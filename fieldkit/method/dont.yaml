@@ -2966,6 +2966,11 @@ rules:
     cost: "2026-12-28 22:55: the row added with pull request 4156 (the pack runs its scripts with the pass the step holds) merged green; the whole proofs run on main of 22:57 went red on it at 00:30 (158 of 160 clean), and six plan rows that wait for a green proofs run waited one more round."
     do: "fieldkit ship push --auto starts the proofs workflow on the pushed branch for the proof lists the branch changed (proofpush.after_push) and says PROOFS started; read that run before the merge."
     proof: "tests/proofpush_mutations.yaml"
+  - id: loop.one-row-that-cannot-start-never-holds-its-group
+    dont: "Start a group of rows as one job without asking of each row alone what the job start will refuse for."
+    cost: "2026-12-29 10:13: the group G19.230, G19.233, G19.249, G19.253 was refused whole because the branch of one row was parked since 27 December; three startable rows waited pass after pass with places empty."
+    do: "slotfill._still_free asks slotfill.waits_parked for each row: the parked row waits alone with its reason in the idle line, the others start."
+    proof: "tests/parked_row_mutations.yaml"
   - id: ci.a-refused-log-is-read-from-the-saved-record
     dont: "Ask GitHub for the log of a red run a second time the same way, or say the failed test cannot be named."
     cost: "2026-12-29 00:55 to 01:52: main was red at cf7445d0, GitHub refused the run log three times (empty, then a stream error), Zero reported the test as not known and the owner had to ask for a way around; the name stood in the failed machine's saved record all the time."
