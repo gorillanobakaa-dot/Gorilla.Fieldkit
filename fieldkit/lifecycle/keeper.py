@@ -39,6 +39,7 @@ of each one:
                     activity, no live ci-wait), or whose auto-report (fieldkit/zero/autoreport.py, the Stop hook) says
                     `rotating` -> wake Zero: "STATION silent since HH:MM, last words: ..." / the successor brief path,
                     to start VISIBLE (budget.py WHY_VISIBLE); never a headless model, never a card.
+    notice_pairs    G19.558: a merged pull request whose row still waits, a closed job the anchor still lists -> a mistake record each
     approved_stale  an inbox item the owner APPROVED, not done after after_h (1) -> a job in Zero's anchor ledger with a
                     brief, and one net note to Zero; closed there when the item is done
     roadmap         each page of state/roadmaps.yaml older than 15 min is rewritten (fieldkit roadmap tick, G17.34); reads only
@@ -3413,6 +3414,30 @@ def _unnamed_approved(p, items, st, ctx):
                             "next": f"write a plan row that names inbox {n}, or `fieldkit inbox done {n} NOTE`"})
 
 
+def rule_notice_pairs(p, cfg, st, ctx):
+    """G19.558 step 2: two records that disagree, found in the keeper's pass with no model and no new question to GitHub.
+    The merged pull requests come from the kept copy (prmirror, cfg slug); the open and ended jobs from Zero's anchor
+    ledger; the rows from the row files. Each pair found opens its mistake record once (notice.record)."""
+    from ..method import notice
+    from ..zero import anchor
+    from . import prmirror
+    from ..core.rulesroot import rules_root
+    root = rules_root(Path(__file__).resolve().parents[2])
+    rows = notice.rows_of(root)
+    slug = str(cfg.get("slug") or "")
+    if not slug:
+        return [_act("notice_pairs", "slug", "no slug in keeper.yaml: merged-pull-request pairs not read", False)]
+    copy = (prmirror.load(prmirror.path()).get(slug) or {}).get("prs") or {}
+    merged = {int(k) for k, r in copy.items() if str(r.get("state") or "").upper() == "MERGED"}
+    data = anchor.load()
+    jobs = data.get("job") or {}
+    ended = [k for k, v in jobs.items() if str(v.get("state") or "").split(" ")[0].rstrip(":;,.").lower() in anchor.ENDED]
+    open_ids = list(anchor.open_jobs(anchor.jobs(data, {})).keys())
+    found = notice.merged_waiting(rows, merged) + notice.job_closed_open(open_ids, ended)
+    opened = notice.record(found)
+    return [_act("notice_pairs", f["id"], f["what_happened"], False) for f in found if f["id"] in opened]
+
+
 def rule_approved_stale(p, cfg, st, ctx):
     """An inbox item the owner APPROVED and nobody marked done after after_h hours becomes a Zero job (anchor ledger,
     with a brief) and one net note to Zero. 2026-12-10: items 414 and 415 were approved, had no command, so `a` ran
@@ -3707,6 +3732,7 @@ RULES = {
     "silent_child": rule_silent_child,
     "prompt_hung": rule_prompt_hung,
     "approved_stale": rule_approved_stale,
+    "notice_pairs": rule_notice_pairs,
     "permanence": rule_permanence,
     "pr_events": rule_pr_events,
     "zero_heartbeat": rule_zero_heartbeat,
