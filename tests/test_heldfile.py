@@ -397,3 +397,29 @@ def test_g19_497_a_window_is_sent_the_close_message_and_never_destroyed_on_any_s
     still_open, found = heldfile._close_windows(tmp_path / "notes.txt", [(2_000_000_001, "notepad.exe", "C:/x/notepad.exe")], platform="win32")
     assert found and not still_open()
     assert calls == [("post", 77, 0x0010), ("post", 78, 0x0010)]          # WM_CLOSE to each window, nothing else
+
+
+def _held_replace(monkeypatch):
+    """Every os.replace is refused as a held file (a reader has it open); nothing else is changed."""
+    def held(*a):
+        raise PermissionError(13, "held")
+    monkeypatch.setattr(heldfile.os, "replace", held)
+    monkeypatch.setattr(heldfile.time, "sleep", lambda s: None)
+
+
+def test_g19_538_a_life_sign_is_written_while_another_program_reads_it(tmp_path, monkeypatch):
+    from fieldkit.core import liveness
+    target = tmp_path / "run.json"
+    target.write_text(json.dumps({"old": 1}), encoding="utf-8")
+    _held_replace(monkeypatch)
+    liveness._wj(target, {"new": 2})                 # a bare os.replace here raises PermissionError
+    assert json.loads(target.read_text(encoding="utf-8")) == {"new": 2}
+
+
+def test_g19_538_a_job_record_is_sent_while_another_program_reads_it(tmp_path, monkeypatch):
+    from fieldkit.method import shipjob
+    target = tmp_path / "job.json"
+    target.write_text(json.dumps({"old": 1}), encoding="utf-8")
+    _held_replace(monkeypatch)
+    shipjob.save(target, {"new": 2})
+    assert json.loads(target.read_text(encoding="utf-8").strip()) == {"new": 2}

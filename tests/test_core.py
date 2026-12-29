@@ -288,6 +288,8 @@ def test_state_root_of_a_linked_worktree_is_the_main_checkout(tmp_path):
     assert settings.state_root(wt) == main.resolve()
     assert settings.state_root(main) == main                       # .git is a folder: a main checkout
     assert settings.state_root(tmp_path / "nogit") == tmp_path / "nogit"
+    (tmp_path / "fieldkit").mkdir()                                 # a Fieldkit folder one level up must not take over
+    assert settings.state_root(main) == main
     (main / "fieldkit").rmdir()
     assert settings.state_root(wt) == wt                            # not a Fieldkit main checkout: stay put
 
