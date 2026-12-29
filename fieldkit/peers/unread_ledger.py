@@ -182,13 +182,18 @@ def _close(r, state, by, now, did):
             r["did"] = did
 
 
+def _takes(r, state, did):
+    return (r["state"] == OPEN or (state == "answered" and r["state"] == "acked")
+            or bool(did and r.get("asks_open")))
+
+
 def _mark(d, note_id, state, by, now, did=""):
     n = 0
     forms = id_forms(note_id)
     for r in d["notes"].values():
         if r["id"] not in forms or (by and r["owner"] != by and not _same(r["owner"], by)):
             continue
-        if r["state"] == OPEN or (state == "answered" and r["state"] == "acked") or (did and r.get("asks_open")):
+        if _takes(r, state, did):
             _close(r, state, by, now, did)
             n += 1
     return n

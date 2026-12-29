@@ -58,4 +58,4 @@
 - file: fieldkit/peers/unread_ledger.py
   swap: ["    _stamp({\"owner\": rows})", "    _stamp({\"owner\": rows[:1]})"]
 - file: fieldkit/peers/unread_ledger.py
-  swap: ["            if state == \"acked\" and not did and asks(r.get(\"text\")):", "            if False:"]
+  swap: ["    if state == \"acked\" and not did and asks(r.get(\"text\")):", "    if False:"]
