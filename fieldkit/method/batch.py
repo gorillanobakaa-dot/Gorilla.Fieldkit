@@ -1669,6 +1669,20 @@ def _queue_push():
     return queue_push
 
 
+def _checked_out(repo, x):
+    """The prepared branch is fetched and checked out at the head that was prepared; else it is dropped. -> bool"""
+    ref = f"refs/remotes/origin/{x['branch']}"
+    try:
+        mp._git(x["work"], "fetch", "--quiet", "origin", x["branch"])
+        if mp.rev(x["work"], ref) != x["head"]:
+            raise RuntimeError("the prepared branch is not at the head that was prepared")
+        mp._git(x["work"], "checkout", "--quiet", "-B", x["branch"], ref)
+    except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+        drop_prepared(repo, f"the prepared branch cannot be used: {str(e)[:120]}")
+        return False
+    return True
+
+
 def prepared_for(repo, gh, take, base="main", pol=None, push=None):
     """-> the build answer of the prepared batch when it still holds: main's tree is the tested batch's tree and every
     member of it is in `take` at the same head. Anything else throws the row away (the batch is built as before)."""
@@ -1680,14 +1694,7 @@ def prepared_for(repo, gh, take, base="main", pol=None, push=None):
     tree = (getattr(tree, "stdout", tree) or "").strip()
     heads = {(m["pr"], m["head"]) for m in take}
     if tree == x["a_tree"] and {(m["pr"], m["head"]) for m in x["members"]} <= heads:
-        ref = f"refs/remotes/origin/{x['branch']}"
-        try:
-            mp._git(x["work"], "fetch", "--quiet", "origin", x["branch"])
-            if mp.rev(x["work"], ref) != x["head"]:
-                raise RuntimeError("the prepared branch is not at the head that was prepared")
-            mp._git(x["work"], "checkout", "--quiet", "-B", x["branch"], ref)
-        except (RuntimeError, OSError, subprocess.SubprocessError) as e:
-            drop_prepared(repo, f"the prepared branch cannot be used: {str(e)[:120]}")
+        if not _checked_out(repo, x):
             return None
         members, head = _join_late(repo, x, take, base, pol or policy(), push)
         journal(repo, "prepared-used", branch=x["branch"], late=[m["pr"] for m in members[len(x["members"]):]])
