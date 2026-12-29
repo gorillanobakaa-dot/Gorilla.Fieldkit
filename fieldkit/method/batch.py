@@ -1639,26 +1639,34 @@ def prepare_alone(repo, gh):
         lock.release()
 
 
-def _join_late(repo, x, take, base, pol, push):
-    """G19.569 step 4: the prepared batch is about to open. The changes green now that it never tried are joined on its
-    branch (up to the size limit); one that conflicts is left out and named (`joined` / `left-out` rows). -> members."""
+def _late_of(x, take, pol):
+    """The green changes the prepared batch `x` never tried, as many as the size limit leaves room for."""
     tried = {(p, h) for p, h in x.get("tried") or []}
     have = {m["pr"] for m in x["members"]}
     room = (pol.get("max") or 50) - len(x["members"])
-    late = [m for m in take if (m["pr"], m["head"]) not in tried and m["pr"] not in have][:max(room, 0)]
-    if not late:
-        return x["members"]
-    work, who = x["work"], mp.identity(x["work"])
+    return [m for m in take if (m["pr"], m["head"]) not in tried and m["pr"] not in have][:max(room, 0)]
+
+
+def _join_late(repo, x, take, base, pol, push):
+    """G19.569 step 4: the prepared batch is about to open. The changes green now that it never tried are joined on its
+    branch (up to the size limit); one that conflicts is left out and named (`joined` / `left-out` rows).
+    -> (members, head) of the batch to open."""
+    same = (x["members"], x["head"])
+    if not (late := _late_of(x, take, pol)):
+        return same
+    work = x["work"]
     mp._git(work, "fetch", "--quiet", "origin", check=False)       # the members' newest heads
-    joined, _ = _join(repo, work, late, base, x["branch"], pol, who, integration_gaps, True)
-    if not joined:
-        return x["members"]
-    if push is None:
-        from .ship import queue_push as push
-    if not push(work, base).get("ok"):                   # not sent: the prepared head stays as it was tested
+    joined, _ = _join(repo, work, late, base, x["branch"], pol, mp.identity(work), integration_gaps, True)
+    if joined and (push or _queue_push())(work, base).get("ok"):
+        return x["members"] + joined, mp.rev(work, "HEAD")
+    if joined:                                           # not sent: the prepared head stays as it was tested
         mp._git(work, "reset", "--hard", "--quiet", x["head"])
-        return x["members"]
-    return x["members"] + joined
+    return same
+
+
+def _queue_push():
+    from .ship import queue_push
+    return queue_push
 
 
 def prepared_for(repo, gh, take, base="main", pol=None, push=None):
@@ -1681,8 +1689,7 @@ def prepared_for(repo, gh, take, base="main", pol=None, push=None):
         except (RuntimeError, OSError, subprocess.SubprocessError) as e:
             drop_prepared(repo, f"the prepared branch cannot be used: {str(e)[:120]}")
             return None
-        members = _join_late(repo, x, take, base, pol or policy(), push)
-        head = mp.rev(x["work"], "HEAD") if len(members) > len(x["members"]) else x["head"]
+        members, head = _join_late(repo, x, take, base, pol or policy(), push)
         journal(repo, "prepared-used", branch=x["branch"], late=[m["pr"] for m in members[len(x["members"]):]])
         return {"ok": True, "state": "prepared", "branch": x["branch"], "head": head, "members": members,
                 "left": [], "work": x["work"]}
