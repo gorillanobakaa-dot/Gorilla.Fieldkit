@@ -1510,6 +1510,15 @@ def _seen_at_start(p, r, old, head):
     return {"look_head": head or old.get("look_head") or "", "try_mark": row_mark(p, r)}
 
 
+def _count_the_try(p, rows, group, tries, head, start):
+    """Write-ahead: each row's try is counted BEFORE its start, so a pass cut off mid-start still counts it,
+    with what the try starts from (_seen_at_start)."""
+    for r in group:
+        i = r["row"]
+        old = rows.get(i) or {}
+        rows[i] = {**old, **_seen_at_start(p, r, old, head), "tries": tries[i] + 1, **start}
+
+
 def _again_lines(row, old, head):
     """G19.556 -> the journal line of a used-up row, written only once its job HAS started, in this pass or a later one.
     `fk queue retry` in between makes it that command's start: reset_at is then another time."""
@@ -1894,8 +1903,7 @@ def rule_slot_fill(p, cfg, st, ctx):
             again["cwd"] = where                     # the job works in the row's own repository
         main_now = _main_head(p)                     # read before the start: a move during it counts as a change, never as none
         before = {i: rows.get(i) for i in ids}
-        for i, r in zip(ids, group):                 # write-ahead: the try is counted BEFORE the start, so a pass cut off
-            rows[i] = {**(rows.get(i) or {}), **_seen_at_start(p, r, rows.get(i) or {}, main_now), "tries": tries[i] + 1, "at": ctx["now"], "starting": key}
+        _count_the_try(p, rows, group, tries, main_now, {"at": ctx["now"], "starting": key})
         keeper.persist(st)                           # mid-start never starts this row again on the next pass
         a = keeper._start(p, "slot_fill", key, bp, f"free slot: started row {', '.join(ids)} ({head['repo']})", ctx, title=title,
                           **again)                   # a retry names why, so the finished first job does not refuse it

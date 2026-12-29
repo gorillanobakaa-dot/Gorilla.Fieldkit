@@ -7,7 +7,7 @@
   why: a row waiting for the release would be restarted
   tests: tests/test_again_after_tries.py
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["**_seen_at_start(p, r, rows.get(i) or {}, main_now), ", ""]
+  swap: ["**_seen_at_start(p, r, old, head), ", ""]
   why: the head of the last restart is kept instead of the head of the last try, so a row nothing changed for gets four more tries
   tests: tests/test_again_after_tries.py
 - file: fieldkit/lifecycle/slotfill.py
