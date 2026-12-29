@@ -1147,44 +1147,40 @@ NOBODYS = ("unproven", "flake")      # ci-wait's words for a red no member is bl
 FLAKES = "batch-flakes.json"                                # {test: {"bundles": [pr], "day": "Y-M-D", "told": bool}}
 
 
+def _flakes_read(repo, today):
+    try:
+        seen = json.loads((mp.state_dir(repo) / FLAKES).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    day = lambda d: time.mktime(time.strptime(d, "%Y-%m-%d"))
+    return {k: v for k, v in (seen if isinstance(seen, dict) else {}).items() if day(v.get("day", today)) > day(today) - 7 * 86400}
+
+
 def flake_seen(repo, n, first, second, tell=None, today=None):
     """G19.566 step 3: a test that failed on the first run of a bundle and passed on its re-run is a flake; the journal
     wrote "flake" and nobody was told. A test that does it in two bundles of one day is said to Zero once, by name,
     with the bundles. -> the tests told now. Entries older than a week leave."""
     today = today or time.strftime("%Y-%m-%d")
-    day = lambda d: time.mktime(time.strptime(d, "%Y-%m-%d"))
-    flaked = sorted(set(failing_files(first or [])[1]) - set(failing_files(second or [])[1]))
-    p = mp.state_dir(repo) / FLAKES
-    try:
-        seen = json.loads(p.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        seen = {}
-    seen = {k: v for k, v in (seen if isinstance(seen, dict) else {}).items()
-            if day(v.get("day", today)) > day(today) - 7 * 86400}
-    told = []
-    for t in flaked:
+    seen, told = _flakes_read(repo, today), []
+    for t in sorted(set(failing_files(first or [])[1]) - set(failing_files(second or [])[1])):
         e = seen.get(t)
         if not e or e.get("day") != today:
             e = seen[t] = {"bundles": [], "day": today, "told": False}
-        if n not in e["bundles"]:
-            e["bundles"].append(n)
-        if len(e["bundles"]) < 2 or e["told"]:
-            continue
-        text = (f"MERGE QUEUE FLAKE: {t} failed and then passed in {len(e['bundles'])} bundles today "
-                f"({', '.join('#' + str(b) for b in e['bundles'])}). A timing test that flakes is a measurement to read, "
-                "not a run to repeat.")
-        if tell(text) if tell else _tell_zero(repo, text):
+        e["bundles"] += [n] * (n not in e["bundles"])
+        text = (f"MERGE QUEUE FLAKE: {t} failed and then passed in bundles {', '.join('#' + str(b) for b in e['bundles'])} today. "
+                "A timing test that flakes is a measurement to read, not a run to repeat.")
+        if len(e["bundles"]) > 1 and not e["told"] and (tell(text) if tell else _tell_zero(repo, text)):
             e["told"] = True
             told.append(t)
             journal(repo, "flake-told", test=t, bundles=e["bundles"])
-    tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(seen, sort_keys=True), encoding="utf-8")
+    p = mp.state_dir(repo) / FLAKES
+    p.with_suffix(".tmp").write_text(json.dumps(seen, sort_keys=True), encoding="utf-8")
     from ..core import heldfile
-    heldfile.replace(tmp, p, reopen=False)
+    heldfile.replace(p.with_suffix(".tmp"), p, reopen=False)
     return told
 
 
-def rerun_nobodys(repo, gh, n, b, was, waiter, sleep=time.sleep):
+def rerun_nobodys(repo, gh, n, b, was, waiter, sleep=time.sleep, first=None):
     """-> (result, state) after ONE re-run of the failed jobs of a batch whose red is nobody's, or (None, was) when
     GitHub refused the re-run. Why (2026-12-23): 12 batches in nine hours, 0 merged. Each ran the whole suite on three
     systems, one test no member touched failed (twice a STOP file another test left behind, once a 100 ms limit missed
@@ -1202,6 +1198,8 @@ def rerun_nobodys(repo, gh, n, b, was, waiter, sleep=time.sleep):
     res = waiter(n)
     state = res.get("state") or ("green" if res.get("ok") else "red")
     journal(repo, "ci", pr=n, branch=b["branch"], state=state, rerun=True, tests=failed_names(res))
+    if res.get("ok") and first:
+        flake_seen(repo, n, first, res.get("log"))
     return res, state
 
 
@@ -1917,10 +1915,8 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         r["ci"], twice = first_verdict(repo, gh, n, b, r["ci"], res.get("log"), members)
         if r["ci"] in NOBODYS and hasattr(gh, "rerun_failed"):      # once per batch: a second such red goes on as before
             first = res.get("log")
-            again, r["ci"] = rerun_nobodys(repo, gh, n, b, r["ci"], waiter, sleep)
+            again, r["ci"] = rerun_nobodys(repo, gh, n, b, r["ci"], waiter, sleep, first)
             res = again or res
-            if again is not None and res.get("ok"):
-                flake_seen(repo, n, first, res.get("log"))
             if again is not None and r["ci"] in NOBODYS and (twice := red_twice(repo, first, res.get("log"))):
                 # G18.84 (2026-12-23, batch PR 2662): one test red on both runs. The batch stayed open, the next pass
                 # closed it and built the same members again: 13 of 15 batches of the day ended that way.
