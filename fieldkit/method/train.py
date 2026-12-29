@@ -1267,6 +1267,9 @@ def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
             return "pr-changed", f"PR now reads {pr.get('state')} at {pr['headRefOid'][:10]}"
         if state in ("green", "red"):
             return state, why
+        shared = _shared_main_red(gh, head, pr.get("baseRefName") or "main") if state == "pending" else ""
+        if shared:                                      # G19.530 step 3: main fails the same check: end it now
+            return "main-red", shared
         stuck = _stuck(pr, n, state, head, start, clock)
         if stuck:
             return stuck
@@ -1280,6 +1283,23 @@ def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
         else:
             sleep(max(0, min(30, remaining)))
         waited = True
+
+
+def _shared_main_red(gh, head, base):
+    """G19.530 step 3: the required checks that fail on BOTH the change's head and main's head, as a why-line, else "".
+    A check that cannot be read is no proof: "" (the wait goes on as before)."""
+    if not all(hasattr(gh, x) for x in ("required_checks", "failed_checks", "base_head")):
+        return ""
+    try:
+        base_sha = gh.base_head(base)
+        if not base_sha or base_sha == head:
+            return ""
+        both = sorted(set(gh.required_checks(base)) & set(gh.failed_checks(head)) & set(gh.failed_checks(base_sha)))
+    except Exception:  # noqa: BLE001 - an unreadable answer is no proof of main's fault
+        return ""
+    if not both:
+        return ""
+    return f"{base} fails the same check ({', '.join(both)}) as this change: ended at once, not after the whole run"
 
 
 def _mains_failure(gh, head, log, base):
@@ -1614,6 +1634,9 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
     if state == "no-ci":
         return dict(r, ok=False, state="no-ci", why=why,
                     next=f"read why no workflow started (fk gh pr {n}); waiting longer will not start one")
+    if state == "main-red":                             # G19.530 step 3: not this change's fault, nothing counted
+        return dict(r, ok=False, state="main-red", why=why,
+                    next=f"main is red on the same check: fix main first (fieldkit ci mainred); ci-wait {n} again then")
     if state != "green":
         return dict(r, ok=False, state="timeout" if state == "pending" else state,
                     next="CI did not finish in time; run ci-wait again in the background")

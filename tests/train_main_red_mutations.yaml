@@ -1,0 +1,7 @@
+# fieldkit mutate --plan tests/train_main_red_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_train.py
+# G19.530 step 3: a batch in tests ends at once when main fails the same check (proof, not time)
+- file: fieldkit/method/train.py
+  swap:
+  - '        shared = _shared_main_red(gh, head, pr.get("baseRefName") or "main") if state == "pending" else ""'
+  - '        shared = ""'
+  why: a batch in tests waits out the whole run on a main that already fails its check
