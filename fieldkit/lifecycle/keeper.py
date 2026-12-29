@@ -2512,8 +2512,21 @@ def gh_settle(st, ctx, gh_err):
     if gh_err:
         return gh_blind(st, ctx, gh_err)
     if not ctx.get("gh_blind"):
-        st.pop("gh_blind", None)
+        m = st.pop("gh_blind", None)
+        if m:
+            return [_act("gh", "recovered", _recovered_line(m, ctx["stamp"]))]
     return []
+
+
+def _recovered_line(m, stamp):
+    """GitHub reads work again: the window from the first unreadable pass to this one, measured (G11.45-places-low)."""
+    fmt = "%Y-%m-%d %H:%M:%S"
+    try:
+        mins = int((time.mktime(time.strptime(stamp, fmt)) - time.mktime(time.strptime(m.get("at", ""), fmt))) // 60)
+        span = f"{mins} min"
+    except (ValueError, OverflowError):
+        span = "an unknown time"
+    return f"GH-RECOVERED at {stamp}: GitHub reads work again after {span} (unreadable since {m.get('at')})."
 
 
 def _blind_line(m):
