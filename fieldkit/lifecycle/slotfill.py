@@ -1455,7 +1455,9 @@ def _fresh_looks(p, ctx, exhausted, rows, waits, want, acts=None):
             waits[r["row"]] = (f"tried {mine.get('tries', MAX_TRIES)} times; main has not changed since; "
                                "next look when main moves")
             continue
-        if _still_free(p, ctx, [r], rows, waits):
+        if main_new:
+            mine = {**mine, "looked": None}           # main moved: a fresh look though the text is the same
+        if mine.get("looked") != mark and _still_free(p, ctx, [r], rows, waits):
             rows[r["row"]] = {**mine, "tries": 0, "reset_at": ctx["now"], "looked": mark, "look_head": head,
                               "reset_why": "a slot was idle and every try of this row was used: a fresh look"}
             out.append(r)
@@ -1854,7 +1856,7 @@ def rule_slot_fill(p, cfg, st, ctx):
             for i in ids:
                 old = rows.get(i) or {}
                 rows[i] = {"job": rec[-1] if rec else "", "tries": tries[i] + 1, "at": ctx["now"],
-                           **{k: old[k] for k in ("verify", "again_done", "reset_at", "looked", "look_head", "open_mark", *BLOCK_KEYS) if old.get(k)},
+                           **{k: old[k] for k in ("verify", "again_done", "reset_at", "look_head", "looked", "open_mark", *BLOCK_KEYS) if old.get(k)},
                            **({"verified": ctx["now"]} if old.get("hits") else {})}   # one verify, then a worker
             keeper.persist(st)
             _idle_over(st, ctx)
