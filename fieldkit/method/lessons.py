@@ -454,6 +454,11 @@ def _cmd_learned(a):
     return 3 if res["not_checked"] else 0
 
 
+def _cmd_proofs(a):
+    from . import ruleproofs
+    return ruleproofs.main(a.json)
+
+
 def main(argv=None, prog="fieldkit lessons"):
     import argparse
     ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n\n")[0])
@@ -504,11 +509,8 @@ def main(argv=None, prog="fieldkit lessons"):
             from fieldkit.ui import layout
             layout.say(mistakes.dont_lines(words, rules))
         return 0
-    if a.action == "proofs":
-        from . import ruleproofs
-        return ruleproofs.main(a.json)
-    if a.action == "learned":
-        return _cmd_learned(a)
+    if a.action in ("learned", "proofs"):
+        return {"learned": _cmd_learned, "proofs": _cmd_proofs}[a.action](a)
     if a.action == "mistake":
         from . import mistakes
         if len(a.text) != 1:
