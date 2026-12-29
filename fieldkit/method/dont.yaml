@@ -2991,6 +2991,11 @@ rules:
     cost: "2026-12-29 08:40 to 11:46: the keeper asked for 150 finished pull requests with their commits in one call, GitHub refused it (500,000 nodes allowed, 50 already ask for 505,050), the row pass failed 15 times, 20 rows merged up to seven hours before stood as waiting for the merge and 6 of 8 job places were empty."
     do: "keeper.Ports.CLOSED_LIST times GH_NODES_A_REQUEST stays under GH_NODES_MAX (a test holds it), and _closed_list answers a refusal with no list, so each number is asked alone."
     proof: "tests/keeper_round_cost_mutations.yaml"
+  - id: loop.bookkeeping-never-holds-work
+    dont: "Let the keeper's own note about a row lock that row away from the workers while the note waits in the merge queue."
+    cost: "2026-12-29 12:04 to 12:42: one bookkeeping request noted 17 part-done rows; for 38 minutes all 17 read as waiting for the merge and four of eight job places stood empty, on top of the hours lost the same morning to the failed row pass."
+    do: "keeper._row_file_held: the keeper's branch (plan/flip-) holds only the rows it closes; a noted row that stays open is given to a worker in the same round."
+    proof: "tests/keeper_note_hold_mutations.yaml"
   - id: ci.every-test-job-keeps-its-output
     dont: "Send a test to a GitHub machine that prints only to GitHub's run log, or save its files only when it passed."
     cost: "2026-12-29: about 240 test jobs kept nothing after a failure; GitHub refused the run log of a red main three times and the failed test had no name for an hour. The saving step existed since 2026-12-13, on the Windows test job alone."
