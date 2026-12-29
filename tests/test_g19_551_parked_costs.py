@@ -52,12 +52,10 @@ def test_an_idea_without_defect_is_unchanged(root, capsys):
 
 def test_review_shows_the_cost_on_the_first_screen(root):
     from fieldkit import review
-    e = ideas.add("Bundle", "w", source="agent:x", root=root, defect=True, costs="430 merges a day")
-    data = ideas._load(root)
-    data["ideas"][0].pop("defect")
-    ideas._save(data, root)
-    rows = [r for r in review.entries(root) if r.get("ref") == e["id"]]
-    assert rows and "430 merges a day" in rows[0]["what"]
+    e = ideas.add("Bundle", "w", root=root, costs="430 merges a day")
+    row = [r for r in review.entries(root) if r.get("ref") == e["id"]][0]
+    lines = review._item_lines(1, row, {}, root)
+    assert any("costs the goal: 430 merges a day" in ln for ln in lines[:8])
 
 
 def test_job_order_names_costs():

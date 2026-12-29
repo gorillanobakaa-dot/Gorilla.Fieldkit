@@ -147,7 +147,7 @@ def _check_costs(costs):
 def _defect_fields(defect, source, costs):
     """The extra record fields of a defect (empty for an idea); refuses an owner defect and a defect with no cost."""
     if not defect:
-        return {}
+        return {"costs": _check_costs(costs)} if costs else {}   # an idea may carry its cost too: fk review shows it
     if source == "owner":
         raise Refused("--defect is for what an agent found broken: --from agent:NAME (an owner suggestion is an idea)")
     return {"defect": True, "costs": _check_costs(costs)}

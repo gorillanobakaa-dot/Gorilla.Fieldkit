@@ -1174,7 +1174,7 @@ procedures:
     title: "A job of several steps is built one step per round and takes all day"
     steps:
       - {id: S1, does: "Read the job's reports in the task list, and when each says partly after one step make the order ask for every open step in one change, because each change waits for its own merge.",
-         run: "fieldkit keeper status", check: "fieldkit master", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_job_builds_every_step.py]}
+         run: "fieldkit keeper status", check: "fieldkit plan master", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_job_builds_every_step.py]}
 
   - id: a-bundle-leaves-changes-out-for-a-conflict-in-one-shared-file
     title: "A bundle leaves finished changes out for a conflict in one shared file"

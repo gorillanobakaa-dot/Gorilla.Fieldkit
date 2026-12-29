@@ -151,12 +151,6 @@ def aside(e, built="", partly=(), today=None):
     return _w("aside_old", days=days) if days > FRESH_DAYS else ""
 
 
-def _cost_note(e):
-    """What a parked idea costs the goal, when its cost holds a number (G19.551)."""
-    c = e.get("costs") or ""
-    return f" COSTS THE GOAL while parked: {c}." if any(ch.isdigit() for ch in c) else ""
-
-
 def entries(root=None):
     """The page's items in page order (main-goal inbox items, everyday inbox items, parked ideas):
     [{"type", "group", "plan", "ref", "title", "what", "if_approve", "if_leave", "command", "words", "raw"}]."""
@@ -199,7 +193,7 @@ def entries(root=None):
                 f"It is closed: plan row {row['row']} already carries it and stays as it is; no new row is made."
                 if built else "It becomes a new row in the plan, with a brief a worker can start.")
         out.append({"type": "idea", "group": "idea", "plan": row["row"] if row else "", "ref": e["id"], "title": e["title"],
-                    "what": e["what"] + _cost_note(e)
+                    "what": e["what"]
                     + (f" {built}." if built else "")
                     + (f" PARTLY BUILT: merged PR {', '.join(partly)} names this idea." if partly else ""),
                     "if_approve": appr,
@@ -307,6 +301,8 @@ def _item_lines(k, e, titles, root=None):
            m.PRESS + _w("what_to_press", sel=selection), m.PRESS + "      " + said]
     if advice:
         out.append(m.PRESS + _w("advises", advice=advice))
+    if raw.get("costs") and any(ch.isdigit() for ch in raw["costs"]):   # G19.551: the cost is on the first lines
+        out.append("!! Parked, and it costs the goal: " + raw["costs"])
     out.append(m.HOW + _w("how_h"))
     if e["command"]:
         out.append(m.HOW + _w("command", c=e["command"]))
