@@ -614,6 +614,7 @@ entries:
     status: barrier-built
   - id: loop.approved-rows-still-waited-for-the-owner
     seen:
+    - '2026-12-29 19:15, SEEN AGAIN after its repair (pull request 4390): rows G19.482, G19.526, G19.570 and G19.460 stood as blocked for the owner though inbox items 772, 758, 723 and 707 read approved; the blocked reason was written by a worker in its own words (owner-item-772, owner check, owner-test), which the reader of approvals does not match; Zero opened them by hand with fk queue retry'
     - '2026-12-29 11:12 owner asked which 19 jobs wait: rows G19.290 326 473 482 534 said OWNER (inbox 742 764 719 720 763), every item approved, the oldest on 2026-12-28 14:03'
     what_happened: 'Zero closed the inbox items after the approval and did not edit the state lines of the rows; no job is started for an OWNER row, so five approved jobs stood for up to a day'
     cost: 'five approved jobs not worked for up to 21 hours; the owner had to find it'
@@ -832,6 +833,42 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.4'
     status: barrier-built
+  - id: session.a-cause-was-told-before-the-code-was-read
+    seen:
+    - '2026-12-29 18:20 to 18:55: Zero told the owner the merge door packs its next bundle early and leaves late green changes a whole trip behind, and started a worker on it; the door record of 18:06 to 18:43 (bundles of 4, 5, 9, 6, left out only conflicts) and pull request 3946 of 2026-12-28 show that repair was built and works'
+    what_happened: 'a count of green pull requests was read as a fault of the door without reading the door record or searching the merged repairs; the cause, a number (1,400 merges a day) and a job followed from it'
+    cost: 'the owner was given a wrong cause for 35 minutes and made a priority order on it; one worker ran about 45 minutes on code that existed'
+    rule_that_existed: 'don''t rule ci.reproduce-before-naming-the-cause; CORE rule HONESTY (quote tool lines, state NOT verified)'
+    why_it_was_skipped: rule-only-in-text
+    barriers:
+      in_command: 'open: fieldkit task start does not search finished plan rows and merged repairs for the same fault'
+      hook: 'n/a'
+      fail_fast: 'open'
+      ci_test: 'open'
+      mutation: 'open'
+      signature: 'n/a: no build failure'
+    every_project:
+    - fieldkit
+    ships_in: 'not yet: the check is not built'
+    status: open
+  - id: loop.an-open-step-waited-in-a-row-counted-as-done
+    seen:
+    - '2026-12-29 17:00 to 18:21: step 4 of row G19.569 (merge door) had no worker for 80 minutes while the row counted as done and waiting for its merge'
+    what_happened: 'Zero wrote the step into the row and left it for the keeper; the keeper starts no job on a row whose pull request waits for the merge'
+    cost: '80 minutes with no one on a step the owner counted as in work'
+    rule_that_existed: 'standing order: no place sits idle; Zero starts what it finds'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'open: slotfill does not start a row with an open step while its earlier pull request waits'
+      hook: 'n/a'
+      fail_fast: 'open'
+      ci_test: 'open'
+      mutation: 'open'
+      signature: 'n/a: no build failure'
+    every_project:
+    - fieldkit
+    ships_in: 'not yet: the check is not built'
+    status: open
   - id: loop.a-red-bundle-search-held-green-changes
     seen:
     - '2026-12-29 14:01-14:45 merge train: a bundle red twice searched member by member while 17 to 18 green changes waited'
@@ -882,6 +919,24 @@ entries:
       ci_test: 'tests/test_mustinclude.py::test_g19_542_dates_and_counts_are_no_pull_requests'
       mutation: 'tests/mustinclude_mutations.yaml'
       signature: 'n/a: no log line; the refusal names each row'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
+  - id: loop.a-prepared-bundle-opened-without-late-green-changes
+    seen:
+    - '2026-12-29 15:29 a bundle opened with one member while other changes turned green minutes later; 18:20 19 green changes waited beside a prepared bundle of 7'
+    what_happened: 'a prepared bundle was sent with the members it was built with; changes green after it was prepared waited one whole further round'
+    cost: 'about 6 changes per bundle, one bundle every 20 minutes, 19 finished changes idle at the door'
+    rule_that_existed: 'loop.the-prepared-batch-takes-what-turned-green-since (only while the tested batch was still open)'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'batch.prepared_for joins the late green changes (batch._join_late)'
+      hook: 'n/a: the merge train is the only caller'
+      fail_fast: 'n/a: nothing is refused'
+      ci_test: 'tests/test_g19_569_late_green_joins.py'
+      mutation: 'tests/g19_569_late_green_mutations.yaml'
+      signature: 'n/a: no log line; the journal shows joined rows and prepared-used late'
     every_project:
     - fieldkit
     ships_in: 'the version after 0.12.4'

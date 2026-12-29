@@ -44,3 +44,23 @@ def test_the_import_scan_sees_a_planted_test_import(tmp_path):
     (tmp_path / "run_tests.py").write_text("import test_x\ntest_x.test_a()\n", encoding="utf-8")
     (tmp_path / "ok.py").write_text("import os\n", encoding="utf-8")
     assert importers(tmp_path) == ["run_tests.py"]
+
+
+# Rule code.no-word-search-in-a-command-line (row G19.544 step 2): no test looks for the bare word pytest in a whole command line.
+WHOLE_LINE = re.compile(r"""["']pytest["']\s+(?:not\s+)?in\s+(?:["'] ["']\.join\(|cmdline|cmd_line|command_line)""")
+
+
+def line_searchers(folder):
+    return sorted(p.name for p in Path(folder).glob("test_*.py")
+                  if p.name != Path(__file__).name and WHOLE_LINE.search(p.read_text(encoding="utf-8", errors="replace")))
+
+
+def test_no_test_looks_for_the_bare_word_pytest_in_a_whole_command_line():
+    assert any(HERE.glob("test_*.py")), "the folder scanned is the case: it must hold tests"
+    assert line_searchers(HERE) == []
+
+
+def test_the_command_line_scan_sees_a_planted_bare_word(tmp_path):
+    (tmp_path / "test_x.py").write_text('assert "pytest" not in " ".join(argv)\n', encoding="utf-8")
+    (tmp_path / "test_y.py").write_text('assert " -m pytest" not in " ".join(argv)\n', encoding="utf-8")
+    assert line_searchers(tmp_path) == ["test_x.py"]
