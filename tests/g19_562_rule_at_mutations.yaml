@@ -3,7 +3,7 @@
   swap: ["+ _rule(f))", ")"]
   why: a refused push no longer names the don't rule that applies
 - file: fieldkit/method/mistakes.py
-  swap: ["if len(t) > size and t in hay:", "if False:"]
+  swap: ["for t in toks if t in hay]", "for t in toks if False]"]
   why: no rule is ever found for a file or command
 - file: fieldkit/autopilot/toolrouter.py
   swap: ["    return reason + _rule_line(call)", "    return reason"]

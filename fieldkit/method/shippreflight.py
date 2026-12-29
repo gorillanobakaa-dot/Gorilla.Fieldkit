@@ -216,6 +216,10 @@ def _rule(f):
     return " | " + r if r else ""
 
 
+def _rule_lines(f):
+    return ["        " + x.lstrip(" |") for x in [_rule(f)] if x]
+
+
 def refusal(rep):
     """One plain block for a refused push: each failed gate, its last words and the exact fix."""
     out = []
@@ -236,8 +240,7 @@ def lines(rep):
             for x in [x for x in r["said"].splitlines() if x.strip()][-4:]:
                 out.append(f"         {x[:200]}")
             out.append(f"         FIX: {r['fix']}")
-            if _rule(r):
-                out.append("        " + _rule(r).lstrip(" |"))
+            out += _rule_lines(r)
     out.append("NEXT: " + ("fix each FAIL as its FIX line says, commit, run `fk preflight` again" if not rep["ok"]
                            else "fieldkit ship push --auto"))
     return out
