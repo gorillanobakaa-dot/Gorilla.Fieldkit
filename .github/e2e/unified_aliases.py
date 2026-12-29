@@ -1,4 +1,5 @@
 """P79 parity e2e: every merged tool still answers to its old name, on this OS (Windows, Linux, macOS)."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import subprocess
 import sys
 from pathlib import Path

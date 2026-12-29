@@ -1,5 +1,6 @@
 """e2e: the real `python -m fieldkit once` entry point on this OS (P28 E): a success is skipped, a changed input runs
 again, a watcher's repeated news says stop."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

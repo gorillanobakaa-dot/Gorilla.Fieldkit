@@ -1,4 +1,5 @@
 """e2e for fieldkit signin: the real command lists agents in English and by language number, and refuses a bad language."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import os
 import subprocess
 import sys

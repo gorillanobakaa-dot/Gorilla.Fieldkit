@@ -3,6 +3,7 @@
 `send --list` exits 0 and prints a total line; an unknown target exits 2 with a plain line; `antigravity send --help`
 exits 0 (it was "unknown option" on 2026-12-16).
 """
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import subprocess
 import sys
 

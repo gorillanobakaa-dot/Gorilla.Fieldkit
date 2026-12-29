@@ -1,6 +1,7 @@
 """e2e: the experience layer (G11.36) on a runner, offline. `fieldkit fit` finds a kernel tree and GitHub CI planted
 in a temporary folder and names their cards; `fit setup --run` runs only the read-only steps, each exit 0; and
 `fieldkit cards distill` sorts a planted local/tools.yaml into merge, publish-or-local and local."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

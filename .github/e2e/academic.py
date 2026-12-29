@@ -1,4 +1,5 @@
 """e2e for `fieldkit academic`: the real entry point answers offline for countries and types."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import subprocess
 import sys
 

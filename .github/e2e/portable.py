@@ -7,6 +7,7 @@
                                               the same list must be complete and the guards must fire
 
 Both fail when one item is missing. The real home is never touched: HOME and USERPROFILE point at a temp folder."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import os
 import subprocess
 import sys

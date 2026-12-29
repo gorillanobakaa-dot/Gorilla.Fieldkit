@@ -1,6 +1,7 @@
 """End to end (Linux): a fresh install has no gorilla-audit; the first command fetches the ready program of the newest
 published release, compared with the release's own SHA256SUMS, and the program starts once (G17.29).
 Nothing is built here and no Rust is needed: the folder is empty, as on a new computer."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import pathlib

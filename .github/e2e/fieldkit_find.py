@@ -1,4 +1,5 @@
 """End to end: test and build fieldkit-find, then use it only through `fieldkit find`, on the real list."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import shutil

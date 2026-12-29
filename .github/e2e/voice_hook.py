@@ -1,5 +1,6 @@
 """The real commands, on this system: a fresh install wires every agent, an update swaps the faulty hooks, a headless
 run is silent, a person's turn is announced with the session's title, and Gorilla OpenCode's variables are read."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

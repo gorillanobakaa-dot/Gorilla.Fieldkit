@@ -1,5 +1,6 @@
 """e2e: the real `fieldkit kerneltweak` entry point on this OS: the .config change-set previewed, applied, verified and
 undone on a throwaway tree, and an old card id doing what its script did. No network, no kernel build."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import subprocess
 import sys
 import tempfile

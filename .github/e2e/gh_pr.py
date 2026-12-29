@@ -1,4 +1,5 @@
 """e2e for `fieldkit ci now`, `gh runs|branches|--since|update|close` and `gh pr|log`: the real entry point against a fake gh on the path (FIELDKIT_GH). One script, one fake setup."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

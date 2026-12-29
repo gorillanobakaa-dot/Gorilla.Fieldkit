@@ -2946,3 +2946,8 @@ rules:
     cost: "2026-12-29 00:55 to 01:52: main was red at cf7445d0, GitHub refused the run log three times (empty, then a stream error), Zero reported the test as not known and the owner had to ask for a way around; the name stood in the failed machine's saved record all the time."
     do: "fieldkit ci mainred (and the keeper's red line) prints the command: gh run download RUN -n test-pass-OS-N-attempt-A; reuse.json files_run names the test files that machine ran, proof.json nodes the tests that passed; the missing one failed."
     proof: "tests/mainred_record_mutations.yaml"
+  - id: ci.every-test-job-keeps-its-output
+    dont: "Send a test to a GitHub machine that prints only to GitHub's run log, or save its files only when it passed."
+    cost: "2026-12-29: about 240 test jobs kept nothing after a failure; GitHub refused the run log of a red main three times and the failed test had no name for an hour. The saving step existed since 2026-12-13, on the Windows test job alone."
+    do: "The script writes what it prints to a file as it runs (.github/e2e/keep_output.py, .github/ci_tests.py) and the job's last step saves it with if always() (.github/actions/keep-output), the same on Linux, Windows and macOS; the push gate output-kept refuses a test job or e2e script without it; fetch: gh run download RUN -n output-WORKFLOW-JOB-INDEX-OS-attempt-N."
+    proof: "tests/output_kept_mutations.yaml"

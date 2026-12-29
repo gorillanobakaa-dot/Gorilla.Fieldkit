@@ -118,3 +118,36 @@ def report_gate(root):
     text = (Path(root) / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
     found = unkept_reports((load_yaml(text) or {}).get("jobs") or {})
     return "; ".join(found) if found else None
+
+
+def unkept_output(wf, jobs, data):
+    """G19.535: each job of one workflow that runs a command of kept_logs.yaml `runs` and has no saving step that
+    also runs after a failure."""
+    out = []
+    for name, job in (jobs or {}).items():
+        steps = [s for s in ((job or {}).get("steps") or []) if isinstance(s, dict)]
+        runs = " ".join(str(s.get("run", "")) for s in steps)
+        if not any(r in runs for r in data["runs"]) or f"{wf}/{name}" in (data.get("own_step") or {}):
+            continue
+        if not any(s.get("uses") == data["step"] and str(s.get("if")) == "always()" for s in steps):
+            out.append(f"{wf}/{name}: runs tests and saves no output after a failure")
+    return out
+
+
+def unkept_scripts(root, texts):
+    """Each e2e script a workflow names that does not write its output to a file (no `import keep_output`)."""
+    named = sorted({m for t in texts for m in re.findall(r"\.github/e2e/(\w+)\.py", t)})
+    folder = Path(root) / ".github" / "e2e"
+    return [f".github/e2e/{n}.py: no `import keep_output`" for n in named
+            if (folder / f"{n}.py").is_file() and "import keep_output" not in (folder / f"{n}.py").read_text(encoding="utf-8")]
+
+
+def output_gate(root):
+    """The push gate `output-kept`: None, or the test jobs and e2e scripts that keep no output file."""
+    from ..core.settings import load_yaml
+    base = Path(root) / ".github"
+    data = load_yaml((base / "kept_logs.yaml").read_text(encoding="utf-8"))
+    texts = [(wf, (base / "workflows" / wf).read_text(encoding="utf-8")) for wf in data["workflows"]]
+    found = [line for wf, text in texts for line in unkept_output(wf, (load_yaml(text) or {}).get("jobs"), data)]
+    found += unkept_scripts(root, [text for _, text in texts])
+    return "; ".join(found[:6]) + (f"; and {len(found) - 6} more" if len(found) > 6 else "") if found else None

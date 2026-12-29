@@ -1,6 +1,7 @@
 """e2e: the real `python -m fieldkit sitrep` entry point on this OS (comms and reports, owner 2026-12-10): a job
 folder state file is written with a done item proven by a file, checks fresh, goes stale when the folder changes;
 an order example passes and an unfilled order template fails."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import os
 import subprocess
 import sys

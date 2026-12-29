@@ -2,6 +2,7 @@
 
 `fieldkit goal-cost` prints the warning for every agent; the hook, fed the call Claude Code really sends after /goal,
 prints JSON that carries the warning to the model AND the person and never blocks; an ordinary prompt stays silent."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import subprocess
 import sys

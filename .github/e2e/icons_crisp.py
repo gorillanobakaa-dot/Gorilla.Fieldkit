@@ -1,4 +1,5 @@
 """e2e: the real entry point `fieldkit icons crisp` fails on a solid-background picture and passes the repaired icon."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import subprocess
 import sys
 import tempfile
