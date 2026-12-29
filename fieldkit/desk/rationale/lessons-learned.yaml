@@ -7,3 +7,4 @@ how_it_works: One git log per file class lists what was added in the days asked;
 limits: It counts additions in git, not whether a rule works; a harness that no domain names shows as other.
 owner_words:
 - Is any experience added to the harness? (owner 2026-12-26, asked, could not see it)
+- The loop as a whole (mistake, source fix with a test, rule, cookbook step, plan row, release) is explained in docs/LEARNING-LOOP.md. It is a harness that keeps what was learned, not a model that trains itself. (owner 2026-12-29)
