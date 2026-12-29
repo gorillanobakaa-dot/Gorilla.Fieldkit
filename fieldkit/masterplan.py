@@ -558,6 +558,9 @@ def check(root=None, files=None):
         lines.append("NEXT: fk master resolve (each hidden row gets a free id, its old one kept as `was:`; nothing is dropped)")
     lines += [f"master plan: {rel} has an owner order that names no plan row ({'; '.join(h)}): add the row, write its id there"
               for rel, h in orders]
+    if orders:
+        lines.append(f"NEXT: for each brief of a finished job (an old one): fieldkit size recycle {orders[0][0]} "
+                     "(state/briefs is not tracked, a brief is no plan); for a live order: write the row id of the plan in its section")
     if not found:
         return 3, lines
     lines += [f"master plan: {rel} is a second list ({why}); one command merges it: fk master merge {rel}"
