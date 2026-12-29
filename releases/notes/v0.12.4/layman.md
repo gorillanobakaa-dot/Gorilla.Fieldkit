@@ -154,6 +154,36 @@ The fourth part is cleaning. People who try AI tools end up with many of them. E
 - After:  On 27 December the whole of Fieldkit was read for brakes: waits nobody ends, limits nobody chose, alarms nobody acts on. 223 were written down, each with its file and line, each in one row of the plan. The first repairs are in this release; the rest are listed in the open, in docs/plan.
 - Affects: Everyone; what is not repaired yet is named, not hidden
 
+**The warning is on the screen too, in plain words**
+- Before: The warning that work is slowing down was only spoken. A person who cannot hear it never got it.
+- After:  The same warning is written on the screen in three short lines: what it means, and the one sentence to say to the AI. `fk voice say` speaks a text and writes it, both.
+- Affects: Everyone, most of all people who do not hear well
+
+**A repair works on your computer at once**
+- Before: A finished repair waited for GitHub before the computer it was made on could use it.
+- After:  A repair that passed its checks is put into the installed copy at once and said so in one line. Other people get it with the next version.
+- Affects: People who let an AI repair Fieldkit on their own computer
+
+**The roadmap says the same thing from every folder**
+- Before: `fk roadmap` typed in the home folder showed an empty page while the file on the Desktop showed real numbers. A zero stood there with no reason.
+- After:  The command and the file read one source. A zero says why it is zero and that it is one moment in time.
+- Affects: Everyone, also on a computer with no desktop
+
+**Fieldkit measures the computer before it loads it**
+- Before: Fieldkit judged load in per cent of whatever computer it ran on. A share that is small on a new laptop stops an old one.
+- After:  At the first start Fieldkit writes down the processor, the memory and the kind of disk. It uses at most 80 per cent of a modern computer and 50 per cent of an old one, and counts its own load in megabytes and programs.
+- Affects: People with an old laptop
+
+**Every test machine keeps what it printed**
+- Before: When a test failed at GitHub and GitHub would not hand out the log, nobody could read which test it was. Hours were spent running it again.
+- After:  Every test job on Linux, Windows and macOS saves its output to a file, also after a failure, and the tools that read a failure fetch that file first.
+- Affects: Nobody has to do anything; a failure is read once, not guessed
+
+**A mistake becomes a check, not a note**
+- Before: A mistake was written down and made again: a bundle of changes was built on a broken main line three times, and two AI workers built the same job.
+- After:  Each of these is now code with a test: no bundle is built while the main line fails, one job has one worker, and the list of mistakes is checked before every push.
+- Affects: Nobody has to do anything; the same hour is not lost twice
+
 ## The rule against tangled code: what the research says
 
 AI models have a habit of writing ten tangled lines where a programmer writes one. That code is published, the next model learns from it, and writes worse. Fieldkit tries to break that loop in its own code. The research of 2025 and 2026 does not all point one way, and this page says so. Each paper below was opened on arxiv.org on 2026-12-26.
