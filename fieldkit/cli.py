@@ -4759,12 +4759,10 @@ def _main(argv=None):
     if args[:1] == ["autoaccept"]:                  # I-04: what the harness accepted by itself, for the owner's review
         from .lifecycle import autoaccept
         return autoaccept.main(args[1:])
-    if args[:1] == ["goals"]:                       # the project's own goal: show, check, reached, lift, session
-        from .method import projectgoal
-        return projectgoal.main(args[1:])
-    if args[:1] == ["ideas"]:                       # parked suggestions: never added to the plan that is running
+    if args[:1] in (["ideas"], ["goals"]):          # parked suggestions (never added to the running plan); the project's own goal
         from . import ideas
-        return ideas.main(args[1:])
+        from .method import projectgoal
+        return {"ideas": ideas.main, "goals": projectgoal.main}[args[0]](args[1:])
     if args[:1] == ["metrics"]:                       # long-horizon proof: how long and how much the harness ran
         from . import metrics
         return metrics.main(args[1:])

@@ -117,34 +117,53 @@ def tick(root, now=None, every_floor_s=3600):
     pid, g = goals_of(root)
     if not g:
         return []
-    mem, date, alarms = _mem(root, pid), time.strftime("%Y-%m-%d", time.localtime(now)), []
-    pr = g.get("project") or {}
+    mem, date = _mem(root, pid), time.strftime("%Y-%m-%d", time.localtime(now))
+    pr, today = _project(root, pid, mem, g.get("project") or {}, date)
+    alarms = _floors(root, g, mem, now, date, every_floor_s)
+    _save(root, pid, mem)
+    _save(root, pid, {"at": now, "pid": pid, "line": _live_line(pr, today), "carry": carry_line(g, mem)}, ".live")
+    return alarms
+
+
+def _project(root, pid, mem, pr, date):
+    """-> (the project goal still open, its live number): a reached goal (not a rate) is filed and leaves."""
     today = read_source(pr["source"], root) if pr.get("source") else None
     if pr and today is not None and pr.get("number") is not None and not pr.get("period") and today >= float(pr["number"]):
         reach(root, pid, mem, pr, today, date)
-        pr = {}
+        return {}, today
+    return pr, today
+
+
+def _live_line(pr, today):
+    if pr.get("words") and pr.get("number") is not None:
+        return goal_line(pr["words"], today, pr["number"], pr.get("unit", ""))
+    return ""
+
+
+def _floors(root, g, mem, now, date, every_s):
     floors = {**{str(f["id"]): {**f, "since": date} for f in g.get("floors") or []}, **mem.get("floors", {})}
-    seen = mem.setdefault("floor_read", {})
+    seen, alarms = mem.setdefault("floor_read", {}), []
     for fid, f in floors.items():
-        if fid in mem.get("lifted", []):
-            continue
-        if now - (seen.get(fid) or {}).get("at", 0) < every_floor_s and "state" in (seen.get(fid) or {}):
+        old = seen.get(fid) or {}
+        if fid in mem.get("lifted", []) or (now - old.get("at", 0) < every_s and "state" in old):
             continue
         v = read_source(f["source"], root) if f.get("source") else None
         seen[fid] = {"at": now, "value": v, "state": "ok" if v is not None else "none"}
-        if v is None:
-            continue
-        number, below = f.get("number"), f.get("dir", "min") == "min"
-        if number is None or (not below and v < float(number)):         # a ratchet: seeded, then it only shrinks
-            f["number"] = number = v
-            mem["floors"][fid] = {**f, "since": f.get("since", date)}
-        if (v < float(number)) if below else (v > float(number)):
-            alarms.append((f"{fid}:{_n(v)}", f"{f.get('words', fid)} was reached on {f.get('since', date)} and is now at {_n(v)}."))
-    live = {"at": now, "pid": pid, "line": goal_line(pr["words"], today, pr["number"], pr.get("unit", "")) if pr.get("words") and pr.get("number") is not None else "",
-            "carry": carry_line(g, mem)}
-    _save(root, pid, mem)
-    _save(root, pid, live, ".live")
+        alarm = None if v is None else _floor_step(fid, f, v, mem, date)
+        if alarm:
+            alarms.append(alarm)
     return alarms
+
+
+def _floor_step(fid, f, v, mem, date):
+    """-> (key, text) when the reading fell past the floor, else None; a ratchet (number null, dir max) is seeded and only shrinks."""
+    number, below = f.get("number"), f.get("dir", "min") == "min"
+    if number is None or (not below and v < float(number)):
+        f["number"] = number = v
+        mem["floors"][fid] = {**f, "since": f.get("since", date)}
+    if (v < float(number)) if below else (v > float(number)):
+        return f"{fid}:{_n(v)}", f"{f.get('words', fid)} was reached on {f.get('since', date)} and is now at {_n(v)}."
+    return None
 
 
 def reach(root, pid, mem, pr, today, date):
@@ -173,13 +192,18 @@ def hook_lines(root, session, event, now=None, turns_file=None):
         live = json.loads((_dir(root) / f"{pid}.live.json").read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001  no goal, no file: no line
         return "", ""
-    line = live.get("line") or ""
-    if line and now - live.get("at", 0) > LIVE_MAX_S:
-        line = re.sub(r"Today: .*$", f"Today: {NOT_YET}.", line)
+    line = _fresh(live.get("line") or "", live, now)
     start = event == "SessionStart"
     n = _turn(root, session, turns_file) if event == "UserPromptSubmit" else 0
     show = start or n % EVERY_TURNS == 1
     return (line if show else ""), (live.get("carry", "") if start or n == 1 else "")
+
+
+def _fresh(line, live, now):
+    """A cached number older than LIVE_MAX_S is shown as not measured."""
+    if line and now - live.get("at", 0) > LIVE_MAX_S:
+        return re.sub(r"Today: .*$", f"Today: {NOT_YET}.", line)
+    return line
 
 
 def _turn(root, session, turns_file=None):

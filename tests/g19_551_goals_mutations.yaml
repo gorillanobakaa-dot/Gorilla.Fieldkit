@@ -68,6 +68,6 @@
   why: the keeper never runs the goals rule
 - file: fieldkit/cli.py
   swap:
-  - '    if args[:1] == ["goals"]:'
-  - '    if args[:1] == ["goals-off"]:'
+  - '    if args[:1] in (["ideas"], ["goals"]):'
+  - '    if args[:1] in (["ideas"], ["goals-off"]):'
   why: the verb goals is not reached
