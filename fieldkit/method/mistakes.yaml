@@ -594,7 +594,7 @@ entries:
     - fieldkit
     ships_in: '0.12.4'
     status: barrier-built
-  - id: a-test-job-kept-no-output-after-a-failure
+  - id: ci.a-test-job-kept-no-output-after-a-failure
     seen:
     - '2026-12-29 02:15 count over .github/workflows: about 240 test jobs relied on the run log of GitHub alone; the step that saves a log stood on one Windows job since 2026-12-13'
     what_happened: 'A way to keep a job''s output was built once, for one job on one system, and never made the standard; every later test job was written without it, and when GitHub refused a run log nobody could name the failed test.'

@@ -30,3 +30,8 @@
   - 'steps = steps[:-1]                       # G19.535'
   - 'pass                                     # G19.535'
   why: every job with the saving step leaves the shared machine and takes one of its own
+- file: fieldkit/method/mistakes.py
+  swap:
+  - 'for x in check(load(f))) if f.is_file()'
+  - 'for x in []) if f.is_file()'
+  why: a broken mistakes entry passes the push and two e2e jobs go red after it

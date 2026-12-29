@@ -465,6 +465,15 @@ gates:
   fix: "give the step that saves .ci-proof/junit.xml `always()` in its `if:`, and keep the step `keep the shard log` with `if: always()` in every test job"
   source: "2026-12-29 00:55: main went red, GitHub refused the run log and the failed machine had saved no report, because the saving step ran only when every test passed (owner yes, inbox 759); the CI test tests/test_ci_report_kept.py calls the same function"
 
+- id: mistakes-list
+  what: every entry of the mistakes library has a dotted id, a known reason and its barriers
+  fn: fieldkit.method.mistakes:entries_gate
+  when: ["fieldkit/method/mistakes.yaml", "fieldkit/method/mistakes.py"]
+  reads: ["fieldkit/method/mistakes.yaml", "fieldkit/method/mistakes.py"]
+  timeout: 20
+  fix: "repair the entry the finding names in fieldkit/method/mistakes.yaml (id AREA.words, why_it_was_skipped one of WHY in fieldkit/method/mistakes.py)"
+  source: "2026-12-29 02:48, pull request 4253: an entry with an id without area passed the push and failed e2e lessons on Linux and Windows; tests/test_ci_output_kept.py calls the same function"
+
 - id: output-kept
   what: every job that runs tests saves what it printed as a file, also after a failure, on every system
   fn: fieldkit.method.workflowgates:output_gate

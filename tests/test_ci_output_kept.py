@@ -4,7 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from fieldkit.method import workflowgates
+from fieldkit.method import mistakes, workflowgates
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = {"step": "./keep", "runs": [".github/e2e/"], "own_step": {"w.yml/own": "has its own"}}
@@ -77,3 +77,12 @@ def test_a_job_with_the_saving_step_still_shares_a_machine():
     assert plain and ci_e2e.packable("x", {**job, "steps": job["steps"] + [
         {"if": "always()", "uses": ci_e2e.KEEP, "with": {"tag": "e2e-x-0"}}]}) == plain
     assert ci_e2e.packable("x", {**job, "steps": job["steps"] + [{"uses": ci_e2e.KEEP}]}) is None   # not always(): not the shape
+
+
+def test_the_mistakes_library_is_checked_before_the_push(tmp_path):
+    assert mistakes.entries_gate(ROOT) == ""
+    f = tmp_path / "fieldkit" / "method" / "mistakes.yaml"
+    f.parent.mkdir(parents=True)
+    f.write_text("entries:\n  - id: no-area\n    seen: ['2026-12-29 x']\n    what_happened: 'y'\n", encoding="utf-8")
+    assert "no-area: id must be dotted" in mistakes.entries_gate(tmp_path)
+    assert mistakes.entries_gate(tmp_path / "nothing") == ""
