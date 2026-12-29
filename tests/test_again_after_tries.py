@@ -81,18 +81,19 @@ def test_main_not_moved_starts_nothing_and_says_why(env):
 def test_main_moving_during_the_four_tries_gives_no_tries_back_once_it_stands_still(env):
     """The head of the last RESTART is not the head of the last TRY."""
     _used_up(env)
-    for n in range(slotfill.MAX_TRIES):
+    moves = slotfill.MOVED_A_DAY - 1   # each move of main gives ONE more try; the day's last one is kept for the end
+    for n in range(moves):
         env.head = f"head{n}0000000"
         keeper.tick(env, CFG, NOW + 300 * n)
         job = _f4_jobs(env)[-1]
         env.led[job] = {**env.led[job], "status": "failed", "note": "tests red, my bug"}
         assert len(env.started) == n + 1 and _row()["look_head"] == env.head
     keeper.tick(env, CFG, NOW + 3000)
-    assert len(env.started) == slotfill.MAX_TRIES and _wait() == UNCHANGED
+    assert len(env.started) == moves and _wait() == UNCHANGED
     env.head = "moved9999999"
     keeper.tick(env, CFG, NOW + 3300)
-    assert len(env.started) == slotfill.MAX_TRIES + 1
-    assert _journal()[-1] == "row F4: main moved; main head30000000 -> moved9999999; started again"
+    assert len(env.started) == moves + 1
+    assert _journal()[-1] == f"row F4: main moved; main head{moves - 1}0000000 -> moved9999999; started again"
 
 
 def test_an_unreadable_head_never_replaces_the_recorded_one(env):

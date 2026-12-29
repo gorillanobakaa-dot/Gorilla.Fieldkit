@@ -1941,7 +1941,7 @@ def rule_slot_fill(p, cfg, st, ctx):
                 old = rows.get(i) or {}
                 out += _again_lines(i, before[i] or {}, main_now)
                 rows[i] = {"job": rec[-1] if rec else "", "tries": tries[i] + 1, "at": ctx["now"],
-                           **{k: old[k] for k in ("verify", "again_done", "reset_at", "look_head", "try_mark", "looked", "open_mark", "moved_n", "moved_day", *BLOCK_KEYS)
+                           **{k: old[k] for k in ("verify", "again_done", "reset_at", "look_head", "try_mark", "moved_n", "moved_day", "looked", "open_mark", *BLOCK_KEYS)
                               if old.get(k)},
                            **({"verified": ctx["now"]} if old.get("hits") else {})}   # one verify, then a worker
             keeper.persist(st)
