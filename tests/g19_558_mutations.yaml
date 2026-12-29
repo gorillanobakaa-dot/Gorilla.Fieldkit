@@ -1,0 +1,19 @@
+# G19.558 proof rows: fieldkit mutate --plan tests/g19_558_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19_551_notice.py
+- file: fieldkit/method/notice.py
+  swap:
+  - 'if WAITS.search(state) else []'
+  - 'if True else []'
+  why: a row that does not wait for the merge is never a disagreement
+  tests: [tests/test_g19_551_notice.py::test_g19_558_a_merged_pull_request_with_a_row_still_waiting_is_found]
+- file: fieldkit/method/notice.py
+  swap:
+  - 'for j in sorted(set(anchor_open) & set(closed))]'
+  - 'for j in sorted(set(anchor_open) | set(closed))]'
+  why: only a job both records name disagrees
+  tests: [tests/test_g19_551_notice.py::test_g19_558_a_closed_job_the_anchor_lists_is_found]
+- file: fieldkit/method/notice.py
+  swap:
+  - '        except ValueError:'
+  - '        except KeyError:'
+  why: a second pass opens no second record
+  tests: [tests/test_g19_551_notice.py::test_g19_558_each_finding_opens_one_mistake_record_by_itself]

@@ -722,6 +722,26 @@ entries:
     - firefox
     ships_in: 'the version after 0.12.4'
     status: barrier-built
+  - id: loop.finished-rows-waited-for-the-timer-after-their-merge
+    seen:
+    - '2026-12-29 12:04 to 12:42: 17 rows whose changes were merged stayed "waits for the merge"; four of eight job places empty; the owner asked why only four jobs ran'
+    what_happened: 'the merge train wrote the merge and asked nobody; the row pass ran at the timer and rested for its own cost; the free places were seen only then'
+    cost: 'places used 23 percent of two hours (220 of 960 place-minutes) at 12:28'
+    rule_that_existed: 'owner standing order 2026-12-28 02:38: no job place sits idle; G18.115: a place a job leaves is filled now'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'fieldkit/method/batch.py journal calls fieldkit/lifecycle/keeper.py merge_done at every merged row'
+      hook: 'n/a: the ask goes to the scheduler, as a job end does'
+      fail_fast: 'the row pass runs at the next resting look though it rests (merge_asked)'
+      ci_test: 'tests/test_merge_fills_places.py'
+      mutation: 'tests/merge_fills_places_mutations.yaml'
+      signature: 'n/a: no build failure'
+    every_project:
+    - fieldkit
+    - gorilla-opencode
+    - firefox
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
   - id: loop.the-keepers-note-held-the-rows-it-noted
     seen:
     - '2026-12-29 12:04-12:42 pull request 4395 (plan/flip-20261229-120327): 17 row files noted; state/keeper/keeper.json slot_waits: 17 rows done, its pull request waits for the merge (pull request 4395); 4 of 8 places busy; owner asked 12:45 why only 4 jobs'
@@ -790,6 +810,24 @@ entries:
       ci_test: 'tests/test_keeper_train_look.py::test_g19_545_the_free_place_look_runs_while_every_loop_rests'
       mutation: 'tests/free_place_no_rest_mutations.yaml'
       signature: 'n/a: no log line; the idle alarm already names empty places'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
+  - id: loop.a-red-bundle-search-held-green-changes
+    seen:
+    - '2026-12-29 14:01-14:45 merge train: a bundle red twice searched member by member while 17 to 18 green changes waited'
+    what_happened: 'only the non-owner half took newly green changes; with no failed test owner the halves took none, and a culprit found at splits > 0 took none, so every green change outside the search waited'
+    cost: 'about 44 minutes of the merge train with 17 to 18 finished changes idle, against a goal of 1,000 to 2,000 merges a day'
+    rule_that_existed: 'loop.the-halves-of-a-red-batch-are-tested-at-the-same-time (halves only)'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'batch._apart and batch.open_halves in batch.run'
+      hook: 'n/a: the merge train is the only caller'
+      fail_fast: 'n/a: nothing is refused'
+      ci_test: 'tests/test_red_search_holds_nobody.py'
+      mutation: 'tests/red_search_holds_nobody_mutations.yaml'
+      signature: 'n/a: no log line; the train journal shows newly-green'
     every_project:
     - fieldkit
     ships_in: 'the version after 0.12.4'

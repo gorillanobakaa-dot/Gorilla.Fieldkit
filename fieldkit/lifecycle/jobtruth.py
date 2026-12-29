@@ -159,7 +159,8 @@ def _the_repaired(n, homes, known):
     """-> (repo, row) of the request a repair job was started for; its worktree gone and no text names a repository: not known."""
     if not homes:
         return None, None
-    return homes[0], known.get(f"https://github.com/{homes[0]}/pull/{n}") or _gh(["pr", "view", str(n), "--repo", homes[0], "--json", LOOK])
+    url = f"https://github.com/{homes[0]}/pull/{n}"             # _view keeps a MERGED answer: asked once, not every round
+    return homes[0], known.get(url) or _view(url)
 
 
 def _found(t, known):
