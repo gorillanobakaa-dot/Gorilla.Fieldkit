@@ -781,8 +781,8 @@ def not_in_a_request(p, open_rows, waits, again=False):
         waits.update({r["row"]: why for r in open_rows})
         return []
     # G19.498 step 5: the line names the pull request that holds the row
-    waits.update({r["row"]: f"{WAITS_MERGE} (pull request {held[r['row']]})" for r in open_rows
-                  if held.get(r["row"]) is not None})
+    waits.update({r["row"]: f"{WAITS_MERGE} (pull request {held[r['row']]})" for r in open_rows if r["row"] in held})
+    held = _zero_held(open_rows, held, waits)
     return [r for r in open_rows if r["row"] not in held]
 
 
