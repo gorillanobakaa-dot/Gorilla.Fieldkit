@@ -240,18 +240,23 @@ def pr_numbers(text, unfinished=False):
     return sorted(set(out))
 
 
+def _listed_states(repo, missing):
+    """G19.518 step 7: two or more numbers the page's list lacks cost ONE `gh pr list`, not one `gh pr view` each."""
+    if len(missing) < 2:
+        return {}
+    try:
+        rows = json.loads(_run(["gh", "pr", "list", "--state", "all", "--limit", "100000", "--json", "number,state"], repo, 120))
+        return {r["number"]: str(r["state"]).upper() for r in rows if r.get("number") in missing and r.get("state")}
+    except (SourceError, OSError, subprocess.TimeoutExpired, ValueError, TypeError):
+        return {}                                            # the one-by-one road in pr_read still answers
+
+
 def pr_read(repo, numbers, facts=None):
     """-> ({number: MERGED|CLOSED|OPEN}, [numbers that could not be read]): the list the page already read, then one
     `gh pr view` each for the rest (old pull requests are past the list's 200). Unread is never the same as "fine"."""
     known = (facts or {}).get("pr_all") or {p["number"]: p["state"] for p in (facts or {}).get("prs", [])}
     got = {n: known[n] for n in numbers if n in known}
-    if sum(1 for n in numbers if n not in got) > 1:           # G19.518 step 7: ONE list read, not one `gh pr view` per number
-        try:
-            for r in json.loads(_run(["gh", "pr", "list", "--state", "all", "--limit", "100000", "--json", "number,state"], repo, 120)):
-                if r.get("number") in numbers and r.get("state"):
-                    got.setdefault(r["number"], str(r["state"]).upper())
-        except (SourceError, OSError, subprocess.TimeoutExpired, ValueError, TypeError):
-            pass                                             # the one-by-one road below still answers
+    got.update(_listed_states(repo, [n for n in numbers if n not in got]))
     for n in numbers:
         if n in got:
             continue
