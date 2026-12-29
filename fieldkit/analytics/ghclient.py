@@ -85,6 +85,10 @@ def cache_dir():
     return Path(os.environ.get("FIELDKIT_GH_CACHE") or Path.home() / ".fieldkit" / "gh-cache")
 
 
+TOKEN_KEEP_S = 600
+_PROCESS_TOKEN = ["", 0.0]      # [login, monotonic time it was read]: this process only
+
+
 def _token():
     for name in ("GH_ANALYTICS_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"):
         if os.environ.get(name):
@@ -96,6 +100,12 @@ def _token():
     kept = slotfill.round_kept(("gh-login",))
     if kept:
         return kept
+    # G19.132: outside a keeper round (the merge queue made a Client per question: 28 to 32 starts a run) the login is
+    # kept in this process for TOKEN_KEEP_S. It is the login, not GitHub's state: a merge or a push changes nothing in
+    # it. An empty answer is never kept, and nothing is written to disk.
+    held = _PROCESS_TOKEN
+    if held[0] and time.monotonic() - held[1] < TOKEN_KEEP_S:
+        return held[0]
     from fieldkit import proc as fkproc
     try:
         r = fkproc.run(["gh", "auth", "token"], capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -105,7 +115,10 @@ def _token():
         return ""
     if r.returncode != 0:
         _no_token("the token command failed")
-    return slotfill.round_keep(("gh-login",), (r.stdout or "").strip() if r.returncode == 0 else "")
+    token = (r.stdout or "").strip() if r.returncode == 0 else ""
+    if token:
+        _PROCESS_TOKEN[:] = [token, time.monotonic()]
+    return slotfill.round_keep(("gh-login",), token)
 
 
 def _no_token(why):

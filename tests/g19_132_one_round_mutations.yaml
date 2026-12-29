@@ -1,0 +1,14 @@
+# G19.132: every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/g19_132_one_round_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19_132_one_round_asks_once.py
+- file: fieldkit/analytics/ghclient.py
+  swap:
+  - 'if held[0] and time.monotonic() - held[1] < TOKEN_KEEP_S:'
+  - 'if False and held[0] and time.monotonic() - held[1] < TOKEN_KEEP_S:'
+  why: every client outside a round starts the login program again, 28 to 32 times in one merge queue run
+  tests: [tests/test_g19_132_one_round_asks_once.py]
+- file: fieldkit/zero/schedule.py
+  swap:
+  - 'if len(r) > 6 and r[1].strip("\\").lower().startswith("fieldkit")]'
+  - 'if len(r) > 6 and r[1].strip("\\").lower().startswith("")]'
+  why: every task of the computer is read as one of ours, so the table is not narrowed to our timers
+  tests: [tests/test_g19_132_one_round_asks_once.py]
