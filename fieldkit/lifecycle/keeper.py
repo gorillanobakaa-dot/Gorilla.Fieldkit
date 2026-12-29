@@ -972,6 +972,11 @@ class Ports(HookPorts):
                    for it in inbox.items(None))
 
     # approved inbox items (rule approved_stale)
+    def plan_row_texts(self):
+        from . import approvedgap
+        from ..core.rulesroot import rules_root
+        return approvedgap.row_texts(rules_root(Path(__file__).resolve().parents[2]))
+
     def approved_inbox(self):
         from ..autopilot import inbox
         return [it for it in inbox.items("open") if it.get("approved")]
@@ -3356,6 +3361,14 @@ def rule_approved_stale(p, cfg, st, ctx):
         if ok:
             st["done"][key] = ctx["stamp"]
         out.append(_act("approved_stale", key, line + (": Zero job recorded, note sent" if ok else f": note NOT sent ({msg[:80]})"), ok))
+    texts = getattr(p, "plan_row_texts", None)
+    if texts:                                           # G19.550 step 3: approved, old, and no plan row names it
+        from . import approvedgap
+        gap = approvedgap.unnamed(items, texts(), ctx["now"], since=lambda i: watch._t(i.get("approved_at")) or watch._t(i.get("added")))
+        st["unnamed_approved"] = gap
+        for n in gap:
+            ctx["wake"].append({"key": f"approved-unnamed:{n}", "state": "APPROVED", "line": f"inbox {n} APPROVED and no plan row names it",
+                                "next": f"write a plan row that names inbox {n}, or `fieldkit inbox done {n} NOTE`"})
     return out
 
 
@@ -4231,12 +4244,13 @@ def alarm_screen_lines():
 def _status(as_json):
     led = tasks.ledger()
     from ..hog import registry as _hog
+    from . import approvedgap
     port = Ports()
     d = {"timer": port.timer_state(), "running": [t["id"] for t in led.values() if t.get("status") == "started"],
          "last": last_actions(5), "rest": _hog.rest_line("keeper tick")}
     print(json.dumps(d, indent=1, ensure_ascii=False) if as_json else
           f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n" +
-          alarm_screen_lines() + _status_notes(led, port) + capped_line(load_state()) + repair_wait_line(load_state()) +
+          alarm_screen_lines() + _status_notes(led, port) + capped_line(load_state()) + approvedgap.line(load_state().get('unnamed_approved')) + repair_wait_line(load_state()) +
           (d["rest"] + "\n" if d["rest"] else "") +
           "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
     return 0
