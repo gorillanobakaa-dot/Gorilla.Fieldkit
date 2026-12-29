@@ -1266,7 +1266,7 @@ def waits_word(said):
     `blocked: waits for the release` or `waits for 2027-01-04` becomes `waits: release` / `waits: 2027-01-04`, so
     waits_date keeps the next jobs off the row. No model asked."""
     m = WAITS_WORD.search(said or "")
-    return m.group(2).lower() if m else ""
+    return m.group(1).lower() if m else ""
 
 
 def waits_mark(p, led, mine, row=""):
