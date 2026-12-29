@@ -371,6 +371,16 @@ class HookPorts:
         return timer_stale()
 
 
+def flip_title(files, rows):
+    """G19.554: the title says DONE only for rows whose file reads state: DONE; the others are 'noted'."""
+    def is_done(r):
+        return any(r in rel and re.search(r"(?m)^state:\s*DONE", text) for rel, text in files.items())
+    done = [r for r in rows if is_done(r)]
+    noted = [r for r in rows if r not in done]
+    parts = ([f"{', '.join(done)} DONE by their merged PRs"] if done else []) + ([f"{', '.join(noted)} noted, still open"] if noted else [])
+    return "Plan: " + "; ".join(parts)
+
+
 def flip_pr(run, files, rows, stamp, root=None):
     """G15.19: the plan-file changes {repo-relative path: text} become ONE pull request ("Plan: ROWS DONE by their merged
     PRs") from a scratch worktree of origin/main; the main checkout is never written. -> (ok, plain line).
@@ -397,7 +407,7 @@ def flip_pr(run, files, rows, stamp, root=None):
             dest = Path(wt) / rel
             if dest.is_file():
                 dest.write_text(text, encoding="utf-8")
-        title = f"Plan: {', '.join(rows)} DONE by their merged PRs"
+        title = flip_title(files, rows)
         planrows.tidy(wt)             # G19.232: a DONE row lies in docs/plan/done, or the push gate refuses the shipment
         run("git", "add", "-A", cwd=wt)
         if not run("git", "status", "--porcelain", cwd=wt).stdout.strip():
@@ -433,6 +443,25 @@ def _pr_text(r):
 
 NET_LOCK_WAIT_S = 60            # nobody waits for the keeper: 2026-12-24 it gave up on the net's lock after a hook's 5 s,
                                 # and what it had to tell Zero was said to nobody
+
+
+NOTE_BRANCH = "plan/flip-"          # the keeper's own plan bookkeeping (`_ship_flips`)
+
+
+def _keeper_note(r):
+    return str(r.get("headRefName") or "").startswith(NOTE_BRANCH)
+
+
+def _row_file_held(r, path):
+    """G19.554: does open request `r` hold the row whose file is `path`? A worker's request holds every row file it
+    changes. The keeper's own bookkeeping request holds only the rows it CLOSES (their file moves to docs/plan/done/):
+    a note "part merged in PR N" on a row that stays open is no work on it.
+    2026-12-29: request 4395 noted 17 part-done rows at 12:04 and merged at 12:42. For those 38 minutes all 17 rows
+    read "its pull request waits for the merge (pull request 4395)" and four of eight job places stood empty; the
+    round after the merge started five jobs on them at once."""
+    if path.startswith("docs/plan/done/"):
+        return True
+    return path.startswith("docs/plan/rows/") and not _keeper_note(r)
 
 
 class Ports(HookPorts):
@@ -972,6 +1001,11 @@ class Ports(HookPorts):
                    for it in inbox.items(None))
 
     # approved inbox items (rule approved_stale)
+    def plan_row_texts(self):
+        from . import approvedgap
+        from ..core.rulesroot import rules_root
+        return approvedgap.row_texts(rules_root(Path(__file__).resolve().parents[2]))
+
     def approved_inbox(self):
         from ..autopilot import inbox
         return [it for it in inbox.items("open") if it.get("approved")]
@@ -1171,8 +1205,8 @@ class Ports(HookPorts):
         """A parked request holds no row: nobody works on it. It holds the row files it changes and (G19.474) the row
         ids its title or commits name."""
         held = {Path(f["path"]).stem: r["number"] for r in rows if not self.parked(r.get("headRefName") or "")
-                for f in r.get("files") or [] if f["path"].startswith(("docs/plan/rows/", "docs/plan/done/"))}
-        for rid, n in self._rows_named(rows).items():
+                for f in r.get("files") or [] if _row_file_held(r, f["path"])}
+        for rid, n in self._rows_named([r for r in rows if not _keeper_note(r)]).items():
             held.setdefault(rid, n)
         return held
 
@@ -1222,13 +1256,27 @@ class Ports(HookPorts):
         g = self.gh()
         return got or g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,mergeCommit,title,body,headRefName,commits") or {}
 
-    CLOSED_LIST = 150              # newest finished pull requests read in one call; older ones are asked alone
+    CLOSED_LIST = 40               # newest finished pull requests read in one call; older ones are asked alone
+    GH_NODES_A_REQUEST = 10101     # what GitHub counts for one pull request with its commits and their authors
+    GH_NODES_MAX = 500000          # GitHub refuses a question that could return more
 
     def _closed_list(self):
+        """G19.552, 2026-12-29: with 150 in one call GitHub answered "requests up to 1,000,000 possible nodes" and the
+        whole rule plan_flip failed 15 times from 08:40 to 11:46. No merged row was handed back as work: 20 rows stood
+        as "waits for the merge" behind pull requests merged up to seven hours before, with 6 of 8 places empty. A
+        refused list is no list: each number is then asked alone, as before the list existed."""
         g = self.gh()
-        rows = g._json("pr", "list", "-R", g.slug, "--state", "closed", "--limit", str(self.CLOSED_LIST),
-                       "--json", "number,state,mergeCommit,title,body,headRefName,commits")
+        try:
+            rows = g._json("pr", "list", "-R", g.slug, "--state", "closed", "--limit", str(self.CLOSED_LIST),
+                           "--json", "number,state,mergeCommit,title,body,headRefName,commits")
+        except Exception:  # noqa: BLE001 - GitHub refused or is down: the round goes on, one question a number
+            return {}
         return {r["number"]: r for r in rows if isinstance(r, dict) and isinstance(r.get("number"), int)} if isinstance(rows, list) else {}
+
+    def run_log(self, run):
+        """G19.555: the kept logs of GitHub run `run` for a job that named it; the keeper has the sign-in, a job has none."""
+        from . import runlogs
+        return runlogs.fetch(run, self.gh().slug)
 
     def run_state(self, n):
         g = self.gh()
@@ -3324,6 +3372,19 @@ def _last_place_for_main(st, ctx, reserve):
     return spent + 1 > limit - reserve
 
 
+def _unnamed_approved(p, items, st, ctx):
+    """G19.550 step 3: approved, old, and no plan row names it: counted in the state and said by name."""
+    texts = getattr(p, "plan_row_texts", None)
+    if not texts:
+        return
+    from . import approvedgap
+    gap = approvedgap.unnamed(items, texts(), ctx["now"], since=lambda i: watch._t(i.get("approved_at")) or watch._t(i.get("added")))
+    st["unnamed_approved"] = gap
+    for n in gap:
+        ctx["wake"].append({"key": f"approved-unnamed:{n}", "state": "APPROVED", "line": f"inbox {n} APPROVED and no plan row names it",
+                            "next": f"write a plan row that names inbox {n}, or `fieldkit inbox done {n} NOTE`"})
+
+
 def rule_approved_stale(p, cfg, st, ctx):
     """An inbox item the owner APPROVED and nobody marked done after after_h hours becomes a Zero job (anchor ledger,
     with a brief) and one net note to Zero. 2026-12-10: items 414 and 415 were approved, had no command, so `a` ran
@@ -3356,6 +3417,7 @@ def rule_approved_stale(p, cfg, st, ctx):
         if ok:
             st["done"][key] = ctx["stamp"]
         out.append(_act("approved_stale", key, line + (": Zero job recorded, note sent" if ok else f": note NOT sent ({msg[:80]})"), ok))
+    _unnamed_approved(p, items, st, ctx)
     return out
 
 
@@ -4231,12 +4293,13 @@ def alarm_screen_lines():
 def _status(as_json):
     led = tasks.ledger()
     from ..hog import registry as _hog
+    from . import approvedgap
     port = Ports()
     d = {"timer": port.timer_state(), "running": [t["id"] for t in led.values() if t.get("status") == "started"],
          "last": last_actions(5), "rest": _hog.rest_line("keeper tick")}
     print(json.dumps(d, indent=1, ensure_ascii=False) if as_json else
           f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n" +
-          alarm_screen_lines() + _status_notes(led, port) + capped_line(load_state()) + repair_wait_line(load_state()) +
+          alarm_screen_lines() + _status_notes(led, port) + capped_line(load_state()) + approvedgap.line(load_state().get('unnamed_approved')) + repair_wait_line(load_state()) +
           (d["rest"] + "\n" if d["rest"] else "") +
           "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
     return 0

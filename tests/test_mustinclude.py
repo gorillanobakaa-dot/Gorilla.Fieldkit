@@ -126,3 +126,33 @@ def test_g19_542_dates_and_counts_are_no_pull_requests():
     assert m._refs("pull request #77") == ([], ["77"])
     assert m._refs("https://github.com/o/r/pull/9") == ([], ["9"])
     assert m._refs("11") == ([], ["11"])
+
+
+def test_g19_542_commit_of_another_repository_is_said_not_refused(tmp_path):
+    head, _ = _repo(tmp_path)
+    lst = tmp_path / "list.md"
+    other = "| Fix | PR / merge | How |\n|---|---|---|\n| Other | 9f8e7d6c5b | commit belongs to another repository |\n"
+    lst.write_text(other, encoding="utf-8")
+    r = mustinclude.check(tmp_path, "o/r", "HEAD", path=lst, pr_merge=lambda n: (None, ""))
+    assert r["ok"], r
+    assert any("other repository" in x for x in r["skipped"])
+    # the same unknown commit on a row that does not name another repository still refuses
+    lst.write_text(other.replace("commit belongs to another repository", "pkg"), encoding="utf-8")
+    r = mustinclude.check(tmp_path, "o/r", "HEAD", path=lst, pr_merge=lambda n: (None, ""))
+    assert not r["ok"] and "not in this release" in r["failed"][0]
+
+
+def test_g19_542_a_work_folder_finds_the_list_in_the_main_folder(tmp_path):
+    import subprocess
+    main = tmp_path / "main"
+    main.mkdir()
+    run = lambda *a, c=main: subprocess.run(["git", *a], cwd=c, check=True, capture_output=True)  # noqa: E731
+    run("init", "-q")
+    run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x")
+    lst = main / mustinclude.DEFAULT
+    lst.parent.mkdir(parents=True)
+    lst.write_text("| fix | ref |\n|---|---|\n", encoding="utf-8")
+    wt = tmp_path / "wt"
+    run("worktree", "add", "-q", "-b", "w", str(wt))
+    assert not (wt / mustinclude.DEFAULT).exists()
+    assert mustinclude.checklist_path(wt).resolve() == lst.resolve()

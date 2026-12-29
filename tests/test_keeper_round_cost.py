@@ -430,3 +430,33 @@ def test_g19_462_one_rev_parse_a_round_for_many_files(monkeypatch, tmp_path):
     finally:
         slotfill.round_end()
     assert sum("rev-parse" in a for a in argvs) == 1 and sum("show" in a for a in argvs) == 3
+
+
+def test_g19_552_the_finished_list_fits_githubs_size_limit():
+    """50 in one call was refused on 2026-12-29: "requests up to 505,050 possible nodes ... limit of 500,000"."""
+    p = keeper.Ports
+    assert p.CLOSED_LIST * p.GH_NODES_A_REQUEST <= p.GH_NODES_MAX
+    assert 50 * p.GH_NODES_A_REQUEST > p.GH_NODES_MAX, "the numbers are the ones GitHub answered with"
+
+
+def test_g19_552_a_refused_finished_list_never_fails_the_look(monkeypatch, tmp_path):
+    from fieldkit.lifecycle import slotfill
+    asked = []
+
+    class GH:
+        slug = "o/r"
+
+        def _json(self, *a):
+            if a[:2] == ("pr", "list"):
+                asked.append(a[a.index("--limit") + 1])
+                raise RuntimeError("gh pr list -R: GraphQL: requests up to 1,000,000 possible nodes")
+            return {"state": "MERGED", "mergeCommit": {"oid": "c" * 40}, "title": "G1.1"}
+    monkeypatch.setattr(keeper, "state_dir", lambda: tmp_path)
+    p = keeper.Ports.__new__(keeper.Ports)
+    monkeypatch.setattr(p, "gh", GH, raising=False)
+    slotfill.round_begin()
+    try:
+        assert p.pr_merged(7)["merged"] and p.pr_merged(8)["merged"], "each number is asked alone"
+        assert asked == [str(keeper.Ports.CLOSED_LIST)], "the list is asked once a round, at its own size"
+    finally:
+        slotfill.round_end()

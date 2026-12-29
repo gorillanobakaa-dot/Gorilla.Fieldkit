@@ -3,6 +3,12 @@
 - file: fieldkit/planrows.py
   swap: ["            if settled(changed):\n                _READ[path] = kept", "            _READ[path] = kept"]
   why: a second write of the same length in one clock tick is never seen
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["    CLOSED_LIST = 40  ", "    CLOSED_LIST = 150 "]
+  why: the list of finished pull requests is bigger than GitHub answers and the row pass fails every round
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        except Exception:  # noqa: BLE001 - GitHub refused or is down: the round goes on, one question a number\n            return {}", "        except Exception:  # noqa: BLE001 - GitHub refused or is down: the round goes on, one question a number\n            raise"]
+  why: a refused list fails the whole row pass and no merged row is handed back as work
 - file: fieldkit/planrows.py
   swap: ["if not kept or kept[:2] != (size, changed):", "if True:"]
   why: every row file is read again at every question

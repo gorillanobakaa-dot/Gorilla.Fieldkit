@@ -12,6 +12,7 @@ watch its own windows and stop itself at the third one (fieldkit stranger). Wind
 """
 import collections
 import contextlib
+import ctypes
 import functools
 import json
 import re
@@ -20,6 +21,8 @@ import threading
 import time
 from pathlib import Path
 from fieldkit.core.settings import load_yaml
+if sys.platform == "win32":                                         # bound once at import: see _user32
+    from ctypes import wintypes
 
 CAUSES = Path(__file__).with_name("window_causes.yaml")
 OWNED = ("PseudoConsoleWindow", "ConsoleWindowClass")       # these belong to the program itself, so its parents are known
@@ -35,10 +38,11 @@ def _user32():
     """-> (user32, the type of its window callback, ctypes, wintypes), made once: each new WinDLL leaves a class
     behind for the garbage collector, and a watch looks up to 60 times a second. ctypes itself is kept too: a test
     that puts a fake `ctypes` in sys.modules must never reach the watch thread (2026-12-27: the fake inside the
-    window callback overflowed the stack, the test worker died and its shard waited 87 minutes)."""
-    import ctypes
-    from ctypes import wintypes as w
-    return ctypes.WinDLL("user32"), ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM), ctypes, w
+    window callback overflowed the stack, the test worker died and its shard waited 87 minutes).
+    2026-12-29 (G19.218 second round): the old code imported ctypes inside this function, so the first call made under a
+    test's fake ctypes kept the fake for the whole run and the watch thread overflowed the stack. ctypes and wintypes are
+    now bound when this module is imported, so a later fake in sys.modules cannot reach them."""
+    return ctypes.WinDLL("user32"), ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM), ctypes, wintypes
 
 
 def visible():

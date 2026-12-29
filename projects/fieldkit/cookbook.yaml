@@ -1136,6 +1136,24 @@ procedures:
       - {id: Q1, does: "Compare the red checks of the batch with the checks the base branch requires, because a rule that calls a red green cannot merge it, and re-run the failed jobs instead of building the batch again.",
          run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_planonly.py]}
 
+  - id: merged-jobs-still-wait-for-the-merge
+    title: "Jobs are said to wait for a merge that already happened"
+    steps:
+      - {id: M1, does: "Search the keeper journal for a rule that failed, because a row pass that fails every round hands no merged row back as work.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_keeper_round_cost.py]}
+
+  - id: a-job-waits-for-a-log-it-cannot-fetch
+    title: "A job says blocked because it needs the log of a GitHub run"
+    steps:
+      - {id: W1, does: "Let the keeper fetch the kept logs of the run the job names, because a job has no GitHub sign-in and a note to a reader can wait for days.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_run_log_for_a_blocked_row.py]}
+
+  - id: half-the-job-places-stay-empty
+    title: "Job places stay empty while open jobs read as waiting for a merge"
+    steps:
+      - {id: H1, does: "Read which request each waiting row names, because a row held by the keeper's own bookkeeping request is work that nobody is doing.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_named_holds.py]}
+
   - id: a-green-change-turns-the-batch-red-on-a-proof-list
     title: "A batch is red on one whole-tree test that the change's own tests never ran (a new proof list)"
     steps:
@@ -1163,3 +1181,9 @@ procedures:
     steps:
       - {id: S1, does: "A status command that a step uses as its check exits 3 when its subject failed (emerge._status reads last-report.json); read the check's own lines before marking a step done.",
          run: "fieldkit emerge status fieldkit", check: "fieldkit emerge status fieldkit", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_543_emerge_status_exit.py]}
+
+  - id: an-approval-nobody-acted-on
+    title: "The owner approved an inbox item and no plan row or job ever took it"
+    steps:
+      - {id: N1, does: "Read `fieldkit keeper status` for the approved_stale line, read each named item (`fieldkit inbox show N --json`), then close what is out of date with `fieldkit inbox done N NOTE` or write one plan row that names the item so a job can start it.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_lifecycle_keeper.py]}

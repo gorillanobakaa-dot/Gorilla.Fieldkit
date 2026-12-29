@@ -2,6 +2,7 @@
 en:
   kept: "Kept waiting."
   not_understood: "Not understood: a, p, f, numbers such as 1,3, or both such as 1,3 a (then ': words' if you like)."
+  typed_yes: 'You typed "approve {n}" in the chat: recorded as your yes.'
   next_jobs: "NEXT: the jobs waiting on these read the answer and go ahead"
   next_start: "NEXT: fieldkit task start {brief}"
   next_inbox: "Next: fk inbox (read the list now)   or open your own terminal window and type: fk review"
@@ -229,6 +230,7 @@ en:
 es:
   kept: "Sigue esperando."
   not_understood: "No entendido: a, p, f, números como 1,3, o ambos como 1,3 a (luego ': palabras' si quieres)."
+  typed_yes: 'Escribiste "approve {n}" en el chat: anotado como tu sí.'
   next_jobs: "NEXT: los trabajos que esperan esto leen la respuesta y siguen"
   next_start: "NEXT: fieldkit task start {brief}"
   next_inbox: "Siguiente: fk inbox (lee la lista ahora)   o abre tu propia ventana de terminal y escribe: fk review"
@@ -456,6 +458,7 @@ es:
 it:
   kept: "Resta in attesa."
   not_understood: "Non capito: a, p, f, numeri come 1,3, o entrambi come 1,3 a (poi ': parole' se vuoi)."
+  typed_yes: 'Hai scritto "approve {n}" nella chat: registrato come tuo sì.'
   next_jobs: "NEXT: i lavori in attesa leggono la risposta e vanno avanti"
   next_start: "NEXT: fieldkit task start {brief}"
   next_inbox: "Poi: fk inbox (leggi l'elenco ora)   oppure apri una tua finestra di terminale e scrivi: fk review"
@@ -683,6 +686,7 @@ it:
 pt:
   kept: "Continua esperando."
   not_understood: "Não entendi: a, p, f, números como 1,3, ou os dois como 1,3 a (depois ': palavras' se quiser)."
+  typed_yes: 'Você digitou "approve {n}" no chat: registrado como o seu sim.'
   next_jobs: "NEXT: os trabalhos que esperam isto leem a resposta e seguem"
   next_start: "NEXT: fieldkit task start {brief}"
   next_inbox: "Próximo: fk inbox (leia a lista agora)   ou abra sua própria janela de terminal e digite: fk review"
@@ -910,6 +914,7 @@ pt:
 ro:
   kept: "Rămâne în așteptare."
   not_understood: "Nu am înțeles: a, p, f, numere ca 1,3, sau amândouă ca 1,3 a (apoi ': cuvinte' dacă vrei)."
+  typed_yes: 'Ai scris "approve {n}" în chat: înregistrat ca da-ul tău.'
   next_jobs: "NEXT: joburile care așteaptă acestea citesc răspunsul și merg mai departe"
   next_start: "NEXT: fieldkit task start {brief}"
   next_inbox: "Urmează: fk inbox (citește lista acum)   sau deschide propria fereastră de terminal și scrie: fk review"
