@@ -2946,3 +2946,8 @@ rules:
     cost: "2026-12-29 00:55 to 01:52: main was red at cf7445d0, GitHub refused the run log three times (empty, then a stream error), Zero reported the test as not known and the owner had to ask for a way around; the name stood in the failed machine's saved record all the time."
     do: "fieldkit ci mainred (and the keeper's red line) prints the command: gh run download RUN -n test-pass-OS-N-attempt-A; reuse.json files_run names the test files that machine ran, proof.json nodes the tests that passed; the missing one failed."
     proof: "tests/mainred_record_mutations.yaml"
+  - id: loop.a-main-red-on-the-outage-alone-is-rerun-not-waited-on
+    dont: "Stop the merge train for a red main whose failed log holds only the runner's own outage (GitHub refused a request)."
+    cost: "2026-12-28 21:20: main was red on e2e-auditbin-fetch-linux, 'HTTP Error 403: rate limit exceeded' after 0 s; the train read it as main's fault and built nothing while a re-run alone would have cleared it."
+    do: "batch._main_outage reads main's failed log with strikes.infra: an outage proof re-runs the failed jobs at once and the batch is not stopped; a log with a failed test or one that cannot be read stays a red main."
+    proof: "tests/test_batch_main_red.py"
