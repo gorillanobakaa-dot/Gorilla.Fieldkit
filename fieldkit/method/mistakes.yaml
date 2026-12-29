@@ -608,6 +608,10 @@ entries:
       ci_test: 'tests/test_ci_output_kept.py::test_every_test_job_and_script_of_the_real_workflows_keeps_its_output'
       mutation: 'tests/output_kept_mutations.yaml'
       signature: 'n/a: a missing file has no text'
+    every_project:
+    - fieldkit
+    ships_in: '0.12.4'
+    status: barrier-built
   - id: loop.a-job-order-was-cut-inside-a-command
     seen:
     - '2026-12-29 02:36 keeper round: row G19.475 not started, BriefRefused: line 47 names half a command name (the step was cut inside `fieldkit installed live --list`), which does not exist; 1 of 8 job places busy'
