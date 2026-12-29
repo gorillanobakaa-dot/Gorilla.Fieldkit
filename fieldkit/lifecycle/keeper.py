@@ -3967,6 +3967,12 @@ def refill(p, cfg, st, ctx):
         slotfill.round_changed(ctx["actions"][had:])     # G19.132
 
 
+def _refill_after_flip(name, new, p, cfg, st, ctx):
+    """G19.554 step 5: a row that a merge just freed (rule plan_flip ticked it) starts now, not at the next look."""
+    if name == "plan_flip" and any(a.get("ok") for a in new or ()):
+        refill(p, cfg, st, ctx)
+
+
 def between_rules(p, cfg, st, ctx):
     """One look between two rules, and what the looks of this pass cost: `between` in the state file, next to
     `slow_walls`. 2026-12-24: a pass took 54 minutes, its slow rules 26; nothing said where the rest went."""
@@ -4099,8 +4105,7 @@ def _tick(p=None, cfg=None, now=None, dry=False):
                 ctx["actions"] += new
                 if any(a.get("ok") and "start" in str(a.get("what", "")) for a in new or ()):
                     save_state(st)                       # G17.94: a pass cut off later still remembers this start
-                if name == "plan_flip" and any(a.get("ok") for a in new or ()):
-                    refill(p, cfg, st, ctx)              # G19.554 step 5: a row a merge just freed starts now, not at the next look
+                _refill_after_flip(name, new, p, cfg, st, ctx)
             except Exception as e:  # noqa: BLE001 - one broken rule never stops the others
                 ctx["actions"].append(_act(name, name, f"rule failed: {type(e).__name__}: {str(e)[:140]}", False))
             _sf.round_changed(ctx["actions"][had:])      # G19.132: it did something, or broke halfway: GitHub is asked again
