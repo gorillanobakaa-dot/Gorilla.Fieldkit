@@ -959,3 +959,21 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.4'
     status: barrier-built
+  - id: tool.release-stages-started-in-a-cluttered-folder
+    seen:
+    - '2026-12-29 21:39 emerge run fieldkit --mode release failed in stage privacy: the rolling-tag scan read 26 old work folders'
+    what_happened: 'the release stages ran in the main checkout, and a scan walked the disk into nested work folders; one model fix run committed nothing'
+    cost: 'a failed release start and one wasted model run'
+    rule_that_existed: 'cookbook release step R1 said in words: run from a clean folder'
+    why_it_was_skipped: rule-only-in-text
+    barriers:
+      in_command: 'emerge run --mode release makes a clean work folder when clutter stands; rolling_url reads the tracked tree'
+      hook: 'n/a: the command does it itself'
+      fail_fast: 'a failure with all findings outside the tracked tree says clutter, not the release, and starts no model'
+      ci_test: 'tests/test_g19_544_clean_release_folder.py'
+      mutation: 'tests/g19_544_clean_folder_mutations.yaml'
+      signature: 'n/a: the stage line names the clean folder'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built

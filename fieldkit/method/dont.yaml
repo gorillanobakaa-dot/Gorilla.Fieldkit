@@ -3126,3 +3126,8 @@ rules:
     cost: "2026-12-29 20:07: alarm SLOTS IDLE, 4 of 8 places free, 17 of 56 open rows had all tries used and waited a day; Zero gave the tries back by hand."
     do: "slotfill._fresh_looks starts a used-up row again at once when a place is free and main's head differs from the head recorded at its last try (or its text changed), oldest first; every start records both (slotfill._seen_at_start), never only the restart; unchanged it waits and says so in plain words; rows waiting for the owner, the release or a records count are left to their own readers until those say the wait is over; each restart is journaled again-after-tries once its job has started."
     proof: tests/test_again_after_tries.py
+  - id: tool.release-stages-run-from-a-clean-folder
+    dont: "Start the release stages from a folder that holds old work folders or untracked folders, or let a scan of them read the disk instead of the tracked tree."
+    cost: "2026-12-29 21:39: emerge run fieldkit --mode release failed in stage privacy because the rolling-tag scan read 26 old work folders under .claude/worktrees; one model fix run committed nothing."
+    do: "failure_checks.rolling_url reads the tracked files of a git tree; emerge run --mode release makes a clean work folder at the same commit when the folder holds nested work folders or untracked folders (emerge.cleanfolder); a failure whose findings all lie outside the tracked tree says clutter, not the release, and starts no model."
+    proof: tests/test_g19_544_clean_release_folder.py
