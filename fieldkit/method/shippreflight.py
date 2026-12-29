@@ -209,11 +209,22 @@ def reasons(rep):
     return [f"{f.get('id', 'gate')}: {_tail(f)}" for f in rep.get("failed") or []]
 
 
+def _rule(f):
+    """G19.562: the don't rule that names a file or command the failed gate printed ("" when none)."""
+    from .mistakes import rule_at
+    r = rule_at(f.get("said") or "")
+    return " | " + r if r else ""
+
+
+def _rule_lines(f):
+    return ["        " + x.lstrip(" |") for x in [_rule(f)] if x]
+
+
 def refusal(rep):
     """One plain block for a refused push: each failed gate, its last words and the exact fix."""
     out = []
     for f in rep["failed"]:
-        out.append(f"{f['id']} ({f['what']}): {_tail(f)[:300]} -> FIX: {f['fix']}")
+        out.append(f"{f['id']} ({f['what']}): {_tail(f)[:300]} -> FIX: {f['fix']}" + _rule(f))
     return "; ".join(out)
 
 
@@ -229,6 +240,7 @@ def lines(rep):
             for x in [x for x in r["said"].splitlines() if x.strip()][-4:]:
                 out.append(f"         {x[:200]}")
             out.append(f"         FIX: {r['fix']}")
+            out += _rule_lines(r)
     out.append("NEXT: " + ("fix each FAIL as its FIX line says, commit, run `fk preflight` again" if not rep["ok"]
                            else "fieldkit ship push --auto"))
     return out

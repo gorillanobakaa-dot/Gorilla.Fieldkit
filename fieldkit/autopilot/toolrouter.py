@@ -1985,6 +1985,18 @@ def dont_hint(call):
         return ""
 
 
+def _rule_line(call):
+    """G19.562: a refusal names the don't rule that fits the command or file at hand (id and its do line)."""
+    from ..method.mistakes import rule_at
+    ti = call.get("tool_input") or {}
+    r = rule_at(_shell_command(call) or ti.get("file_path") or ti.get("path") or "")
+    return "\n" + r if r else ""
+
+
+def _with_rule(reason, call):
+    return reason + _rule_line(call)
+
+
 def _room(call):
     """The shared room, the hog's registry, the net lease and the rotation line, for an allowed call, in this process
     (C6, 2026-10-28: they were a second Python start per tool call, PostToolUse). Fails open."""
@@ -2018,6 +2030,7 @@ def hook(stdin=None):
         if out.get("permissionDecisionReason"):
             head, sep, tail = out["permissionDecisionReason"].partition(HINT)    # the way out survives the rewording
             out["permissionDecisionReason"] = say.guard_line(head, call) + sep + tail
+            out["permissionDecisionReason"] = _with_rule(out["permissionDecisionReason"], call)
         print(json.dumps(deny))
         return 0
     ctx = "\n".join(x for x in (cable_ssh_warning(call), gh_state_hint(call), eol_hint(call), keyboard_hint(call),

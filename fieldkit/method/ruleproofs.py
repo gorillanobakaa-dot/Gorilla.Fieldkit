@@ -43,16 +43,30 @@ def count(root=ROOT):
     return out
 
 
+def count_projects(root=ROOT):
+    """Per project under projects/: cookbook steps with a check, and the steps without one (G19.559 step 1)."""
+    from ..core import settings
+    root = Path(root)
+    out = {}
+    for f in sorted((root / "projects").glob("*/cookbook.yaml")):
+        steps = list(_steps(settings.read_file(f) or {}))
+        out[f.parent.name] = [len(steps), [i for i, s in steps if not (s.get("enforced_by") or s.get("check"))]]
+    return out
+
+
 def main(as_json=False, root=ROOT):
     res = count(root)
+    projects = count_projects(root)
     bare = sum(len(v[1]) for v in res.values())
     if as_json:
-        print(json.dumps(res))
+        print(json.dumps({**res, "projects": projects}))
     else:
         for k, (n, none) in res.items():
             print(f"{k}: {n - len(none)} of {n} have a check that runs; {len(none)} have none")
             for i in none:
                 print(f"  NO CHECK: {k} {i}")
+        for name, (n, none) in projects.items():
+            print(f"project {name}: {n - len(none)} of {n} steps have a check; {len(none)} NOT LEARNED")
         print("NEXT: fieldkit lessons proofs" if bare else "NEXT: none")
     return 3 if bare else 0
 
