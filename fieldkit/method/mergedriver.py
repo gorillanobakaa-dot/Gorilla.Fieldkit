@@ -101,8 +101,8 @@ SETS = {"testmap": re.compile(r"""^- \{?["']?glob["']?:\s*["']?([^"',}\s]+)"""),
         "mutations": re.compile(r"""^- \{?["']?file["']?:\s*["']?([^"',}\s]+)""")}
 # the top-level key that holds a file's list of entries, and the field that names one entry
 LISTS = {"cards": ("tools", "id"), "groups": ("groups", "name"), "signatures": ("signatures", "id"),
-         "dont": ("rules", "id"), "cookbook": ("procedures", "id"),
-         "mistakes": ("entries", "id")}
+         "dont": ("rules", "id"), "cookbook": ("procedures", "id")}
+LISTS["mistakes"] = ("entries", "id")     # G19.569: the mistake records, one `- id:` block each under `entries:`
 SCRIPT = "fieldkit/method/mergedriver.py"
 
 

@@ -5,7 +5,7 @@
   why: the mistake records are no longer given to the merge tool and two repairs conflict at the end of the file
   tests: tests/test_mergedriver.py
 - file: fieldkit/method/mergedriver.py
-  swap: ['"mistakes": ("entries", "id")}', '"mistakes": ("records", "id")}']
+  swap: ['LISTS["mistakes"] = ("entries", "id")', 'LISTS["mistakes"] = ("records", "id")']
   why: the tool looks for the records under a key the file does not have
   tests: tests/test_mergedriver.py
 - file: .gitattributes
