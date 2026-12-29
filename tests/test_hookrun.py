@@ -111,6 +111,15 @@ def test_g19_519_a_wrong_word_is_bad_usage():
     assert hookrun.main([]) == 2
 
 
+def test_g19_519_the_second_list_gate_calls_plan_master_check(monkeypatch):
+    from fieldkit import cli
+    seen = []
+    monkeypatch.setattr(cli, "main", lambda argv: seen.append(argv) or 0)
+    step = next(s for s in hookrun.GROUPS["head"] if s["name"] == "one master plan")
+    assert step["call"]() == 0
+    assert seen == [["plan", "master", "check"]]
+
+
 def test_the_hook_starts_one_program_per_gate_group():
     """G19.518 step 5: the commit hook runs its cheap gates through hookrun, never one Python start per gate."""
     import pathlib

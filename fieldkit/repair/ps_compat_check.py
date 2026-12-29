@@ -81,12 +81,15 @@ PS_PATTERNS = [
 
 
 def _plan_budget(repo, os_name, expected_n, findings):
-    """The per-OS runner budget of the dynamic matrix: .github/ci.yaml must exist and not exceed batch.yaml."""
+    """The per-OS runner budget of the dynamic matrix: a budget typed in .github/ci.yaml is compared with batch.yaml.
+    None typed = the one shared pool (the planner takes the working limit), so there is nothing to compare."""
     import yaml as _yaml
     key = "windows" if os_name.startswith("windows") else "linux"
     try:
         cfg = _yaml.safe_load((repo / ".github" / "ci.yaml").read_text(encoding="utf-8")) or {}
-        n = int((cfg.get("budget") or {}).get(key))
+        if "budget" not in cfg:
+            return expected_n or 0
+        n = int((cfg["budget"] or {}).get(key))
     except (OSError, ValueError, TypeError, AttributeError, _yaml.YAMLError):
         findings.append({"rule": "workflow-shard-count-vs-policy",
                          "message": f"tests.yml shard-{os_name} is a dynamic matrix but .github/ci.yaml has no budget.{key}",

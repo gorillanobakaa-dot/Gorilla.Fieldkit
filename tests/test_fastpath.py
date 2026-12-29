@@ -540,3 +540,12 @@ def test_a_change_of_a_git_hook_runs_the_e2e_that_reads_that_hook(monkeypatch):
     assert e2e.hook_readers(["fieldkit/cli.py"]) == [] and e2e.hook_readers(["hooks/no-such-hook"]) == []
     got = e2e.select(["hooks/pre-commit"])["e2e"]
     assert "e2e-one-master-plan-linux" in got and "e2e-one-master-plan-windows" in got
+
+
+def test_a_change_of_a_workflow_or_docs_page_runs_the_e2e_that_names_it(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".github/e2e").mkdir(parents=True)
+    (tmp_path / ".github/e2e/reader.py").write_text('open("docs/PAGE.md")\n', encoding="utf-8")
+    monkeypatch.setattr(e2e, "jobs_of", lambda name: {"j": "python .github/e2e/reader.py"})
+    assert any(v == ["j"] for v in e2e.select(["docs/PAGE.md"]).values())
+    assert not any(e2e.select(["docs/OTHER.md"]).values())

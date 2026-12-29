@@ -51,7 +51,7 @@ Today `ci.yml` has one `build-test` job that runs `go test ./...` (no shards). T
    `python -m fieldkit ci plan --adapter go --collect list.txt --raw-durations go.json --check --github-output`.
 2. Test job matrix `shard: [1..N]` from the `matrix_ubuntu` output; each shard runs
    `python -m fieldkit ci plan ... --slice $I/$N --os linux | grep '^go test' | sh` (the lines are shell-quoted).
-3. Add a `.github/ci.yaml` with its own `slots.projects` row (O-CI1: the rest share 8 slots).
+3. Add a `.github/ci.yaml` with no typed budget: every project shares the one pool of `fieldkit/github/limits.yaml` (owner yes, inbox 724).
 
 ### Firefox (gorilla-firefox)
 

@@ -16,6 +16,6 @@
   why: a runner count typed in ghnow.py must be caught
 - file: fieldkit/method/ciplan.py
   swap:
-  - '"account_limit": limits.working()["total"]'
+  - '"account_limit": w["total"]'
   - '"account_limit": 40'
   why: a typed account limit in the CI plan must be caught

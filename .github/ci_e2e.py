@@ -282,7 +282,9 @@ def select(paths):
                 scripts.append(own)
     # a settings file of the package selects the scripts that name it by its path (2026-12-23: profiles.yaml moved
     # to a new model, merged green, and jobmodel.py, run only on main, turned main red)
-    data = [p for p in paths or [] if p.startswith("fieldkit/") and not p.endswith(".py")]
+    # G19.529 step 3: workflow files, rules pages and docs are read as text by the scripts too
+    data = [p for p in paths or [] if (p.startswith("fieldkit/") and not p.endswith(".py"))
+            or p.startswith((".github/workflows/", "rules/", "docs/"))]
     for script in sorted(Path(".github/e2e").glob("*.py")) if data else ():
         if script.as_posix() not in scripts and any(p in script.read_text(encoding="utf-8") for p in data):
             scripts.append(script.as_posix())

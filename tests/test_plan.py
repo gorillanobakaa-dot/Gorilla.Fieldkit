@@ -197,3 +197,11 @@ def test_the_plan_line_rides_a_prompt_and_never_a_tool_call(monkeypatch):
     monkeypatch.setattr(plan, "line", lambda live=False: "PLAN: phase 3")
     assert room._plan({}, "PostToolUse", "before") == "before"
     assert room._plan({}, "UserPromptSubmit", "before") == "before\nPLAN: phase 3"
+
+
+def test_g19_512_master_line_explains_zero_dropped(tmp_path):
+    from fieldkit import masterplan
+    line = masterplan.left_line(earlier=True)
+    if " 0 dropped," in line:
+        assert "0 dropped:" in line and "one moment" in line
+    assert "0 dropped:" not in masterplan.left_line(earlier=False)

@@ -257,7 +257,7 @@ Repository: {repo}. Plan item: {row}. Status now: {state}.
 
 A question only the owner can answer: `fieldkit inbox add TITLE WHY COMMAND --kind hardline`, then do the rest.
 Read GitHub with Fieldkit's reader, which works in a job: `fk gh pr N` (every check of a pull request), `fk gh runs`, `fk gh log RUN` (why a run failed). Plain `gh` has no sign-in in a job, by design: "gh is not signed in" is never a reason to call a row blocked.
-A GitHub read or download the reader cannot make (an artifact, a sign-in): write one line `need: run N` or `need: pull request N` into `../needs.txt` (the job folder above your work folder), go on with what does not need it; the keeper reads GitHub with its own sign-in and the answer is in `../needs-answers.txt` after its next pass. Never wait for Zero, never the owner's inbox.
+A GitHub read or download the reader cannot make (an artifact, a sign-in): write one line `need: run N`, `need: pull request N` or `need: artifact NAME of run N` into `../needs.txt` (the job folder above your work folder), go on with what does not need it; the keeper reads GitHub with its own sign-in and the answer is in `../needs-answers.txt` after its next pass. Never wait for Zero, never the owner's inbox.
 
 PLAN ITEM: {row}
 """
@@ -1157,6 +1157,14 @@ def _said_word(k, mine):
     return blocked_on(mine.get("blocked_why")) if k == WAITS_BLOCKED else k
 
 
+OUTSIDE_DOORS = tuple(w for _, w in BLOCKED_ON) + ("waits for the release",)
+
+
+def only_outside(c):
+    """G19.527 step 3: True when every counted row waits for the owner, the release or a proofs run: no job can work on one."""
+    return bool(c) and all(k in OUTSIDE_DOORS for k in c)
+
+
 def idle_reasons(p, st, ctx):
     """G15.20: why the open rows could not start, in counts, for the SLOTS IDLE line.
     G17.87 (2026-12-23): the line said "51 other" of 80 open rows. Most were rows whose job was DONE and whose pull
@@ -1182,6 +1190,7 @@ def idle_reasons(p, st, ctx):
         k = _reason_group(k)
         c[k] = c.get(k, 0) + 1
         marked.append((r, k))
+    st["idle_counts"] = c                                # G19.527 step 3: _idle reads the groups
     return ", ".join(f"{n} {k}" for k, n in sorted(c.items(), key=lambda x: -x[1])) + _open_note(marked)
 
 
@@ -1714,13 +1723,24 @@ def _idle_repeats(p, st, ctx, msg):
     return why, again, msg + (f" Said {again} times with the same reason." if again > 1 else "")
 
 
+def _quiet(p, st, ctx, every):
+    """No idle note: one was sent less than `every` seconds ago, or (G19.527 step 3) nothing a job could work on is open."""
+    last = st.get("slots_idle")
+    return bool(last and ctx["now"] - last < every) or _only_outside_now(p, st, ctx)
+
+
+def _only_outside_now(p, st, ctx):
+    """G19.527 step 3: no alarm when every open row waits for the owner, the release or a proofs run; said once in the state."""
+    st["slots_idle_outside"] = idle_reasons(p, st, ctx)
+    return only_outside(st["idle_counts"])
+
+
 def _idle(p, st, ctx, cfg=None):
     """A free slot and nothing to start: Zero hears it, and again every rewake_min while the pool stays empty
     (P112: a single note Zero missed left the pool empty for 6 h with 79 open rows). A note that failed is retried."""
     from . import keeper
     every = float(((cfg or {}).get("rules", {}).get("slot_fill") or {}).get("rewake_min", REWAKE_MIN)) * 60
-    last = st.get("slots_idle")
-    if last and ctx["now"] - last < every:
+    if _quiet(p, st, ctx, every):
         return []
     allrows = p.plan_rows()
     rows, blank = len(startable(allrows)), [r["row"] for r in undefined(allrows)]
