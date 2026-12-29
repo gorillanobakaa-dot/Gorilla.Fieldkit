@@ -3031,3 +3031,8 @@ rules:
     cost: "2026-12-29, release 0.12.4: `cookbook done` moved R1 to R2 because `emerge status` exited 0 while the privacy stage had failed."
     do: "fieldkit emerge status exits 3 when last-report.json says ok is false (emerge._status); a check of a step reads the exit code, so a status used as a check must set it."
     proof: "tests/test_g19_543_emerge_status_exit.py"
+  - id: owner.a-typed-yes-in-the-chat-is-read-by-the-tool-not-by-the-ai
+    dont: "Send the owner to a second window to copy a command when they already typed 'approve N' in the chat, or take an AI's reading of the chat as their yes."
+    cost: "2026-12-29: the owner wrote 'Approve it' about inbox 759 and still had to run `fk inbox show 759` (row G19.534)."
+    do: "fieldkit/typedyes.py reads the Claude Code session record on disk and takes only a human-typed 'approve N' / 'I approve N'; AI, tool, voice, paste and side-chain text never counts; other agents get the plain refusal that names the key press. fk inbox show N uses it."
+    proof: "tests/test_typedyes.py"

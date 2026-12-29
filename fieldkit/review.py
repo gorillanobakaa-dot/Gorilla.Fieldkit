@@ -1103,6 +1103,11 @@ def answer_inbox(n=None, root=None, ask=asking.read, say=print, text=None, key=N
     Without a person at the terminal it never asks. `index`: the full-screen list, when the terminal can draw it."""
     numbered = {e["raw"]["n"]: e for e in entries(root) if e["type"] == "inbox" and n in (None, e["raw"]["n"])}
     from . import pager
+    if numbered and n is not None and not can_ask():
+        from . import typedyes
+        if typedyes.typed_yes(n):               # the person typed 'approve N' in the chat: no second window (G19.534)
+            say(_w("typed_yes", n=n))
+            return apply(list(numbered.values()), "a", "", root, None, say)
     if not numbered or not can_ask():
         return _only_print(text, numbered, say, one=n is not None)
     _owner_only()
