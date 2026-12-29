@@ -435,6 +435,25 @@ NET_LOCK_WAIT_S = 60            # nobody waits for the keeper: 2026-12-24 it gav
                                 # and what it had to tell Zero was said to nobody
 
 
+NOTE_BRANCH = "plan/flip-"          # the keeper's own plan bookkeeping (`_ship_flips`)
+
+
+def _keeper_note(r):
+    return str(r.get("headRefName") or "").startswith(NOTE_BRANCH)
+
+
+def _row_file_held(r, path):
+    """G19.554: does open request `r` hold the row whose file is `path`? A worker's request holds every row file it
+    changes. The keeper's own bookkeeping request holds only the rows it CLOSES (their file moves to docs/plan/done/):
+    a note "part merged in PR N" on a row that stays open is no work on it.
+    2026-12-29: request 4395 noted 17 part-done rows at 12:04 and merged at 12:42. For those 38 minutes all 17 rows
+    read "its pull request waits for the merge (pull request 4395)" and four of eight job places stood empty; the
+    round after the merge started five jobs on them at once."""
+    if path.startswith("docs/plan/done/"):
+        return True
+    return path.startswith("docs/plan/rows/") and not _keeper_note(r)
+
+
 class Ports(HookPorts):
     """The real ports. A test passes its own object with the same method names."""
 
@@ -1176,8 +1195,8 @@ class Ports(HookPorts):
         """A parked request holds no row: nobody works on it. It holds the row files it changes and (G19.474) the row
         ids its title or commits name."""
         held = {Path(f["path"]).stem: r["number"] for r in rows if not self.parked(r.get("headRefName") or "")
-                for f in r.get("files") or [] if f["path"].startswith(("docs/plan/rows/", "docs/plan/done/"))}
-        for rid, n in self._rows_named(rows).items():
+                for f in r.get("files") or [] if _row_file_held(r, f["path"])}
+        for rid, n in self._rows_named([r for r in rows if not _keeper_note(r)]).items():
             held.setdefault(rid, n)
         return held
 
