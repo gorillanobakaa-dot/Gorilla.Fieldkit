@@ -1210,6 +1210,7 @@ def drop_member(repo, gh, rep, bad, n, found, log):
     row = _drop_repair_row(bad, found)
     gh.comment(bad["pr"], f"Dropped from {f'batch PR #{n}' if n else 'the batch being built'}: "
                           f"{found.get('what') or 'it fails joined with the others'} ({found.get('how')}). "
+                          f"{train.kept_hint(bad.get('head') or bad['branch'])}"
                           f"The keeper starts a repair job for it (row {row}); its new commit joins a later batch. Brief: {brief.name} in the clone's git folder (fieldkit/)"   # never a local path
                           "\n\n```\n" + "\n".join(log[-25:]) + "\n```")
     rep["dropped"].append({"pr": bad["pr"], "how": found.get("how"), "runs": found.get("runs", 0), "brief": str(brief)})
