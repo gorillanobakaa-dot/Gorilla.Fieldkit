@@ -172,6 +172,16 @@ def asks(text):
     return bool(ASKS.search(str(text or "")))
 
 
+def _close(r, state, by, now, did):
+    r.update(state=state, closed_at=now, closed_by=by or "cli")
+    if state == "acked" and not did and asks(r.get("text")):
+        r["asks_open"] = True                      # read is not done: a request stays tracked until an action names it
+    elif did or state == "answered":
+        r.pop("asks_open", None)
+        if did:
+            r["did"] = did
+
+
 def _mark(d, note_id, state, by, now, did=""):
     n = 0
     forms = id_forms(note_id)
@@ -179,13 +189,7 @@ def _mark(d, note_id, state, by, now, did=""):
         if r["id"] not in forms or (by and r["owner"] != by and not _same(r["owner"], by)):
             continue
         if r["state"] == OPEN or (state == "answered" and r["state"] == "acked") or (did and r.get("asks_open")):
-            r.update(state=state, closed_at=now, closed_by=by or "cli")
-            if state == "acked" and not did and asks(r.get("text")):
-                r["asks_open"] = True                      # read is not done: a request stays tracked until an action names it
-            elif did or state == "answered":
-                r.pop("asks_open", None)
-                if did:
-                    r["did"] = did
+            _close(r, state, by, now, did)
             n += 1
     return n
 
@@ -793,6 +797,13 @@ def _mark_cmd(ap, a, out):
     return 3 if unknown else (0 if n else 1)
 
 
+def _asks_lines(d, out):
+    pend = asks_open(d)
+    if pend:
+        out(_w("asks_open", n=len(pend), age=pend[0]["age_minutes"], ids=", ".join(r["id"] for r in pend[:4]))
+            + f"\nNEXT: fieldkit peers unread ack {pend[0]['id']} --did ROW-OR-COMMIT")
+
+
 def main(argv=None, out=print):
     ap = argparse.ArgumentParser(prog="fieldkit peers unread", description=__doc__.split("\n")[0])
     ap.add_argument("action", nargs="?", default="list", choices=["list", "check", "ack", "answer", "sync", "clean", "escalate"])
@@ -842,10 +853,7 @@ def main(argv=None, out=print):
             if rows else _w("all_read"))
         if rows:
             out(f"NEXT: {ACK_HOW}")
-        pend = asks_open(d)
-        if pend:
-            out(_w("asks_open", n=len(pend), age=pend[0]["age_minutes"], ids=", ".join(r["id"] for r in pend[:4]))
-                + f"\nNEXT: fieldkit peers unread ack {pend[0]['id']} --did ROW-OR-COMMIT")
+        _asks_lines(d, out)
     if a.action == "check":
         return 3 if any(r["state"] == OPEN for r in rows) else 0
     return 0
