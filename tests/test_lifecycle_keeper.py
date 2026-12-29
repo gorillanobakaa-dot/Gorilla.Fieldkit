@@ -41,7 +41,7 @@ class Fake:
     def handoff_of(self, t): return "/h/HANDOFF.md"
     def room(self, obj, detail): self.rooms.append(detail)
     def watch_findings(self, led): return []
-    def watch_act(self, found, led): self.acted.append(found)
+    def watch_act(self, found, led, unsaid=()): self.acted.append(found)
     def timer_off(self): self.timer_calls.append("off"); return "removed"
     def timer_on(self): self.timer_calls.append("on"); return "installed"
 

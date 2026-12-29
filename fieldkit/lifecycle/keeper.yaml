@@ -109,6 +109,8 @@ rules:
     enabled: true
   half_written:           # once a day: NAME.PID.tmp files of programs that died while writing are taken away (core/heldfile.py)
     enabled: true
+  own_load:               # G19.521: Fieldkit's own programs over the written megabyte budget are said once, three largest named
+    enabled: true
   held_builds:            # G19.276: a build refused for heat or fan is started again once the governor is up (thermal/buildguard.ready)
     enabled: true
   mandate_ask:            # G19.268: the renewal of a mandate nothing else covers is asked once, inside the warning window

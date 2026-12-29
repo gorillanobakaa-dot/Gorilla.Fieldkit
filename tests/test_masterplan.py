@@ -149,7 +149,9 @@ def test_allowlist_is_data_and_this_checkout_has_one_list():
 
 def test_the_gate_runs_in_the_pre_commit_hook_ci_and_keeper():
     root = Path(__file__).resolve().parents[1]
-    assert "plan master check" in (root / "hooks" / "pre-commit").read_text(encoding="utf-8")
+    hookrun = (root / "fieldkit" / "method" / "hookrun.py").read_text(encoding="utf-8")
+    assert '_cli("plan", "master", "check")' in hookrun      # the pre-commit hook runs it through hookrun head
+    assert "hookrun head" in (root / "hooks" / "pre-commit").read_text(encoding="utf-8")
     assert "plan master check" in (root / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
     assert "masterplan" in (root / "fieldkit" / "lifecycle" / "keeper.py").read_text(encoding="utf-8")
 

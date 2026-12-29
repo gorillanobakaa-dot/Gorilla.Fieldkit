@@ -211,6 +211,8 @@ jobs:
       - uses: ./.github/actions/pip-cache     # keyed on the dependencies; only main saves
       - run: python -m pip install -e "${{ matrix.install }}"
       - name: each e2e script of this pack, by name (a red one does not stop the next)
+        env:
+          GH_TOKEN: ${{ github.token }}   # owner, inbox 751: only auditbin_fetch.py reads it, after GitHub refused a read without a pass
         run: python .github/ci_e2e_run.py "${{ matrix.jobs }}"
 
   shard-windows-latest:

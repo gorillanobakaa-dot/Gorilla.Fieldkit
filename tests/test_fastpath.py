@@ -531,3 +531,35 @@ def test_g19_174_the_failed_jobs_are_read_when_no_green_run_is_known_and_when_gi
     gh.jobs = None
     assert mainred.read(gh)["failed_jobs"] is None
     assert "names none" in "\n".join(mainred.describe(dict(r, failed_jobs=[])))
+
+
+def test_a_change_of_a_git_hook_runs_the_e2e_that_reads_that_hook(monkeypatch):
+    monkeypatch.chdir(ROOT)
+    assert ".github/e2e/one_master_plan.py" in e2e.hook_readers(["hooks/pre-commit"])
+    assert e2e.hook_readers(["hooks/pre-commit"], have=[".github/e2e/one_master_plan.py"]).count(".github/e2e/one_master_plan.py") == 0
+    assert e2e.hook_readers(["fieldkit/cli.py"]) == [] and e2e.hook_readers(["hooks/no-such-hook"]) == []
+    got = e2e.select(["hooks/pre-commit"])["e2e"]
+    assert "e2e-one-master-plan-linux" in got and "e2e-one-master-plan-windows" in got
+
+
+def test_a_change_of_a_workflow_or_docs_page_runs_the_e2e_that_names_it(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".github/e2e").mkdir(parents=True)
+    (tmp_path / ".github/e2e/reader.py").write_text('open("docs/PAGE.md")\n', encoding="utf-8")
+    monkeypatch.setattr(e2e, "jobs_of", lambda name: {"j": "python .github/e2e/reader.py"})
+    assert any(v == ["j"] for v in e2e.select(["docs/PAGE.md"]).values())
+    assert not any(e2e.select(["docs/OTHER.md"]).values())
+
+
+def test_g19_529_a_batch_red_on_mains_job_within_six_minutes_is_named():
+    batches = [{"branch": "batch/a", "jobs": ["e2e-one-master-plan-linux", "other"], "at": 1200},
+               {"branch": "batch/late", "jobs": ["e2e-one-master-plan-linux"], "at": 1000 + 7 * 60},
+               {"branch": "batch/else", "jobs": ["other"], "at": 1000}]
+    got = mainred.batch_same_job(["e2e-one-master-plan-linux"], 1000, batches)
+    assert got == [("batch/a", ["e2e-one-master-plan-linux"])], "the job's name, only the near batch, only the shared job"
+    wake = []
+    r = {"newest_red": "a" * 40, "failed_jobs": ["e2e-one-master-plan-linux"], "red_at": 1000, "batch_runs": batches}
+    seen = {}
+    mainred._say_batches(r, seen, {"now": 5, "wake": wake})
+    mainred._say_batches(r, seen, {"now": 6, "wake": wake})
+    assert len(wake) == 1 and "e2e-one-master-plan-linux" in wake[0]["line"], "told once, with the job's name"

@@ -357,14 +357,15 @@ class HookPorts:
 
     def timer_state(self):
         from ..zero import schedule
-        return schedule.scheduled(job=JOB)[0]
+        self._listing = schedule.task_listing()   # ONE `schtasks /Query` per tick; timers_follow reuses it (G19.511)
+        return schedule.scheduled(job=JOB, listing=self._listing)[0]
 
     def timer_on(self):
         return install()
 
     def timers_follow(self):
         from ..zero import schedule
-        return schedule.follow_update()
+        return schedule.follow_update(listing=getattr(self, "_listing", None))
 
     def timer_stale(self):
         return timer_stale()
@@ -593,9 +594,13 @@ class Ports(HookPorts):
         return bool(checks) and all(c.get("status") == "COMPLETED" or c.get("state") in done for c in checks)
 
     def _read_whole(self, g, r):
+        from . import slotfill
+        key = ("whole_rollup", g.slug, r["number"], str(r.get("headRefOid") or ""))   # G19.511: once a round per head
+        if slotfill.round_kept(key) is not None:
+            return slotfill.round_kept(key)
         try:
             whole = g._json("pr", "view", str(r["number"]), "-R", g.slug, "--json", "statusCheckRollup") or {}
-            return whole.get("statusCheckRollup") or []
+            return slotfill.round_keep(key, whole.get("statusCheckRollup") or []) or []
         except Exception:  # noqa: BLE001 - not known: no verdict from a cut list, never green
             return []
 
@@ -887,8 +892,10 @@ class Ports(HookPorts):
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:120]}"}
 
-    def mark_ready(self, n):                             # rule ready_done
+    def mark_ready(self, n, pr=None):                    # rule ready_done; pr: the round's list row, no `gh pr view`
         from ..method import train
+        if pr and pr.get("headRefOid") and pr.get("headRefName") and not pr.get("isDraft"):
+            return train.ready_known(n, self.gh(), pr)
         return train.ready(self.repo, n, self.gh(), remote=True)
 
     def merge_start(self, n):                            # rules clean_merge, job_truth: the rule has waited, so --direct
@@ -1272,8 +1279,8 @@ class Ports(HookPorts):
     def watch_findings(self, led):
         return watch.findings(led, notes=(), stalled_min=60)   # a worker thinking for 20 minutes is not stalled
 
-    def watch_act(self, found, led):
-        return watch.act(found, led=led)
+    def watch_act(self, found, led, unsaid=()):
+        return watch.act(found, led=led, unsaid=unsaid)
 
     def timer_off(self):
         return remove()
@@ -1385,6 +1392,22 @@ def _batch_pause(cfg, d):
     return min(pause, float(batch.policy().get("company_min", 0))) if len(d["waiting"]) == 1 else pause
 
 
+def _red_fix_takes(p, pr):
+    """True when rule_red_fix will start a repair job for this red PR (same filter as that rule)."""
+    branch = pr["headRefName"]
+    return not pr.get("isDraft") and branch.startswith(BRANCHES) and not p.parked(branch)
+
+
+def _wake_red(p, ctx, pr, failed):
+    """A red PR no repair job can take (draft, parked, other branch) is said to Zero; rule_red_fix ends the others (wakes.yaml)."""
+    if _red_fix_takes(p, pr):
+        return
+    n, head = pr["number"], pr["headRefOid"]
+    ctx["wake"].append({"key": f"batchred:{n}:{head}", "state": "RED",
+                        "line": f"PR {n} ({pr['headRefName']}) is red at {head[:8]}: {', '.join(sorted(failed))[:140] or 'see its log'}",
+                        "next": f"send it back to its session or `fieldkit strikes check {pr['headRefName']}`"})
+
+
 def rule_batch_join(p, cfg, st, ctx):
     """2+ green PRs wait with auto-merge on and one is BEHIND main: ONE `fieldkit ship batch run` (collect, build, one PR,
     auto-merge, wait) instead of one update-branch and one CI per PR (docs/METHODS.md 45, 46). Never while a batch is in
@@ -1419,9 +1442,7 @@ def rule_batch_join(p, cfg, st, ctx):
         ok, _ = p.comment(n, note(n, head, strikes.failed_tests(log)))
         out.append(_act("batch_join", key, f"PR {n} is red at {head[:8]}: {'not batched' if batching else 'GitHub will not merge it'}, "
                         "its failing tests were posted on the PR", ok))
-        ctx["wake"].append({"key": f"batchred:{n}:{head}", "state": "RED",        # an idle author must not leave it: said to Zero too
-                            "line": f"PR {n} ({pr['headRefName']}) is red at {head[:8]}: {', '.join(sorted(strikes.failed_tests(log)))[:140] or 'see its log'}",
-                            "next": f"send it back to its session or `fieldkit strikes check {pr['headRefName']}`"})
+        _wake_red(p, ctx, pr, strikes.failed_tests(log))
     ghost, looked = st.setdefault("ghost_runs", {}), st.setdefault("ghost_looked", {})
     for h in [h for h in looked if h not in {x["headRefOid"] for x in waiting}]:
         looked.pop(h)                                    # a head no longer waiting is forgotten: the state stays small
@@ -1672,6 +1693,8 @@ def slot_look(p=None, cfg=None, now=None):
                "dry": False, "own": st.setdefault("own", {}),
                "model_jobs_per_day": cfg.get("model_jobs_per_day", MODEL_JOBS_PER_DAY)}
         from . import slotfill as _sf
+        from ..hog import registry as _hog
+        ctx["cost_stop_s"] = _hog.spent_s() + _hog.look_allowance_s()   # G19.462 step 4: starts are limited by measured cost
         _sf.round_begin()                    # G19.503: one list of pull request states, not one `gh pr view` per row
         try:                                 # (2026-12-28: 98 of 312 programs of one slot look)
             refill(p, cfg, st, ctx)
@@ -1957,6 +1980,20 @@ def rule_half_written(p, cfg, st, ctx):
                  f"{size / 1e6:.0f} MB")] if n else []
 
 
+def rule_own_load(p, cfg, st, ctx):
+    """G19.521 step 4: when Fieldkit's own programs pass the written megabyte budget, say so once, with the three largest.
+    One table read per 30 minutes; said again only after it was within the budget and went over again."""
+    now = ctx["now"]
+    if now - st.get("own_load_at", 0) < 1800:
+        return []
+    st["own_load_at"] = now
+    from ..who import footprint
+    from ..who.started import live_table
+    words = footprint.alarm_words(footprint.groups(live_table()))
+    was, st["own_load_over"] = st.get("own_load_over", False), bool(words)
+    return [_act("own_load", f"own_load:{int(now // 86400)}", words)] if words and not was else []
+
+
 def rule_held_builds(p, cfg, st, ctx):
     """G19.276: a build the heat guard or the fan check refused was written down (thermal/buildguard.write_hold). Once
     the governor is up and the fan status fresh, it is started again, detached, with its own command and folder; the
@@ -2062,10 +2099,16 @@ def rule_job_needs(p, cfg, st, ctx):
     g = p.gh()
 
     def ask(kind, n):
+        if kind == "artifact":
+            from .. import proc
+            return needs.fetch_artifact(cur[0], n, lambda a: (lambda r: (r.returncode, r.stdout))(
+                proc.run(["gh", *a, "-R", g.slug], capture_output=True, text=True, timeout=300, moving=True)))
         if kind == "run":
             return g._json("run", "view", n, "-R", g.slug, "--json", "status,conclusion,name,headBranch")
         return g._json("pr", "view", n, "-R", g.slug, "--json", "state,mergeCommit,title,headRefName")
+    cur = [None]
     for f in (Path(settings.state_root()) / "state" / "jobs").glob("*/needs.txt"):
+        cur[0] = f.parent
         needs.answer_folder(f.parent, ask)
     return []
 
@@ -2317,7 +2360,7 @@ def rule_ready_done(p, cfg, st, ctx):
             continue
         if any(x.get("name") == "fk-queue" for x in pr.get("labels") or []) or ctx["ci"](head)[0] != "green":
             continue
-        r = getattr(p, "mark_ready", lambda n: None)(n)
+        r = getattr(p, "mark_ready", lambda n, pr=None: None)(n, pr)
         if r is None:
             continue
         st["done"][key] = ctx["stamp"]
@@ -3129,6 +3172,23 @@ def _wake_note(new):
         + (f" | +{more} more stay queued in state/keeper" if more else "")
 
 
+def _ended_by_job(f, cfg):
+    """G19.524: an unhandled job that the headless wake job ends (its state is in cfg states): Zero is not told of it."""
+    return f["state"] == "UNHANDLED" and "UNHANDLED" in (cfg.get("states") or ())
+
+
+def _unsaid(found, cfg):
+    """G19.524: the keys of the findings a job ends: the room line does not name them."""
+    return [f["key"] for f in found if _ended_by_job(f, cfg)]
+
+
+def _zero_poke(p, new, cfg):
+    """G19.524: the call that tells Zero, or None. Findings a headless wake job ends are not said."""
+    told = [f for f in new if not _ended_by_job(f, cfg)]
+    send = getattr(p, "wake_zero", None)
+    return (lambda: send(_wake_note(told))) if send and told else None
+
+
 def rule_wake(p, cfg, st, ctx):
     """Whatever a rule could not decide, plus watch's findings no rule handled. Said at once; a headless job when old."""
     out, found = [], list(ctx["wake"])
@@ -3145,12 +3205,14 @@ def rule_wake(p, cfg, st, ctx):
     if new and not ctx["dry"]:
         with contextlib.suppress(Exception):
             p.watch_act([{"state": f["state"] if f["state"] in ("UNHANDLED", "DIED", "STALLED") else "STALLED", "id": f["key"],
-                          "line": f["line"], "next": f["next"]} for f in found], ctx["led"])
+                          "line": f["line"], "next": f["next"]} for f in found], ctx["led"],
+                        unsaid=_unsaid(found, cfg))  # G19.524: the room line names what Zero is told
         out += [_act("wake", f["key"], "needs a model, said in the room and Zero's hook file: " + f["line"][:160]) for f in new]
-        poke = getattr(p, "wake_zero", None)          # item 3: a hook file is read only when Zero takes a turn; the net note starts one
+        # G19.524: an unhandled job is ended by the headless wake job below (wakes.yaml ends_by: job): no line to Zero for it
+        poke = _zero_poke(p, new, cfg)  # item 3: a hook file is read only when Zero takes a turn; the net note starts one
         if poke:
             try:
-                poke(_wake_note(new))
+                poke()
             except Exception as e:  # noqa: BLE001 - no Zero on the net: said once; the headless job below is the real waker
                 out.append(_act("wake", "poke:" + new[0]["key"], f"Zero could not be reached ({type(e).__name__}: {str(e)[:80]}): "
                                 "a headless job starts when the finding is old enough", False))
@@ -3517,6 +3579,7 @@ RULES = {
     "base_waits": rule_base_waits,
     "gaps": rule_gaps,
     "half_written": rule_half_written,
+    "own_load": rule_own_load,
     "held_builds": rule_held_builds,
     "mandate_ask": rule_mandate_ask,
     "place_day": rule_place_day,
@@ -3749,6 +3812,23 @@ def kept_for_repair(p, st, ctx):
     return held
 
 
+def _allowance_spent(name, ctx):
+    """True (and said once in the actions) when a slot look that started a job has used its CPU allowance: one job
+    always starts, more only within the allowance (G19.462 step 4); a pass has no `cost_stop_s`."""
+    if not ctx.get("cost_stop_s") or not started_a_job(ctx["actions"]):
+        return False
+    from ..hog import registry as _hog
+    if _hog.spent_s() < ctx["cost_stop_s"]:
+        return False
+    ctx["actions"].append(_act(name, "refill", "no more jobs in this look: it used its CPU allowance; the next look goes on", True))
+    return True
+
+
+def _starter_on(name, rc, waiting):
+    """A starter that is switched on, is a rule, and (waiting_start) has a saved job to start."""
+    return bool(rc.get("enabled")) and name in RULES and (name != "waiting_start" or bool(waiting.items()))
+
+
 def refill(p, cfg, st, ctx):
     """A pass can last many minutes (git and GitHub answer slowly) and a job can end in the middle of it: that place is
     taken now, not at the next pass (2026-12-22: places stood empty up to 35 minutes). First the jobs `task start`
@@ -3763,8 +3843,10 @@ def refill(p, cfg, st, ctx):
     names = [n for n in turn_order(REFILL_WITH, ctx.get("own"), queue_waits(p, cfg, st)) if n == "waiting_start" or not for_repair]
     for name in names:
         rc = cfg["rules"].get(name) or {}
-        if not rc.get("enabled") or name not in RULES or (name == "waiting_start" and not waiting.items()):
+        if not _starter_on(name, rc, waiting):
             continue
+        if _allowance_spent(name, ctx):
+            return
         had = len(ctx["actions"])
         try:
             ctx["led"] = p.ledger()

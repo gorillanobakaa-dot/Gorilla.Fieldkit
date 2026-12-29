@@ -422,7 +422,7 @@ class BeatPorts(WakePorts):
         return self.last
 
 
-def test_zero_is_woken_once_per_stall_and_once_for_finished_jobs():
+def test_zero_is_woken_once_per_stall_and_never_for_finished_jobs():
     led = {"T-old": {"id": "T-old", "status": "done"}}
     ctx = dict(_ctx(), led=led)
     p = BeatPorts(last=NOW - 46 * 60, queued=3)
@@ -432,7 +432,8 @@ def test_zero_is_woken_once_per_stall_and_once_for_finished_jobs():
     assert len(p.sent) == 1                                                                # one per stall
     led["T-new"] = {"id": "T-new", "status": "done", "pr": "1100", "note": "merged"}
     prwake.rule_zero_heartbeat(None, {}, {}, ctx, ports=p)
-    assert len(p.sent) == 2 and "DONE T-new" in p.sent[1][1] and p.sent[1][0] == "claude:zero0000@pc"
+    assert len(p.sent) == 1, "the case must be there: a new done job exists"   # G19.525: a finished job is no note to Zero
+    assert "DONE" not in p.sent[0][1]
 
 
 def test_no_stall_alarm_while_merges_flow_or_the_queue_is_empty():

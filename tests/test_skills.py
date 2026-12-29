@@ -348,10 +348,10 @@ def test_sync_names_why_an_off_os_copy_stays(inst, monkeypatch):
 
 
 def test_hook_runs_the_validator_only_for_the_watched_paths():
-    hook = (ROOT / "hooks" / "pre-commit").read_text(encoding="utf-8")
-    m = re.search(r"grep -qE '([^']+)'; then\n  if ! \"\$PY\" -m fieldkit skills validate", hook)
-    assert m, "the skills block is missing from the hook"
-    rx = re.compile(m.group(1))
+    from fieldkit.method import hookrun
+    row = next((g for g in hookrun.GROUPS["tail"] if g["name"] == "skills"), None)
+    assert row, "the skills row is missing from the hook's tail group"
+    rx = re.compile(row["staged"])
     for p in ("skills/fieldkit-size/SKILL.md", "third_party/anthropic-skills/ADOPTION.yaml", "install_skills.py",
               "fieldkit/skills/spec.py"):
         assert rx.search(p) and p.startswith(skills.WATCHED), p

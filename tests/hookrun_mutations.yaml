@@ -40,3 +40,10 @@
   why: a stranger's email refuses with exit 2 as the hook did
   tests:
   - tests/test_hookrun.py
+- file: hooks/pre-commit
+  swap:
+  - '"$PY" -m fieldkit.method.hookrun tail'
+  - '"$PY" -m fieldkit privacy scan . --git'
+  why: the commit hook runs its gates after the tests through one program, not one start per gate
+  tests:
+  - tests/test_hookrun.py
