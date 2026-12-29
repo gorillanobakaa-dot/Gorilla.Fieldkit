@@ -2981,3 +2981,8 @@ rules:
     cost: "2026-12-28 19:53 to 21:04 and 2026-12-29: each batch ran 20 to 30 minutes on a main that failed the same check, and only then was it named main's failure."
     do: "train.wait_green ends a pending wait as main-red when a required check fails on both the change's head and main's head (_shared_or, _shared_main_red); ci_wait names the next step (NOT_GREEN_NEXT)."
     proof: "tests/train_main_red_mutations.yaml"
+  - id: code.the-release-scan-reads-the-tree-not-nested-work-folders
+    dont: "Let a scan of the release walk other work folders of the same repository that sit inside the folder it scans."
+    cost: "2026-12-29 08:30, release 0.12.4: the telemetry stage failed on files under .claude/worktrees and wt-net (other branches); the release stood still and a repair job was started for clutter."
+    do: "core.telemetry skips a folder only when both git pointers agree it is a linked work folder of this repository (_linked_worktree); a copied or stale folder is still scanned; a line that only names a folder carries a telemetry-ok mark with its reason."
+    proof: "tests/telemetry_worktree_mutations.yaml"

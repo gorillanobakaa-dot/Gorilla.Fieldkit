@@ -74,13 +74,35 @@ SKIP_DIRS = {".git", "node_modules", "target", "dist", "build", "__pycache__", "
              ".mozbuild", "_build", "site-packages"}
 
 
+def _linked_worktree(path, root):
+    """Is `path` a linked git worktree of the repository at `root` (another checkout nested in this one, e.g.
+    .claude/worktrees/*)? Both pointers must agree: path/.git names root/.git/worktrees/X, and X/gitdir names
+    path/.git. Anything else (a submodule, a stale or copied folder) is scanned."""
+    dot = Path(path) / ".git"
+    try:
+        if not dot.is_file():
+            return False
+        head = dot.read_text(encoding="utf-8").strip()
+        if not head.startswith("gitdir:"):
+            return False
+        admin = Path(path, head[7:].strip()).resolve()
+        if admin.parent != (Path(root) / ".git" / "worktrees").resolve():
+            return False
+        back = (admin / "gitdir").read_text(encoding="utf-8").strip()
+        return Path(admin, back).resolve() == dot.resolve()
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
 def scan(root, max_bytes=2_000_000):
     """-> {"findings": [{file, line, kind, text}], "marked": [...], "files": n}. Lockfiles count (a dependency that
-    ships telemetry is telemetry); vendored and generated folders are skipped by name."""
+    ships telemetry is telemetry); vendored and generated folders are skipped by name, and this repository's own
+    linked worktrees (other branches, not this tree) by their git pointers."""
     root = Path(root)
     found, marked, n = [], [], 0
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and d not in SKIP_DATA_DIRS]
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and d not in SKIP_DATA_DIRS
+                       and not _linked_worktree(os.path.join(dirpath, d), root)]
         for fn in filenames:
             p = Path(dirpath) / fn
             if p.suffix.lower() not in SOURCE_EXT or fn.lower().endswith(SKIP_DATA_SUFFIX) or fn in SKIP_FILES:

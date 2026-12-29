@@ -1,0 +1,16 @@
+# The release scan reads the tree, not this repository's nested work folders; every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/telemetry_worktree_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_core_telemetry.py
+- file: fieldkit/core/telemetry.py
+  swap:
+  - "        return Path(admin, back).resolve() == dot.resolve()"
+  - "        return True"
+  why: a folder with a copied pointer is still scanned
+  tests:
+  - tests/test_core_telemetry.py
+- file: fieldkit/core/telemetry.py
+  swap:
+  - "                       and not _linked_worktree(os.path.join(dirpath, d), root)]"
+  - "                       ]"
+  why: a linked work folder of this repository is not the tree being released
+  tests:
+  - tests/test_core_telemetry.py

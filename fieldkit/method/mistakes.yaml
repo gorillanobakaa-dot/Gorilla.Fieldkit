@@ -630,3 +630,21 @@ entries:
     - fieldkit
     ships_in: '0.12.4'
     status: barrier-built
+  - id: code.the-release-scan-read-nested-work-folders
+    seen:
+    - '2026-12-29 08:30 release 0.12.4, step R1: emerge stage privacy failed; every finding stood under .claude/worktrees or wt-net'
+    what_happened: 'the telemetry scan of the release walked other work folders of the same repository nested in the main folder and failed on other branches; three lines of the cleaner that only name a folder had no mark'
+    cost: 'the release stood still about 40 minutes with every file built and green, and a repair job was started for clutter'
+    rule_that_existed: 'rule 1 of AGENTS.md (verify the artefact): the scan is meant to read what the release carries'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'core.telemetry._linked_worktree: a folder is skipped only when both git pointers agree'
+      hook: 'n/a: the scan runs as a release stage, no hook starts it'
+      fail_fast: 'n/a: the scan is the check; it now reads only the tree'
+      ci_test: 'tests/test_core_telemetry.py::test_this_repos_linked_worktrees_are_not_the_tree_but_look_alikes_are_scanned'
+      mutation: 'tests/telemetry_worktree_mutations.yaml'
+      signature: 'n/a: the finding names a different file each time'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
