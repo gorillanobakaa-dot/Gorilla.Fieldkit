@@ -1506,6 +1506,12 @@ def merge_when_registered(gh, n, head, base, max_wait_s, record=None, sleep=time
     return ok, msg
 
 
+def kept_hint(head):
+    """G19.535 step 5: the line that sends a reader of a red PR to the kept output of the failed jobs before the run log."""
+    return (f"read the kept output FIRST, the run log second: fk gh runs (the run of {head[:9]}), then gh run download RUN "
+            "--pattern 'output-*' --pattern 'fieldkit-pytest-*' -D FOLDER; ")
+
+
 def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.monotonic, inbox=None, runner=None):
     """O4: wait once for the PR head's CI verdict; on red the failed log tail, on green (with merge) the merge proven by
     the PR's state, not gh's exit code. STRIKES (limit 3, 2026-11-16): only the branch's OWN red is a round; LIMIT rounds
@@ -1600,7 +1606,7 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
                         next=f"ESCALATE (ladder on): fix it with {s['escalate_to']}, push it, then run ci-wait again")
         return dict(r, ok=False, log=log, why=f"own failure ({s['rounds']} own round(s) of {strikes.LIMIT} on this model): "
                                               f"{s['evidence']}",
-                    next=f"fix it on the branch, push it, then run ci-wait again "
+                    next=kept_hint(head) + f"fix it on the branch, push it, then run ci-wait again "
                          f"({max(0, strikes.LIMIT - s['rounds'])} own strike(s) left on this model)")
     if state == "conflict":
         return dict(r, ok=False, state="conflict", why=why,
