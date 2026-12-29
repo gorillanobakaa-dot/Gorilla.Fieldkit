@@ -1148,6 +1148,12 @@ procedures:
       - {id: W1, does: "Let the keeper fetch the kept logs of the run the job names, because a job has no GitHub sign-in and a note to a reader can wait for days.",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_run_log_for_a_blocked_row.py]}
 
+  - id: places-stay-empty-after-a-merge
+    title: "Changes merged and the job places they free stay empty for many minutes"
+    steps:
+      - {id: E1, does: "Read in the keeper journal when the merge was written and when the row pass next ran, and make the code that writes the merge ask for the pass itself, because a timer finds an event late.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_merge_fills_places.py]}
+
   - id: a-green-change-turns-the-batch-red-on-a-proof-list
     title: "A batch is red on one whole-tree test that the change's own tests never ran (a new proof list)"
     steps:
