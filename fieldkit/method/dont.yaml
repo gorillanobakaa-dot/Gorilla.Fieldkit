@@ -2941,3 +2941,8 @@ rules:
     cost: "2026-12-28 22:55: the row added with pull request 4156 (the pack runs its scripts with the pass the step holds) merged green; the whole proofs run on main of 22:57 went red on it at 00:30 (158 of 160 clean), and six plan rows that wait for a green proofs run waited one more round."
     do: "fieldkit ship push --auto starts the proofs workflow on the pushed branch for the proof lists the branch changed (proofpush.after_push) and says PROOFS started; read that run before the merge."
     proof: "tests/proofpush_mutations.yaml"
+  - id: loop.a-main-red-on-the-outage-alone-is-rerun-not-waited-on
+    dont: "Stop the merge train for a red main whose failed log holds only the runner's own outage (GitHub refused a request)."
+    cost: "2026-12-28 21:20: main was red on e2e-auditbin-fetch-linux, 'HTTP Error 403: rate limit exceeded' after 0 s; the train read it as main's fault and built nothing while a re-run alone would have cleared it."
+    do: "batch._main_outage reads main's failed log with strikes.infra: an outage proof re-runs the failed jobs at once and the batch is not stopped; a log with a failed test or one that cannot be read stays a red main."
+    proof: "tests/test_batch_main_red.py"
