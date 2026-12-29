@@ -1007,7 +1007,7 @@ def round_changed(actions):
     """A rule of the round did something, or broke halfway (a merge, a label, a push may be in it): what the round kept
     about GitHub goes, and the next part that needs it asks again."""
     if actions:
-        for name in ("remote_main", "open_prs", "row_requests"):
+        for name in ("remote_main", "open_prs", "row_requests", "left_partly"):
             round_forget(name)
 
 
@@ -1256,6 +1256,17 @@ def waits_date(r, now):
     except ValueError:
         return ""
     return f"the row waits for {day}: no job before then" if now < until else ""
+
+
+WAITS_WORD = re.compile(r"(?i)\bwaits? (?:for |until )?(?:the )?(?:public )?(release|\d{4}-\d\d-\d\d)\b")
+
+
+def waits_word(said):
+    """G19.501: -> the word a row file gets (`release` or YYYY-MM-DD) from a job's blocked reason, else ''.
+    `blocked: waits for the release` or `waits for 2027-01-04` becomes `waits: release` / `waits: 2027-01-04`, so
+    waits_date keeps the next jobs off the row. No model asked."""
+    m = WAITS_WORD.search(said or "")
+    return m.group(1).lower() if m else ""
 
 
 def waits_mark(p, led, mine, row=""):

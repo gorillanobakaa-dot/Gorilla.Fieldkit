@@ -1195,11 +1195,25 @@ class Ports(HookPorts):
         from . import slotfill
         return slotfill._once(("pr", str(n)), lambda: self._ask_pr(n))
 
+    PR_FINAL_KEEP = 300            # newest MERGED/CLOSED answers kept on disk (G19.508: they never change)
+
     def _ask_pr(self, n):
+        path = state_dir() / "pr-final.json"
+        try:
+            kept = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            kept = {}
+        if str(n) in kept:
+            return kept[str(n)]
         g = self.gh()
         r = g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,mergeCommit,title,body,headRefName,commits") or {}
         state = r.get("state") or ""
-        return {"merged": state == "MERGED", "state": state, "sha": (r.get("mergeCommit") or {}).get("oid") or "", "text": _pr_text(r)}
+        out = {"merged": state == "MERGED", "state": state, "sha": (r.get("mergeCommit") or {}).get("oid") or "", "text": _pr_text(r)}
+        if state in ("MERGED", "CLOSED"):
+            kept[str(n)] = out
+            with contextlib.suppress(OSError):
+                path.write_text(json.dumps(dict(list(kept.items())[-self.PR_FINAL_KEEP:])), encoding="utf-8", newline="\n")
+        return out
 
     def run_state(self, n):
         g = self.gh()
@@ -2518,18 +2532,6 @@ def _count_unwatched(p, st, ctx, pr):
     return []
 
 
-def _say_unproven(ctx, pr):
-    """Zero is told of a red nobody could prove. Not when GitHub was unreadable: that has its own finding."""
-    from ..method import strikes
-    if ctx.get("gh_blind"):
-        return
-    n, head, branch = pr["number"], pr["headRefOid"], pr["headRefName"]
-    ctx["wake"].append({"key": f"red-unproven:{n}:{head}", "state": "RED",
-                        "line": f"PR {n} ({branch}) is red and nobody could prove it is its own fault: not counted, not parked; "
-                                f"{(strikes.escalate_for(branch) or 'a stronger model')} should judge it",
-                        "next": f"fieldkit strikes check {branch}; read `gh pr checks {n}`"})
-
-
 RED_HOUR_S = 3600
 
 
@@ -2566,9 +2568,7 @@ def rule_red_fix(p, cfg, st, ctx):
             if p.parked(branch):
                 out.append(_act("red_fix", key, f"PR {n} ({branch}) parked: its own red failed on every model allowed now (strikes); judged again when its head or main changes (park_ends), or by a stronger model"))
                 continue
-            if head not in p.own_red_heads(branch):
-                _say_unproven(ctx, pr)
-                continue
+            # G19.522: a red nobody could prove is no note to Zero: the fix job below judges it (a whole run is read there)
         if _no_job_needed(p, pr, ctx):
             continue                                     # its own job is at work and sees the red; looked at again next pass
         _say_red_hour(st, ctx, pr)

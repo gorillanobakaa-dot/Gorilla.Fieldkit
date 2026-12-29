@@ -27,13 +27,13 @@
   why: "a stalled connection holds the round and its lock for ever"
 - file: fieldkit/lifecycle/slotfill.py
   swap:
-  - "for name in (\"remote_main\", \"open_prs\", \"row_requests\"):"
-  - "for name in (\"open_prs\", \"row_requests\"):"
+  - "for name in (\"remote_main\", \"open_prs\", \"row_requests\", \"left_partly\"):"
+  - "for name in (\"open_prs\", \"row_requests\", \"left_partly\"):"
   why: "a kept main is used again after a change in the round"
 - file: fieldkit/lifecycle/slotfill.py
   swap:
-  - "for name in (\"remote_main\", \"open_prs\", \"row_requests\"):"
-  - "for name in (\"remote_main\", \"row_requests\"):"
+  - "for name in (\"remote_main\", \"open_prs\", \"row_requests\", \"left_partly\"):"
+  - "for name in (\"remote_main\", \"row_requests\", \"left_partly\"):"
   why: "a kept open list is used again after a change in the round"
 - file: fieldkit/lifecycle/keeper.py
   swap:

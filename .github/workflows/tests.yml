@@ -313,7 +313,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: github.event_name != 'pull_request'
+        if: ${{ always() && github.event_name != 'pull_request' }}   # G19.533: a failed test keeps its report
         with:
           name: junit-${{ runner.os }}-${{ matrix.shard }}
           path: .ci-proof/junit.xml
@@ -406,8 +406,16 @@ jobs:
             .ci-proof/reuse.json
           include-hidden-files: true
           if-no-files-found: ignore
+      - name: keep the shard log (G10.4 d - a cancelled or frozen job keeps no run log, the file ci_tests.py writes as it runs does)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: shard-log-${{ runner.os }}-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/fieldkit-pytest-*.log
+          if-no-files-found: ignore
+          retention-days: 3
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: github.event_name != 'pull_request'
+        if: ${{ always() && github.event_name != 'pull_request' }}   # G19.533: a failed test keeps its report
         with:
           name: junit-${{ runner.os }}-${{ matrix.shard }}
           path: .ci-proof/junit.xml
