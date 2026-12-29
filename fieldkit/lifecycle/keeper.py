@@ -1818,12 +1818,40 @@ def _resting_part(name, look, work="", rests=True):
     _hog.note_loop(work if work and started_a_job(did) else name, part=True)     # its own cost only
 
 
+MERGE_MARK = "merge-asked"       # written by the merge train at a merge, taken once by the next resting look
+
+
+def merge_done(ask=None, env=None):
+    """A change just merged: the rows it finishes and the places they held are looked at now, not at the timer's next
+    beat. 2026-12-29: 17 finished rows waited 38 minutes after their merge for the row pass, and four of eight job
+    places stood empty meanwhile. The merge train calls this where it writes "merged"; the mark lets the row pass run
+    while its own rest still lasts. -> True when the scheduler took the order. Never raises."""
+    try:
+        if hook_off(dict(os.environ if env is None else env)):
+            return False
+        (state_dir() / MERGE_MARK).write_text(str(time.time()), encoding="utf-8")
+        from ..zero import schedule
+        return bool((ask or schedule.run_now)(JOB, resting_ok=True))
+    except Exception:  # noqa: BLE001 - the merge is done; the timer's next beat still looks
+        return False
+
+
+def merge_asked():
+    """True once after a merge asked for the row pass: the mark is taken."""
+    mark = state_dir() / MERGE_MARK
+    if not mark.is_file():
+        return False
+    with contextlib.suppress(OSError):
+        mark.unlink()
+    return True
+
+
 def _resting_look():
     """The scheduled run of a resting keeper: a red main, green pull requests, merged plan rows and free job places never
     wait for the rest to end."""
     _resting_part(MAIN_LOOK, lambda: main_look())
     _resting_part(TRAIN_LOOK, lambda: train_look())
-    _resting_part(FLIP_LOOK, lambda: flip_look())     # before the free-place look: a row it frees starts in this same run
+    _resting_part(FLIP_LOOK, lambda: flip_look(), rests=not merge_asked())     # a merge never waits; a row it frees starts in this same run
     _resting_part(RED_LOOK, lambda: red_look())       # before the free-place look: a finished change's repair goes first
     _resting_part(SLOT_LOOK, lambda: slot_look(), SLOT_START, rests=False)
 

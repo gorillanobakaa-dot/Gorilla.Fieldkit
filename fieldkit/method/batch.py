@@ -113,6 +113,9 @@ def journal(repo, kind, **kw):
     row = dict(kw, kind=kind, at=_now())
     with (mp.state_dir(repo) / JOURNAL).open("a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(row, sort_keys=True) + "\n")
+    if kind == "merged":                    # the rows this merge finishes and the places they held: looked at now
+        from ..lifecycle import keeper
+        keeper.merge_done()
     return row
 
 
