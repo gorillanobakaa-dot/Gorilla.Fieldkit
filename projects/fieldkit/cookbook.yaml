@@ -755,6 +755,12 @@ procedures:
       - {id: W2, does: "Read the limits the reason names, the jobs at once and the spending window, in the routing table itself.", say: {es: "Lee los límites que nombra el motivo, los trabajos a la vez y la ventana de gasto, en la propia tabla de rutas.", it: "Leggi i limiti nominati dal motivo, i lavori insieme e la finestra di spesa, nella tabella di instradamento stessa.", pt: "Leia os limites que o motivo nomeia, os trabalhos em simultâneo e a janela de gastos, na própria tabela de rotas.", ro: "Citește limitele numite de motiv, lucrările deodată și fereastra de cheltuieli, chiar în tabelul de rute."},
          run: "fieldkit route show", check: "fieldkit route show", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_next_words_whole_reason.py]}
 
+  - id: a-free-place-starts-a-used-up-job
+    title: "A free place starts a used-up row again when main moved: read why a row with every try used still waits"
+    steps:
+      - {id: A1, does: "Read the reason of a row whose tries are used: it says tried 4 times and main has not changed since, or the keeper started it again because main moved (journal line again-after-tries).", say: {es: "Read the reason of a row whose tries are used: it says tried 4 times and main has not changed since, or the keeper started it again because main moved (journal line again-after-tries).", it: "Read the reason of a row whose tries are used: it says tried 4 times and main has not changed since, or the keeper started it again because main moved (journal line again-after-tries).", pt: "Read the reason of a row whose tries are used: it says tried 4 times and main has not changed since, or the keeper started it again because main moved (journal line again-after-tries).", ro: "Read the reason of a row whose tries are used: it says tried 4 times and main has not changed since, or the keeper started it again because main moved (journal line again-after-tries)."},
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_again_after_tries.py]}
+
   - id: a-goal-stands-still
     title: "A goal shows blocked or waiting for a long time: read its status"
     steps:
