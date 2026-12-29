@@ -1086,6 +1086,11 @@ procedures:
     steps:
       - {id: P1, does: "Add the job the gate names to .github/token_jobs.yaml with its file, its name and the reason it needs the pass, or take the pass off the job when it only reads the open pull requests.",
          uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_ci_gh_budget.py]}
+  - id: a-row-never-starts-because-its-job-order-is-refused
+    title: "Job places are empty and one row is refused each round for a command that does not exist"
+    steps:
+      - {id: O1, does: "Read the refusal in the keeper's status, open the job order it names at the line it names, and when the command there is a cut-off piece of a longer one, repair the function that shortened the line, never the row.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_slotfill_stepcut.py]}
   - id: github-refuses-the-log-of-a-red-run
     title: "GitHub hands out no log for a red run and the failed test has no name"
     steps:

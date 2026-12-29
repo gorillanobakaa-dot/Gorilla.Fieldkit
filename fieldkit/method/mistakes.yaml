@@ -594,3 +594,21 @@ entries:
     - fieldkit
     ships_in: '0.12.4'
     status: barrier-built
+  - id: loop.a-job-order-was-cut-inside-a-command
+    seen:
+    - '2026-12-29 02:36 keeper round: row G19.475 not started, BriefRefused: line 47 names half a command name (the step was cut inside `fieldkit installed live --list`), which does not exist; 1 of 8 job places busy'
+    what_happened: 'The job order lists a row''s open steps, each cut at 200 characters; the cut fell inside a command in backticks, the order check read the piece as a command and refused the order, and the same row was refused every round.'
+    cost: 'a row that could not start for as long as its step stayed long, and a refusal that pointed at the row instead of the cut'
+    rule_that_existed: 'rules SABOTAGE (a roadblock is fixed in code) and the brief check itself (every command in an order exists)'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'slotfill.short_step cuts at a space and never inside a command'
+      hook: 'the keeper builds every job order through slotfill.open_steps'
+      fail_fast: 'the order is right when it is written, not refused at the start'
+      ci_test: 'tests/test_slotfill_stepcut.py::test_a_long_step_is_cut_before_the_command_it_would_split'
+      mutation: 'tests/slotfill_stepcut_mutations.yaml'
+      signature: 'n/a: the refusal names a different piece each time'
+    every_project:
+    - fieldkit
+    ships_in: '0.12.4'
+    status: barrier-built
