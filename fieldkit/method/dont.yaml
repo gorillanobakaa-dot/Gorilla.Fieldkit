@@ -2996,3 +2996,8 @@ rules:
     cost: "2026-12-29 08:30, release 0.12.4: the telemetry stage failed on files under .claude/worktrees and wt-net (other branches); the release stood still and a repair job was started for clutter."
     do: "core.telemetry skips a folder only when both git pointers agree it is a linked work folder of this repository (_linked_worktree); a copied or stale folder is still scanned; a line that only names a folder carries a telemetry-ok mark with its reason."
     proof: "tests/telemetry_worktree_mutations.yaml"
+  - id: ci.a-status-check-exits-nonzero-when-its-subject-failed
+    dont: "Name a status command as a cookbook step's check when it prints a failed stage and still exits 0."
+    cost: "2026-12-29, release 0.12.4: `cookbook done` moved R1 to R2 because `emerge status` exited 0 while the privacy stage had failed."
+    do: "fieldkit emerge status exits 3 when last-report.json says ok is false (emerge._status); a check of a step reads the exit code, so a status used as a check must set it."
+    proof: "tests/test_g19_543_emerge_status_exit.py"
