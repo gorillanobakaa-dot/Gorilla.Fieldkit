@@ -31,3 +31,21 @@ def test_ready_without_a_known_row_still_reads_the_pull_request():
             asked.append(n)
             return {"headRefName": "b", "headRefOid": "b" * 40, "state": "MERGED"}
     assert train.ready(None, 9, GH(), remote=True)["state"] == "not-open" and asked == [9]
+
+
+def test_a_merged_pull_request_is_asked_once_across_rounds(tmp_path, monkeypatch):
+    from fieldkit.lifecycle import keeper
+    monkeypatch.setattr(keeper, "state_dir", lambda: tmp_path)
+    asked = []
+
+    class G:
+        slug = "o/r"
+
+        def _json(self, *a):
+            asked.append(a)
+            return {"state": "MERGED", "mergeCommit": {"oid": "c" * 40}, "title": "t", "body": "", "headRefName": "x", "commits": []}
+    ports = keeper.Ports.__new__(keeper.Ports)
+    ports.gh = lambda: G()
+    first = ports._ask_pr(5)
+    second = ports._ask_pr(5)
+    assert first["merged"] and first["sha"] == "c" * 40 and second == first and len(asked) == 1
