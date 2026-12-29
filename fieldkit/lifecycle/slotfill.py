@@ -145,7 +145,9 @@ def owner_answered(raw, approved=None):
     2026-12-29 11:12: five rows said "OWNER: ... (inbox N)" for up to a day after the owner had approved item N. No
     job is started for an OWNER row, nobody edited the state line, and the owner found it by asking. The approval is
     the fact; the state line is a note about it. A row with no number, or with one item not approved, waits as before."""
-    ns = INBOX_N.findall(raw or "")
+    from .. import planrows
+    owner = _word(planrows._unquoted((raw or "").strip())) == "OWNER"   # a PARKED or HELD row is never opened by an approval
+    ns = INBOX_N.findall(raw or "") if owner else []
     ok = approved or inbox_approved
     return ns if ns and all(ok(int(n)) for n in ns) else []
 
@@ -157,7 +159,7 @@ def row_of_text(row_id, txt):
     head, body = (m.group(1), m.group(2)) if m else ("", txt)
     st = re.search(r"^state:\s*(.*)$", head, re.M)
     what = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
-    yes = owner_answered(st.group(1)) if st and _word(planrows._unquoted(st.group(1).strip())) == "OWNER" else []
+    yes = owner_answered(st.group(1)) if st else []
     if yes:                                            # the row is read as open work; the job is told why in its first line
         st, what = re.match(r"(.*)", "OPEN"), OWNER_YES.format(ns=", ".join(yes)) + what
     wt = re.search(r"^waits:[ \t]*(\d{4}-\d\d-\d\d|release)[ \t]*$", head, re.M)   # G19.501: a row that only waits for a date

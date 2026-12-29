@@ -21,6 +21,6 @@
   why: "a row opens though one of its inbox items is not approved"
   tests: tests/test_row_rechecked_before_start.py
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ['if st and _word(planrows._unquoted(st.group(1).strip())) == "OWNER" else []', 'if st else []']
+  swap: ['    ns = INBOX_N.findall(raw or "") if owner else []', '    ns = INBOX_N.findall(raw or "")']
   why: "a row the owner parked is opened by an old approval it names"
   tests: tests/test_row_rechecked_before_start.py
