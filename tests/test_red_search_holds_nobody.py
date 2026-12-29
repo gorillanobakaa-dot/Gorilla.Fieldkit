@@ -19,6 +19,7 @@ def _run_with_outsiders(w, monkeypatch, members, outsiders):
 
     def collect(g, p=None, m=None, only=None):
         c = _collect(g)
+        c["take"] = [x for x in c["take"] if x["pr"] < 100]     # the real collect leaves out the queue's own batch pull requests
         if not first["done"]:                       # the run's first look: the outsiders are not green yet
             first["done"] = True
             c["take"] = [x for x in c["take"] if x["pr"] <= members]
@@ -85,3 +86,25 @@ def test_after_a_dropped_culprit_the_outsiders_are_open_with_the_rest(world, mon
     r, seen = _run(w, monkeypatch, 6, 3)
     assert {7, 8, 9} <= set(r["merged"]) and [d["pr"] for d in r["dropped"]] == [1], r
     assert batch.read_journal(w["repo"]) and any(x.get("kind") == "half-ahead" for x in batch.read_journal(w["repo"]))
+
+
+def _members(*nums):
+    return [{"pr": n} for n in nums]
+
+
+def test_rest_groups_after_a_dropped_culprit_put_the_outsiders_beside_the_rest(monkeypatch):
+    """The dropped-culprit path itself: 4 members are left at level 1 and 3 changes turned green meanwhile."""
+    monkeypatch.setattr(batch, "newly_green", lambda *a: _members(7, 8, 9))
+    rest = _members(2, 3, 4, 5)
+    groups = batch._rest_groups(None, None, POL, 20, None, {}, rest, 1)
+    assert [(len(g), lv) for g, lv in groups] == [(3, 1), (4, 1)], groups      # outsiders AND rest, the same level
+    assert groups[0][0] == _members(7, 8, 9) and groups[1][0] == rest
+
+
+def test_open_halves_opens_groups_of_every_level_not_only_the_first_level(monkeypatch):
+    """After a second split the queue is [4,5,6] at level 1, then [7,8,9] [1] [2,3] at level 2: all are opened now."""
+    opened = []
+    monkeypatch.setattr(batch, "open_half", lambda repo, gh, ahead, queue, lv, *a: opened.append((tuple(m["pr"] for m in queue[0][0]), lv)))
+    queue = [(_members(4, 5, 6), 1), (_members(7, 8, 9), 2), (_members(1), 2), (_members(2, 3), 2)]
+    batch.open_halves(None, None, {}, queue, 1, None, "main", POL, {})
+    assert opened == [((4, 5, 6), 1), ((7, 8, 9), 2), ((1,), 2), ((2, 3), 2)], opened
