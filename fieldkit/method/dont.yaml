@@ -91,7 +91,7 @@ rules:
   # ---- hooks and loops ------------------------------------------------------------------------------------------
   - id: loop.a-shortened-line-never-splits-a-command
     dont: "Shorten a line of a job order by a plain cut at N characters."
-    cost: "2026-12-29: row G19.475's step was cut to `fieldkit ins`, the order was refused as naming a command that does not exist, twice per round, and the row could not start while 8 job places stood empty; the refusal read like a bad row, not like a bad cut."
+    cost: "2026-12-29: row G19.475's step was cut in the middle of the command `fieldkit installed live --list`, the order was refused as naming a command that does not exist, twice per round, and the row could not start while 8 job places stood empty; the refusal read like a bad row, not like a bad cut."
     do: "slotfill.short_step cuts at a space and takes a whole `command` out when the cut falls inside it; the row file keeps the whole step."
     proof: "tests/slotfill_stepcut_mutations.yaml"
   - id: loop.pay-for-the-laptop-not-for-yours

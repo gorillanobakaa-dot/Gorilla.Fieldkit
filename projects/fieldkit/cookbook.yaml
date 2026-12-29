@@ -1091,6 +1091,7 @@ procedures:
     steps:
       - {id: O1, does: "Read the refusal in the keeper's status, open the job order it names at the line it names, and when the command there is a cut-off piece of a longer one, repair the function that shortened the line, never the row.",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_slotfill_stepcut.py]}
+  - id: github-refuses-the-log-of-a-red-run
     title: "GitHub hands out no log for a red run and the failed test has no name"
     steps:
       - {id: L1, does: "Run the red-main report and download the saved record it names for the failed test machine, then read the test file in reuse.json and the passed tests in proof.json; the test that is missing failed.",

@@ -148,7 +148,7 @@ def open_steps(body):
 
 def short_step(line, limit=200):
     """A step line for the job order, at most `limit` characters, cut at a space and never inside a `command`:
-    2026-12-29 row G19.475 was cut to "`fieldkit ins", the order was refused as naming a command that does not
+    2026-12-29 row G19.475 was cut in the middle of a command name, the order was refused as naming a command that does not
     exist, and the row could not start (G19.539)."""
     if len(line) <= limit:
         return line

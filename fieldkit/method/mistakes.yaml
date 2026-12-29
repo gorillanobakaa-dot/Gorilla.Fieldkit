@@ -596,7 +596,7 @@ entries:
     status: barrier-built
   - id: a-job-order-was-cut-inside-a-command
     seen:
-    - '2026-12-29 02:36 keeper round: row G19.475 not started, BriefRefused: line 47 names the command fieldkit ins, which does not exist; 1 of 8 job places busy'
+    - '2026-12-29 02:36 keeper round: row G19.475 not started, BriefRefused: line 47 names half a command name (the step was cut inside `fieldkit installed live --list`), which does not exist; 1 of 8 job places busy'
     what_happened: 'The job order lists a row''s open steps, each cut at 200 characters; the cut fell inside a command in backticks, the order check read the piece as a command and refused the order, and the same row was refused every round.'
     cost: 'a row that could not start for as long as its step stayed long, and a refusal that pointed at the row instead of the cut'
     rule_that_existed: 'rules SABOTAGE (a roadblock is fixed in code) and the brief check itself (every command in an order exists)'
