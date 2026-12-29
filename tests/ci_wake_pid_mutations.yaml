@@ -1,0 +1,8 @@
+# Rules the ci-wait marker must hold (G19.499 step 5):
+#   fieldkit mutate --plan tests/ci_wake_pid_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ci_wake.py
+- file: fieldkit/method/ci_wake.py
+  swap:
+  - '    return bool(alive(m.get("pid"))) and not (alive is pid_alive and number_reused(m))'
+  - '    return bool(alive(m.get("pid")))'
+  why: G19.499 a process number given to a later program is no running ci-wait
+  tests: [tests/test_ci_wake.py::test_a_wait_marker_whose_number_went_to_a_later_program_is_no_running_wait]
