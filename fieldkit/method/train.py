@@ -1265,7 +1265,7 @@ def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
             return "pending", "GitHub could not be reached until the wait's time limit"
         if pr.get("state", "OPEN") != "OPEN" or pr["headRefOid"] != head:
             return "pr-changed", f"PR now reads {pr.get('state')} at {pr['headRefOid'][:10]}"
-        state, why = _shared_or(gh, head, pr.get("baseRefName") or "main", state, why)
+        state, why = _shared_or(gh, head, pr, state, why)
         if state in ("green", "red", "main-red"):
             return state, why
         stuck = _stuck(pr, n, state, head, start, clock)
@@ -1283,11 +1283,11 @@ def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
         waited = True
 
 
-def _shared_or(gh, head, base, state, why):
+def _shared_or(gh, head, pr, state, why):
     """G19.530 step 3: a pending wait that main's own failing check already decides -> ("main-red", why), else unchanged."""
     if state != "pending":
         return state, why
-    shared = _shared_main_red(gh, head, base)
+    shared = _shared_main_red(gh, head, pr.get("baseRefName") or "main")
     return ("main-red", shared) if shared else (state, why)
 
 

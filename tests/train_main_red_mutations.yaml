@@ -2,6 +2,6 @@
 # G19.530 step 3: a batch in tests ends at once when main fails the same check (proof, not time)
 - file: fieldkit/method/train.py
   swap:
-  - '        shared = _shared_main_red(gh, head, pr.get("baseRefName") or "main") if state == "pending" else ""'
-  - '        shared = ""'
+  - '    return ("main-red", shared) if shared else (state, why)'
+  - '    return (state, why)'
   why: a batch in tests waits out the whole run on a main that already fails its check
