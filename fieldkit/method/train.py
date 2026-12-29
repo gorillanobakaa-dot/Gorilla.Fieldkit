@@ -1265,11 +1265,9 @@ def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
             return "pending", "GitHub could not be reached until the wait's time limit"
         if pr.get("state", "OPEN") != "OPEN" or pr["headRefOid"] != head:
             return "pr-changed", f"PR now reads {pr.get('state')} at {pr['headRefOid'][:10]}"
-        if state in ("green", "red"):
+        state, why = _shared_or(gh, head, pr.get("baseRefName") or "main", state, why)
+        if state in ("green", "red", "main-red"):
             return state, why
-        shared = _shared_main_red(gh, head, pr.get("baseRefName") or "main") if state == "pending" else ""
-        if shared:                                      # G19.530 step 3: main fails the same check: end it now
-            return "main-red", shared
         stuck = _stuck(pr, n, state, head, start, clock)
         if stuck:
             return stuck
@@ -1283,6 +1281,14 @@ def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
         else:
             sleep(max(0, min(30, remaining)))
         waited = True
+
+
+def _shared_or(gh, head, base, state, why):
+    """G19.530 step 3: a pending wait that main's own failing check already decides -> ("main-red", why), else unchanged."""
+    if state != "pending":
+        return state, why
+    shared = _shared_main_red(gh, head, base)
+    return ("main-red", shared) if shared else (state, why)
 
 
 def _shared_main_red(gh, head, base):
@@ -1532,6 +1538,12 @@ def kept_hint(head):
             "--pattern 'output-*' --pattern 'fieldkit-pytest-*' -D FOLDER; ")
 
 
+NOT_GREEN_NEXT = {   # what the next step is, by the state a wait ended in (G19.530 step 3: main-red is not this change's fault)
+    "main-red": "main is red on the same check: fix main first (fieldkit ci mainred), then ci-wait {n} again",
+    "timeout": "CI did not finish in time; run ci-wait again in the background",
+}
+
+
 def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.monotonic, inbox=None, runner=None):
     """O4: wait once for the PR head's CI verdict; on red the failed log tail, on green (with merge) the merge proven by
     the PR's state, not gh's exit code. STRIKES (limit 3, 2026-11-16): only the branch's OWN red is a round; LIMIT rounds
@@ -1634,12 +1646,9 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
     if state == "no-ci":
         return dict(r, ok=False, state="no-ci", why=why,
                     next=f"read why no workflow started (fk gh pr {n}); waiting longer will not start one")
-    if state == "main-red":                             # G19.530 step 3: not this change's fault, nothing counted
-        return dict(r, ok=False, state="main-red", why=why,
-                    next=f"main is red on the same check: fix main first (fieldkit ci mainred); ci-wait {n} again then")
     if state != "green":
-        return dict(r, ok=False, state="timeout" if state == "pending" else state,
-                    next="CI did not finish in time; run ci-wait again in the background")
+        return dict(r, ok=False, state="timeout" if state == "pending" else state, why=why,
+                    next=NOT_GREEN_NEXT.get(state, NOT_GREEN_NEXT["timeout"]).format(n=n))
     if not merge:
         return dict(r, ok=True, next=f"merge: fieldkit ship ci-wait {n} --merge")
     base = pr.get("baseRefName") or "main"
