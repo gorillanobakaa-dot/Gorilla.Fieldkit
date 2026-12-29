@@ -1784,6 +1784,16 @@ def _idle_ladder(msg, now):
         pass
 
 
+def full_machine_note(read=None):
+    """G19.518 step 4: a free place that starts nothing may be a full processor: say it, with the live number. "" when it has room."""
+    try:
+        from . import routing
+        why = routing.held_to_one(*(read() if read else (routing.MACHINE(), routing.load()["parallel"])))
+    except Exception:  # noqa: BLE001 - no reading: no claim
+        return ""
+    return f" The computer is full now ({why}): no new job starts beside a running one." if "processor" in why else ""
+
+
 def _idle_repeats(p, st, ctx, msg):
     """W54: -> (reason, how often this reason was said, msg with the count when it repeats)."""
     why = idle_reasons(p, st, ctx) or "queue is empty"
@@ -1814,6 +1824,7 @@ def _idle(p, st, ctx, cfg=None):
     rows, blank = len(startable(allrows)), [r["row"] for r in undefined(allrows)]
     msg = (f"SLOTS IDLE (keeper): a job slot is free, {rows} plan row(s) are open and nothing could be started "
            f"({idle_reasons(p, st, ctx) or 'queue is empty'}): fill the slots (`fk queue`)."
+           + full_machine_note()
            + (f" {len(blank)} open row(s) have no definition and are never started: {', '.join(blank[:12])}." if blank else ""))
     stuck = stuck_rows(p, st)
     if stuck:
@@ -2122,12 +2133,39 @@ def _judged_once(p, row, rec, n):
     return m
 
 
+def _every_step_done(p, row):
+    """True when the row's file on main lists numbered steps, none open, and is not DONE yet."""
+    from .. import planrows
+    repo = Path(getattr(p, "repo", "") or ".")
+    try:
+        text = git_main_text(repo, repo / planrows.FOLDER / f"{row}.md") or ""
+    except OSError:
+        return False
+    r = row_of_text(row, text)
+    return bool(text) and not r["open"] and r["state"] != "DONE" and bool(re.search(r"^\s*\d+\.\s*DONE\b", text, re.M))
+
+
+def close_finished_answered(p, pend, st, ctx):
+    """G19.539 step 3: a row whose last job answered "nothing left to do" and whose own file lists numbered steps with
+    none open is closed here (marked DONE in its file, shipped by the pull request), not left to wait for a change in
+    its text. The row file is the proof; a file with no numbered step proves nothing and stays."""
+    from . import keeper
+    out = []
+    for row, rec in list((st.get("rows") or {}).items()):
+        if rec.get("answered_job") and not rec.get("closed") and _every_step_done(p, row):
+            cell = f"DONE ({ctx['now']}: every step of the row file is DONE; job {rec['answered_job']} found nothing left)"
+            if _mark_done(p, pend, row, "", cell):
+                rec.update(closed=ctx["now"], kind="done")
+                out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: every step DONE in its file, closed", True))
+    return out
+
+
 def rule_plan_flip(p, cfg, st, ctx):
     """A keeper job from a plan row that ended with a MERGED PR: DONE + PR + merge commit into the plan row, counts redone."""
     from . import keeper
     from . import batchrows, rowproof
-    out = []
     pend = _Pending(p)
+    out = close_finished_answered(p, pend, st, ctx)
     was = {row: dict(rec) for row, rec in (st.get("rows") or {}).items()}   # a refused shipment puts these back
     for row, rec in list((st.get("rows") or {}).items()):
         if not rec.get("job") or (rec.get("closed") and rec.get("kind") != "nopr") or rec.get("evidence_checked"):
