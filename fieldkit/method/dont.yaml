@@ -515,7 +515,7 @@ rules:
     dont: "Write 'OpenCode' alone for the owner's coding agent in a report, brief or text a person reads."
     cost: "2026-12-24: the owner ordered the full name every time; the bare word names the upstream project, a different program."
     do: "Write 'Gorilla OpenCode'. The upstream project is named only as upstream."
-    proof: "open: no program yet finds the bare word in reports; `fieldkit sitrep check` is the place to add it"
+    proof: "tests/test_bare_opencode_scan.py"
   - id: code.every-change-says-its-lines
     dont: "Add code without saying how many lines the change adds and removes."
     cost: "2026-12-17 to 2026-12-23: the code grew from 296,085 to 331,889 lines (12 %) in six days while trimming was the order; of 15 trim rows 4 were done. No report carried the count until the owner asked."
