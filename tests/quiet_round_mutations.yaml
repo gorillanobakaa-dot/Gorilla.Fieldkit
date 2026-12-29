@@ -112,8 +112,8 @@
   why: "a branch that has an upstream is never fetched again"
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - "        fresh = dict(ctx, prs=p.prs())"
-  - "        p.prs()\n        fresh = dict(ctx, prs=p.prs())"
+  - "        fresh = dict(ctx, prs=_between_prs(p, ctx))"
+  - "        p.prs()\n        fresh = dict(ctx, prs=_between_prs(p, ctx))"
   why: "one look between the rules reads the open list twice"
 - file: fieldkit/lifecycle/keeper.py
   swap:
