@@ -7,6 +7,7 @@ hook adapter shares it (room.py marks, claude_hook.py and toolrouter-style calle
 import json
 import os
 import re
+import sys
 from pathlib import Path
 
 OVERRIDE = "override answer-first"                       # the command that lifts the gate
@@ -16,7 +17,8 @@ WORDS = "Answer the person now, then go on: write your answer to their question 
 
 def _mark_file(session):
     # the same folder as hardlines.STATE, read here so an allowed call never imports hardlines (and its plan readers)
-    state = os.environ.get("FIELDKIT_AUTOPILOT_STATE") or (Path.home() / ".fieldkit" / "autopilot")
+    loaded = sys.modules.get("fieldkit.autopilot.hardlines")      # already loaded: its STATE (a test or a caller may set it)
+    state = loaded.STATE if loaded else os.environ.get("FIELDKIT_AUTOPILOT_STATE") or (Path.home() / ".fieldkit" / "autopilot")
     return Path(state) / "answerfirst" / (re.sub(r"[^\w.-]", "_", str(session)) + ".json")
 
 
