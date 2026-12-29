@@ -3061,3 +3061,8 @@ rules:
     cost: "2026-12-27 audit W105: a hold stopped every push and the refusal named only Zero, a wait only one reader can end; the owner kept the order (inbox 742), so only the words change."
     do: "A live hold keeps refusing word for word and says who may lift it (Zero or the owner) and the exact command: fieldkit brevity resume (fk resume). A model never lifts it on its own."
     proof: "tests/test_brevity.py"
+  - id: data.a-foreign-commit-is-named-not-refused-silently
+    dont: "Refuse a release on a must-include commit that this repository does not know, when the row says it belongs to another repository, or pass it without a word."
+    cost: "2026-12-29, release 0.12.4: 12 rows named Gorilla OpenCode commits; the check failed them as not in the release, although they were never Fieldkit's to ship."
+    do: "mustinclude._row_failures: an unknown commit on a row whose text says another repository is said as skipped 'other repository, not checked here'; any other unknown commit still refuses."
+    proof: "tests/test_mustinclude.py"
