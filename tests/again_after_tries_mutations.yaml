@@ -22,3 +22,15 @@
   swap: ["    return head == mine[\"look_head\"] and not _what_changed(p, r, mine, row_mark(p, r), head)", "    return False"]
   why: after a day an unchanged row burns a try though its reason says it waits for main
   tests: tests/test_again_after_tries.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["{\"tries\": MAX_TRIES - 1, \"moved_n\": n + 1, \"moved_day\": day}", "{\"tries\": 0, \"moved_n\": n + 1, \"moved_day\": day}"]
+  why: a moved main gives a hopeless row four jobs again instead of one
+  tests: tests/test_again_after_tries.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    return None if n >= MOVED_A_DAY else", "    return None if False else"]
+  why: a row is started after every move of main with no bound for the day
+  tests: tests/test_again_after_tries.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    n = mine.get(\"moved_n\", 0) if mine.get(\"moved_day\") == day else 0", "    n = mine.get(\"moved_n\", 0)"]
+  why: the count of yesterday holds the row today
+  tests: tests/test_again_after_tries.py
