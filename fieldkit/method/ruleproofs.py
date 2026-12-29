@@ -61,14 +61,15 @@ def new_rules_gate(root):
     """Push gate (row G19.544, step 3): a don't rule new on this branch has a proof file that exists, never `open:`.
     -> "" or the findings. Old rules keep their `open:` until step 2 gives them a check."""
     import subprocess
+    from ..proc import run
     from .mistakes import dont_load
     root = Path(root)
     f = root / "fieldkit/method/dont.yaml"
     if not f.is_file():
         return ""
     try:
-        old = subprocess.run(["git", "-C", str(root), "show", "origin/main:fieldkit/method/dont.yaml"],
-                             capture_output=True, text=True, encoding="utf-8", timeout=30)
+        old = run(["git", "-C", str(root), "show", "origin/main:fieldkit/method/dont.yaml"],
+                             capture_output=True, text=True, encoding="utf-8", moving=True)
     except (OSError, subprocess.SubprocessError):
         return ""
     if old.returncode:
