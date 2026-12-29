@@ -72,6 +72,13 @@ def _last_ok(p):
         return True
 
 
+def _status(state_dir):
+    for name in ("last-report.json", "overhead.json"):
+        p = state_dir / name
+        print(p.read_text(encoding="utf-8") if p.is_file() else f"{name}: none yet")
+    return 0 if _last_ok(state_dir / "last-report.json") else 3
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
     ap = argparse.ArgumentParser(prog="fieldkit emerge", description=__doc__,
@@ -138,10 +145,7 @@ def main(argv=None):
             print(json.dumps(rep, indent=1, default=str))
         return 0 if rep["ok"] else (2 if rep.get("refused") else 3)
     if a.action == "status":
-        for name in ("last-report.json", "overhead.json"):
-            p = r.state_dir / name
-            print(p.read_text(encoding="utf-8") if p.is_file() else f"{name}: none yet")
-        return 0 if _last_ok(r.state_dir / "last-report.json") else 3
+        return _status(r.state_dir)
     if a.action == "manifest":
         man, bad = {}, 0
         for s in r.sources:
