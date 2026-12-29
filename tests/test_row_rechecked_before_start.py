@@ -528,10 +528,11 @@ def test_g19_548_a_refused_group_is_asked_again_row_by_row(env, monkeypatch):
     rows = "".join(f"| R{i} | Fieldkit | TODO | {i} | Row {i} |\n" for i in range(1, 4))
     env.status.write_text(("| Row | Repository | State | Line | What |\n|---|---|---|---|---|\n") + rows, encoding="utf-8")
     env.free = 1
-    real = env.start
+    real, asked = env.start, []
 
     def start(brief, **kw):
-        if brief.name == "row-R1-R2-R3.md":      # the group is refused because of R2
+        if brief.name.count("-R") > 1:               # a group brief names several rows
+            asked.append(brief.name)
             raise ValueError("brief refused because of R2")
         return real(brief, **kw)
     env.start = start
@@ -539,5 +540,6 @@ def test_g19_548_a_refused_group_is_asked_again_row_by_row(env, monkeypatch):
     monkeypatch.setattr(slotfill, "waits_parked", lambda *a, **k: "")
     st = {"rows": {}, "queue": [], "done": []}
     slotfill.rule_slot_fill(env, cfg["rules"]["slot_fill"], st, {"now": NOW + 60, "led": {}, "actions": [], "own": {}})
+    assert asked, "the case is there: a group brief was refused"
     assert [b.name for b, _ in env.started] == ["row-R1.md"], "the refused group is split and the first row starts alone"
     assert not any(v.get("refused") for v in st["rows"].values()), "no row is marked refused for the group's sake"
