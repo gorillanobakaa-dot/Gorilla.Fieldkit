@@ -234,6 +234,35 @@ def dont_brief(text, path=None):
                        "this harness; a change that does one of these is sent back):") if areas else ""
 
 
+_FILE_WORD = re.compile(r"[\w./-]+\.(?:py|yaml|yml|md|sh|ps1|rs|json)\b")
+_VERB_WORD = re.compile(r"\b(?:fieldkit|fk)\s+([a-z][\w-]+(?:\s+[a-z][\w-]+)?)")
+
+
+def rule_at(text, rules=None):
+    """-> `RULE id: its do line` for the one don't rule that names the file or command in `text`, else "" (G19.562).
+    A refusal or warning shows it at the moment of the action, so nobody reads the whole list first. The longest
+    token (path, file stem, `ship push`) found in a rule's id, dont or do line wins; no token found, no rule."""
+    try:
+        text = str(text or "").replace("\\", "/")
+        toks = set()
+        for f in _FILE_WORD.findall(text):
+            base = f.rsplit("/", 1)[-1]
+            toks.update({f, base, base.rsplit(".", 1)[0]})
+        for v in _VERB_WORD.findall(text):
+            toks.add(v)
+            toks.add(v.split()[0] if len(v.split()[0]) > 6 else v)
+        toks = {t.lower() for t in toks if len(t) >= 6}
+        best, size = None, 0
+        for r in dont_load() if rules is None else rules:
+            hay = " ".join(str(r.get(k) or "") for k in ("id", "dont", "do")).lower()
+            for t in toks:
+                if len(t) > size and t in hay:
+                    best, size = r, len(t)
+        return f"RULE {best['id']}: {best['do']}" if best else ""
+    except Exception:  # noqa: BLE001 - a hint never stops a refusal
+        return ""
+
+
 def dont_lines(words=(), rules=None):
     """The list as a person or a small model reads it: one line per rule, or the whole rule when WORDS pick a few."""
     from fieldkit.ui import layout

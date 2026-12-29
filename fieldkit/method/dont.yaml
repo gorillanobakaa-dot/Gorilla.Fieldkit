@@ -3076,3 +3076,8 @@ rules:
     cost: "2026-12-27 and 2026-12-29, G19.218: a fake ctypes reached the window watch; the test worker overflowed its stack and the shard waited for 36 minutes, unnamed."
     do: "fieldkit/hog/flash.py binds ctypes and wintypes at import; a test fakes sys.modules and checks the watch still holds the real module."
     proof: "tests/test_hog_flash.py"
+  - id: message.a-refusal-names-the-rule-that-applies
+    dont: "Refuse or warn about a file or command and leave the reader to find the matching don't rule in the whole list."
+    cost: "2026-12-29: 400+ rules; a push refusal named a gate and a fix but never the rule behind it (plan row G19.562)."
+    do: "mistakes.rule_at(text) gives `RULE id: do line` for the rule that names the file or command; the push refusal (shippreflight) and the tool router's refusal append it."
+    proof: tests/test_g19_562_rule_at_action.py
