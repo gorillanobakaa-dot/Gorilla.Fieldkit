@@ -5,8 +5,10 @@ from tests.test_batch import POL, git, world  # noqa: F401
 from tests.test_batch_prepared import RUN, _no_build, _tested_batch
 
 
-def test_a_change_green_after_prepared_is_in_the_opened_bundle(world):
+def test_a_change_green_after_prepared_is_in_the_opened_bundle(world, monkeypatch):
     w, gh, repo = world, world["gh"], world["repo"]
+    # no draft pull request (two bundles already in tests): only then is the head free to take late changes
+    monkeypatch.setattr(batch, "_open_prepared", lambda *a, **k: 0)
     n, b = _tested_batch(w)
     assert batch.prepare_next(repo, gh, POL, push=w["push"])["state"] == "prepared"
     w["pr"](5, "feat/e", card="e.txt")                      # green after "prepared", before the bundle opens
@@ -17,8 +19,10 @@ def test_a_change_green_after_prepared_is_in_the_opened_bundle(world):
     assert used[-1]["late"] == [5]
 
 
-def test_a_late_change_that_conflicts_is_left_out_and_named(world):
+def test_a_late_change_that_conflicts_is_left_out_and_named(world, monkeypatch):
     w, gh, repo = world, world["gh"], world["repo"]
+    # no draft pull request (two bundles already in tests): only then is the head free to take late changes
+    monkeypatch.setattr(batch, "_open_prepared", lambda *a, **k: 0)
     n, b = _tested_batch(w)
     batch.prepare_next(repo, gh, POL, push=w["push"])
     w["pr"](5, "feat/e", card="e.txt")
