@@ -1377,6 +1377,8 @@ def _apart(repo, gh, pol, max_n, only, rep, groups, level):
     With 1 or 2 members left in the search they join the first group instead of leaving a row of one-member bundles.
     2026-12-29 14:01-14:45: a red bundle was searched one member at a time while 17 to 18 green changes waited.
     groups: [(members, level)] -> the same list with the outsiders added."""
+    if not level:                                      # the first level already took them (newly_green in the rebuilt rest)
+        return groups
     few = sum(len(g) for g, _ in groups) <= 2
     new = newly_green(repo, gh, pol, max_n, only, rep, groups[0][0] if few else [])
     if not new:
@@ -1384,16 +1386,20 @@ def _apart(repo, gh, pol, max_n, only, rep, groups, level):
     return [(groups[0][0] + new, level)] + groups[1:] if few else [(new, level)] + groups
 
 
+def _rest_groups(repo, gh, pol, max_n, only, rep, rest, splits):
+    """G19.568: the members left after a culprit was dropped, as the groups to queue at their level: at level 0 they take the
+    newly green changes themselves, deeper they get the outsiders beside them (_apart)."""
+    mine = [(rest + ([] if splits else newly_green(repo, gh, pol, max_n, only, rep, rest)), splits)]
+    return _apart(repo, gh, pol, max_n, only, rep, mine, splits)
+
+
 def _base_head(gh, base):
     return gh.base_head(base) if hasattr(gh, "base_head") else None
 
 
 def after_ahead(ahead, queue):
-    """-> how many waiting groups, from the front, have their pull request open ahead (new groups go behind them)."""
-    n = 0
-    while n < len(queue) and ahead.get(_key(queue[n][0])):
-        n += 1
-    return n
+    """-> 1 when the first waiting group has its pull request open ahead (new groups go behind it), else 0."""
+    return int(bool(queue and ahead.get(_key(queue[0][0]))))
 
 
 def _red_ahead(gh, hit):
@@ -1888,8 +1894,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         rest = [m for m in members if m["pr"] != bad["pr"]]
         if rest:
             at = after_ahead(ahead, queue)
-            mine = [(rest + ([] if splits else newly_green(repo, gh, pol, max_n, only, rep, rest)), splits)]
-            queue[at:at] = _apart(repo, gh, pol, max_n, only, rep, mine, splits) if splits else mine
+            queue[at:at] = _rest_groups(repo, gh, pol, max_n, only, rep, rest, splits)
     settle_ahead(repo, gh, rep, ahead)
     for s in [s for s in stopped if s.get("twice")]:
         if rep["merged"]:           # the others passed that test on the same main: alone with it, red twice, it is this PR's
