@@ -315,3 +315,12 @@ def test_the_session_list_shows_who_works_first_and_counts_the_silent(monkeypatc
     monkeypatch.setattr(brevity, "hold_text", lambda: "")
     brevity.main(["sitrep", "all"])
     assert "(4 read from disk" in capsys.readouterr().out      # endex all acts on the folded ones too
+
+
+def test_g19_290_a_hold_whose_writer_is_gone_lets_the_push_go(monkeypatch):
+    from fieldkit.core import proc
+    monkeypatch.setattr(proc, "create_time", lambda pid, how=None: 1000.0)
+    brevity.hold("stop", pid=2_000_000_001)
+    assert "stop" in brevity.hold_gate() and "fk resume" in brevity.hold_gate()   # writer lives: refuses
+    monkeypatch.setattr(proc, "create_time", lambda pid, how=None: None)         # writer gone
+    assert brevity.hold_gate() is None and brevity.hold_state() is None
