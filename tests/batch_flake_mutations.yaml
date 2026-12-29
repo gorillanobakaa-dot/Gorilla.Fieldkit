@@ -1,10 +1,10 @@
 #   fieldkit mutate --plan tests/batch_flake_mutations.yaml -- python -m pytest -q -x tests/test_g19_566_flake.py
 - file: fieldkit/method/batch.py
-  swap: ['if len(e["bundles"]) < 2 or e["told"]:', 'if e["told"]:']
+  swap: ['if len(e["bundles"]) > 1 and not e["told"] and', 'if not e["told"] and']
   why: one bundle alone is told as a flake
   tests: [tests/test_g19_566_flake.py::test_a_flake_in_two_bundles_is_told_once_by_name]
 - file: fieldkit/method/batch.py
-  swap: ['if len(e["bundles"]) < 2 or e["told"]:', 'if len(e["bundles"]) < 2:']
+  swap: ['if len(e["bundles"]) > 1 and not e["told"] and', 'if len(e["bundles"]) > 1 and']
   why: the same flake is told again at every bundle
   tests: [tests/test_g19_566_flake.py::test_a_flake_in_two_bundles_is_told_once_by_name]
 - file: fieldkit/method/batch.py

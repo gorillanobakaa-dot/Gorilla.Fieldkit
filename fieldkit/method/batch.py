@@ -1156,6 +1156,15 @@ def _flakes_read(repo, today):
     return {k: v for k, v in (seen if isinstance(seen, dict) else {}).items() if day(v.get("day", today)) > day(today) - 7 * 86400}
 
 
+def _flake_entry(seen, t, n, today):
+    """-> the day's entry of test T with bundle N added; a new day starts it again."""
+    e = seen.get(t)
+    if not e or e.get("day") != today:
+        e = seen[t] = {"bundles": [], "day": today, "told": False}
+    e["bundles"] += [n] * (n not in e["bundles"])
+    return e
+
+
 def flake_seen(repo, n, first, second, tell=None, today=None):
     """G19.566 step 3: a test that failed on the first run of a bundle and passed on its re-run is a flake; the journal
     wrote "flake" and nobody was told. A test that does it in two bundles of one day is said to Zero once, by name,
@@ -1163,10 +1172,7 @@ def flake_seen(repo, n, first, second, tell=None, today=None):
     today = today or time.strftime("%Y-%m-%d")
     seen, told = _flakes_read(repo, today), []
     for t in sorted(set(failing_files(first or [])[1]) - set(failing_files(second or [])[1])):
-        e = seen.get(t)
-        if not e or e.get("day") != today:
-            e = seen[t] = {"bundles": [], "day": today, "told": False}
-        e["bundles"] += [n] * (n not in e["bundles"])
+        e = _flake_entry(seen, t, n, today)
         text = (f"MERGE QUEUE FLAKE: {t} failed and then passed in bundles {', '.join('#' + str(b) for b in e['bundles'])} today. "
                 "A timing test that flakes is a measurement to read, not a run to repeat.")
         if len(e["bundles"]) > 1 and not e["told"] and (tell(text) if tell else _tell_zero(repo, text)):
