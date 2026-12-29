@@ -1206,7 +1206,10 @@ class Ports(HookPorts):
         if str(n) in kept:
             return kept[str(n)]
         g = self.gh()
-        r = g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,mergeCommit,title,body,headRefName,commits") or {}
+        from . import slotfill
+        listed = slotfill._once(("pr_closed_list",), self._closed_list) or {}   # G19.518 step 7: ONE list a round, not a view each
+        r = listed.get(int(n)) if str(n).isdigit() else None
+        r = r or g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,mergeCommit,title,body,headRefName,commits") or {}
         state = r.get("state") or ""
         out = {"merged": state == "MERGED", "state": state, "sha": (r.get("mergeCommit") or {}).get("oid") or "", "text": _pr_text(r)}
         if state in ("MERGED", "CLOSED"):
@@ -1214,6 +1217,14 @@ class Ports(HookPorts):
             with contextlib.suppress(OSError):
                 path.write_text(json.dumps(dict(list(kept.items())[-self.PR_FINAL_KEEP:])), encoding="utf-8", newline="\n")
         return out
+
+    CLOSED_LIST = 150              # newest finished pull requests read in one call; older ones are asked alone
+
+    def _closed_list(self):
+        g = self.gh()
+        rows = g._json("pr", "list", "-R", g.slug, "--state", "closed", "--limit", str(self.CLOSED_LIST),
+                       "--json", "number,state,mergeCommit,title,body,headRefName,commits")
+        return {r["number"]: r for r in rows if isinstance(r, dict) and isinstance(r.get("number"), int)} if isinstance(rows, list) else {}
 
     def run_state(self, n):
         g = self.gh()
