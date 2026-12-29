@@ -94,6 +94,12 @@ def _linked_worktree(path, root):
         return False
 
 
+def _tree_dirs(dirpath, dirnames, root):
+    """The folders of `dirpath` the scan goes into: not vendored, not generated, not another work folder."""
+    return [d for d in dirnames if d not in SKIP_DIRS and d not in SKIP_DATA_DIRS
+            and not _linked_worktree(os.path.join(dirpath, d), root)]
+
+
 def scan(root, max_bytes=2_000_000):
     """-> {"findings": [{file, line, kind, text}], "marked": [...], "files": n}. Lockfiles count (a dependency that
     ships telemetry is telemetry); vendored and generated folders are skipped by name, and this repository's own
@@ -101,8 +107,7 @@ def scan(root, max_bytes=2_000_000):
     root = Path(root)
     found, marked, n = [], [], 0
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and d not in SKIP_DATA_DIRS
-                       and not _linked_worktree(os.path.join(dirpath, d), root)]
+        dirnames[:] = _tree_dirs(dirpath, dirnames, root)
         for fn in filenames:
             p = Path(dirpath) / fn
             if p.suffix.lower() not in SOURCE_EXT or fn.lower().endswith(SKIP_DATA_SUFFIX) or fn in SKIP_FILES:

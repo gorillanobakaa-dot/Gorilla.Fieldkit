@@ -9,8 +9,8 @@
   - tests/test_core_telemetry.py
 - file: fieldkit/core/telemetry.py
   swap:
-  - "                       and not _linked_worktree(os.path.join(dirpath, d), root)]"
-  - "                       ]"
+  - "            and not _linked_worktree(os.path.join(dirpath, d), root)]"
+  - "            ]"
   why: a linked work folder of this repository is not the tree being released
   tests:
   - tests/test_core_telemetry.py
