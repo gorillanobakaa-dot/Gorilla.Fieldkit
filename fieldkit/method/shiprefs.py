@@ -73,7 +73,11 @@ BULK_LIMIT = 1_000_000
 
 def pr_index(gh, slug):
     """-> {head branch name: [PRs]} from ONE list call, or None when gh failed or the list may be cut at the limit
-    (the caller then asks branch by branch)."""
+    (the caller then asks branch by branch). A whole kept copy of the keeper answers first (lifecycle/prmirror.py)."""
+    from ..lifecycle import prmirror
+    kept = prmirror.stored_index(slug)
+    if kept is not None:
+        return kept
     out, _ = gh(["pr", "list", "-R", slug, "--state", "all", "--limit", str(BULK_LIMIT), "--json", PR_FIELDS])
     try:
         prs = json.loads(out) if out else None

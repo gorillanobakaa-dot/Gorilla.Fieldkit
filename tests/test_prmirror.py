@@ -73,3 +73,19 @@ def test_a_whole_copy_answers_none_for_a_branch_and_another_repository_is_still_
     assert jobtruth._of_branch(known, "o/r", "gone") == [] and alone == []
     assert jobtruth._of_branch(known, "o/other", "b1") == [] and len(alone) == 1
     assert jobtruth._of_branch(prmirror.known([_row(1)], "o/r", False), "o/r", "gone") == [] and len(alone) == 2
+
+
+def test_ship_status_reads_the_whole_kept_copy_and_asks_github_nothing(tmp_path):
+    # G19.511 step 5: shiprefs.pr_index (18 s on 4,000 PRs) answers from the keeper's copy
+    row = {**_row(1, "MERGED", branch="x"), "baseRefName": "main", "isCrossRepository": False}
+    prmirror.refresh(Gh([row]), "o/r", tmp_path / "m.json")
+    assert prmirror.stored_index("o/r", tmp_path / "m.json") == {"x": [row]}
+    assert prmirror.stored_index("other/r", tmp_path / "m.json") is None
+    prmirror.refresh(Gh([_row(2)]), "o/r", tmp_path / "old.json")   # rows without the base field cannot answer
+    assert prmirror.stored_index("o/r", tmp_path / "old.json") is None
+
+
+def test_pr_index_prefers_the_kept_copy(monkeypatch):
+    from fieldkit.method import shiprefs
+    monkeypatch.setattr(prmirror, "stored_index", lambda slug, p=None: {"b": [{"number": 1}]})
+    assert shiprefs.pr_index(lambda a: pytest.fail("asked GitHub"), "o/r") == {"b": [{"number": 1}]}
