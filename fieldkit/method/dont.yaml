@@ -2376,6 +2376,11 @@ rules:
     cost: "2026-12-27 15:00-15:30: a keeper round of 236 CPU-seconds rested 33 minutes. Seven of eight job places stood free with 128 plan rows open; the pass asked for at a job's end rested too. The same had happened to the merge train on 2026-12-26 (51 minutes, 10 pull requests queued) and was repaired for the train only."
     do: "A resting keeper still runs two small looks, each billed and rested under its own name: the train look and the slot look (the starters of a pass). The processor budget of the round stays. When a loop rests, list what only that loop does and ask of each: may it wait this long?"
     proof: "tests/test_keeper_train_look.py"
+  - id: ci.a-test-never-judges-the-computers-own-live-words
+    dont: "Let a test of a command's wording also judge text the command only passes on from the computer at that moment: names and command lines of running programs."
+    cost: "2026-12-29 00:55 main red for 23 minutes and 10:39 a merge batch failed: fk busy listed a running program whose command line held an old plan code, and the no-internal-codes rule failed the sweep. Random, so each time it was run again; the first time the log could not be read and the cause stayed unknown for ten hours."
+    do: "Name the command in the content table of fieldkit/ui/message_rules.yaml with the reason; every other rule still judges it. Read the kept shard log of the failed job first (gh run download RUN -n shard-log-OS-N-attempt-1)."
+    proof: "tests/message_sweep_mutations.yaml"
   - id: loop.a-job-end-refill-is-never-refused-by-a-rest
     dont: "Put a rest (a processor budget) in front of the ask a job's end makes for its free place, or in front of the look that fills free places."
     cost: "2026-12-29 07:00-10:15, from the keeper's own cost records: the ask at a job's end was refused while the round rested (schedule.run_now), and the free-place look rested up to 3 minutes for its own cost (17 minutes on 2 cores). Refills came up to 33 minutes apart; job places were used 11 to 17 percent with 50 rows open. The rule above existed and both paths had slipped past its test."

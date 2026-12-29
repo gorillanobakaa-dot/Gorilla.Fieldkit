@@ -270,6 +270,12 @@ procedures:
          run: "fieldkit ship push --tag v{v}", check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows], next: R3, enforced_by: [gate:tag-guard, ci:test_redleft.py]}
       - {id: R3, uses: github/publish, with: {tag: "v{v}"}, systems: [linux, windows], next: null}
 
+  - id: a-merge-batch-fails-on-a-test-at-random
+    title: "A merge batch or main fails on a test that passes when run again"
+    steps:
+      - {id: F1, does: "Fetch the kept log of the failed test machine and read its FAILED line and message before any second run, because a random red has a cause that the log names.",
+         uses: github/preflight, check: "fieldkit ci mainred", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_message_sweep.py]}
+
   - id: the-release-stage-fails-on-other-work-folders
     title: "A release stage fails on files of another work folder"
     steps:

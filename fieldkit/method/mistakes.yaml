@@ -666,6 +666,24 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.4'
     status: barrier-built
+  - id: ci.a-live-program-name-failed-the-sweep
+    seen:
+    - '2026-12-29 00:55 main red 23 minutes, run 52420735364 shard ubuntu 4; 10:39 batch run 52502860700 shard ubuntu 4: fk busy internal-code P53'
+    what_happened: 'the command sweep judged the names of programs running at that moment as if they were Fieldkit words; a program whose command line held an old plan code failed the test at random'
+    cost: 'main red 23 minutes at night, at least two batch reruns, and ten hours with the cause unknown because the first log could not be read'
+    rule_that_existed: 'two strikes and never diagnose the same failure twice (AGENTS.md rule 5); the red was run again without its cause'
+    why_it_was_skipped: tool-missing
+    barriers:
+      in_command: 'fieldkit/ui/message_rules.yaml content table: busy, memory, storm, procs, talkers, startup'
+      hook: 'n/a: the test runs at GitHub'
+      fail_fast: 'n/a: the test now passes for live names and still fails for a crash'
+      ci_test: 'tests/test_message_sweep.py::test_g19_546_a_live_program_name_holding_a_plan_code_fails_no_sweep'
+      mutation: 'tests/message_sweep_mutations.yaml'
+      signature: 'fieldkit/build/signatures/ci-gates.yaml already names the internal-code sweep failure'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
   - id: loop.a-free-place-waited-for-a-rest
     seen:
     - '2026-12-29 07:00-10:15 keeper cost records: refills of free places up to 33 minutes apart, places used 11 to 17 percent, 50 rows open'
