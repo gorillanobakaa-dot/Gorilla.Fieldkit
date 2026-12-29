@@ -832,3 +832,21 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.4'
     status: barrier-built
+  - id: hook.an-allowed-call-loaded-modules-it-did-not-need
+    seen:
+    - '2026-12-29 15:37 and 15:43 main red, bundles 01:39 04:06 12:40 13:53 13:59: the whole-hook timing test took 121 ms against 100 ms'
+    what_happened: 'answerfirst imported hardlines (which reads the plan and asks) just to learn a folder name, and core.heldfile imported asking at the top, so an allowed call loaded 34 modules against 29'
+    cost: 'main red for 37 minutes with nothing merged, five red bundles, several split and retested'
+    rule_that_existed: 'hook.no-walk-before-every-command (cost only)'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'toolrouter._answer_first looks at the mark folder before importing answerfirst; heldfile imports asking inside its function'
+      hook: 'n/a: the hook is the thing measured'
+      fail_fast: 'n/a: nothing is refused'
+      ci_test: 'tests/test_zero_command.py::test_an_allowed_call_loads_only_the_pinned_modules'
+      mutation: 'tests/hook_allowed_call_modules_mutations.yaml'
+      signature: 'n/a: the test names the module'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built

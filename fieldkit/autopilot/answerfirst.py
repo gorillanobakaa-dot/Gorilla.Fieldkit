@@ -15,8 +15,9 @@ WORDS = "Answer the person now, then go on: write your answer to their question 
 
 
 def _mark_file(session):
-    from . import hardlines
-    return Path(hardlines.STATE) / "answerfirst" / (re.sub(r"[^\w.-]", "_", str(session)) + ".json")
+    # the same folder as hardlines.STATE, read here so an allowed call never imports hardlines (and its plan readers)
+    state = os.environ.get("FIELDKIT_AUTOPILOT_STATE") or (Path.home() / ".fieldkit" / "autopilot")
+    return Path(state) / "answerfirst" / (re.sub(r"[^\w.-]", "_", str(session)) + ".json")
 
 
 def _entries_from(path, start=0):

@@ -1293,6 +1293,9 @@ def _breaker(call):
 def _answer_first(call):
     """G19.485: a person's question that arrived mid-work gets its words before a second tool call (answerfirst.py)."""
     try:
+        state = os.environ.get("FIELDKIT_AUTOPILOT_STATE") or os.path.join(os.path.expanduser("~"), ".fieldkit", "autopilot")
+        if not os.path.isdir(os.path.join(state, "answerfirst")) or not os.listdir(os.path.join(state, "answerfirst")):
+            return None                                  # no question is open: an allowed call imports nothing (hook.an-allowed-call-loads-no-module-it-does-not-need)
         from . import answerfirst
         return answerfirst.refusal(call) or None
     except Exception:  # noqa: BLE001 - fails open

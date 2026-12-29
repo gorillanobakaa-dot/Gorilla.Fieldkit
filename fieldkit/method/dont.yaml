@@ -3086,3 +3086,8 @@ rules:
     cost: "2026-12-27 and 2026-12-29, G19.218: a fake ctypes reached the window watch; the test worker overflowed its stack and the shard waited for 36 minutes, unnamed."
     do: "fieldkit/hog/flash.py binds ctypes and wintypes at import; a test fakes sys.modules and checks the watch still holds the real module."
     proof: "tests/test_hog_flash.py"
+  - id: hook.an-allowed-call-loads-no-module-it-does-not-need
+    dont: "Import a module at the top of a file the tool-call hook loads, or in the allowed-call road, for a case that needs it only sometimes (a question that waits, a plan to read, a prompt to ask)."
+    cost: "2026-12-29: the decision of an allowed call loaded 34 Fieldkit modules against 29 in 0.12.3 (asking, answerfirst, hardlines, plan, planrows); its timing test failed in five merge bundles and main was red 15:37-16:14 with nothing merged."
+    do: "Read the small state file with the standard library first and import the heavy module only when it says there is work; import asking inside the function that asks. tests/test_zero_command.py pins the modules an allowed call loads."
+    proof: "tests/test_zero_command.py"
