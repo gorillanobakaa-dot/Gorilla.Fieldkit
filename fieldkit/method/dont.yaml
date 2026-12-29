@@ -2966,6 +2966,11 @@ rules:
     cost: "2026-12-29 00:55 to 01:52: main was red at cf7445d0, GitHub refused the run log three times (empty, then a stream error), Zero reported the test as not known and the owner had to ask for a way around; the name stood in the failed machine's saved record all the time."
     do: "fieldkit ci mainred (and the keeper's red line) prints the command: gh run download RUN -n test-pass-OS-N-attempt-A; reuse.json files_run names the test files that machine ran, proof.json nodes the tests that passed; the missing one failed."
     proof: "tests/mainred_record_mutations.yaml"
+  - id: ci.a-wait-never-calls-green-what-github-will-refuse
+    dont: "Let a wait call a pull request green by a rule of its own while a check the base branch requires is red."
+    cost: "2026-12-29 10:51: batch PR 4381 (three plan rows) was called green by the plan-only rule on a red test check, GitHub refused the merge, the batch was closed and built again, 17 minutes of tests thrown away with 14 green changes waiting."
+    do: "train._plan_only_state compares the red checks with the required ones (gh.required_checks); a required one red ends the wait unproven, and the merge train re-runs the failed jobs once and merges on their green."
+    proof: "tests/plan_only_required_mutations.yaml"
   - id: ci.every-test-job-keeps-its-output
     dont: "Send a test to a GitHub machine that prints only to GitHub's run log, or save its files only when it passed."
     cost: "2026-12-29: about 240 test jobs kept nothing after a failure; GitHub refused the run log of a red main three times and the failed test had no name for an hour. The saving step existed since 2026-12-13, on the Windows test job alone."

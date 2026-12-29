@@ -1124,6 +1124,12 @@ procedures:
     steps:
       - {id: E1, does: "Read the failed job of the red batch, and when a whole-system script looks for words that a merged change moved to another file, point the script at the file that holds them now and let a change of that file's kind select the script (ci_e2e.hook_readers does it for git hooks).",
          run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_fastpath.py]}
+  - id: a-batch-called-green-is-refused-by-github
+    title: "The merge train says green, GitHub refuses the merge and the batch is built again"
+    steps:
+      - {id: Q1, does: "Compare the red checks of the batch with the checks the base branch requires, because a rule that calls a red green cannot merge it, and re-run the failed jobs instead of building the batch again.",
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_planonly.py]}
+
   - id: a-green-change-turns-the-batch-red-on-a-proof-list
     title: "A batch is red on one whole-tree test that the change's own tests never ran (a new proof list)"
     steps:

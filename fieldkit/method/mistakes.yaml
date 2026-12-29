@@ -630,6 +630,24 @@ entries:
     - fieldkit
     ships_in: '0.12.4'
     status: barrier-built
+  - id: ci.a-red-batch-was-called-green
+    seen:
+    - '2026-12-29 10:51 batch PR 4381, run 52502860700: test (ubuntu-latest) red, journal says ci green, merge refused by the base branch policy, batch closed 10:56'
+    what_happened: 'the plan-only rule called a red batch of three plan rows green; GitHub requires the red check, refused the merge, and the train closed the batch and built its members into the next one'
+    cost: '17 minutes of tests on three systems thrown away while 14 green changes waited; places idle alarm at 10:51'
+    rule_that_existed: 'verify the artefact, not the exit code (AGENTS.md rule 1); the wait trusted its own rule and not the checks GitHub merges by'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'fieldkit/method/train.py _plan_only_state: a required red check ends the wait unproven'
+      hook: 'n/a: the wait runs in the merge train'
+      fail_fast: 'the train re-runs the failed jobs once instead of building the batch again'
+      ci_test: 'tests/test_planonly.py::test_g19_547_a_plan_only_red_on_a_required_check_is_not_called_green'
+      mutation: 'tests/plan_only_required_mutations.yaml'
+      signature: 'n/a: no build failure'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
   - id: code.the-release-scan-read-nested-work-folders
     seen:
     - '2026-12-29 08:30 release 0.12.4, step R1: emerge stage privacy failed; every finding stood under .claude/worktrees or wt-net'
