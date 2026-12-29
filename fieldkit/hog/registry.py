@@ -400,6 +400,11 @@ def _only_new(row):
     row["cpu_s"] = round(row["own_cpu_s"] + row["kids_cpu_s"], 2)
 
 
+def starts_a_second(row, age_s):
+    """Programs a round started per second of its own life (the larger of counted starts and Windows `procs`)."""
+    return round(max(int(row.get("starts") or 0), int(row.get("procs") or 0)) / max(1.0, float(age_s)), 2)
+
+
 def note_loop(name, started=None, part=False):
     """A Fieldkit loop (hog watch, keeper tick, job folders) records what ONE run cost: CPU seconds of this process AND
     of every process it started (cpu_s is the sum; own_cpu_s and kids_cpu_s say which), how many it started, and the
@@ -416,6 +421,7 @@ def note_loop(name, started=None, part=False):
         kids = children_cost(own)
         row = {"t": time.time(), "name": name, "cpu_s": round(own + kids["kids_cpu_s"], 2), "own_cpu_s": own, **kids,
                "mb": round(getattr(mi, "peak_wset", mi.rss) / 2**20, 1), **_named_parts()}
+        row["starts_per_s"] = starts_a_second(row, time.time() - p.create_time())   # G19.518 step 4: the round's own rate
         if part:
             _only_new(row)
         f = state_dir() / "loops.jsonl"
