@@ -1655,10 +1655,30 @@ def main_red_stop(gh, rep, take, base="main"):
     red = sorted(set(gh.required_checks(base)) & set(gh.failed_checks(gh.base_head(base))))
     if not red or any(str(m.get("branch", "")).startswith(MAIN_FIX) for m in take):
         return None
+    if _main_outage(gh, base):
+        return None
     why = f"waits for a green {base}: {base} is red on {', '.join(red)}"
     return dict(rep, ok=False, state="main-red", left=rep["left"] + [{"pr": m["pr"], "why": why} for m in take],
                 next=f"{base} is red on {', '.join(red)}: no batch is built on it (it would fail on {base}'s own fault); "
                      f"a repair of {base} (branch {MAIN_FIX}*) is taken at once: fieldkit ci mainred")
+
+
+def _main_outage(gh, base):
+    """G19.530 step 4: main's red is only the runner's own outage (strikes.infra on its failed log): the failed jobs are
+    re-run at once and the red is not read as main's fault. -> True when the red is an outage, else False (a log that
+    cannot be read is no proof: False, the batch is stopped as before)."""
+    if not (hasattr(gh, "failed_log") and hasattr(gh, "rerun_failed")):
+        return False
+    head = gh.base_head(base)
+    try:
+        log = gh.failed_log(head)
+    except Exception:  # noqa: BLE001 - an unreadable log is no outage proof
+        return False
+    lines = log.splitlines() if isinstance(log, str) else list(log or ())
+    if not strikes.infra(lines):
+        return False
+    gh.rerun_failed(head)
+    return True
 
 
 def _early_stop(repo, gh, rep, take, rows, pol, base, sig):
