@@ -3066,3 +3066,8 @@ rules:
     cost: "2026-12-29, release 0.12.4: 12 rows named Gorilla OpenCode commits; the check failed them as not in the release, although they were never Fieldkit's to ship."
     do: "mustinclude._row_failures: an unknown commit on a row whose text says another repository is said as skipped 'other repository, not checked here'; any other unknown commit still refuses."
     proof: "tests/test_mustinclude.py"
+  - id: loop.a-module-binds-its-system-library-at-import
+    dont: "Import a system library (ctypes) inside a function that a watch thread calls, so the first call under a test's fake module keeps the fake for the whole run."
+    cost: "2026-12-27 and 2026-12-29, G19.218: a fake ctypes reached the window watch; the test worker overflowed its stack and the shard waited for 36 minutes, unnamed."
+    do: "fieldkit/hog/flash.py binds ctypes and wintypes at import; a test fakes sys.modules and checks the watch still holds the real module."
+    proof: "tests/test_hog_flash.py"
