@@ -1841,3 +1841,6 @@ command:plan master verify|Proves every closed master plan is unchanged.|Arată 
 tool:psua|Lists, pauses, removes and restores the plugins and skills of your AI programs.|Listează, pune pe pauză, elimină și restaurează pluginurile și abilitățile programelor AI.
 tool:aiclean|clean up the leftovers of AI tools, one tool or all of them, and see first what would go|curata ramasitele uneltelor AI, una singura sau toate, si vezi mai intai ce ar disparea
 tool:funcs|Shows which functions of a file or folder moved, changed, were lost or added after an edit.|Arată ce funcții dintr-un fișier sau dosar s-au mutat, schimbat, pierdut sau adăugat după o modificare.
+command:lessons proofs|Counts the rules, cookbook steps and mistake records that have a check that runs, and names each one without.|Numără regulile, pașii din carte și greșelile care au o verificare ce rulează și le numește pe cele fără.
+tool:learning-harness|Shows, for each harness, which lessons of the other harnesses it has taken and which it has not.|Arată, pentru fiecare harness, ce lecții ale celorlalte a preluat și ce nu.
+command:lessons notice|Finds a fact two records disagree on, for example approved in the inbox but still waiting in the plan.|Găsește un fapt pe care două înregistrări îl contrazic, de exemplu aprobat în inbox dar încă în așteptare în plan.

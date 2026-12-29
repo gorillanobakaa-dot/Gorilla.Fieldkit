@@ -113,6 +113,9 @@ def journal(repo, kind, **kw):
     row = dict(kw, kind=kind, at=_now())
     with (mp.state_dir(repo) / JOURNAL).open("a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(row, sort_keys=True) + "\n")
+    if kind == "merged":                    # the rows this merge finishes and the places they held: looked at now
+        from ..lifecycle import keeper
+        keeper.merge_done()
     return row
 
 
@@ -1210,6 +1213,7 @@ def drop_member(repo, gh, rep, bad, n, found, log):
     row = _drop_repair_row(bad, found)
     gh.comment(bad["pr"], f"Dropped from {f'batch PR #{n}' if n else 'the batch being built'}: "
                           f"{found.get('what') or 'it fails joined with the others'} ({found.get('how')}). "
+                          f"{train.kept_hint(bad.get('head') or bad['branch'])}"
                           f"The keeper starts a repair job for it (row {row}); its new commit joins a later batch. Brief: {brief.name} in the clone's git folder (fieldkit/)"   # never a local path
                           "\n\n```\n" + "\n".join(log[-25:]) + "\n```")
     rep["dropped"].append({"pr": bad["pr"], "how": found.get("how"), "runs": found.get("runs", 0), "brief": str(brief)})
@@ -1361,6 +1365,23 @@ def open_half(repo, gh, ahead, queue, splits, mk, base, pol, rep):
     return n
 
 
+def open_halves(repo, gh, ahead, queue, splits, mk, base, pol, rep):
+    """G19.568: every waiting group of the same search level (the halves and the bundle of green changes that are not in
+    the search) is built and opened now, not only the first; one that cannot be built ahead goes in turn."""
+    for i in range(len(queue)):
+        if queue[i][1] != splits:
+            break
+        open_half(repo, gh, ahead, queue[i:], splits, mk, base, pol, rep)
+
+
+def _apart(repo, gh, pol, max_n, only, rep, splits):
+    """G19.568: while a red bundle is searched, the green changes that are NOT its members go into ONE new bundle of their
+    own, built and tested beside the halves, never behind them. 2026-12-29 14:01-14:45: a red bundle was searched one
+    member at a time while 17 to 18 green changes waited. -> [] or [(that bundle, splits + 1)]."""
+    new = newly_green(repo, gh, pol, max_n, only, rep, [])
+    return [(new, splits + 1)] if new else []
+
+
 def _base_head(gh, base):
     return gh.base_head(base) if hasattr(gh, "base_head") else None
 
@@ -1477,6 +1498,8 @@ def prepared_row(repo):
 def drop_prepared(repo, why):
     """The prepared batch is thrown away (its branch stays on GitHub, nothing opens it). -> True when there was one."""
     x = prepared_row(repo)
+    if x and why.startswith("the tested batch") and x.get("a_head") == mp.rev(repo, "refs/remotes/origin/main"):
+        return False                                     # G19.507 step 4: built on main, a red batch does not take it
     if x:
         journal(repo, "prepared-dropped", branch=x["branch"], why=why)
     return bool(x)
@@ -1513,17 +1536,33 @@ def prepare_next(repo, gh, pol=None, base="main", max_n=None, only=None, builder
     open nothing, write one `prepared` row. -> {"state", ...}. Nothing is merged that A's test did not cover: `prepared_for`
     uses the row only when main's tree is A's tree."""
     pol = pol or policy()
-    a = next((p for p in gh.batch_prs() if is_batch_pr(p)), None)
-    if not a or gh.required_ok(a["headRefOid"], pol.get("need_checks") or train.NEED_OS)[0] == "red":
+    a, red = _tested_or_main(repo, gh, pol, base)
+    if not a:
         return {"state": "no-open-batch"}
     have = prepared_row(repo)
-    inside = _members_of(repo, a["number"])
-    take = _prepare_take(repo, collect_unmerged(repo, gh, pol, max_n, only, base)["take"], inside)
+    take = _prepare_take(repo, collect_unmerged(repo, gh, pol, max_n, only, base)["take"], _members_of(repo, a["number"]))
+    if red:
+        take = [m for m in take if (m["pr"], m["head"]) not in _held_heads(read_journal(repo), repo)]
     if _prepared_holds(have, a, take):
         return {"state": "already-prepared", "branch": have["branch"]}
     drop_prepared(repo, "the tested batch changed, or more pull requests are green now")
     work = work or train.clone_for(repo, PREPARE_CLONE)            # never the holder's `batch-clone`: two programs, one clone
     return _build_prepared(repo, a, take, pol, builder, push, work) if take else {"state": "nothing-to-prepare"}
+
+
+def _tested_or_main(repo, gh, pol, base):
+    """-> (the open batch, False), or for a red one (main as its stand-in, True); (None, False) with no open batch."""
+    a = next((p for p in gh.batch_prs() if is_batch_pr(p)), None)
+    if a and gh.required_ok(a["headRefOid"], pol.get("need_checks") or train.NEED_OS)[0] == "red":
+        return _main_as_tested(repo, a, base), True       # G19.507 step 4: a red batch's search tests the next one too
+    return a, False
+
+
+def _main_as_tested(repo, a, base):
+    """A red batch `a` never merges, so the next batch stands on main: -> `a` with main's name and head, or None."""
+    mp._git(repo, "fetch", "--quiet", "origin", base, check=False)
+    head = mp.rev(repo, f"refs/remotes/origin/{base}")
+    return dict(a, headRefName=base, headRefOid=head) if head else None
 
 
 def next_name(repo, a):
@@ -1655,10 +1694,30 @@ def main_red_stop(gh, rep, take, base="main"):
     red = sorted(set(gh.required_checks(base)) & set(gh.failed_checks(gh.base_head(base))))
     if not red or any(str(m.get("branch", "")).startswith(MAIN_FIX) for m in take):
         return None
+    if _main_outage(gh, base):
+        return None
     why = f"waits for a green {base}: {base} is red on {', '.join(red)}"
     return dict(rep, ok=False, state="main-red", left=rep["left"] + [{"pr": m["pr"], "why": why} for m in take],
                 next=f"{base} is red on {', '.join(red)}: no batch is built on it (it would fail on {base}'s own fault); "
                      f"a repair of {base} (branch {MAIN_FIX}*) is taken at once: fieldkit ci mainred")
+
+
+def _main_outage(gh, base):
+    """G19.530 step 4: main's red is only the runner's own outage (strikes.infra on its failed log): the failed jobs are
+    re-run at once and the red is not read as main's fault. -> True when the red is an outage, else False (a log that
+    cannot be read is no proof: False, the batch is stopped as before)."""
+    if not (hasattr(gh, "failed_log") and hasattr(gh, "rerun_failed")):
+        return False
+    head = gh.base_head(base)
+    try:
+        log = gh.failed_log(head)
+    except Exception:  # noqa: BLE001 - an unreadable log is no outage proof
+        return False
+    lines = log.splitlines() if isinstance(log, str) else list(log or ())
+    if not strikes.infra(lines):
+        return False
+    gh.rerun_failed(head)
+    return True
 
 
 def _early_stop(repo, gh, rep, take, rows, pol, base, sig):
@@ -1759,7 +1818,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         note_opened(repo, n, b["branch"], members)
         gh.auto_merge(n, b["head"], base)              # GitHub merges it even if this process dies
         r["pr"] = n
-        open_half(repo, gh, ahead, queue, splits, lambda g: mk(g, "-ahead"), base, pol, rep)   # G19.507: tested at the same time
+        open_halves(repo, gh, ahead, queue, splits, lambda g: mk(g, "-ahead"), base, pol, rep)   # G19.507: tested at the same time
         res = waiter(n)
         r["ci"] = res.get("state") or ("green" if res.get("ok") else "red")
         journal(repo, "ci", pr=n, branch=b["branch"], state=r["ci"], tests=failed_names(res))
@@ -1810,7 +1869,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
                 # only the part that owns no failed test takes new members: halves stay as they are for the search
                 new = newly_green(repo, gh, pol, max_n, only, rep, parts[0]) if parts[1] is named else []
                 at = after_ahead(ahead, queue)      # a half already tested goes first: green, it merges at once
-                queue[at:at] = [(parts[0] + new, splits + 1), (parts[1], splits + 1)]
+                queue[at:at] = _apart(repo, gh, pol, max_n, only, rep, splits) + [(parts[0] + new, splits + 1), (parts[1], splits + 1)]
             else:                                      # alone, and no failing test is its own: main's red or a flake
                 stopped.append({"pr": members[0]["pr"], "why": found.get("why") or "no failing test is its own",
                                 "log": log[-30:], "twice": twice, "member": members[0], "batch": n})
@@ -1823,7 +1882,9 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         gh.close(n, f"Batch CI red; culprit PR #{bad['pr']} dropped, the batch is rebuilt without it.")
         rest = [m for m in members if m["pr"] != bad["pr"]]
         if rest:
-            queue.insert(after_ahead(ahead, queue), (rest + ([] if splits else newly_green(repo, gh, pol, max_n, only, rep, rest)), splits))
+            at = after_ahead(ahead, queue)
+            queue[at:at] = [(rest + ([] if splits else newly_green(repo, gh, pol, max_n, only, rep, rest)), splits)] \
+                + _apart(repo, gh, pol, max_n, only, rep, splits)
     settle_ahead(repo, gh, rep, ahead)
     for s in [s for s in stopped if s.get("twice")]:
         if rep["merged"]:           # the others passed that test on the same main: alone with it, red twice, it is this PR's

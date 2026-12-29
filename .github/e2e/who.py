@@ -1,4 +1,5 @@
 """E2E (fresh install, Windows and Linux): `fieldkit who` answers each question on a real machine, through the CLI."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

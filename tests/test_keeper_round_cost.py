@@ -208,6 +208,8 @@ def test_a_pull_request_is_asked_about_once_in_a_round_and_again_in_the_next(mon
         slug = "o/r"
 
         def _json(self, *a):
+            if a[:2] == ("pr", "list"):
+                return []                # the round's one list of finished requests: none of ours is in it
             asked.append(a[2])
             return {"state": "OPEN", "mergeCommit": None, "title": "G1.1"}   # open: can change, so asked every round
     monkeypatch.setattr(keeper, "state_dir", lambda: tmp_path)
@@ -410,3 +412,51 @@ def test_the_end_of_the_train_journal_is_read_without_the_rest(tmp_path, monkeyp
         batch.journal("x", "built", n=i)
     assert [r["n"] for r in batch.read_journal("x")] == list(range(30))
     assert [r["n"] for r in batch.read_journal("x", last=5)] == [25, 26, 27, 28, 29]
+
+
+def test_g19_462_one_rev_parse_a_round_for_many_files(monkeypatch, tmp_path):
+    import types
+    from fieldkit.lifecycle import slotfill
+    argvs = []
+    def fake(argv, **kw):
+        argvs.append(argv)
+        return types.SimpleNamespace(returncode=0, stdout=str(tmp_path) if "rev-parse" in argv else "t")
+    monkeypatch.setattr("fieldkit.proc.run", fake)
+    slotfill.round_begin()
+    try:
+        for n in "abc":
+            (tmp_path / n).write_text("x", encoding="utf-8")
+            assert slotfill.git_main_text(tmp_path, tmp_path / n) == "t"
+    finally:
+        slotfill.round_end()
+    assert sum("rev-parse" in a for a in argvs) == 1 and sum("show" in a for a in argvs) == 3
+
+
+def test_g19_552_the_finished_list_fits_githubs_size_limit():
+    """50 in one call was refused on 2026-12-29: "requests up to 505,050 possible nodes ... limit of 500,000"."""
+    p = keeper.Ports
+    assert p.CLOSED_LIST * p.GH_NODES_A_REQUEST <= p.GH_NODES_MAX
+    assert 50 * p.GH_NODES_A_REQUEST > p.GH_NODES_MAX, "the numbers are the ones GitHub answered with"
+
+
+def test_g19_552_a_refused_finished_list_never_fails_the_look(monkeypatch, tmp_path):
+    from fieldkit.lifecycle import slotfill
+    asked = []
+
+    class GH:
+        slug = "o/r"
+
+        def _json(self, *a):
+            if a[:2] == ("pr", "list"):
+                asked.append(a[a.index("--limit") + 1])
+                raise RuntimeError("gh pr list -R: GraphQL: requests up to 1,000,000 possible nodes")
+            return {"state": "MERGED", "mergeCommit": {"oid": "c" * 40}, "title": "G1.1"}
+    monkeypatch.setattr(keeper, "state_dir", lambda: tmp_path)
+    p = keeper.Ports.__new__(keeper.Ports)
+    monkeypatch.setattr(p, "gh", GH, raising=False)
+    slotfill.round_begin()
+    try:
+        assert p.pr_merged(7)["merged"] and p.pr_merged(8)["merged"], "each number is asked alone"
+        assert asked == [str(keeper.Ports.CLOSED_LIST)], "the list is asked once a round, at its own size"
+    finally:
+        slotfill.round_end()

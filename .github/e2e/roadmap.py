@@ -2,6 +2,7 @@
 
 No Fieldkit plan, no GitHub, no network: init guesses stages from the README, --write makes a ROADMAP.md.
 """
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import pathlib
 import subprocess

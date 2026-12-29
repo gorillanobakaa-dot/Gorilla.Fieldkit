@@ -368,13 +368,15 @@ def own_startup(read=None):
         return []
 
 
-def run_now(job, platform=None, run=fkproc.run):
+def run_now(job, platform=None, run=fkproc.run, resting_ok=False):
     """Ask the scheduler to start `job` now, the way its timer starts it: the same program, folder, user and priority.
     One start, not waited for; while a round still runs it changes nothing (IgnoreNew, a unit already active, and the
-    round's own lock). A job naming its `loop` is not started while that loop rests (hog rest_left).
+    round's own lock). A job naming its `loop` is not started while that loop rests (hog rest_left), unless the
+    caller says `resting_ok`: the keeper's pass at a job's end still fills the free place while its round rests
+    (2026-12-29: the ask was refused and the place waited for the timer; gaps of 33 minutes between refills).
     -> True when the scheduler took the order."""
     platform = platform or sys.platform
-    if job.get("loop"):                     # G19.465: a loop that still rests is not started: its round would be skipped in silence
+    if job.get("loop") and not resting_ok:  # G19.465: a loop that still rests is not started: its round would be skipped in silence
         from ..hog import registry
         line = registry.rest_line(job["loop"])
         if line:

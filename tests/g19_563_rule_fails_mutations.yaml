@@ -1,0 +1,10 @@
+# fieldkit guard -- python -m fieldkit mutate --plan tests/g19_563_rule_fails_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19_563_rule_fails_thrice.py
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["    if n == RULE_FAIL_WAKE:", "    if n >= RULE_FAIL_WAKE:"]
+  why: the rule that keeps failing is said at every round after the third
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        fails.pop(name, None)\n        return", "        return"]
+  why: a pass does not start a new count
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["RULE_FAIL_WAKE = 3", "RULE_FAIL_WAKE = 4"]
+  why: the wake comes one round late

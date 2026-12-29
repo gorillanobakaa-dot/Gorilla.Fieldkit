@@ -240,11 +240,24 @@ def pr_numbers(text, unfinished=False):
     return sorted(set(out))
 
 
+def _listed_states(repo, numbers, got):
+    """G19.518 step 7: two or more numbers the page's list lacks cost ONE `gh pr list`, not one `gh pr view` each."""
+    missing = [n for n in numbers if n not in got]
+    if len(missing) < 2:
+        return {}
+    try:
+        rows = json.loads(_run(["gh", "pr", "list", "--state", "all", "--limit", "100000", "--json", "number,state"], repo, 120))
+        return {r["number"]: str(r["state"]).upper() for r in rows if r.get("number") in missing and r.get("state")}
+    except (SourceError, OSError, subprocess.TimeoutExpired, ValueError, TypeError):
+        return {}                                            # the one-by-one road in pr_read still answers
+
+
 def pr_read(repo, numbers, facts=None):
     """-> ({number: MERGED|CLOSED|OPEN}, [numbers that could not be read]): the list the page already read, then one
     `gh pr view` each for the rest (old pull requests are past the list's 200). Unread is never the same as "fine"."""
     known = (facts or {}).get("pr_all") or {p["number"]: p["state"] for p in (facts or {}).get("prs", [])}
     got = {n: known[n] for n in numbers if n in known}
+    got.update(_listed_states(repo, numbers, got))
     for n in numbers:
         if n in got:
             continue
@@ -552,6 +565,35 @@ def _list(v):
     return [v] if isinstance(v, (str, int)) else list(v or [])
 
 
+STEP_LINE = re.compile(r"^\s*\d+\.\s*(DONE|OPEN|PARTLY|MISSING)\b", re.M)
+
+
+def step_counts(text):
+    """-> (steps done, all steps) of a row file's text: the numbered lines that start with DONE, OPEN, PARTLY or MISSING."""
+    marks = STEP_LINE.findall(text or "")
+    return marks.count("DONE"), len(marks)
+
+
+def part_done(names, steps):
+    """True when a row of `names` has some steps DONE and some not (`steps` is {row: (done, all)})."""
+    return any(0 < (steps or {}).get(r, (0, 0))[0] < (steps or {}).get(r, (0, 0))[1] for r in names)
+
+
+def partly_words(stage, facts, w):
+    """-> "PARTLY (3 of 6 steps)" for a stage whose rows are part done, else "" (G19.564)."""
+    names = list(map(str, _list(stage.get("row"))))
+    steps = facts.get("steps") or {}
+    if not part_done(names, steps):
+        return ""
+    d, t = (sum(steps[r][i] for r in names if r in steps) for i in (0, 1))
+    return w.get("partly", "PARTLY") + " " + w.get("steps_of", "({d} of {t} steps)").format(d=d, t=t)
+
+
+def state_label(stage, facts, w):
+    """The word a stage shows: PARTLY (3 of 6 steps) for a part-done row, else the word of its state."""
+    return (w[stage["_state"]], partly_words(stage, facts, w))[part_done(list(map(str, _list(stage.get("row")))), facts.get("steps"))]
+
+
 def derived_state(stage, facts):
     """The state the plan row or the pull request(s) of a stage give, or None when the stage names none, or when any
     row or pull request it names could not be read: "done" is never derived from a part of what was named."""
@@ -563,7 +605,7 @@ def derived_state(stage, facts):
             return "done"
         if any(r in (facts.get("live_rows") or ()) for r, g in zip(names, got) if g not in ("done", "dropped")):
             return "doing"                         # a job works on it now, whatever word the row still has
-        first = str(rows[names[0]]).upper()
+        first = (str(rows[names[0]]), "PARTLY")[part_done(names, facts.get("steps"))].upper()   # G19.564: part done = PARTLY
         return "doing" if first.startswith(("PARTLY", "DOING")) or "done" in got else "todo"
     nums = [int(n) for n in _list(stage.get("pr")) if str(n).isdigit()]
     if nums and all(n in prs for n in nums):
@@ -588,6 +630,18 @@ def stage_state(stage, facts, repo):
     return "todo"
 
 
+def row_steps(repo, stages):
+    """-> {row id: (steps done, all steps)} for the rows the stages name, read from the row files (G19.564)."""
+    ids = {str(r) for s in stages for r in _list(s.get("row"))}
+    if not ids:
+        return {}
+    try:
+        from fieldkit import planrows
+        return {k: step_counts(r.get("text")) for k, r in planrows.load(repo).items() if k in ids}
+    except Exception:  # noqa: BLE001 - no step count is no PARTLY label, never a failed page
+        return {}
+
+
 def model(cfg, repo, reads=None):
     facts, notes, warns = gather(cfg, repo, reads)
     stages = cfg.get("stages") or []
@@ -595,6 +649,7 @@ def model(cfg, repo, reads=None):
     unread = {"prs": [], "jobs": [], "rows": [], "stages": []}
     if need:
         facts["pr_seen"], unread["prs"] = pr_read(repo, need, facts)
+    facts["steps"] = row_steps(repo, stages)
     stages = [dict(s, _state=stage_state(s, facts, repo)) for s in stages]
     for s in stages:                                     # a typed word used because the plan or GitHub could not be read
         d = derived_state(s, facts)                      # or "not started" while the ledger, which may say otherwise, was not read
@@ -679,7 +734,7 @@ def render(m, lang, now=None, since=None, text=False):
         out += [f"| {w['stage']} | {w['state']} |", "|---|---|"]
     for s in m["stages"]:
         label = f"{s.get('id', '')}. {s.get('title', '')}".strip(". ") + (f" ({s['words']})" if s.get("words") else "")
-        st = w[s["_state"]] + (" " + w["unconfirmed"] if s.get("_unconfirmed") else "")
+        st = state_label(s, f, w) + (" " + w["unconfirmed"] if s.get("_unconfirmed") else "")
         out.append(f"  {st:<12} {label}" if text else f"| {label} | {st} |")
     out.append("")
     if f.get("prs"):

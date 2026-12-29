@@ -22,7 +22,7 @@ gates:
 - id: hold
   what: no HOLD is set (fk hold stops every push until fk resume)
   fn: fieldkit.lifecycle.brevity:hold_gate
-  fix: "wait: Zero lifts it with `fk resume`; carry on with local work"
+  fix: "only Zero or the owner lifts it: `fieldkit brevity resume` (short `fk resume`); a model carries on with local work"
   source: "G11.34 (owner, 2026-12-10): stop pushes without waking any session"
   timeout: 10
 
@@ -181,6 +181,15 @@ gates:
   reads: ["fieldkit/method/dont.yaml", "fieldkit/method/mistakes.py", "projects/*/project.yaml", "tests/*", "docs/*"]
   fix: "repair the rule the finding names in fieldkit/method/dont.yaml (the areas are AREAS in fieldkit/method/mistakes.py)"
   source: "PR 2689 and PR 2723 (2026-12-23): an edit of the don't list went red in CI, each time a whole run for one line"
+  timeout: 20
+
+- id: new-rule-proof
+  what: a don't rule new on the branch names a proof file that exists (never `open:`), so no new rule is words only
+  fn: fieldkit.method.ruleproofs:new_rules_gate
+  when: ["fieldkit/method/dont.yaml", "fieldkit/method/ruleproofs.py"]
+  reads: ["fieldkit/method/dont.yaml", "fieldkit/method/ruleproofs.py"]
+  fix: "in fieldkit/method/dont.yaml set the new rule's `proof` to a test or gate file that exists; count with `fieldkit lessons proofs`"
+  source: "row G19.544 (2026-12-29): 60 of 594 rules had no check that runs"
   timeout: 20
 
 - id: row-sets
@@ -465,6 +474,24 @@ gates:
   fix: "give the step that saves .ci-proof/junit.xml `always()` in its `if:`, and keep the step `keep the shard log` with `if: always()` in every test job"
   source: "2026-12-29 00:55: main went red, GitHub refused the run log and the failed machine had saved no report, because the saving step ran only when every test passed (owner yes, inbox 759); the CI test tests/test_ci_report_kept.py calls the same function"
 
+- id: mistakes-list
+  what: every entry of the mistakes library has a dotted id, a known reason and its barriers
+  fn: fieldkit.method.mistakes:entries_gate
+  when: ["fieldkit/method/mistakes.yaml", "fieldkit/method/mistakes.py"]
+  reads: ["fieldkit/method/mistakes.yaml", "fieldkit/method/mistakes.py"]
+  timeout: 20
+  fix: "repair the entry the finding names in fieldkit/method/mistakes.yaml (id AREA.words, why_it_was_skipped one of WHY in fieldkit/method/mistakes.py)"
+  source: "2026-12-29 02:48, pull request 4253: an entry with an id without area passed the push and failed e2e lessons on Linux and Windows; tests/test_ci_output_kept.py calls the same function"
+
+- id: output-kept
+  what: every job that runs tests saves what it printed as a file, also after a failure, on every system
+  fn: fieldkit.method.workflowgates:output_gate
+  when: &kept [".github/workflows/*.yml", ".github/kept_logs.yaml", ".github/e2e/*.py", "fieldkit/method/workflowgates.py"]
+  reads: *kept
+  timeout: 20
+  fix: "give the job this last step: `- if: always()` / `uses: ./.github/actions/keep-output` / `with: {tag: \"WORKFLOW-JOB-${{ strategy.job-index }}\"}`, and start the e2e script with `import keep_output  # noqa: F401`"
+  source: "2026-12-29: about 240 test jobs kept nothing after a failure and GitHub refused the run log three times (owner order 02:13, inbox 761); the CI test tests/test_ci_output_kept.py calls the same function"
+
 - id: workflow-slots
   what: the runner budget fits the account, and every workflow has the shared concurrency block
   fn: fieldkit.method.workflowgates:slots_gate
@@ -609,6 +636,7 @@ ci_steps:
 # file_only_reasons: a CI test file that only reads repository files and has no push gate says here why none exists
 # (G19.159 part 2); `fk preflight-audit` fails (exit 3) on a file with neither a gate nor a reason here.
 file_only_reasons:
+  test_learning_group.py: "reads docs/groups.yaml and tools.yaml for the learning group and the learning-harness card: a missing line misleads and stops nothing, and the test runs in under a second in CI"
   test_g19_288_brakes_reasons.py: "reads four source files for the comment beside each brake number; a missing note misleads and stops nothing, and the test runs in under a second in CI"
   test_g19_267_degrade_not_park.py: "reads one skill page and tasks.py for the words of the degrade rule; a wrong sentence misleads and stops nothing, and the test runs in under a second in CI"
   test_g19_328_lookup_backoff.py: "reads release.yml for the retry words; a missing backoff only costs machines and stops nothing, and the test runs in under a second in CI"

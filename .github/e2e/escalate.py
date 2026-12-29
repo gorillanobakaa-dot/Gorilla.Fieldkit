@@ -1,4 +1,5 @@
 """e2e: the real `fieldkit escalate` entry point on this OS - no model is called."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import subprocess
 import sys

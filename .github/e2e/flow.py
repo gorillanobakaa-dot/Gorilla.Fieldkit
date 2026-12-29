@@ -1,6 +1,7 @@
 """E2E for fieldkit flow: a stranger-shaped toy project (plain python, no Fieldkit recipe) runs compile -> fail ->
 signature fix -> retry -> release dry run through the one runner; a second run resumes (skips) every finished step;
 the scaling curve is linear with a flat RAM peak. Windows and Linux."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import subprocess
 import sys

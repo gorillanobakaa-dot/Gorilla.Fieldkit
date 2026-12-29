@@ -1,0 +1,20 @@
+# Each swap must make its test fail (don't rule loop.a-free-job-place-never-waits-for-a-rest, row G19.545)
+#   fieldkit mutate --plan tests/free_place_no_rest_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_keeper_train_look.py tests/test_timers_without_a_screen.py
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '    if rests and _hog.rest_left(name):'
+  - '    if _hog.rest_left(name):'
+  why: the free-place look rests for its own cost again, 3 minutes on 12 threads and 17 on 2 cores, with places empty
+  tests: tests/test_keeper_train_look.py
+- file: fieldkit/zero/schedule.py
+  swap:
+  - '    if job.get("loop") and not resting_ok:  # G19.465'
+  - '    if job.get("loop"):  # G19.465'
+  why: a job's end is refused its pass while the round rests, so the place waits for the timer
+  tests: tests/test_timers_without_a_screen.py
+- file: fieldkit/lifecycle/__init__.py
+  swap:
+  - '            schedule.run_now(keeper.JOB, resting_ok=True)   # the scheduler starts the pass as the timer does, never this'
+  - '            schedule.run_now(keeper.JOB)   # the scheduler starts the pass as the timer does, never this'
+  why: the job's end asks the old way and is refused while the round rests
+  tests: tests/test_timers_without_a_screen.py

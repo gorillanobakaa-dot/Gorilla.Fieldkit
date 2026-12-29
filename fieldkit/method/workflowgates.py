@@ -118,3 +118,58 @@ def report_gate(root):
     text = (Path(root) / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
     found = unkept_reports((load_yaml(text) or {}).get("jobs") or {})
     return "; ".join(found) if found else None
+
+
+def _test_steps(job, data):
+    """The steps of a job that runs a command of kept_logs.yaml `runs`; [] for any other job."""
+    steps = [s for s in ((job or {}).get("steps") or []) if isinstance(s, dict)]
+    runs = " ".join(str(s.get("run", "")) for s in steps)
+    return steps if any(r in runs for r in data["runs"]) else []
+
+
+def _saves_always(steps, step):
+    return any(s.get("uses") == step and "always()" == str(s.get("if")) for s in steps)
+
+
+def unkept_output(wf, jobs, data):
+    """G19.535: each job of one workflow that runs a command of kept_logs.yaml `runs` and has no saving step that
+    also runs after a failure."""
+    own = data.get("own_step") or {}
+    tests = {name: _test_steps(job, data) for name, job in (jobs or {}).items() if f"{wf}/{name}" not in own}
+    return [f"{wf}/{name}: runs tests and saves no output after a failure"
+            for name, steps in tests.items() if steps and not _saves_always(steps, data["step"])]
+
+
+def unkept_scripts(root, texts):
+    """Each e2e script a workflow names that does not write its output to a file (no `import keep_output`)."""
+    named = sorted({m for t in texts for m in re.findall(r"\.github/e2e/(\w+)\.py", t)})
+    folder = Path(root) / ".github" / "e2e"
+    return [f".github/e2e/{n}.py: no `import keep_output`" for n in named
+            if (folder / f"{n}.py").is_file() and "import keep_output" not in (folder / f"{n}.py").read_text(encoding="utf-8")]
+
+
+def output_gate(root):
+    """The push gate `output-kept`: None, or the test jobs and e2e scripts that keep no output file."""
+    from ..core.settings import load_yaml
+    base = Path(root) / ".github"
+    data = load_yaml((base / "kept_logs.yaml").read_text(encoding="utf-8"))
+    texts = [(wf, (base / "workflows" / wf).read_text(encoding="utf-8")) for wf in data["workflows"]]
+    found = [line for wf, text in texts for line in unkept_output(wf, (load_yaml(text) or {}).get("jobs"), data)]
+    found += unkept_scripts(root, [text for _, text in texts])
+    return "; ".join(found[:6]) + (f"; and {len(found) - 6} more" if len(found) > 6 else "") if found else None
+
+
+def kept_logs_standard(root):
+    """G19.535: the one standard of kept test logs (.github/kept_logs.yaml): {folder, name, workflows}, or None when absent."""
+    from ..core.settings import load_yaml
+    path = Path(root) / ".github" / "kept_logs.yaml"
+    return (load_yaml(path.read_text(encoding="utf-8")) or None) if path.is_file() else None
+
+
+def kept_logs_unlisted(root):
+    """Workflows that run tests (a pytest or e2e step) but are missing from the standard."""
+    std = kept_logs_standard(root) or {}
+    listed = set(std.get("workflows") or {})
+    flows = sorted(p.name for p in (Path(root) / ".github" / "workflows").glob("*.yml")
+                   if "pytest" in p.read_text(encoding="utf-8", errors="replace"))
+    return [f for f in flows if f not in listed]

@@ -432,3 +432,25 @@ def test_g19_506_a_folder_with_no_project_shows_the_checkouts_roadmap_not_a_job_
     typed_project.mkdir()
     (typed_project / "README.md").write_text("- [ ] paint the door\n", encoding="utf-8")
     assert cli.checkout_of(typed_project) is None       # a project of its own is never replaced
+
+
+def test_g19_506_view_in_the_home_folder_reads_the_checkout_never_a_job_page(tmp_path, monkeypatch):
+    """The case: a job page exists AND the checkout is found; the view must still go to the checkout."""
+    home, checkout = tmp_path / "home", tmp_path / "checkout"
+    home.mkdir()
+    checkout.mkdir()
+    seen = {}
+
+    class Stop(Exception):
+        pass
+
+    def project_cfg(folder):
+        seen["folder"] = folder
+        raise Stop
+    monkeypatch.setattr(cli, "checkout_of", lambda folder: checkout)
+    monkeypatch.setattr(cli, "newest_job_page", lambda folder, jobs=None: ("job", "file", ["a page"]))
+    monkeypatch.setattr(cli, "show_job_page", lambda page, js: seen.setdefault("page", page) and 0)
+    monkeypatch.setattr(cli, "project_cfg", project_cfg)
+    with pytest.raises(Stop):
+        cli.view(home, typed=False)
+    assert seen == {"folder": checkout}

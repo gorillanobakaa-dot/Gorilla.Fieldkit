@@ -3,6 +3,7 @@
 Sabotage cases: file deleted, model switched to opus, a second Explore file,
 general-purpose switched to opus. Each is found by `check` (exit 1),
 repaired by `enforce` (exit 0), and `check` passes afterwards. The old file must survive in the trash folder."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import os
 import subprocess
 import sys

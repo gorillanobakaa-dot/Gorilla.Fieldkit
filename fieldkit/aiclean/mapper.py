@@ -276,7 +276,7 @@ ROLE_RULES = [
     ("P", r"scratch|artifact|attachment|paste-cache|tool-output|^plans?$|^todos?$|checkpoint|(^|[-_])snapshots?$|^\.?tmp$|codex-artifact-session|downloads-under-way|git-shadow|^implicit$|persistent_terminals|file-history|agent-tools|^terminals$|user-files|^\.diffs$|-cwd$"),
     ("S", r"conversation|session|chat|history|transcript|thread|^tasks?$|^brain$|messages?|^projects$|memor(y|ies)|knowledge|annotation|voice_chats|rollout|^storage$|workspacestorage|globalstorage|\.jsonl$"),
     ("M", r"^models?$|\.(gguf|safetensors|ggml|llamafile|onnx)$|^blobs$|^manifests$|^hub$|^checkpoints$"),
-    ("L", r"log|crash|dump|sentry|diagnostic|telemetry|statsig|^events$|\.dmp$"),
+    ("L", r"log|crash|dump|sentry|diagnostic|telemetry|statsig|^events$|\.dmp$"),  # telemetry-ok: names another tool's local folder so the cleaner can find it; nothing is sent
     ("X", r"cache|gpucache|shader|^temp$|staging|blob_storage|dawn|crashpad|^pending$|videodecodestats|shared dictionary"),
     ("E", r"^extensions?$|^plugins?$|^skills$|^plugin_data$"),
     ("B", r"^bin$|\.(exe|dll|so|dylib|appimage|msi|deb|rpm|dmg|pkg)$|^resources$|^app-[0-9]|node_modules|^lib$|^packages$|updater|installer|^current$|\.app$"),

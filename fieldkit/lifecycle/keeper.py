@@ -371,6 +371,16 @@ class HookPorts:
         return timer_stale()
 
 
+def flip_title(files, rows):
+    """G19.554: the title says DONE only for rows whose file reads state: DONE; the others are 'noted'."""
+    def is_done(r):
+        return any(r in rel and re.search(r"(?m)^state:\s*DONE", text) for rel, text in files.items())
+    done = [r for r in rows if is_done(r)]
+    noted = [r for r in rows if r not in done]
+    parts = ([f"{', '.join(done)} DONE by their merged PRs"] if done else []) + ([f"{', '.join(noted)} noted, still open"] if noted else [])
+    return "Plan: " + "; ".join(parts)
+
+
 def flip_pr(run, files, rows, stamp, root=None):
     """G15.19: the plan-file changes {repo-relative path: text} become ONE pull request ("Plan: ROWS DONE by their merged
     PRs") from a scratch worktree of origin/main; the main checkout is never written. -> (ok, plain line).
@@ -397,7 +407,7 @@ def flip_pr(run, files, rows, stamp, root=None):
             dest = Path(wt) / rel
             if dest.is_file():
                 dest.write_text(text, encoding="utf-8")
-        title = f"Plan: {', '.join(rows)} DONE by their merged PRs"
+        title = flip_title(files, rows)
         planrows.tidy(wt)             # G19.232: a DONE row lies in docs/plan/done, or the push gate refuses the shipment
         run("git", "add", "-A", cwd=wt)
         if not run("git", "status", "--porcelain", cwd=wt).stdout.strip():
@@ -433,6 +443,25 @@ def _pr_text(r):
 
 NET_LOCK_WAIT_S = 60            # nobody waits for the keeper: 2026-12-24 it gave up on the net's lock after a hook's 5 s,
                                 # and what it had to tell Zero was said to nobody
+
+
+NOTE_BRANCH = "plan/flip-"          # the keeper's own plan bookkeeping (`_ship_flips`)
+
+
+def _keeper_note(r):
+    return str(r.get("headRefName") or "").startswith(NOTE_BRANCH)
+
+
+def _row_file_held(r, path):
+    """G19.554: does open request `r` hold the row whose file is `path`? A worker's request holds every row file it
+    changes. The keeper's own bookkeeping request holds only the rows it CLOSES (their file moves to docs/plan/done/):
+    a note "part merged in PR N" on a row that stays open is no work on it.
+    2026-12-29: request 4395 noted 17 part-done rows at 12:04 and merged at 12:42. For those 38 minutes all 17 rows
+    read "its pull request waits for the merge (pull request 4395)" and four of eight job places stood empty; the
+    round after the merge started five jobs on them at once."""
+    if path.startswith("docs/plan/done/"):
+        return True
+    return path.startswith("docs/plan/rows/") and not _keeper_note(r)
 
 
 class Ports(HookPorts):
@@ -972,6 +1001,11 @@ class Ports(HookPorts):
                    for it in inbox.items(None))
 
     # approved inbox items (rule approved_stale)
+    def plan_row_texts(self):
+        from . import approvedgap
+        from ..core.rulesroot import rules_root
+        return approvedgap.row_texts(rules_root(Path(__file__).resolve().parents[2]))
+
     def approved_inbox(self):
         from ..autopilot import inbox
         return [it for it in inbox.items("open") if it.get("approved")]
@@ -1171,8 +1205,8 @@ class Ports(HookPorts):
         """A parked request holds no row: nobody works on it. It holds the row files it changes and (G19.474) the row
         ids its title or commits name."""
         held = {Path(f["path"]).stem: r["number"] for r in rows if not self.parked(r.get("headRefName") or "")
-                for f in r.get("files") or [] if f["path"].startswith(("docs/plan/rows/", "docs/plan/done/"))}
-        for rid, n in self._rows_named(rows).items():
+                for f in r.get("files") or [] if _row_file_held(r, f["path"])}
+        for rid, n in self._rows_named([r for r in rows if not _keeper_note(r)]).items():
             held.setdefault(rid, n)
         return held
 
@@ -1205,8 +1239,7 @@ class Ports(HookPorts):
             kept = {}
         if str(n) in kept:
             return kept[str(n)]
-        g = self.gh()
-        r = g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,mergeCommit,title,body,headRefName,commits") or {}
+        r = self._finished_read(n)
         state = r.get("state") or ""
         out = {"merged": state == "MERGED", "state": state, "sha": (r.get("mergeCommit") or {}).get("oid") or "", "text": _pr_text(r)}
         if state in ("MERGED", "CLOSED"):
@@ -1214,6 +1247,36 @@ class Ports(HookPorts):
             with contextlib.suppress(OSError):
                 path.write_text(json.dumps(dict(list(kept.items())[-self.PR_FINAL_KEEP:])), encoding="utf-8", newline="\n")
         return out
+
+    def _finished_read(self, n):
+        """G19.518 step 7: the round's ONE list of finished pull requests first, one `gh pr view` only for a number it lacks."""
+        from . import slotfill
+        listed = slotfill._once(("pr_closed_list",), self._closed_list) or {}
+        got = listed.get(int(n)) if str(n).isdigit() else None
+        g = self.gh()
+        return got or g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,mergeCommit,title,body,headRefName,commits") or {}
+
+    CLOSED_LIST = 40               # newest finished pull requests read in one call; older ones are asked alone
+    GH_NODES_A_REQUEST = 10101     # what GitHub counts for one pull request with its commits and their authors
+    GH_NODES_MAX = 500000          # GitHub refuses a question that could return more
+
+    def _closed_list(self):
+        """G19.552, 2026-12-29: with 150 in one call GitHub answered "requests up to 1,000,000 possible nodes" and the
+        whole rule plan_flip failed 15 times from 08:40 to 11:46. No merged row was handed back as work: 20 rows stood
+        as "waits for the merge" behind pull requests merged up to seven hours before, with 6 of 8 places empty. A
+        refused list is no list: each number is then asked alone, as before the list existed."""
+        g = self.gh()
+        try:
+            rows = g._json("pr", "list", "-R", g.slug, "--state", "closed", "--limit", str(self.CLOSED_LIST),
+                           "--json", "number,state,mergeCommit,title,body,headRefName,commits")
+        except Exception:  # noqa: BLE001 - GitHub refused or is down: the round goes on, one question a number
+            return {}
+        return {r["number"]: r for r in rows if isinstance(r, dict) and isinstance(r.get("number"), int)} if isinstance(rows, list) else {}
+
+    def run_log(self, run):
+        """G19.555: the kept logs of GitHub run `run` for a job that named it; the keeper has the sign-in, a job has none."""
+        from . import runlogs
+        return runlogs.fetch(run, self.gh().slug)
 
     def run_state(self, n):
         g = self.gh()
@@ -1729,16 +1792,20 @@ def started_a_job(actions):
     return any(a.get("ok", True) and JOB_STARTED.search(a.get("what") or "") for a in actions)
 
 
-def _resting_part(name, look, work=""):
+def _resting_part(name, look, work="", rests=True):
     """One look of a resting keeper, billed and rested under its own name. Never raises.
 
     `work`: the name a look that STARTED JOBS is billed under. 2026-12-27 18:11: the look for free places started five
     jobs; that cost 183 CPU-seconds in 531 programs (the work folders of the jobs), and the look then rested 25
     minutes for it. The jobs ended at 18:17 and one of eight places worked until the whole pass of 18:36. A look that
     starts nothing costs 6 CPU-seconds. Starting a job is the work, not the looking: it is written down under its own
-    name (`hog check` still sees it) and the look rests only for what looking costs."""
+    name (`hog check` still sees it) and the look rests only for what looking costs.
+
+    `rests=False` (the free-place look, owner 2026-12-29: "we do not need the rest"): the look runs at every pass.
+    A look that cost 21 CPU-seconds rested 3 minutes on 12 threads and would rest 17 on 2 cores, with places
+    empty. What still limits it: the cost allowance of the starts (cost_stop_s) and the machine's full line."""
     from ..hog import registry as _hog
-    if _hog.rest_left(name):
+    if rests and _hog.rest_left(name):
         return
     _hog.count_children()
     did = []
@@ -1751,14 +1818,42 @@ def _resting_part(name, look, work=""):
     _hog.note_loop(work if work and started_a_job(did) else name, part=True)     # its own cost only
 
 
+MERGE_MARK = "merge-asked"       # written by the merge train at a merge, taken once by the next resting look
+
+
+def merge_done(ask=None, env=None):
+    """A change just merged: the rows it finishes and the places they held are looked at now, not at the timer's next
+    beat. 2026-12-29: 17 finished rows waited 38 minutes after their merge for the row pass, and four of eight job
+    places stood empty meanwhile. The merge train calls this where it writes "merged"; the mark lets the row pass run
+    while its own rest still lasts. -> True when the scheduler took the order. Never raises."""
+    try:
+        if hook_off(dict(os.environ if env is None else env)):
+            return False
+        (state_dir() / MERGE_MARK).write_text(str(time.time()), encoding="utf-8")
+        from ..zero import schedule
+        return bool((ask or schedule.run_now)(JOB, resting_ok=True))
+    except Exception:  # noqa: BLE001 - the merge is done; the timer's next beat still looks
+        return False
+
+
+def merge_asked():
+    """True once after a merge asked for the row pass: the mark is taken."""
+    mark = state_dir() / MERGE_MARK
+    if not mark.is_file():
+        return False
+    with contextlib.suppress(OSError):
+        mark.unlink()
+    return True
+
+
 def _resting_look():
     """The scheduled run of a resting keeper: a red main, green pull requests, merged plan rows and free job places never
     wait for the rest to end."""
     _resting_part(MAIN_LOOK, lambda: main_look())
     _resting_part(TRAIN_LOOK, lambda: train_look())
-    _resting_part(FLIP_LOOK, lambda: flip_look())     # before the free-place look: a row it frees starts in this same run
+    _resting_part(FLIP_LOOK, lambda: flip_look(), rests=not merge_asked())     # a merge never waits; a row it frees starts in this same run
     _resting_part(RED_LOOK, lambda: red_look())       # before the free-place look: a finished change's repair goes first
-    _resting_part(SLOT_LOOK, lambda: slot_look(), SLOT_START)
+    _resting_part(SLOT_LOOK, lambda: slot_look(), SLOT_START, rests=False)
 
 
 def _green_unmerged(cfg, st, ctx, waiting):
@@ -1878,7 +1973,7 @@ def rule_place_day(p, cfg, st, ctx):
     used, offered = place_use(led, now, cap, 24.0, live)
     pct = round(100 * used / offered) if offered else 0
     rows = len(slotfill.startable(p.plan_rows())) if getattr(p, "plan_rows", None) else 0
-    st["place_days"] = (st.get("place_days") or []) + [{"at": now, "pct": pct, "rows": rows}]
+    st["place_days"] = (st.get("place_days") or []) + [{"at": now, "pct": pct, "rows": rows, "used": used, "offered": offered}]
     st["place_days"] = st["place_days"][-30:]
     if pct >= PLACE_TARGET or not rows:
         return []
@@ -2497,8 +2592,21 @@ def gh_settle(st, ctx, gh_err):
     if gh_err:
         return gh_blind(st, ctx, gh_err)
     if not ctx.get("gh_blind"):
-        st.pop("gh_blind", None)
+        m = st.pop("gh_blind", None)
+        if m:
+            return [_act("gh", "recovered", _recovered_line(m, ctx["stamp"]))]
     return []
+
+
+def _recovered_line(m, stamp):
+    """GitHub reads work again: the window from the first unreadable pass to this one, measured (G11.45-places-low)."""
+    fmt = "%Y-%m-%d %H:%M:%S"
+    try:
+        mins = int((time.mktime(time.strptime(stamp, fmt)) - time.mktime(time.strptime(m.get("at", ""), fmt))) // 60)
+        span = f"{mins} min"
+    except (ValueError, OverflowError):
+        span = "an unknown time"
+    return f"GH-RECOVERED at {stamp}: GitHub reads work again after {span} (unreadable since {m.get('at')})."
 
 
 def _blind_line(m):
@@ -3292,6 +3400,19 @@ def _last_place_for_main(st, ctx, reserve):
     return spent + 1 > limit - reserve
 
 
+def _unnamed_approved(p, items, st, ctx):
+    """G19.550 step 3: approved, old, and no plan row names it: counted in the state and said by name."""
+    texts = getattr(p, "plan_row_texts", None)
+    if not texts:
+        return
+    from . import approvedgap
+    gap = approvedgap.unnamed(items, texts(), ctx["now"], since=lambda i: watch._t(i.get("approved_at")) or watch._t(i.get("added")))
+    st["unnamed_approved"] = gap
+    for n in gap:
+        ctx["wake"].append({"key": f"approved-unnamed:{n}", "state": "APPROVED", "line": f"inbox {n} APPROVED and no plan row names it",
+                            "next": f"write a plan row that names inbox {n}, or `fieldkit inbox done {n} NOTE`"})
+
+
 def rule_approved_stale(p, cfg, st, ctx):
     """An inbox item the owner APPROVED and nobody marked done after after_h hours becomes a Zero job (anchor ledger,
     with a brief) and one net note to Zero. 2026-12-10: items 414 and 415 were approved, had no command, so `a` ran
@@ -3324,6 +3445,7 @@ def rule_approved_stale(p, cfg, st, ctx):
         if ok:
             st["done"][key] = ctx["stamp"]
         out.append(_act("approved_stale", key, line + (": Zero job recorded, note sent" if ok else f": note NOT sent ({msg[:80]})"), ok))
+    _unnamed_approved(p, items, st, ctx)
     return out
 
 
@@ -3873,6 +3995,12 @@ def refill(p, cfg, st, ctx):
         slotfill.round_changed(ctx["actions"][had:])     # G19.132
 
 
+def _refill_after_flip(name, new, p, cfg, st, ctx):
+    """G19.554 step 5: a row that a merge just freed (rule plan_flip ticked it) starts now, not at the next look."""
+    if name == "plan_flip" and any(a.get("ok") for a in new or ()):
+        refill(p, cfg, st, ctx)
+
+
 def between_rules(p, cfg, st, ctx):
     """One look between two rules, and what the looks of this pass cost: `between` in the state file, next to
     `slow_walls`. 2026-12-24: a pass took 54 minutes, its slow rules 26; nothing said where the rest went."""
@@ -3883,6 +4011,21 @@ def between_rules(p, cfg, st, ctx):
         looks, spent = ctx.get("between", (0, 0.0))
         ctx["between"] = (looks + 1, spent + time.monotonic() - t0)
         st["between"] = {"looks": ctx["between"][0], "seconds": round(ctx["between"][1])}
+
+
+BETWEEN_LIST_S = 120
+
+
+def _between_prs(p, ctx):
+    """The PR list of a look between rules (G19.508 step 2). One `gh pr list` is kept for the next look while the
+    round has added no action since and it is under BETWEEN_LIST_S old; any action or a later time asks again."""
+    kept = ctx.get("between_list")
+    n, t = len(ctx["actions"]), time.monotonic()
+    if kept and kept[0] == n and t - kept[1] < BETWEEN_LIST_S:
+        return kept[2]
+    prs = p.prs()
+    ctx["between_list"] = (n, t, prs)
+    return prs
 
 
 def _look_between(p, cfg, st, ctx):
@@ -3896,11 +4039,29 @@ def _look_between(p, cfg, st, ctx):
     from . import slotfill
     had = len(ctx["actions"])
     try:
-        fresh = dict(ctx, prs=p.prs())
+        fresh = dict(ctx, prs=_between_prs(p, ctx))
         ctx["actions"] += RULES["batch_join"](p, rc, st, fresh)
     except Exception as e:  # noqa: BLE001 - GitHub did not answer: the next look asks again
         ctx["actions"].append(_act("batch_join", "between", f"looking for a batch failed: {type(e).__name__}: {str(e)[:120]}", False))
     slotfill.round_changed(ctx["actions"][had:])         # G19.132: the batch rule changed something, or broke halfway
+
+
+RULE_FAIL_WAKE = 3
+
+
+def note_rule_run(st, ctx, name, error):
+    """G19.563: count the rounds in a row a rule ended with "rule failed". At RULE_FAIL_WAKE one wake says it, with the
+    rule's name and the error's first line; the fourth and later rounds say nothing more; the first pass sets it to 0.
+    (2026-12-29: rule plan_flip failed 15 rounds in three hours and no alarm said so.)"""
+    fails = st.setdefault("rule_fails", {})
+    if not error:
+        fails.pop(name, None)
+        return
+    fails[name] = n = fails.get(name, 0) + 1
+    if n == RULE_FAIL_WAKE:
+        ctx["wake"].append({"key": f"rulefail:{name}:{ctx.get('stamp', n)}", "state": "FAILED",
+                            "line": f"keeper rule {name} failed {n} rounds in a row: {error.splitlines()[0]}",
+                            "next": f"read the rule's error (fieldkit keeper status), then repair keeper.rule_{name}"})
 
 
 def tick(p=None, cfg=None, now=None, dry=False):
@@ -3985,13 +4146,17 @@ def _tick(p=None, cfg=None, now=None, dry=False):
                 continue
             mark("between")
             cpu0, wall0, had = time.process_time(), time.monotonic(), len(ctx["actions"])
+            failed = ""
             try:
                 new = fn(p, rc, st, ctx)
                 ctx["actions"] += new
                 if any(a.get("ok") and "start" in str(a.get("what", "")) for a in new or ()):
                     save_state(st)                       # G17.94: a pass cut off later still remembers this start
+                _refill_after_flip(name, new, p, cfg, st, ctx)
             except Exception as e:  # noqa: BLE001 - one broken rule never stops the others
                 ctx["actions"].append(_act(name, name, f"rule failed: {type(e).__name__}: {str(e)[:140]}", False))
+                failed = f"{type(e).__name__}: {str(e)[:140]}"
+            note_rule_run(st, ctx, name, failed)
             _sf.round_changed(ctx["actions"][had:])      # G19.132: it did something, or broke halfway: GitHub is asked again
             used = time.process_time() - cpu0
             mark(name)
@@ -4181,15 +4346,27 @@ def alarm_screen_lines():
     return "\n".join(["!! " + title] + ["   " + x for x in lines if x]) + "\n"
 
 
+def place_day_line(st):
+    """G19.554 step 6: the one standing number of job places, from the daily rule's record (place-minutes used of offered)."""
+    days = (st.get("place_days") or [])[-30:]
+    if not days:
+        return "job places, last 24 h: not counted yet (the daily rule writes the first day)"
+    last = days[-1]
+    avg = round(sum(d["pct"] for d in days) / len(days))
+    return (f"job places, last counted day: {last['pct']} % ({last.get('used', '?')} of {last.get('offered', '?')} place-minutes); "
+            f"target {PLACE_TARGET} %; {len(days)}-day average {avg} %")
+
+
 def _status(as_json):
     led = tasks.ledger()
     from ..hog import registry as _hog
+    from . import approvedgap
     port = Ports()
     d = {"timer": port.timer_state(), "running": [t["id"] for t in led.values() if t.get("status") == "started"],
          "last": last_actions(5), "rest": _hog.rest_line("keeper tick")}
     print(json.dumps(d, indent=1, ensure_ascii=False) if as_json else
-          f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n" +
-          alarm_screen_lines() + _status_notes(led, port) + capped_line(load_state()) + repair_wait_line(load_state()) +
+          f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n{place_day_line(load_state())}\n" +
+          alarm_screen_lines() + _status_notes(led, port) + capped_line(load_state()) + approvedgap.line(load_state().get('unnamed_approved')) + repair_wait_line(load_state()) +
           (d["rest"] + "\n" if d["rest"] else "") +
           "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
     return 0

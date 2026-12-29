@@ -158,6 +158,12 @@ procedures:
          run: "fieldkit hog check", check: "fieldkit hog check", systems: [linux, windows], next: K6, enforced_by: [ci:test_watcher_budget.py]}
       - {id: K6, does: "Read how many wake findings wait over the daily cap: the line says N job(s) queued over the daily cap, oldest since a time; each opens again 24 h after it was capped, it is never dropped.", say: {es: "Lee cuántos avisos esperan por encima del tope diario: cada uno se abre de nuevo 24 h después, nunca se pierde.", it: "Leggi quanti avvisi attendono oltre il limite giornaliero: ognuno si riapre dopo 24 h, mai perso.", pt: "Leia quantos avisos esperam acima do limite diário: cada um reabre após 24 h, nunca se perde.", ro: "Citește câte alerte așteaptă peste limita zilnică: fiecare se redeschide după 24 h, nu se pierde."}, run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_zero_autoreport.py]}
 
+  - id: a-row-waits-though-a-part-merged
+    title: "A plan row stands at every try used though its jobs merged parts: read the tries the way the starter counts them"
+    steps:
+      - {id: R1, does: "Read why each open row waits: a try whose job named a merged pull request for the row is given back (slotfill.real_tries); the same merged number counts once.", say: {es: "Lee por qué espera cada fila abierta: un intento cuyo trabajo nombró una pull request fusionada para la fila se devuelve (slotfill.real_tries); el mismo número fusionado cuenta una vez.", it: "Leggi perché ogni riga aperta aspetta: un tentativo il cui lavoro ha indicato una pull request unita per la riga viene restituito (slotfill.real_tries); lo stesso numero unito conta una volta.", pt: "Lê porque espera cada linha aberta: uma tentativa cujo trabalho nomeou uma pull request integrada para a linha é devolvida (slotfill.real_tries); o mesmo número integrado conta uma vez.", ro: "Citește de ce așteaptă fiecare rând deschis: o încercare al cărei job a numit o pull request unită pentru rând se dă înapoi (slotfill.real_tries); același număr unit contează o dată."},
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_watcher_budget.py]}
+
   - id: computer-slow-after-start
     title: "The computer is slow or loud after it starts: find who starts the programs and repair the cause"
     steps:
@@ -264,6 +270,18 @@ procedures:
          run: "fieldkit ship push --tag v{v}", check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows], next: R3, enforced_by: [gate:tag-guard, ci:test_redleft.py]}
       - {id: R3, uses: github/publish, with: {tag: "v{v}"}, systems: [linux, windows], next: null}
 
+  - id: a-merge-batch-fails-on-a-test-at-random
+    title: "A merge batch or main fails on a test that passes when run again"
+    steps:
+      - {id: F1, does: "Fetch the kept log of the failed test machine and read its FAILED line and message before any second run, because a random red has a cause that the log names.",
+         uses: github/preflight, check: "fieldkit ci mainred", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_message_sweep.py]}
+
+  - id: the-release-stage-fails-on-other-work-folders
+    title: "A release stage fails on files of another work folder"
+    steps:
+      - {id: N1, does: "Read the path of each finding, because a path under a nested work folder is another branch and the scan skips a folder that both git pointers call a linked work folder of this repository.",
+         run: "fieldkit emerge status fieldkit", check: "fieldkit emerge status fieldkit", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_core_telemetry.py]}
+
   - id: github-marketplace
     title: "Put the Fieldkit action on the GitHub Marketplace"
     steps:
@@ -302,7 +320,9 @@ procedures:
       - {id: Y5, does: "After your yes on one request the screen keeps the answer and its time until you press Enter, and a key that does nothing there says so in one line.", say: {es: "Después de tu sí en una petición, la pantalla mantiene la respuesta y su hora hasta que pulses Intro, y una tecla que no hace nada allí lo dice en una línea.", it: "Dopo il tuo sì su una richiesta lo schermo tiene la risposta e la sua ora finché premi Invio, e un tasto che lì non fa nulla lo dice in una riga.", pt: "Depois do seu sim num pedido, o ecrã mantém a resposta e a sua hora até carregar em Enter, e uma tecla que ali não faz nada di-lo numa linha.", ro: "După da-ul tău la o cerere, ecranul păstrează răspunsul și ora lui până apeși Enter, iar o tastă care acolo nu face nimic o spune într-un rând."},
          run: "fieldkit review {n}", check: "fieldkit inbox show {n} --json", systems: [linux, windows, macos], next: Y6, enforced_by: [ci:test_one_request.py]}
       - {id: Y6, does: "A page that was only printed ends with END OF PAGE, which means you are back at the command line and a key pressed now goes there: to answer, open the list in your own window.", say: {es: "Una página que solo se imprimió termina con FIN DE PÁGINA: estás de vuelta en la línea de comandos y una tecla pulsada ahora va allí, no a la página; para responder, abre la lista en tu propia ventana.", it: "Una pagina solo stampata finisce con FINE PAGINA: sei tornato alla riga di comando e un tasto premuto ora va lì, non alla pagina; per rispondere, apri la lista nella tua finestra.", pt: "Uma página que só foi impressa termina com FIM DA PÁGINA: está de volta à linha de comandos e uma tecla premida agora vai para lá, não para a página; para responder, abra a lista na sua própria janela.", ro: "O pagină doar tipărită se termină cu SFÂRȘITUL PAGINII: ești înapoi la linia de comandă, iar o tastă apăsată acum merge acolo, nu la pagină; ca să răspunzi, deschide lista în fereastra ta."},
-         run: "fieldkit inbox", check: "fieldkit inbox show {n} --json", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_one_request.py]}
+         run: "fieldkit inbox", check: "fieldkit inbox show {n} --json", systems: [linux, windows, macos], next: Y7, enforced_by: [ci:test_one_request.py]}
+      - {id: Y7, does: "In Claude Code, typing approve N (or I approve N) by hand in the chat is the yes: the tool reads it from the session record on disk and closes the item; text an AI wrote, a tool result, a voice record or a paste never counts, and other agents are told the key press.", say: {es: "En Claude Code, escribir a mano approve N en el chat es el sí: la herramienta lo lee del registro de la sesión; texto de una IA, de una herramienta, de voz o pegado nunca cuenta.", it: "In Claude Code, scrivere a mano approve N nella chat è il sì: lo strumento lo legge dal registro della sessione; testo di un'IA, di uno strumento, vocale o incollato non conta mai.", pt: "No Claude Code, escrever à mão approve N no chat é o sim: a ferramenta lê-o do registo da sessão; texto de uma IA, de uma ferramenta, de voz ou colado nunca conta.", ro: "În Claude Code, a scrie de mână approve N în chat este da-ul: unealta îl citește din înregistrarea sesiunii; textul unui AI, al unei unelte, vocal sau lipit nu contează niciodată."},
+         run: "fieldkit inbox show {n}", check: "fieldkit inbox show {n} --json", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_typedyes.py]}
 
   - id: clean-machine-check
     title: "A repair for Linux, a new computer or a typed question: prove it on a clean CI machine"
@@ -408,7 +428,9 @@ procedures:
       - {id: P1, does: "Run `fieldkit keeper status`, read the places line and the alarm line, and repair the cause the repair row in state/gaps/rows names (why no row can start).", say: {es: "Ejecuta `fieldkit keeper status`, lee la línea de plazas y de alarma y repara la causa que nombra la fila de reparación.", it: "Esegui `fieldkit keeper status`, leggi la riga dei posti e dell'allarme e ripara la causa indicata dalla riga di riparazione.", pt: "Execute `fieldkit keeper status`, leia a linha de lugares e do alarme e repare a causa que a linha de reparo nomeia.", ro: "Rulează `fieldkit keeper status`, citește linia locurilor și a alarmei și repară cauza numită în rândul de reparație."},
          uses: github/preflight, check: "fieldkit keeper status", systems: [linux, windows, macos], next: P2, enforced_by: [ci:test_keeper_place_day.py]}
       - {id: P2, does: "When places stand empty, read `repair_waits` in state/keeper/keeper.json beside the rest line: a repair that waits keeps only the LAST free place (KEPT_FOR_REPAIR in the status line); with two or more free, the queue and the plan must start jobs.", say: {es: "Si hay plazas vacías, lee `repair_waits` en state/keeper/keeper.json junto a la línea de descanso: una reparación en espera guarda solo la última plaza libre.", it: "Se ci sono posti vuoti, leggi `repair_waits` in state/keeper/keeper.json accanto alla riga di riposo: una riparazione in attesa tiene solo l'ultimo posto libero.", pt: "Se há lugares vazios, leia `repair_waits` em state/keeper/keeper.json ao lado da linha de descanso: um reparo em espera guarda só o último lugar livre.", ro: "Dacă locurile stau goale, citește `repair_waits` în state/keeper/keeper.json lângă linia de odihnă: o reparație în așteptare păstrează doar ultimul loc liber."},
-         uses: github/preflight, check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_keeper_refill_rows.py]}
+         uses: github/preflight, check: "fieldkit keeper status", systems: [linux, windows, macos], next: P3, enforced_by: [ci:test_keeper_refill_rows.py]}
+      - {id: P3, does: "When places stand empty while the keeper says it rests, read the gaps between the rows named keeper slot look in the loop cost records and remove in code the rest that sits in front of the refill, instead of starting a round by hand.",
+         uses: github/preflight, check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_keeper_train_look.py]}
 
   - id: repair-not-live-here
     title: "A repair passed its checks but this computer still runs the old code"
@@ -422,7 +444,9 @@ procedures:
     title: "A spoken alarm came and nothing was written in the chat window"
     steps:
       - {id: A1, does: "Run `fieldkit keeper status`: the same three plain lines (what, the numbers, what to say to the AI) stand at the top, and the listener's wake text carries them first.", say: {es: "Ejecuta `fieldkit keeper status`: las mismas tres líneas claras están arriba y el texto que despierta a Zero las lleva primero.", it: "Esegui `fieldkit keeper status`: le stesse tre righe semplici stanno in alto e il testo che sveglia Zero le porta per prime.", pt: "Execute `fieldkit keeper status`: as mesmas três linhas simples ficam no topo e o texto que acorda o Zero as traz primeiro.", ro: "Rulează `fieldkit keeper status`: aceleași trei linii simple sunt sus, iar textul care îl trezește pe Zero le poartă primele."},
-         uses: github/preflight, check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_zero_listen.py]}
+         uses: github/preflight, check: "fieldkit keeper status", systems: [linux, windows, macos], next: A2, enforced_by: [ci:test_zero_listen.py]}
+      - {id: A2, does: "Open `fieldkit inbox`: the same three plain lines stand under the list heading while the alarm stands, so a person with no model reads them there too.", say: {es: "Abre `fieldkit inbox`: las mismas tres líneas claras están bajo el título de la lista.", it: "Apri `fieldkit inbox`: le stesse tre righe chiare stanno sotto il titolo dell'elenco.", pt: "Abra `fieldkit inbox`: as mesmas três linhas claras estão sob o título da lista.", ro: "Deschide `fieldkit inbox`: aceleași trei linii clare sunt sub titlul listei."},
+         uses: github/preflight, check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_alarmscreen.py]}
 
   - id: quiet-round
     title: "A loop part whose input did not change starts no program"
@@ -992,7 +1016,9 @@ procedures:
     title: "A red batch holds every green change for an hour"
     steps:
       - {id: H1, does: "Read the train's journal for the lines half-ahead and half-in-turn; a red batch has both halves in test at once, and the half that is green merges before the search of the red one.", say: {es: "Read the train's journal for the lines half-ahead and half-in-turn; a red batch has both halves in test at once, and the half that is green merges before the search of the red one.", it: "Read the train's journal for the lines half-ahead and half-in-turn; a red batch has both halves in test at once, and the half that is green merges before the search of the red one.", pt: "Read the train's journal for the lines half-ahead and half-in-turn; a red batch has both halves in test at once, and the half that is green merges before the search of the red one.", ro: "Read the train's journal for the lines half-ahead and half-in-turn; a red batch has both halves in test at once, and the half that is green merges before the search of the red one."},
-         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_batch.py]}
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: H2, enforced_by: [ci:test_batch.py]}
+      - {id: H2, does: "Read the train's journal while a red bundle is searched; the green changes that are not its members are one bundle of their own, tested beside the halves, and none waits behind the search.", say: {es: "Read the train's journal while a red bundle is searched; the green changes that are not its members are one bundle of their own, tested beside the halves, and none waits behind the search.", it: "Read the train's journal while a red bundle is searched; the green changes that are not its members are one bundle of their own, tested beside the halves, and none waits behind the search.", pt: "Read the train's journal while a red bundle is searched; the green changes that are not its members are one bundle of their own, tested beside the halves, and none waits behind the search.", ro: "Read the train's journal while a red bundle is searched; the green changes that are not its members are one bundle of their own, tested beside the halves, and none waits behind the search."},
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_red_search_holds_nobody.py]}
 
   - id: a-keeper-round-starts-too-many-programs
     title: "The keeper rests long because one round started hundreds of programs"
@@ -1086,11 +1112,18 @@ procedures:
     steps:
       - {id: P1, does: "Add the job the gate names to .github/token_jobs.yaml with its file, its name and the reason it needs the pass, or take the pass off the job when it only reads the open pull requests.",
          uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_ci_gh_budget.py]}
+  - id: a-row-never-starts-because-its-job-order-is-refused
+    title: "Job places are empty and one row is refused each round for a command that does not exist"
+    steps:
+      - {id: O1, does: "Read the refusal in the keeper's status, open the job order it names at the line it names, and when the command there is a cut-off piece of a longer one, repair the function that shortened the line, never the row.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_slotfill_stepcut.py]}
   - id: github-refuses-the-log-of-a-red-run
     title: "GitHub hands out no log for a red run and the failed test has no name"
     steps:
       - {id: L1, does: "Run the red-main report and download the saved record it names for the failed test machine, then read the test file in reuse.json and the passed tests in proof.json; the test that is missing failed.",
-         run: "fieldkit ci mainred", check: "fieldkit ci mainred", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_mainred_record.py]}
+         run: "fieldkit ci mainred", check: "fieldkit ci mainred", systems: [linux, windows, macos], next: L2, enforced_by: [ci:test_mainred_record.py]}
+      - {id: L2, does: "Download the output file the failed job saved itself (gh run download RUN -n output-WORKFLOW-JOB-INDEX-OS-attempt-N) and read the failed line in it; a new test job gets the saving step and its script the import the push gate names.",
+         uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_ci_output_kept.py]}
   - id: a-new-proof-row-turns-the-proofs-run-on-main-red
     title: "A new proof row merged untried and the whole proofs run on main goes red on it"
     steps:
@@ -1101,8 +1134,96 @@ procedures:
     steps:
       - {id: E1, does: "Read the failed job of the red batch, and when a whole-system script looks for words that a merged change moved to another file, point the script at the file that holds them now and let a change of that file's kind select the script (ci_e2e.hook_readers does it for git hooks).",
          run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_fastpath.py]}
+  - id: a-batch-called-green-is-refused-by-github
+    title: "The merge train says green, GitHub refuses the merge and the batch is built again"
+    steps:
+      - {id: Q1, does: "Compare the red checks of the batch with the checks the base branch requires, because a rule that calls a red green cannot merge it, and re-run the failed jobs instead of building the batch again.",
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_planonly.py]}
+
+  - id: merged-jobs-still-wait-for-the-merge
+    title: "Jobs are said to wait for a merge that already happened"
+    steps:
+      - {id: M1, does: "Search the keeper journal for a rule that failed, because a row pass that fails every round hands no merged row back as work.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_keeper_round_cost.py]}
+
+  - id: a-job-waits-for-a-log-it-cannot-fetch
+    title: "A job says blocked because it needs the log of a GitHub run"
+    steps:
+      - {id: W1, does: "Let the keeper fetch the kept logs of the run the job names, because a job has no GitHub sign-in and a note to a reader can wait for days.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_run_log_for_a_blocked_row.py]}
+
+  - id: places-stay-empty-after-a-merge
+    title: "Changes merged and the job places they free stay empty for many minutes"
+    steps:
+      - {id: E1, does: "Read in the keeper journal when the merge was written and when the row pass next ran, and make the code that writes the merge ask for the pass itself, because a timer finds an event late.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_merge_fills_places.py]}
+
+  - id: half-the-job-places-stay-empty
+    title: "Job places stay empty while open jobs read as waiting for a merge"
+    steps:
+      - {id: H1, does: "Read which request each waiting row names, because a row held by the keeper's own bookkeeping request is work that nobody is doing.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_named_holds.py]}
+
+  - id: a-bundle-leaves-changes-out-for-a-conflict-in-one-shared-file
+    title: "A bundle leaves finished changes out for a conflict in one shared file"
+    steps:
+      - {id: C1, does: "Count in the merge door's record which file the left-out changes name, and when it is a list every repair adds to, give that file to the merge tool so entries from both sides are kept.",
+         run: "fieldkit ship batch status", check: "fieldkit merge-driver install", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_mergedriver.py]}
   - id: a-green-change-turns-the-batch-red-on-a-proof-list
     title: "A batch is red on one whole-tree test that the change's own tests never ran (a new proof list)"
     steps:
       - {id: B1, does: "Read the failing test name of the red batch, find the member that added or changed the file the failure prints (batch.named_members), leave that member out at its head, and never build the next batch with that head until the search ended (batch._searching_heads); a proof list needs its command in its first comment lines.",
          run: "fieldkit ship batch status", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_proof_list_gate.py]}
+  - id: an-approved-job-does-not-start
+    title: "The owner approved an item and the job it allows still does not start"
+    steps:
+      - {id: A1, does: "Read the state line of the plan row and the approval of the inbox item it names, and when the item is approved make the reader of rows take the approval as the fact, because a state line is only a note about it.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_rechecked_before_start.py]}
+
+  - id: a-group-of-rows-is-refused-for-one-row
+    title: "A job for several rows is refused at the start because of one of its rows"
+    steps:
+      - {id: G1, does: "Read the refusal in the keeper's journal, find the one row it names, and make the look before the start leave that row out with its reason, because the other rows of the group can start.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_rechecked_before_start.py]}
+
+  - id: a-row-zero-works-got-a-second-job
+    title: "Two jobs build the row that Zero builds in its own folder"
+    steps:
+      - {id: Z1, does: "Mark the row before building it (slotfill.mark_row ROW FOLDER); the filler waits on the mark until the folder is gone, and on any open request that changes the row file.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_540_zero_row.py]}
+  - id: a-cookbook-step-done-while-its-check-failed
+    title: "`cookbook done` moved on although the step's own check said a stage had failed"
+    steps:
+      - {id: S1, does: "A status command that a step uses as its check exits 3 when its subject failed (emerge._status reads last-report.json); read the check's own lines before marking a step done.",
+         run: "fieldkit emerge status fieldkit", check: "fieldkit emerge status fieldkit", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_543_emerge_status_exit.py]}
+  - id: must-include-read-before-the-tag
+    title: "The must-include list is read before the tag, not at it (a tag refused for a list the check misread)"
+    steps:
+      - {id: M1, does: "Read the must-include check's rows as a pull request only after PR, pull request, # or a /pull/ link (mustinclude._prs), so a date or a count in a cell is no pull request.",
+         uses: github/preflight, check: "python -m pytest -q tests/test_mustinclude.py -k g19_542_dates", systems: [linux, windows, macos], next: M2, enforced_by: [ci:test_mustinclude.py]}
+      - {id: M2, does: "A row that names a commit of another repository is said as skipped, not refused (mustinclude._row_failures), and an unknown commit on any other row still refuses.",
+         uses: github/preflight, check: "python -m pytest -q tests/test_mustinclude.py -k g19_542_commit", systems: [linux, windows, macos], next: M3, enforced_by: [ci:test_mustinclude.py]}
+      - {id: M3, does: "A release made from a work folder finds the list in the main folder (mustinclude.checklist_path), and a missing list is said in one line, never passed silently.",
+         run: "python -m pytest -q tests/test_mustinclude.py -k work_folder", check: "python -m pytest -q tests/test_mustinclude.py -k work_folder", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_mustinclude.py]}
+
+  - id: an-approval-nobody-acted-on
+    title: "The owner approved an inbox item and no plan row or job ever took it"
+    steps:
+      - {id: N1, does: "Read `fieldkit keeper status` for the approved_stale line, read each named item (`fieldkit inbox show N --json`), then close what is out of date with `fieldkit inbox done N NOTE` or write one plan row that names the item so a job can start it.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_lifecycle_keeper.py]}
+  - id: an-approved-inbox-item-nobody-works
+    title: "The owner approved an inbox item, no plan row names it and no job works it"
+    steps:
+      - {id: N1, does: "Read `fieldkit keeper status` for the line APPROVED, NO PLAN ROW names them, then write a plan row that names each item (docs/plan/rows) or close it with `fieldkit inbox done N NOTE`; the keeper rule approved_stale says each one by number once and counts it in its state (approvedgap.unnamed).",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_lifecycle_keeper.py]}
+
+  - id: a-push-says-hold
+    title: "A push is refused because a HOLD is set"
+    steps:
+      - {id: H1, does: "Read the HOLD line (who set it, since when); a hold whose setting session is gone lifts itself on proof (brevity.setter_gone), a live one stays until Zero or the owner runs `fieldkit brevity resume`; a model never lifts it on its own.",
+         run: "fieldkit ship status", check: "fieldkit ship status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_brevity.py]}
+  - id: a-keeper-rule-fails-round-after-round
+    title: "A keeper rule ended with rule failed for many rounds and no alarm said so"
+    steps:
+      - {id: F1, does: "Read state rule_fails in `fieldkit keeper status` (rounds in a row per rule) and the wake line rulefail that names the rule and the error's first line; repair the rule's code, the count restarts at its first passing round (keeper.note_rule_run).",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_563_rule_fails_thrice.py]}

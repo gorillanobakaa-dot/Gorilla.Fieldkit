@@ -1,3 +1,5 @@
+# G19.517 a wait that meets a dropped connection looks again: every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/wait_dropped_connection_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_train.py tests/test_ci_wait_merged.py
 - file: fieldkit/method/train.py
   swap:
   - '    return "dropped connection" if NET_DOWN.search(err) and is_read(args) else ""'
@@ -17,8 +19,7 @@
   - "        pr = read_pr(gh, n)\n        state = str(pr.get(\"state\") or \"\")"
   - "        pr = gh.pr(n) or {}\n        state = str(pr.get(\"state\") or \"\")"
   why: a wait that cannot reach GitHub looks again at its next interval
-  tests:
-  - tests/test_ci_wait_merged.py
+  tests: [tests/test_ci_wait_merged.py::test_g19_517_a_dropped_connection_does_not_end_the_wait]
 - file: fieldkit/method/train.py
   swap:
   - "        return gh.pr(n) or {}\n    except RuntimeError as e:\n        if not NET_DOWN.search(str(e)):"
