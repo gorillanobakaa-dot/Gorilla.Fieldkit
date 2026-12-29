@@ -25,6 +25,7 @@ readers:
   fieldkit/memory_trace.py: {needs: both, why: "a lesson kept in a plan row is found in done or in a closed plan too"}
   fieldkit/method/mergedriver.py: {needs: both, why: "a row file merges field by field in either folder"}
   fieldkit/method/mistakes.py: {needs: both, why: "a rule whose proof is a plan row: the row is the same proof after it moved to done"}
+  fieldkit/method/notice.py: {needs: open, why: "open rows only: a row still OWNER while its inbox item is approved"}
   fieldkit/method/orderrows.py: {needs: both, why: "does an owner order name a row that exists"}
   fieldkit/method/takesback.py: {needs: both, why: "a row's state moves on; it is not an undo"}
   fieldkit/one_list_check.py: {needs: both, why: "row files are not a second list"}
