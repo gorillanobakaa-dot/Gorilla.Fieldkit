@@ -41,3 +41,15 @@ def test_the_open_list_never_asks_github_for_commits():
 
     assert Asks().row_requests() == {}
     assert asked and all("commits" not in fields.split(",") for fields in asked), asked
+
+
+def test_g19_554_the_keepers_note_on_a_part_done_row_never_holds_it():
+    """2026-12-29 12:04-12:42: request 4395 (branch plan/flip-...) noted 17 rows that stayed open; all 17 were held."""
+    rows = [
+        {"number": 4395, "title": "Plan: G19.231, G19.250 DONE by their merged PRs", "headRefName": "plan/flip-20261229-120327",
+         "files": [{"path": "docs/plan/rows/G19.231.md"}, {"path": "docs/plan/done/G19.250.md"}]},
+        {"number": 7, "title": "x", "headRefName": "fix/w", "files": [{"path": "docs/plan/rows/G19.300.md"}]},
+    ]
+    held = K()._rows_held(rows)
+    assert "G19.231" not in held, "a note on a row that stays open is no work on it: a worker may take the row"
+    assert held == {"G19.250": 4395, "G19.300": 7}, "a row the keeper closes and a row a worker changes stay held"

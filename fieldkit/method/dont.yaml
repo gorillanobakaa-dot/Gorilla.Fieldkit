@@ -1058,7 +1058,7 @@ rules:
   - id: ci.a-package-wide-scan-reads-my-new-line
     dont: "Push new code after probing only its own test: a package-wide scan reads every file of the package."
     cost: "2026-12-23: the train-log change moved a file with a bare os.replace. tests/test_package_wide_scans.py refuses a new one, because a file a person holds open stops it on Windows. My probe repeated only my own test: one whole CI run red on both systems (36 to 39 machine-minutes measured for such a run the same day)."
-    do: "Before the push, repeat the patterns of tests/test_package_wide_scans.py on the changed files: a bare os.replace against tests/heldfile_baseline.txt, a function defined twice in one module, a first-page read of check runs. A file that is moved or replaced goes through fieldkit.core.heldfile."
+    do: "Before the push, repeat the patterns of tests/test_package_wide_scans.py on the changed files: a bare os.replace against tests/heldfile_baseline.txt, a function defined twice in one module, a first-page read of check runs, a module that names a plan folder but has no line in fieldkit/plan_readers.yaml. A file that is moved or replaced goes through fieldkit.core.heldfile."
     proof: "tests/test_package_wide_scans.py"
   - id: gate.a-sent-back-pr-does-not-merge
     dont: "Let the merge train take a PR whose reviewer sent it back."
@@ -2991,6 +2991,11 @@ rules:
     cost: "2026-12-29 08:40 to 11:46: the keeper asked for 150 finished pull requests with their commits in one call, GitHub refused it (500,000 nodes allowed, 50 already ask for 505,050), the row pass failed 15 times, 20 rows merged up to seven hours before stood as waiting for the merge and 6 of 8 job places were empty."
     do: "keeper.Ports.CLOSED_LIST times GH_NODES_A_REQUEST stays under GH_NODES_MAX (a test holds it), and _closed_list answers a refusal with no list, so each number is asked alone."
     proof: "tests/keeper_round_cost_mutations.yaml"
+  - id: loop.bookkeeping-never-holds-work
+    dont: "Let the keeper's own note about a row lock that row away from the workers while the note waits in the merge queue."
+    cost: "2026-12-29 12:04 to 12:42: one bookkeeping request noted 17 part-done rows; for 38 minutes all 17 read as waiting for the merge and four of eight job places stood empty, on top of the hours lost the same morning to the failed row pass."
+    do: "keeper._row_file_held: the keeper's branch (plan/flip-) holds only the rows it closes; a noted row that stays open is given to a worker in the same round."
+    proof: "tests/keeper_note_hold_mutations.yaml"
   - id: ci.every-test-job-keeps-its-output
     dont: "Send a test to a GitHub machine that prints only to GitHub's run log, or save its files only when it passed."
     cost: "2026-12-29: about 240 test jobs kept nothing after a failure; GitHub refused the run log of a red main three times and the failed test had no name for an hour. The saving step existed since 2026-12-13, on the Windows test job alone."
@@ -3041,3 +3046,23 @@ rules:
     cost: "2026-12-29: the field every_project was read by nothing; the lessons of one harness never reached the others."
     do: "`fieldkit lessons wire` (fieldkit/method/lessonwire.py) lists per harness the lessons taken (its cookbook names the record id) and not taken."
     proof: "tests/test_g19_551_lesson_wire.py"
+  - id: loop.an-approval-no-plan-row-names-is-said-by-name
+    dont: "Leave an inbox item the owner approved to a note to Zero alone, with no plan row that names it."
+    cost: "2026-12-29: 33 approved inbox items stood unworked; ten were real work and only two were named by a plan row, so no job could pick the others up."
+    do: "keeper rule approved_stale counts each approved item older than a day that no plan row names (approvedgap.unnamed), says it by number and shows it in `fieldkit keeper status`; write a row that names the item, or close it with `fieldkit inbox done N NOTE`."
+    proof: "tests/test_lifecycle_keeper.py"
+  - id: owner.a-typed-yes-in-the-chat-is-read-by-the-tool-not-by-the-ai
+    dont: "Send the owner to a second window to copy a command when they already typed 'approve N' in the chat, or take an AI's reading of the chat as their yes."
+    cost: "2026-12-29: the owner wrote 'Approve it' about inbox 759 and still had to run `fk inbox show 759` (row G19.534)."
+    do: "fieldkit/typedyes.py reads the Claude Code session record on disk and takes only a human-typed 'approve N' / 'I approve N'; AI, tool, voice, paste and side-chain text never counts; other agents get the plain refusal that names the key press. fk inbox show N uses it."
+    proof: "tests/test_typedyes.py"
+  - id: loop.a-hold-names-what-ends-it
+    dont: "Refuse a push for a HOLD and name only a seat (Zero) with no command to lift it."
+    cost: "2026-12-27 audit W105: a hold stopped every push and the refusal named only Zero, a wait only one reader can end; the owner kept the order (inbox 742), so only the words change."
+    do: "A live hold keeps refusing word for word and says who may lift it (Zero or the owner) and the exact command: fieldkit brevity resume (fk resume). A model never lifts it on its own."
+    proof: "tests/test_brevity.py"
+  - id: data.a-foreign-commit-is-named-not-refused-silently
+    dont: "Refuse a release on a must-include commit that this repository does not know, when the row says it belongs to another repository, or pass it without a word."
+    cost: "2026-12-29, release 0.12.4: 12 rows named Gorilla OpenCode commits; the check failed them as not in the release, although they were never Fieldkit's to ship."
+    do: "mustinclude._row_failures: an unknown commit on a row whose text says another repository is said as skipped 'other repository, not checked here'; any other unknown commit still refuses."
+    proof: "tests/test_mustinclude.py"
