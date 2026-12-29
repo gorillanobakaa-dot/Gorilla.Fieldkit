@@ -3124,5 +3124,5 @@ rules:
   - id: loop.a-free-place-starts-a-used-up-job-when-main-moved
     dont: "Leave a job place empty for a day because a row used its four tries, when main moved since its last try; or burn a try on a row nothing changed for."
     cost: "2026-12-29 20:07: alarm SLOTS IDLE, 4 of 8 places free, 17 of 56 open rows had all tries used and waited a day; Zero gave the tries back by hand."
-    do: "slotfill._fresh_looks starts a used-up row again at once when a place is free and main's head differs from the head recorded at its last try (or its text changed), oldest first; unchanged it waits and says so in plain words; rows waiting for the owner, the release or a records count are left to their own readers; each restart is journaled again-after-tries."
+    do: "slotfill._fresh_looks starts a used-up row again at once when a place is free and main's head differs from the head recorded at its last try (or its text changed), oldest first; every start records both (slotfill._seen_at_start), never only the restart; unchanged it waits and says so in plain words; rows waiting for the owner, the release or a records count are left to their own readers until those say the wait is over; each restart is journaled again-after-tries once its job has started."
     proof: tests/test_again_after_tries.py

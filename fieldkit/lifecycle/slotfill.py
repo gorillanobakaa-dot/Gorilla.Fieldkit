@@ -1236,7 +1236,11 @@ def _said_word(k, mine):
     return blocked_on(mine.get("blocked_why")) if k == WAITS_BLOCKED else k
 
 
-OUTSIDE_DOORS = tuple(w for _, w in BLOCKED_ON) + ("waits for the release",)
+# G19.556: the doors a row with every try used may wait behind; its own readers open them, never a moved main
+HELD_FOR = ((re.compile(r"(?i)owner|inbox"), "every try used: waits for the owner"),
+            (re.compile(r"(?i)release"), "every try used: waits for the public release"),
+            (re.compile(r"(?i)records? count|\b\d+ records\b"), "every try used: waits for a records count"))
+OUTSIDE_DOORS = tuple(w for _, w in BLOCKED_ON + HELD_FOR) + ("waits for the release",)
 
 
 def only_outside(c):
@@ -1426,71 +1430,94 @@ def _still_free(p, ctx, group, rows, waits):
     return not_in_a_request(p, free, waits, again=True) if free else free
 
 
-OUTSIDE_WAIT = re.compile(r"(?i)owner|inbox|release|records? count|\b\d+ records\b")
+def _held_outside(p, r, mine, mark):
+    """G19.556 -> why a used-up row is left to its own readers (the owner, the public release, a records count); ''
+    when it names none of them, when its text changed since its job said so, or when a reader says the wait is over."""
+    text = f"{r.get('what') or ''} {r.get('state') or ''}"
+    if _waits_release(r) != "other" and not _release_over(p, text):
+        return HELD_FOR[1][1]
+    if mine.get("blocked_mark") != mark or _reason_over(p, r, mine):
+        return ""
+    return next((words for rx, words in HELD_FOR if rx.search(mine.get("blocked_why") or "")), "")
 
 
-def _waits_outside(r, mine):
-    """G19.556: a row whose reason names the owner, the public release or a records count is freed by its own readers."""
-    return bool(OUTSIDE_WAIT.search(mine.get("blocked_why") or "")) or _waits_release(r) != "other"
+def _what_changed(p, r, mine, mark, head):
+    """G19.556 -> what is new for a used-up row since its LAST try, in plain words; '' when nothing is known to be."""
+    if head and mine.get("look_head") and head != mine["look_head"]:
+        return "main moved"
+    seen = mine.get("try_mark") or mine.get("looked")
+    if seen != mark:
+        return "the row's text changed" if seen else "its text at the last try was not recorded"
+    # only a wait that was still open when the job named it: what was over by then is no news, and would free it for ever
+    return _reason_over(p, r, mine) if mine.get("blocked_open") else ""
 
 
-def _main_moved(mine, head):
-    """G19.556 -> True when main's head differs from the head recorded at the row's last try; a row with no record
-    gets the current head written and waits (nothing is known to have changed)."""
-    return bool(head and mine.get("look_head") and head != mine["look_head"])
+def _used_up_waits(p, ctx, r, mine):
+    """True while a row with every try used is no ordinary row: for a day after its last try, and longer while main and
+    the row are proven the same as at that try (G19.556). Main unreadable or not recorded: the look once a day stays."""
+    if mine.get("tries", 0) >= MAX_TRIES and ctx["now"] - mine.get("at", 0) < AGAIN_AFTER_TRIES_S:
+        return True
+    if mine.get("tries", 0) < MAX_TRIES or not mine.get("look_head"):
+        return False
+    head = _main_head(p)
+    return head == mine["look_head"] and not _what_changed(p, r, mine, row_mark(p, r), head)
 
 
-def _fresh_looks(p, ctx, exhausted, rows, waits, want, acts=None):
-    """-> at most `want` rows that used every try and whose text changed since their last look, or main moved since
-    their last try (G19.556), oldest last try first; each gets its tries back. One whose pull request waits or that has
-    a job is left alone. Nothing changed: it keeps waiting, no try is burnt, and the reason says so."""
+def _fresh_looks(p, ctx, exhausted, rows, waits, want):
+    """-> at most `want` rows that used every try and for which something changed since their last try (main, their
+    text, or what they waited for), oldest last try first; each gets its tries back. One whose pull request waits or
+    that has a job is left alone. Nothing changed: it keeps waiting, no try is burnt, and the reason says so."""
     out = []
     head = _main_head(p)
     for _at, r in sorted(exhausted, key=lambda x: x[0]):
         if len(out) >= want:
             break
         mine, mark = rows.get(r["row"]) or {}, row_mark(p, r)
-        if _waits_outside(r, mine):
-            continue
-        main_new = _main_moved(mine, head)
-        if mine.get("looked") == mark and not main_new:
-            _waits_unchanged(r, mine, head, rows, waits)
-        elif _restart(p, ctx, r, mine, (mark, head, main_new), rows, waits):
+        held = _held_outside(p, r, mine, mark)
+        why = "" if held else _what_changed(p, r, mine, mark, head)
+        if not why:
+            waits[r["row"]] = held or _unchanged_words(mine, head)
+            rows[r["row"]] = {**mine, "look_head": mine.get("look_head") or head}
+        elif _still_free(p, ctx, [r], rows, waits):
+            rows[r["row"]] = {**mine, "tries": 0, "reset_at": ctx["now"], "looked": mark, "again_why": why,
+                              "again_at": ctx["now"],
+                              "reset_why": f"a slot was idle and every try of this row was used: a fresh look, because {why}"}
             out.append(r)
-            _journal_again(acts, r["row"], mine, head, main_new)
     return out
 
 
 def _main_head(p):
+    """-> main's head on GitHub; "" when it cannot be read (never an error: a start must not be lost for it)."""
     ask = getattr(p, "main_head", None)
-    return (ask() if ask else "") or ""
+    with contextlib.suppress(Exception):
+        return (ask() if ask else "") or ""
+    return ""
 
 
-def _journal_again(acts, row, mine, head, main_new):
-    if main_new and acts is not None:
-        acts.append(_again_act(row, mine["look_head"], head))
+def _unchanged_words(mine, head):
+    tried = f"tried {mine.get('tries', MAX_TRIES)} times; "
+    if not head:
+        return tried + "main could not be read; next look when it can be, or a day after the last try"
+    if not mine.get("look_head"):
+        return tried + "main at the last try was not recorded; next look when main moves"
+    return tried + "main has not changed since; next look when main moves"
 
 
-def _waits_unchanged(r, mine, head, rows, waits):
-    """Nothing changed since the last try: no try is burnt; the head is recorded once and the reason says so."""
-    rows[r["row"]] = {**mine, "look_head": mine.get("look_head") or head}
-    waits[r["row"]] = f"tried {mine.get('tries', MAX_TRIES)} times; main has not changed since; next look when main moves"
+def _seen_at_start(p, r, old, head):
+    """G19.556: what EVERY try starts from, kept in the row's record: main's head and the row's text. An unreadable head
+    keeps the older one. The head of the last RESTART is not enough: main moves during the four tries after it, and the
+    row would get four more for a main that stood still since its last try."""
+    return {"look_head": head or old.get("look_head") or "", "try_mark": row_mark(p, r)}
 
 
-def _restart(p, ctx, r, mine, seen, rows, waits):
-    mark, head, main_new = seen
-    if main_new:
-        mine = {**mine, "looked": None}               # main moved: a fresh look though the text is the same
-    if mine.get("looked") != mark and _still_free(p, ctx, [r], rows, waits):
-        rows[r["row"]] = {**mine, "tries": 0, "reset_at": ctx["now"], "looked": mark, "look_head": head,
-                          "reset_why": "a slot was idle and every try of this row was used: a fresh look"}
-        return True
-    return False
-
-
-def _again_act(row, old, new):
+def _again_lines(row, old, head):
+    """G19.556 -> the journal line of a used-up row, written only once its job HAS started, in this pass or a later one.
+    `fk queue retry` in between makes it that command's start: reset_at is then another time."""
     from . import keeper
-    return keeper._act("slot_fill", "again-after-tries", f"row {row}: main moved {old[:10]} -> {new[:10]}, started again", True)
+    if not old.get("again_why") or old.get("again_at") != old.get("reset_at"):
+        return []
+    was, now = (old.get("look_head") or "not recorded")[:12], (head or "not read")[:12]
+    return [keeper._act("slot_fill", "again-after-tries", f"row {row}: {old['again_why']}; main {was} -> {now}; started again")]
 
 
 def _tell(p, text):
@@ -1555,6 +1582,14 @@ def released(p, row, why):
     return f"row {over[0]} is done" if over else ""
 
 
+def _reason_over(p, r, mine):
+    """-> what the row's blocked reason names that is over now; ''. The one reader for _look_again and a used-up row."""
+    why = mine.get("blocked_why") or ""
+    # G19.553 (2): a release is read always; a reason over at the block (a merged request) frees the row only when it was open then
+    over = released(p, r["row"], why) if mine.get("blocked_open") else _release_over(p, why)
+    return over
+
+
 def _look_again(p, r, mine, now):
     """-> why a row its job called blocked gets a job again while its text is the same; '' while it waits.
     2026-12-27: eight rows had waited up to five days for "a change in the row's text". The only reader of that
@@ -1568,9 +1603,7 @@ def _look_again(p, r, mine, now):
     got = _run_log(p, r["row"], mine)
     if got:
         return f"the kept logs of the run it names are in {got}"
-    why = mine.get("blocked_why") or ""
-    # G19.553 (2): a release is read always; a reason over at the block (a merged request) frees the row only when it was open then
-    over = released(p, r["row"], why) if mine.get("blocked_open") else _release_over(p, why)
+    over = _reason_over(p, r, mine)
     if over:
         return f"{over}: what the row waited for is over"
     return "a day passed: the reason is checked again" if now - last >= AGAIN_AFTER_TRIES_S else ""
@@ -1720,7 +1753,7 @@ def rule_slot_fill(p, cfg, st, ctx):
     rows = st.setdefault("rows", {})
     out = []
     per_job = max(1, int(cfg.get("rows_per_job", ROWS_PER_JOB)))
-    ready, exhausted, again = [], [], []
+    ready, exhausted = [], []
     waits = st["slot_waits"] = {}                    # row -> why this pass left it: the idle line reads it (idle_reasons)
     open_rows_now = not_in_a_request(p, startable(p.plan_rows()), waits)
     github_unread_said(st, waits)
@@ -1741,10 +1774,10 @@ def rule_slot_fill(p, cfg, st, ctx):
         if done_no_pr and not mine.get("closed") and not mine.get("verify"):
             rows[r["row"]] = {**mine, "closed": ctx["now"], "kind": "nopr", "why": "job done with no PR: already on main (ledger)"}
             continue
-        if mine.get("tries", 0) >= MAX_TRIES and ctx["now"] - mine.get("at", 0) < AGAIN_AFTER_TRIES_S:
+        if _used_up_waits(p, ctx, r, mine):
             if not (live or mine.get("closed") or _live(ctx["led"], r["row"])):
                 exhausted.append((mine.get("at", 0), r))
-            continue                                 # every try used: once a day again, never dropped (Zero told once)
+            continue                                 # every try used: looked at again when something changed (_fresh_looks)
         if (live or mine.get("closed") or _live(ctx["led"], r["row"])
                 or owned_by_named_plan(ctx["led"], r.get("what"))
                 or ctx["now"] - mine.get("refused", -REFUSED_AGAIN_S) < REFUSED_AGAIN_S):
@@ -1774,9 +1807,9 @@ def rule_slot_fill(p, cfg, st, ctx):
         # 2026-12-15: slots sat idle 17:55-22:00 with 56 open rows, 33 of them "all tries used" and waiting a whole day.
         # An idle slot does no work at all; a fresh look at the oldest such rows (tries given back, brief says read the
         # earlier reports) does. Proof, not time: the pool has a free slot and nothing else can start.
-        # One fresh look per row TEXT: the old loop gave G14.101 its tries back 22 times (93 jobs, 2026-12-14..20) and
-        # nothing had changed in between. A row whose text changed (a job wrote what is missing) is new work again.
-        ready += _fresh_looks(p, ctx, exhausted, rows, waits, max(1, n_free) * per_job, again)
+        # Only when something changed since the row's last try (main, its text): the old loop gave G14.101 its tries back
+        # 22 times (93 jobs, 2026-12-14..20) and nothing had changed in between.
+        ready += _fresh_looks(p, ctx, exhausted, rows, waits, max(1, n_free) * per_job)
     ready = _gaps_still_there(p, ready, waits)
     _note_held(st, ready)
     st["slots_next"] = next_words(True, "", ready, len(open_rows_now))   # G12.3: the hook shows it every turn
@@ -1809,7 +1842,6 @@ def rule_slot_fill(p, cfg, st, ctx):
     if groups:                                       # the rows were chosen on the ledger the pass began with, and the
         with contextlib.suppress(Exception):         # rules before this one may have taken minutes: read it again
             ctx["led"] = p.ledger()
-    out += again                                     # G19.556: journaled after the start loop reads `out` as 'a start happened'
     queue = list(groups)
     while queue:
         chosen = queue.pop(0)
@@ -1860,9 +1892,10 @@ def rule_slot_fill(p, cfg, st, ctx):
         where = repo_cwd(head["repo"])
         if where:
             again["cwd"] = where                     # the job works in the row's own repository
+        main_now = _main_head(p)                     # read before the start: a move during it counts as a change, never as none
         before = {i: rows.get(i) for i in ids}
-        for i in ids:                                # write-ahead: the try is counted BEFORE the start, so a pass cut off
-            rows[i] = {**(rows.get(i) or {}), "tries": tries[i] + 1, "at": ctx["now"], "starting": key}
+        for i, r in zip(ids, group):                 # write-ahead: the try is counted BEFORE the start, so a pass cut off
+            rows[i] = {**(rows.get(i) or {}), **_seen_at_start(p, r, rows.get(i) or {}, main_now), "tries": tries[i] + 1, "at": ctx["now"], "starting": key}
         keeper.persist(st)                           # mid-start never starts this row again on the next pass
         a = keeper._start(p, "slot_fill", key, bp, f"free slot: started row {', '.join(ids)} ({head['repo']})", ctx, title=title,
                           **again)                   # a retry names why, so the finished first job does not refuse it
@@ -1880,8 +1913,10 @@ def rule_slot_fill(p, cfg, st, ctx):
             rec = [k for k in (ctx.get("own") or {}) if (ctx["own"][k] or {}).get("key") == key]
             for i in ids:
                 old = rows.get(i) or {}
+                out += _again_lines(i, before[i] or {}, main_now)
                 rows[i] = {"job": rec[-1] if rec else "", "tries": tries[i] + 1, "at": ctx["now"],
-                           **{k: old[k] for k in ("verify", "again_done", "reset_at", "look_head", "looked", "open_mark", *BLOCK_KEYS) if old.get(k)},
+                           **{k: old[k] for k in ("verify", "again_done", "reset_at", "look_head", "try_mark", "looked", "open_mark", *BLOCK_KEYS)
+                              if old.get(k)},
                            **({"verified": ctx["now"]} if old.get("hits") else {})}   # one verify, then a worker
             keeper.persist(st)
             _idle_over(st, ctx)

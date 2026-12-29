@@ -1,8 +1,24 @@
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["    return bool(head and mine.get(\"look_head\") and head != mine[\"look_head\"])", "    return False"]
+  swap: ["    if head and mine.get(\"look_head\") and head != mine[\"look_head\"]:", "    if False:"]
   why: main moving no longer restarts a used-up row
   tests: tests/test_again_after_tries.py
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["        if _waits_outside(r, mine):", "        if False:"]
+  swap: ["        held = _held_outside(p, r, mine, mark)", "        held = \"\""]
   why: a row waiting for the release would be restarted
+  tests: tests/test_again_after_tries.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["**_seen_at_start(p, r, rows.get(i) or {}, main_now), ", ""]
+  why: the head of the last restart is kept instead of the head of the last try, so a row nothing changed for gets four more tries
+  tests: tests/test_again_after_tries.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    if mine.get(\"blocked_mark\") != mark or _reason_over(p, r, mine):", "    if False:"]
+  why: a row its own reader has freed is held by the old reason
+  tests: tests/test_again_after_tries.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["                out += _again_lines(i, before[i] or {}, main_now)", "                pass"]
+  why: a restart of a used-up row is not in the journal
+  tests: tests/test_again_after_tries.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    return head == mine[\"look_head\"] and not _what_changed(p, r, mine, row_mark(p, r), head)", "    return False"]
+  why: after a day an unchanged row burns a try though its reason says it waits for main
   tests: tests/test_again_after_tries.py
