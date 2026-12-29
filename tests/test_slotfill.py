@@ -1640,3 +1640,19 @@ def test_g19_265_the_keeper_answers_a_read_the_job_asked_for(tmp_path):
     assert asked == [("run", "7"), ("pull request", "9")]
     out = (tmp_path / "needs-answers.txt").read_text(encoding="utf-8")
     assert 'pull request 9 = {"state": "MERGED"}' in out and "run 7 = unreadable" in out
+
+
+def test_g19_456_a_hold_inside_the_slot_fill_rule_says_its_reason(monkeypatch):
+    """Each early return of the rule (queue first, queue start took a place) writes why into slots_next."""
+    class P:
+        def __init__(self, queue):
+            self.q = queue
+
+        def queue(self, f):
+            return self.q
+
+    for queue, actions, want in ((["a.md"], [], slotfill.HELD_FOR_QUEUE),
+                                 ([], [{"rule": "queue_start", "ok": True}], slotfill.HELD_FOR_QUEUE_START)):
+        st = {"queue": {}, "done": {}}
+        assert slotfill.rule_slot_fill(P(queue), {}, st, {"actions": actions, "led": {}}) == []
+        assert st["slots_next"] == want
