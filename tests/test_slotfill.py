@@ -1676,6 +1676,21 @@ def test_g19_265_the_keeper_answers_a_read_the_job_asked_for(tmp_path):
     assert 'pull request 9 = {"state": "MERGED"}' in out and "run 7 = unreadable" in out
 
 
+def test_g19_456_a_hold_inside_the_slot_fill_rule_says_its_reason(monkeypatch):
+    """Each early return of the rule (queue first, queue start took a place) writes why into slots_next."""
+    class P:
+        def __init__(self, queue):
+            self.q = queue
+
+        def queue(self, f):
+            return self.q
+
+    for queue, actions, want in ((["a.md"], [], slotfill.HELD_FOR_QUEUE),
+                                 ([], [{"rule": "queue_start", "ok": True}], slotfill.HELD_FOR_QUEUE_START)):
+        st = {"queue": {}, "done": {}}
+        assert slotfill.rule_slot_fill(P(queue), {}, st, {"actions": actions, "led": {}}) == []
+        assert st["slots_next"] == want
+
 def test_g19_231_an_answered_inbox_item_in_the_reason_frees_the_row():
     """G19.231 (8): "blocked: inbox 649" ends when the owner approved or closed item 649."""
     class P:
