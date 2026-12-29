@@ -40,3 +40,13 @@ def test_an_agent_with_no_session_record_gets_no_answer(tmp_path):
     said = []
     assert typedyes.answer(763, root=tmp_path, say=said.append) is None
     assert said == []
+
+
+def test_an_agent_with_no_session_record_gets_a_plain_refusal(tmp_path, monkeypatch):
+    from fieldkit import review
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.setattr(review, "can_ask", lambda: False)
+    seen = []
+    assert not list((tmp_path / ".claude").glob("**/*.jsonl")) and typedyes.answer(763, say=seen.append) is None
+    assert seen and "fk inbox show 763" in seen[0]
