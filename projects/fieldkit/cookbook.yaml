@@ -1197,3 +1197,8 @@ procedures:
     steps:
       - {id: N1, does: "Read `fieldkit keeper status` for the approved_stale line, read each named item (`fieldkit inbox show N --json`), then close what is out of date with `fieldkit inbox done N NOTE` or write one plan row that names the item so a job can start it.",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_lifecycle_keeper.py]}
+  - id: an-approved-inbox-item-nobody-works
+    title: "The owner approved an inbox item, no plan row names it and no job works it"
+    steps:
+      - {id: N1, does: "Read `fieldkit keeper status` for the line APPROVED, NO PLAN ROW names them, then write a plan row that names each item (docs/plan/rows) or close it with `fieldkit inbox done N NOTE`; the keeper rule approved_stale says each one by number once and counts it in its state (approvedgap.unnamed).",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_lifecycle_keeper.py]}
