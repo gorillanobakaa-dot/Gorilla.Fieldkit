@@ -3046,3 +3046,8 @@ rules:
     cost: "2026-12-29: 33 approved inbox items stood unworked; ten were real work and only two were named by a plan row, so no job could pick the others up."
     do: "keeper rule approved_stale counts each approved item older than a day that no plan row names (approvedgap.unnamed), says it by number and shows it in `fieldkit keeper status`; write a row that names the item, or close it with `fieldkit inbox done N NOTE`."
     proof: "tests/test_lifecycle_keeper.py"
+  - id: owner.a-typed-yes-in-the-chat-is-read-by-the-tool-not-by-the-ai
+    dont: "Send the owner to a second window to copy a command when they already typed 'approve N' in the chat, or take an AI's reading of the chat as their yes."
+    cost: "2026-12-29: the owner wrote 'Approve it' about inbox 759 and still had to run `fk inbox show 759` (row G19.534)."
+    do: "fieldkit/typedyes.py reads the Claude Code session record on disk and takes only a human-typed 'approve N' / 'I approve N'; AI, tool, voice, paste and side-chain text never counts; other agents get the plain refusal that names the key press. fk inbox show N uses it."
+    proof: "tests/test_typedyes.py"
