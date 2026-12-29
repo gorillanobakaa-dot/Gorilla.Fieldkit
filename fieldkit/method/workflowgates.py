@@ -120,18 +120,24 @@ def report_gate(root):
     return "; ".join(found) if found else None
 
 
+def _test_steps(job, data):
+    """The steps of a job that runs a command of kept_logs.yaml `runs`; [] for any other job."""
+    steps = [s for s in ((job or {}).get("steps") or []) if isinstance(s, dict)]
+    runs = " ".join(str(s.get("run", "")) for s in steps)
+    return steps if any(r in runs for r in data["runs"]) else []
+
+
+def _saves_always(steps, step):
+    return any(s.get("uses") == step and "always()" == str(s.get("if")) for s in steps)
+
+
 def unkept_output(wf, jobs, data):
     """G19.535: each job of one workflow that runs a command of kept_logs.yaml `runs` and has no saving step that
     also runs after a failure."""
-    out = []
-    for name, job in (jobs or {}).items():
-        steps = [s for s in ((job or {}).get("steps") or []) if isinstance(s, dict)]
-        runs = " ".join(str(s.get("run", "")) for s in steps)
-        if not any(r in runs for r in data["runs"]) or f"{wf}/{name}" in (data.get("own_step") or {}):
-            continue
-        if not any(s.get("uses") == data["step"] and str(s.get("if")) == "always()" for s in steps):
-            out.append(f"{wf}/{name}: runs tests and saves no output after a failure")
-    return out
+    own = data.get("own_step") or {}
+    tests = {name: _test_steps(job, data) for name, job in (jobs or {}).items() if f"{wf}/{name}" not in own}
+    return [f"{wf}/{name}: runs tests and saves no output after a failure"
+            for name, steps in tests.items() if steps and not _saves_always(steps, data["step"])]
 
 
 def unkept_scripts(root, texts):
