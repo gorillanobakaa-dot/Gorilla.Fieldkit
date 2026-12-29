@@ -37,7 +37,7 @@
   why: G19.483 a green main, a second attempt or a main with a newer run waiting is run again by the look
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - '    _resting_part(FLIP_LOOK, lambda: flip_look())     # before the free-place look: a row it frees starts in this same run'
+  - '    _resting_part(FLIP_LOOK, lambda: flip_look(), rests=not merge_asked())     # a merge never waits; a row it frees starts in this same run'
   - '    pass'
   why: G19.486 a merged row waits for the keeper's rest to end before it is ticked off (12 rows, up to 3 hours, 2026-12-28)
 - file: fieldkit/lifecycle/keeper.py
