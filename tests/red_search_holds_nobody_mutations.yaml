@@ -20,11 +20,6 @@
   tests: tests/test_red_search_holds_nobody.py
 - file: fieldkit/method/batch.py
   swap:
-<<<<<<< ours
-  - "    for i in range(len(queue)):                        # every waiting"
-  - "    for i in range(min(1, len(queue))):                # every waiting"
-  why: only the first waiting group is opened ahead, the others wait
-=======
   - "        open_half(repo, gh, ahead, queue[i:], queue[i][1], mk, base, pol, rep)"
   - "        open_half(repo, gh, ahead, queue[i:], splits, mk, base, pol, rep)"
   why: a group of a deeper level than the one just taken is not opened, so the outsiders wait behind the other half
@@ -40,17 +35,10 @@
   - "    return _apart(repo, gh, pol, max_n, only, rep, mine, splits)"
   - "    return mine"
   why: after a dropped culprit the outsiders are not queued beside the rest (the dropped-culprit path)
->>>>>>> theirs
   tests: tests/test_red_search_holds_nobody.py
 - file: fieldkit/method/batch.py
   swap:
   - "if not (queue and queue[0][1]) or"
   - "if not (splits and queue and queue[0][1] == splits) or"
   why: a group of another level than the one just popped is not opened ahead (open_half back in the old form)
-  tests: tests/test_red_search_holds_nobody.py
-- file: fieldkit/method/batch.py
-  swap:
-  - "    return _apart(repo, gh, pol, max_n, only, rep, mine, splits)"
-  - "    return mine"
-  why: after a dropped culprit the outsiders get no bundle beside the rest
   tests: tests/test_red_search_holds_nobody.py
