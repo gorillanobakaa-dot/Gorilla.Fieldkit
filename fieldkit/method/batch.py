@@ -1374,12 +1374,26 @@ def open_halves(repo, gh, ahead, queue, splits, mk, base, pol, rep):
         open_half(repo, gh, ahead, queue[i:], splits, mk, base, pol, rep)
 
 
-def _apart(repo, gh, pol, max_n, only, rep, splits):
+def _apart(repo, gh, pol, max_n, only, rep, groups, level):
     """G19.568: while a red bundle is searched, the green changes that are NOT its members go into ONE new bundle of their
-    own, built and tested beside the halves, never behind them. 2026-12-29 14:01-14:45: a red bundle was searched one
-    member at a time while 17 to 18 green changes waited. -> [] or [(that bundle, splits + 1)]."""
-    new = newly_green(repo, gh, pol, max_n, only, rep, [])
-    return [(new, splits + 1)] if new else []
+    own, at the SAME level as the groups queued beside it (so open_halves builds them together), never behind them.
+    With 1 or 2 members left in the search they join the first group instead of leaving a row of one-member bundles.
+    2026-12-29 14:01-14:45: a red bundle was searched one member at a time while 17 to 18 green changes waited.
+    groups: [(members, level)] -> the same list with the outsiders added."""
+    if not level:                                      # the first level already took them (newly_green in the rebuilt rest)
+        return groups
+    few = sum(len(g) for g, _ in groups) <= 2
+    new = newly_green(repo, gh, pol, max_n, only, rep, groups[0][0] if few else [])
+    if not new:
+        return groups
+    return [(groups[0][0] + new, level)] + groups[1:] if few else [(new, level)] + groups
+
+
+def _rest_groups(repo, gh, pol, max_n, only, rep, rest, splits):
+    """G19.568: the members left after a culprit was dropped, as the groups to queue at their level: at level 0 they take the
+    newly green changes themselves, deeper they get the outsiders beside them (_apart)."""
+    mine = [(rest + ([] if splits else newly_green(repo, gh, pol, max_n, only, rep, rest)), splits)]
+    return _apart(repo, gh, pol, max_n, only, rep, mine, splits)
 
 
 def _base_head(gh, base):
@@ -1869,7 +1883,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
                 # only the part that owns no failed test takes new members: halves stay as they are for the search
                 new = newly_green(repo, gh, pol, max_n, only, rep, parts[0]) if parts[1] is named else []
                 at = after_ahead(ahead, queue)      # a half already tested goes first: green, it merges at once
-                queue[at:at] = _apart(repo, gh, pol, max_n, only, rep, splits) + [(parts[0] + new, splits + 1), (parts[1], splits + 1)]
+                queue[at:at] = _apart(repo, gh, pol, max_n, only, rep, [(parts[0] + new, splits + 1), (parts[1], splits + 1)], splits + 1)
             else:                                      # alone, and no failing test is its own: main's red or a flake
                 stopped.append({"pr": members[0]["pr"], "why": found.get("why") or "no failing test is its own",
                                 "log": log[-30:], "twice": twice, "member": members[0], "batch": n})
@@ -1883,8 +1897,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         rest = [m for m in members if m["pr"] != bad["pr"]]
         if rest:
             at = after_ahead(ahead, queue)
-            queue[at:at] = [(rest + ([] if splits else newly_green(repo, gh, pol, max_n, only, rep, rest)), splits)] \
-                + _apart(repo, gh, pol, max_n, only, rep, splits)
+            queue[at:at] = _rest_groups(repo, gh, pol, max_n, only, rep, rest, splits)
     settle_ahead(repo, gh, rep, ahead)
     for s in [s for s in stopped if s.get("twice")]:
         if rep["merged"]:           # the others passed that test on the same main: alone with it, red twice, it is this PR's
