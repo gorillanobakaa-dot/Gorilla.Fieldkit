@@ -407,6 +407,29 @@ def test_a_member_the_push_gates_refuse_alone_leaves_and_the_rest_merges(world, 
     assert "alone on today's main" in (mp.state_dir(w["repo"]) / "batch-brief-2.md").read_text(encoding="utf-8")
 
 
+def test_a_member_refused_only_in_the_joined_batch_leaves_and_the_rest_merges(world, monkeypatch):
+    """G19.510, 2026-12-28 12:11: 16 changes, each green alone; one moved a file a rule named; nothing merged, 3 times."""
+    w, gh = world, world["gh"]
+    for i, c in enumerate(["a", "mover", "c"], 1):
+        w["pr"](i, f"feat/{c}", card=f"{c}.txt")
+    both = lambda work: all((Path(work) / "cards" / f"{c}.txt").exists() for c in ("a", "mover"))   # noqa: E731
+    push, asked = _gated(w, monkeypatch, both, "rule x: proof cards/mover.txt is not a file here")
+    r = batch.run(w["repo"], gh, pol=POL, push=push, waiter=lambda n: {"ok": True})
+    assert r["ok"] and sorted(r["merged"]) == [1, 3] and [x["pr"] for x in r["dropped"]] == [2], r
+    assert len(asked) == 1 and "feat/mover" in asked[0], "only the member the refusal names is asked alone"
+    said = [body for n, body in gh.comments if n == 2]
+    assert len(said) == 1 and "proof cards/mover.txt is not a file here" in said[0], gh.comments
+    assert "joined with the other changes" in (mp.state_dir(w["repo"]) / "batch-brief-2.md").read_text(encoding="utf-8")
+
+
+def test_a_refusal_that_names_every_member_or_got_no_clean_answer_puts_nobody_out():
+    a, b = {"pr": 1}, {"pr": 2}
+    assert batch.only_together([a, b], [a, b], [(a, ""), (b, "")], "said") == []
+    assert batch.only_together([], [a, b], [(a, ""), (b, "")], "said") == []
+    assert batch.only_together([a], [a, b], [(a, "slow: TimeoutExpired")], "said") == []
+    assert [m["pr"] for m, why in batch.only_together([a], [a, b], [(a, "")], "said")] == [1]
+
+
 def test_a_push_gate_that_ran_out_of_time_puts_nobody_out(world, monkeypatch):
     """G18.130, 2026-12-23 20:01: a slow answer from GitHub put three good members out and the batch was built twice."""
     w, gh = world, world["gh"]
@@ -1345,6 +1368,9 @@ class ClosedGH:
                  "title": (r[3] if len(r) > 3 else f"x{n}")}
                 for r in self.rows for n, head in [r[:2]]]
 
+    def batch_prs(self):
+        return []
+
     def pr(self, n):
         return {"state": self.states.get(n, "CLOSED")}
 
@@ -1633,3 +1659,66 @@ def test_a_batch_built_ahead_is_built_again_when_main_moved_under_it(world, monk
     same = dict(hit, base_was=gh.base_head("main"))
     assert batch.built_ahead(gh, {(3,): same}, [{"pr": 3}], lambda g: pytest.fail("built again")) is same
     assert batch.after_ahead({(3,): same}, [([{"pr": 3}], 1)]) == 1 and batch.after_ahead({(3,): None}, [([{"pr": 3}], 1)]) == 0
+
+
+def test_a_batch_built_ahead_is_built_again_when_a_member_was_pushed_again(world):
+    gh = world["gh"]
+    gh.pr = lambda n: {"number": n, "headRefOid": "new", "state": "OPEN"}
+    gh.prs_[7] = {"number": 7, "headRefName": "main", "state": "OPEN"}
+    gh.ci_state = lambda sha: ("red", "")
+    hit = {"ahead_pr": 7, "base_was": gh.base_head("main"), "head": "abc", "members": [{"pr": 3, "head": "old"}]}
+    got = batch.built_ahead(gh, {(3,): hit}, [{"pr": 3}], lambda g: {"new": True})
+    assert got == {"new": True} and gh.closed[0][0] == 7 and "pushed again" in gh.closed[0][1]
+
+
+def test_a_red_batch_built_ahead_keeps_its_verdict_when_main_moved(world):
+    gh = world["gh"]
+    gh.ci_state = lambda sha: ("red", "")
+    hit = {"ahead_pr": 7, "base_was": "old", "head": "abc", "members": [{"pr": 3}]}
+    assert gh.base_head("main") != "old"                       # the case is there: main moved
+    assert batch.built_ahead(gh, {(3,): hit}, [{"pr": 3}], lambda g: pytest.fail("built again")) is hit
+    assert not gh.closed
+
+
+# -- G19.520 steps 3 and 4 (2026-12-28, batch PR 4077: a proof list of PR 4008 made the red "unproven") -------------
+PROOF_RED_LOG = [
+    "FAILED tests/test_ci_proofs.py::test_every_plan_of_this_repository_names_a_test_that_exists - AssertionError",
+    "E   AssertionError: tests/ship_refs_whole_list_mutations.yaml has no command line",
+]
+
+
+def test_g19_520_a_red_that_reads_a_new_proof_list_names_the_member_that_added_it_and_no_halves():
+    """Step 3: the file the failed test prints is one member's own; that member is the culprit with no bisect run."""
+    files = {4008: ["tests/ship_refs_whole_list_mutations.yaml", "fieldkit/x.py"], 4001: ["fieldkit/y.py"]}
+    assert batch.named_members(PROOF_RED_LOG, files, {"tests/test_ci_proofs.py"}) == \
+        {4008: ["tests/ship_refs_whole_list_mutations.yaml"]}
+    found = batch.find_culprit(PROOF_RED_LOG, files, tests_of_=lambda pr: set())
+    assert found["state"] == "culprit" and found["pr"] == 4008 and found["runs"] == 0
+
+
+def test_g19_520_a_head_of_an_unfinished_red_search_is_not_built_into_the_next_batch(tmp_path, monkeypatch):
+    """Step 4: the member of a red batch with no known culprit is held at its head until its search ends."""
+    git(tmp_path, "init", "-q")
+    repo = str(tmp_path)
+    member = {"pr": 4008, "branch": "fix/x", "head": "h1", "auto": True}
+    monkeypatch.setattr(batch, "collect", lambda *a, **k: {"take": [member], "left": []})
+
+    class GH:
+        def batch_prs(self):
+            return []
+
+    def new_now():
+        return [m["pr"] for m in batch.newly_green(repo, GH(), {"max": 5}, 5, None, {"collected": [], "left": []}, [])]
+
+    assert new_now() == [4008]                                  # no search open: the member may join
+    batch.journal(repo, "searching", pr=4001, members=[4001, 4008], heads=[[4001, "h0"], [4008, "h1"]], state="unproven")
+    assert new_now() == []                                      # same head, search open: held
+    member["head"] = "h2"
+    assert new_now() == [4008]                                  # a new commit joins again
+    member["head"] = "h1"
+    batch.journal(repo, "merged", pr=4001, members=[4001, 4008])
+    assert new_now() == [4008]                                  # the search ended with a merge: released
+    batch.journal(repo, "searching", pr=4009, members=[4008], heads=[[4008, "h1"]], state="candidates")
+    batch.journal(repo, "dropped", pr=4008, head="h1", batch=1, how="bisect", runs=2)
+    assert new_now() == []                                      # dropped at this head: waits for a new commit
+

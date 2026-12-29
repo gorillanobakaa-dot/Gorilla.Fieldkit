@@ -1,5 +1,6 @@
 """e2e: the real `fieldkit ship watch` entry point on this OS: one board of main and the open PRs from one poll,
 read again from the shared file without a second poll (exit 0 green or unknown, 3 when main is red)."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

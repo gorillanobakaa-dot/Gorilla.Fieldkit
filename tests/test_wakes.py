@@ -31,3 +31,17 @@ def test_wake_note_is_four_lines_most_urgent_first():
     note = _wake_note(new)
     assert note.startswith("WAKE (keeper): red one | old 0")
     assert note.count(" | ") == 4 and "+3 more" in note
+
+
+def test_g19_523_batchred_sends_no_wake_when_a_repair_job_takes_the_red_pr():
+    from fieldkit.lifecycle.keeper import _red_fix_takes
+
+    class P:
+        def parked(self, b):
+            return b == "fix/parked"
+
+    ok = {"headRefName": "fix/a"}
+    assert _red_fix_takes(P(), ok)
+    assert not _red_fix_takes(P(), {"headRefName": "fix/parked"})
+    assert not _red_fix_takes(P(), {"headRefName": "other/x"})
+    assert not _red_fix_takes(P(), dict(ok, isDraft=True))

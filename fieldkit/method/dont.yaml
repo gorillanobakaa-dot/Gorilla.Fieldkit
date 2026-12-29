@@ -89,6 +89,11 @@ rules:
     do: "Cap by measured dollars per session and per day. The fixed money line and the lock after it stay: they are the brake for a model gone wrong (owner 2026-12-22)."
     proof: tests/test_rotate.py
   # ---- hooks and loops ------------------------------------------------------------------------------------------
+  - id: loop.a-shortened-line-never-splits-a-command
+    dont: "Shorten a line of a job order by a plain cut at N characters."
+    cost: "2026-12-29: row G19.475's step was cut in the middle of the command `fieldkit installed live --list`, the order was refused as naming a command that does not exist, twice per round, and the row could not start while 8 job places stood empty; the refusal read like a bad row, not like a bad cut."
+    do: "slotfill.short_step cuts at a space and takes a whole `command` out when the cut falls inside it; the row file keeps the whole step."
+    proof: "tests/slotfill_stepcut_mutations.yaml"
   - id: loop.pay-for-the-laptop-not-for-yours
     dont: "Call a loop, hook or watcher cheap because this computer hardly notices, or trust a temperature limit to protect an old one."
     cost: "2026-12-24: one keeper round cost 113 CPU-seconds (budget 5), 2,612 in 6 hours. A 2010 laptop has 2 slow cores and a BIOS that keeps the fan quiet until 80-90 C: it slows to a crawl or switches off, and for some people it is the only link to the world."
@@ -239,6 +244,11 @@ rules:
     cost: "2026-12-24: 22 pull requests 'conflicted'; 5 joined main on this computer in 0.3 s each, one had a new head already and still got a job."
     do: "Right before the start: one fetch, the branch's head, and `git merge-tree` against main with our own merge rules. Clean means no job: the batch takes it."
     proof: tests/test_one_job_per_pr.py
+  - id: loop.a-conflicting-change-is-joined-by-a-tool-before-a-model
+    dont: "Start a repair job (a model) for a finished change that conflicts with main, before a tool has tried to bring main in."
+    cost: "2026-12-27: nine finished changes conflicted for six hours; six of nine needed no thinking, and a tool joins main in seconds."
+    do: "conflictjoin.join runs first (scratch folder, main joined the train's way, ship push --auto); only a head it cannot join gets a repair job, offered again for a changed head only (G19.480)."
+    proof: tests/test_conflict_join.py
   - id: loop.what-is-switched-on-is-switched-off
     dont: "Switch something on (a recording, a hold, a lock, a pause, a changed setting) and trust the same program to switch it off."
     cost: "A build died before its last step (2026-12-23): recording stayed on for 17 hours and would have for a week. 37 programs a minute, about 10 s after every command of every session, processor 95 %. Nobody was told."
@@ -829,7 +839,7 @@ rules:
     dont: "Let a test fixture delete files under the real home folder."
     cost: "2026-12-22, a worker's change: an autouse fixture unlinked every file new under the home folder's skill folders after each test. The test setup gives tests no home of their own, and jobs run tests on the laptop (fieldkit mutate): a skill installed meanwhile would be deleted for good."
     do: "Give the tests a home folder of their own (HOME and USERPROFILE in a temp folder), then nothing outside needs cleaning."
-    proof: "open: tests/conftest.py sets no HOME, and no check refuses an unlink under the home folder in a test"
+    proof: "tests/conftest.py"
   - id: loop.a-job-never-changes-the-model-ladder
     dont: "Let a row job change which model a profile chooses."
     cost: "2026-12-22: a job's answer to 'the model table still names Opus 5.5' swapped the model in 21 lines of fieldkit/lifecycle/profiles.yaml (roles, ceilings, the ladder steps), the day the owner said he finds the new model worse."
@@ -844,7 +854,7 @@ rules:
     dont: "Write a script that imports test modules and runs them in the editing process, or keep one as a tool."
     cost: "2026-12-22: the same hand-run script was written four times in one day (door, dont, song, a general one), and the last wrote test rows into the real job ledger because the tests expect a runner that points them at a temp folder."
     do: "Tests run in GitHub CI; a check before a push is `fieldkit testcost staged` and `fieldkit mutate` on the changed file, which set the test home first. No new tool is made until test files refuse to run outside the runner; then one verb, and it cannot touch real state."
-    proof: "open: tests/conftest.py does not yet refuse a test outside the runner (G18.12 keeps the tool for after that row)"
+    proof: "tests/test_rule_scans.py"
   - id: tool.merged-is-not-running
     dont: "Say a merged repair works before the running program has used it."
     cost: "2026-12-23: three merge-train repairs were merged by 10:30 and the owner was told the next batch would use them. The train's process stood in the working folder, 81 commits behind; the 10:37 batch still paid about 55 s per member (11 members, 11 min of joins)."
@@ -855,6 +865,16 @@ rules:
     cost: "2026-12-23: 15 batches built, 1 merged. One test red twice on batch PR 2662 left the batch open; the next pass rebuilt the same four members, a whole-suite run on three systems each time."
     do: "Every red ends in one of three: a member dropped at its head, a smaller group, or a test named as nobody's that is not searched for twice."
     proof: "tests/test_batch.py"
+  - id: loop.a-red-batch-member-is-held-until-its-search-ends
+    dont: "Build the next batch with a member head that was in a red batch whose culprit is not known yet."
+    cost: "2026-12-28: batch PR 4077 went red on a proof list of PR 4008 and was called unproven; the next batch (PR 4079) was built at 17:13 with the same head of PR 4008."
+    do: "A red with no known culprit writes a searching row with the members' heads; no new batch takes those heads until a merged or dropped row ends the search (batch._held_heads)."
+    proof: "tests/test_batch.py"
+  - id: loop.a-red-bundle-search-never-holds-green-changes
+    dont: "Search a red bundle while the green changes that are not its members wait behind the search (one-member bundles in a row, 17 to 18 changes idle)."
+    cost: "2026-12-29 14:01-14:45: a bundle red twice was searched one member at a time (bundles r2, r3) while 17 to 18 other green changes waited."
+    do: "Every green change outside the searched bundle goes into ONE bundle of its own, built and opened beside the halves (batch._apart, batch.open_halves); the halves are tested alongside, never before."
+    proof: "tests/test_red_search_holds_nobody.py"
   - id: loop.a-started-program-leaves-what-it-said
     dont: "Start a background program with its output sent to the null device."
     cost: "2026-12-23: the merge-train run the keeper started at 12:20 for 12 green pull requests was gone with no journal row; its output had gone nowhere, so nobody could say why, and no batch was built for 100 minutes."
@@ -1043,7 +1063,7 @@ rules:
   - id: ci.a-package-wide-scan-reads-my-new-line
     dont: "Push new code after probing only its own test: a package-wide scan reads every file of the package."
     cost: "2026-12-23: the train-log change moved a file with a bare os.replace. tests/test_package_wide_scans.py refuses a new one, because a file a person holds open stops it on Windows. My probe repeated only my own test: one whole CI run red on both systems (36 to 39 machine-minutes measured for such a run the same day)."
-    do: "Before the push, repeat the patterns of tests/test_package_wide_scans.py on the changed files: a bare os.replace against tests/heldfile_baseline.txt, a function defined twice in one module, a first-page read of check runs. A file that is moved or replaced goes through fieldkit.core.heldfile."
+    do: "Before the push, repeat the patterns of tests/test_package_wide_scans.py on the changed files: a bare os.replace against tests/heldfile_baseline.txt, a function defined twice in one module, a first-page read of check runs, a module that names a plan folder but has no line in fieldkit/plan_readers.yaml. A file that is moved or replaced goes through fieldkit.core.heldfile."
     proof: "tests/test_package_wide_scans.py"
   - id: gate.a-sent-back-pr-does-not-merge
     dont: "Let the merge train take a PR whose reviewer sent it back."
@@ -1319,7 +1339,7 @@ rules:
     dont: "Give a constant at the top of a test file a general name (PLAN, LOG, TEXT, BASE), or rename one by replacing the word everywhere, also inside quoted paths."
     cost: "2026-12-24: two pull requests each added PLAN to tests/test_mergedriver.py, one a path and one a text. Each was green alone; joined, a batch of 32 was red. The repair replaced the word in the file names too (docs/P53-ACTION-TABLE.md) and the batch was red once more: 50 minutes."
     do: "Name the constant after what it holds (PLAN_TABLE_TEXT). Rename with whole-word search and read each changed line."
-    proof: "open: no check"
+    proof: "tests/test_rule_scans.py"
   - id: tool.a-proof-runs-every-test-file-of-its-plan
     dont: "Run a proof plan with fewer test files than its header names, or repair the code because such a run says 'survived'."
     cost: "2026-12-24: three 'survivors' in one night were false: the test that holds the rule stood in a file the command left out. Each cost a second place in a queue of 15-20 minutes per proof."
@@ -1544,7 +1564,7 @@ rules:
     dont: "Give a new plan row the number after the last one you happened to read."
     cost: "2026-12-24: a new row was written over G17.108, a finished one; the rows went up to 113. Seen before the merge, by luck."
     do: "List docs/plan/rows on origin/main and take the next free number. The commit must show the row file as new, never as changed."
-    proof: "open: a gate that refuses a row file whose text is replaced"
+    proof: "tests/test_planrows_duplicates.py"
   - id: guard.a-refusal-that-repeats-the-program
     dont: "Refuse a call in front of a program that already refuses it by itself and changes nothing."
     cost: "2026-12-24: the rule for unknown commands stopped 22 whole lines in a day, the good commands with the wrong one. Four helper functions and five tests existed only to repair its false alarms."
@@ -1840,6 +1860,11 @@ rules:
     cost: "2026-12-25: `fieldkit dual-track release-prep --input FILE` answered unrecognized arguments; the writer ran the script by its path."
     do: "Hand the rest of the command line to the script untouched, and test it with a leading option."
     proof: "tests/test_cards_one.py"
+  - id: data.a-date-is-no-pull-request
+    dont: "Read every number in a must-include cell as a pull request (2026, 14, 00 of a date or time)."
+    cost: "2026-12-29: the 0.12.4 release door refused with 48 entries; 60 rows named a date or count as a pull request."
+    do: "A number is a pull request only after PR, pull request, # or a /pull/ link, or when the cell is only numbers (mustinclude._prs)."
+    proof: "tests/test_mustinclude.py"
   - id: data.a-count-has-one-reader
     dont: "Count the plan rows a second way on the roadmap page, or show a stage by its bare row number."
     cost: "2026-12-25: the page said 6 left, `plan master left` said 15; stages read `E8. E8`."
@@ -1946,6 +1971,21 @@ rules:
     cost: "2026-12-26 04:15 to 07:30: the plan close-out moved a finished row to docs/plan/done; .github/e2e/fast_path.py still added docs/plan/rows/QZ1.1.md, so git add failed (128) and main stood red for over three hours. Zero repaired the other red test at 04:40 and did not read the second failed job."
     do: "Before the push: `git grep OLD-PATH -- .github/e2e tests`, and repair each hit in the same change. After a main repair merges, read EVERY failed job of the next main run (`fk mainred`), not only the first."
     proof: ".github/e2e/fast_path.py"
+  - id: loop.no-batch-is-built-on-a-main-that-fails-what-the-batch-runs
+    dont: "Build and test a batch of finished changes on a main that already fails a check the batch must pass. Each batch fails on main's own fault, after its whole test time."
+    cost: "2026-12-28 19:53 to 21:04: main red on one check; the train built three batches (11 to 30 finished changes), each tested 20 to 30 minutes and failed on the same check; an hour of machines, nothing merged, the plan count stood still, the owner asked why twice."
+    do: "`fieldkit/method/batch.py` main_red_stop: the run reads main's failed required checks first; red and no repair of main among the members -> state main-red, each waiting change named with the check, nothing built. A batch holding a fix/main-* branch is built. Repair main first: `fieldkit ci mainred`."
+    proof: "tests/test_batch_main_red.py"
+  - id: ci.a-test-that-reads-github-without-a-pass-turns-main-red
+    dont: "Let a whole-system test on GitHub's shared machines read GitHub's interface without a pass and fail the run when GitHub refuses it."
+    cost: "2026-12-28 21:20: main had just been repaired; the fetch check was refused (HTTP Error 403: rate limit exceeded, after 0 s) and main stayed red 20 more minutes with 25 finished changes waiting. Seen before on 2026-12-26."
+    do: "After such a refusal the test reads the list once with the job's own pass and hands it to the program as a file feed (.github/e2e/auditbin_fetch.py); the program itself never sends a pass. A change of a workflow file needs the owner's yes (inbox 751)."
+    proof: ".github/e2e/auditbin_fetch.py"
+  - id: ci.a-hook-change-runs-the-checks-that-read-the-hook
+    dont: "Let a pull request that changes a git hook (hooks/NAME) merge without running the whole-system scripts that read that hook's text. They ran only on main, after the merge."
+    cost: "2026-12-28 19:53 to 20:35: the commit hook's plan check moved into fieldkit/method/hookrun.py; the pull request was green; .github/e2e/one_master_plan.py still looked for the words in hooks/pre-commit; main red, a batch of 11 finished changes red, the plan count stood still. Second time for this class in three days."
+    do: "`.github/ci_e2e.py` hook_readers: a change under hooks/ selects every .github/e2e script that names that hook, so the pull request itself goes red. A check that asserts words in a file asserts them where the program that runs them lives."
+    proof: "tests/test_fastpath.py"
   - id: loop.a-program-start-stays-where-the-churn-scan-reads-it
     dont: "Move a program start into a helper that is handed over as a value (a function passed to a cache, a lambda). The churn scan follows only calls it can read, so the start leaves its sight."
     cost: "2026-12-26 09:26: the login repair passed `_gh_login` to a once-per-round helper. tests/test_hog_churn.py went red on Windows and Linux with 0 new and 1 stale entry: the start was still there and the scan no longer saw it. One CI round lost."
@@ -2176,6 +2216,11 @@ rules:
     cost: "2026-12-27 06:11-10:05: 2 of 8 job places ran while 17 open rows waited. 8 rows were held as 'blocked: waits for a change in the row's text' after ONE job said so; 4 of those reasons had already come true (the pull request named was merged). Zero got 76 to 1,078 wake lines a day (18-27 Dec) and acknowledged five 'slots idle' alarms without an action. Place use over ten days: 8 to 68 percent."
     do: "A row a job calls blocked gets a second job at once (fieldkit/lifecycle/slotfill.py _look_again). When two jobs agree the keeper looks again once a day, and at once when the pull request or row the reason names is merged or done (released). `fk queue retry ROW --why WORDS` frees it by hand. Every wait names what ends it without a reader."
     proof: "tests/test_slotfill.py"
+  - id: loop.a-retry-order-removes-every-mark-that-holds-the-row
+    dont: "Let `fk queue retry ROW` give the tries back and leave the blocked mark, so the row still waits."
+    cost: "2026-12-27: fk queue retry gave the tries back and left the blocked mark (BLOCK_KEYS)."
+    do: "The retry drops closed, refused, why and every BLOCK_KEYS field of the row (slotfill, the reader of the retry journal), so the keeper starts it next pass."
+    proof: "tests/test_slotfill.py"
   - id: loop.an-order-never-says-wait-for-one-reader
     dont: "Tell a job in its order to ask Zero for a GitHub read it cannot make."
     cost: "2026-12-27 (audit W7): the order sent every such job to wait for one reader."
@@ -2336,6 +2381,16 @@ rules:
     cost: "2026-12-27 15:00-15:30: a keeper round of 236 CPU-seconds rested 33 minutes. Seven of eight job places stood free with 128 plan rows open; the pass asked for at a job's end rested too. The same had happened to the merge train on 2026-12-26 (51 minutes, 10 pull requests queued) and was repaired for the train only."
     do: "A resting keeper still runs two small looks, each billed and rested under its own name: the train look and the slot look (the starters of a pass). The processor budget of the round stays. When a loop rests, list what only that loop does and ask of each: may it wait this long?"
     proof: "tests/test_keeper_train_look.py"
+  - id: ci.a-test-never-judges-the-computers-own-live-words
+    dont: "Let a test of a command's wording also judge text the command only passes on from the computer at that moment: names and command lines of running programs."
+    cost: "2026-12-29 00:55 main red for 23 minutes and 10:39 a merge batch failed: fk busy listed a running program whose command line held an old plan code, and the no-internal-codes rule failed the sweep. Random, so each time it was run again; the first time the log could not be read and the cause stayed unknown for ten hours."
+    do: "Name the command in the content table of fieldkit/ui/message_rules.yaml with the reason; every other rule still judges it. Read the kept shard log of the failed job first (gh run download RUN -n shard-log-OS-N-attempt-1)."
+    proof: "tests/message_sweep_mutations.yaml"
+  - id: loop.a-job-end-refill-is-never-refused-by-a-rest
+    dont: "Put a rest (a processor budget) in front of the ask a job's end makes for its free place, or in front of the look that fills free places."
+    cost: "2026-12-29 07:00-10:15, from the keeper's own cost records: the ask at a job's end was refused while the round rested (schedule.run_now), and the free-place look rested up to 3 minutes for its own cost (17 minutes on 2 cores). Refills came up to 33 minutes apart; job places were used 11 to 17 percent with 50 rows open. The rule above existed and both paths had slipped past its test."
+    do: "A job's end asks with resting_ok=True; the free-place look runs at every pass (rests=False). Starting jobs is limited by its measured cost allowance and by the machine's full line, never by a timer rest. Heavy rounds keep their rest."
+    proof: "tests/free_place_no_rest_mutations.yaml"
   - id: message.a-brake-says-when-it-ends
     dont: "Refuse a job on cost or model grounds with a text that names neither the time it ends nor the next step."
     cost: "2026-12-27 audit: five refusals of the cost and model guards read to a model as a full stop."
@@ -2376,6 +2431,26 @@ rules:
     cost: "2026-12-27 audit W139, W141: one typed cap of 6 fixes counted every stage together; a stage past its budget ended the build in an inbox item no other reader could resume."
     do: "The cap is the recipe's per-stage max_fix, with the count per stage in the report. A spent budget re-runs the stage once on a fresh read of the recipe; only a second failure reaches the inbox."
     proof: "tests/test_emerge.py"
+  - id: message.a-load-is-said-in-megabytes-not-a-share-of-this-computer
+    dont: "Say what Fieldkit costs as a per cent of the computer it happens to run on (11 % processor, 30 % memory of a 64 GB laptop)."
+    cost: "2026-12-28: the owner read 11 % and 30 % in Task Manager and had to point out himself that this is far above what a 2011 laptop with 4 GB can carry; Fieldkit's own programs held 764 MB at rest, 19 % of that laptop, and no command said so."
+    do: "`fieldkit who memory` counts Fieldkit's own programs, the AI programs and the commands they started in megabytes and programs, and sets Fieldkit's own group beside the 4 GB laptop it is written for (fieldkit/who/footprint.py)."
+    proof: "tests/test_who_footprint.py"
+  - id: message.a-blocked-count-names-who-it-waits-for
+    dont: "Put rows that wait for three different doors under one word (25 blocked, said twice) in an alarm."
+    cost: "2026-12-28 18:37: the SLOTS IDLE alarm said 25 blocked; eight waited for an owner answer, seven for the public release, four for one green proofs run. The owner had to paste the alarm back before Zero read each row's reason; five approved inbox items had stood undone for four hours."
+    do: "slotfill.blocked_on reads the last job's own words and the idle line counts the rows apart: waits for the owner, waits for the public release, waits for a green proofs run on main; a reason that names no door keeps the old words."
+    proof: "tests/test_slotfill.py"
+  - id: loop.a-memory-limit-below-what-the-program-needs-restarts-it
+    dont: "Give a long-lived helper the memory number of its kind when it measurably needs more: it ends itself and is started again, over and over."
+    cost: "2026-12-28: the hook helper needs 51 to 59 MB and ended itself at the 50 MB of every listener; 82 starts in ten minutes helped fill the processor to 100 %."
+    do: "A program that needs its own number carries it on its own line of fieldkit/hog/budget.yaml (hookd resident_mb 80, owner yes inbox 735); budget.item_mb judges it by that number, the kind's number and the 300 MB total stay."
+    proof: "tests/test_hookd.py"
+  - id: loop.an-approved-change-needs-no-second-carrier
+    dont: "Leave a change out of the automatic path and print the command that would merge it, when the owner's yes is already on record."
+    cost: "2026-12-28: pull requests 4107 and 4125 changed guarded files with the owner's approved inbox items cited; green, they were left out of six batches in 35 minutes because the merge train never took a guarded file and nobody ran the printed command. On 26 Dec (G19.176) the same gap left an approved change unmerged."
+    do: "batch.owner_yes applies the push gate's own rule inside the train: a commit cites an approved inbox item that names every guarded file, so the change rides; without that it is left out as before."
+    proof: "tests/test_train_first.py"
   - id: message.a-refusal-names-the-way-out
     dont: "Refuse a model without the one fact it needs next: the folder of its own job, why every push reads as mandated, where a limit is written."
     cost: "2026-12-27 audit (W137, W138, W146): a model stopped at a wrong-checkout refusal, an unreadable covered list and a subagent limit with no path to change it."
@@ -2801,6 +2876,11 @@ rules:
     cost: "G19.304 audit W131 (2026-12-27): e2e-l15.yml snap step was green on failure; every job then made its own GitHub reads, with no red on the run."
     do: "The producer step fails red; only the consumers keep continue-on-error, and their warning step runs on that outcome only (if: failure() && steps.snap.outcome == 'failure')."
     proof: "tests/test_g19_304_snapshot.py"
+  - id: loop.a-list-read-whole-has-no-count-where-it-falls-apart
+    dont: "Give a list that is read in one call a count past which every item is asked alone."
+    cost: "2026-12-28: the pull request list was asked up to 5000; the repository stood at 4,007 and grows by some 400 a day. Two days later ship status, prune and the keeper would have asked each of 638 remote branches alone: 638 GitHub calls where one call of 18 s does it."
+    do: "shiprefs.BULK_LIMIT is a mark of a cut list, not a working limit: gh pages the whole list in one call. The per-branch way stays only for a list GitHub itself cut."
+    proof: "tests/ship_refs_whole_list_mutations.yaml"
   - id: loop.a-cost-line-names-the-program-not-only-the-count
     dont: "Write down how many programs a loop started without their names: the count says the round was costly and not which call to take out."
     cost: "2026-12-28 09:53: a keeper round started 1,340 programs, cost 546 CPU-seconds and rested up to an hour with job places free. The log named the rule (333 starts in the look between rules) and no program; finding the call meant reading the code of every rule."
@@ -2811,11 +2891,21 @@ rules:
     cost: "2026-12-27 22:17: the alarm 'CI machines in use: 8 of 34' was heard, nothing was written in the chat."
     do: "The woken turn carries the three lines (alarmscreen.three_lines) and must show the first one; the stop hook asks once (zero.listen.unshown), then writes the miss to the alarm log."
     proof: "tests/test_zero_listen.py"
+  - id: loop.a-wait-asks-github-again-after-a-dropped-connection
+    dont: "End a wait on GitHub because one question met a dropped connection, or repeat a call that changes something after one."
+    cost: "2026-12-28 14:16: the background wait on a train pull request ended with exit 3 on one reset ('wsarecv: An existing connection was forcibly closed by the remote host'); nobody would have been woken at the merge, and Zero started the wait again by hand."
+    do: "train.again_why: a gh call that only reads (train.is_read) is asked again after the pause a rate limit gets; train.read_pr: a wait whose look failed on the network says so and looks again at its next interval, and only its own time limit ends it. A call that writes is never asked again blind: read GitHub first."
+    proof: "tests/wait_dropped_connection_mutations.yaml"
   - id: ci.a-made-up-program-number-is-one-no-computer-gives
     dont: "Give a stand-in program in a test a small number such as 4242 when the code under test may stop that program."
     cost: "2026-12-28 12:52: the merge train's batch of 24 changes went red on Windows: program 4242 was a real program on GitHub's machine, the stop guard refused to stop it, and the batch needed a second run of 15 minutes with 34 rows waiting. 08:25 the same day the same with program 7 on Linux."
     do: "A made-up program number is 2_000_000_001: odd, so never a Windows number, and above the largest number Linux and macOS give. tests/test_package_wide_scans.py fails on a new test file with a small one; the files that still have one are a list that only shrinks (21 on 2026-12-28 12:52, 4 at 14:20)."
     proof: "tests/test_package_wide_scans.py"
+  - id: message.a-zero-on-a-status-page-says-why-and-that-it-is-one-moment
+    dont: "Show a bare zero or an empty list on a status page a person reads, with no reason and no word that it is one moment in time."
+    cost: "2026-12-28 12:34 (owner): the roadmap said Working right now 0, none yet, while GitHub tested 24 changes and 83 rows waited for known reasons. A reader with ADHD, dyslexia or autism takes a bare zero for a fault and has their AI audit the code to find it; on a code base of millions of lines that is thousands of pounds an hour for a search with nothing to find."
+    do: "roadmap.core.idle_lines writes under a zero: it is one moment and the page is written again, what GitHub tests meanwhile, the counted reasons in plain words (from the keeper's own list), that nothing needs doing, and the one sentence to say to the AI if the zero stays."
+    proof: "tests/roadmap_zero_mutations.yaml"
   - id: gate.a-rule-that-names-a-plan-row-follows-the-row-to-done
     dont: "Refuse a rule whose proof is a plan row only because the row was finished and moved to the done folder."
     cost: "2026-12-28 12:11: the merge train built a batch of 16 green changes; one moved row G19.493 to done, a rule on main named docs/plan/rows/G19.493.md as its proof, the push of the whole batch was refused and the train stopped. 07:58 the same day the same with row G19.205. Two more rules on main named rows G19.485 and G19.489."
@@ -2826,8 +2916,198 @@ rules:
     cost: "2026-12-28 12:19: one keeper round's job check made 37 GitHub questions (19 gh pr view, 18 gh pr list --head) for requests closed days ago and branches that never had one; nine rounds that morning started 2,737 programs and rested the full hour with job places free."
     do: "lifecycle/prmirror.py keeps the repository's pull requests on disk and asks ONE question a round, which ones changed since the last look (0.7 s measured); a whole copy answers none for a branch by itself. The whole list is read once, and again when a page of changes is full or the copy lost rows."
     proof: "tests/prmirror_mutations.yaml"
+  - id: loop.a-batch-refused-as-a-whole-leaves-out-the-change-the-refusal-names
+    dont: "Build the same batch again when its send-off check refuses the joined changes and no change is refused alone."
+    cost: "2026-12-28 12:11 to 12:34: one change moved a plan row that a rule on main named as proof; each of 16 changes was green alone, the batch was refused three times, 56 minutes passed with no merge and 34 finished rows waited."
+    do: "batch.only_together: the change whose file the refusal names leaves at its head and is told so on its own pull request; the rest is built again and merged. Nobody leaves when the refusal names every change or an ask got no clean answer."
+    proof: "tests/batch_together_mutations.yaml"
+  - id: loop.nothing-left-is-not-believed-while-the-row-file-marks-steps-open
+    dont: "Let a row wait a day because its job said nothing is left to do while the row's file marks steps OPEN."
+    cost: "2026-12-28 13:39: 4 of 8 job places stood free and the idle alarm fired; 12 rows waited on a job's 'nothing left to do' and seven of them listed open steps (code or tests). Zero gave them a new try by hand."
+    do: "slotfill._once_more: such a row gets one more job and the order lists the open steps (slotfill.open_text); the same answer a second time waits as before. A step that is on main is marked DONE in the row file. A job that only says 'stays PARTLY, not complete' and names nothing that blocks did not block its row (slotfill.only_partly)."
+    proof: "tests/slotfill_open_steps_mutations.yaml"
+  - id: loop.a-full-processor-starts-no-new-job
+    dont: "Start work on a computer nobody measured, start one more job while the machine is past its share, or call a load repaired after measuring one part of Fieldkit alone."
+    cost: "2026-12-28 14:56: the owner's Task Manager showed 94 to 100 % processor on a 12-thread laptop; 3,895 programs started in ten minutes (commit checks, keeper, five jobs' commands). The place number looked at heat and memory only, no profile of the machine existed, no AI session was told what laptop it stood on, and earlier repairs had measured the keeper alone. Nothing merged for an hour."
+    do: "core/machine.py measures the computer once at first start (threads, memory and its type, disk kind) and saves it; a spinning or unknown disk, four threads or fewer, or 4 GiB or less is the old class. routing.full_now reads processor and memory fresh at every job start: past the share of the class (routing.yaml parallel.use_percent, owner: 80 % modern, lower for old) no new job starts beside a running one, and the refusal says the live numbers. Every session gets the line THIS COMPUTER beside the job places. Measure the whole laptop with `fieldkit who storm` before and after a load repair."
+    proof: "tests/routing_full_cpu_mutations.yaml"
+  - id: hook.a-commit-check-starts-one-program-per-group
+    dont: "Add a gate to the commit check as one more program start of its own, or count the cost of a hook by its seconds alone."
+    cost: "2026-12-28: hooks/pre-commit started a new Python for each cheap gate, seven on every commit and up to eleven; it was 64 of 206 program starts in 30 seconds while the laptop stood at 100 % processor. Seven separate starts took 10.5 s, the same gates in two programs 4.0 s (measured on the L15)."
+    do: "fieldkit/method/hookrun.py runs the gates before the tests and the gates after them as one program each, with the hook's words and exit codes; a new cheap gate is one row in its GROUPS table. A gate that breaks refuses the commit."
+    proof: "tests/hookrun_mutations.yaml"
+  - id: ci.a-proof-list-names-its-test-in-its-comment
+    dont: "Write a proof list whose tests stand only in its rows' tests key, when no test file carries the list's name or the broken module's name."
+    cost: "2026-12-28 16:59: tests/ship_refs_whole_list_mutations.yaml (shiprefs.py, test file test_ship_refs.py) had no command line in its comments; the change's own tests were green because the selection did not run test_ci_proofs.py for a new list, and the batch of 25 changes it joined went red, with job places idle for over an hour."
+    do: "The first comment lines of a proof list carry its command (fieldkit mutate --plan LIST -- python -m pytest ... TESTFILE); .github/ci_proofs.py tests_of reads it. Check before sending: pick({}) shows no list without tests."
+    proof: "tests/test_ci_proofs.py"
   - id: data.a-copy-refreshed-with-its-page
     dont: "Write a copy of a roadmap or master plan for the owner once and never again, or leave its refresh to a separate command."
     cost: "2026-12-28 10:15: the owner's MASTER-PLAN.md copy beside ROADMAP.md still said 130 left while the plan stood at 88 left; the keeper refreshed only the page."
     do: "A job whose roadmap has a plan_copy key writes the master plan copy in the same tick as its page (roadmap.cli._refresh_plan_copy)."
     proof: "tests/roadmap_job_page_mutations.yaml"
+  - id: tool.a-command-that-speaks-is-heard-on-every-system
+    dont: "Let a command a person or an AI uses to say a sentence aloud answer 'not-this-platform' on a system that has a voice."
+    cost: "2026-12-28 13:49: the owner asked Zero to answer by voice; 'fieldkit voice say' refused on Windows, where the spoken alerts work every day, and the owner got text. The refusal came from a rule meant for the voice SETUP (owner, 2026-10-13), stretched over the say command."
+    do: "voice.speak on Windows hands the sentence to the voice Windows already has (doctor.on_windows, herald.say); setup, doctor and clean keep refusing there. The command also WRITES the sentence every time (doctor.written): a person who cannot hear reads it. A rule that protects a system from changes does not forbid using what the system already has."
+    proof: "tests/voice_say_windows_mutations.yaml"
+  - id: ci.a-port-a-test-needs-unserved-is-held-not-just-checked
+    dont: "Prove that a device does not answer by picking a port that was free a moment ago and closing it again."
+    cost: "2026-12-27 run 52050328670: a worker's test served on the port the other test had only checked, and the unanswering device replied 'bad signature'; the batch ran again and merged 25 minutes late."
+    do: "Bind the port (and the one after it) in the test and keep it, never listening, until the test ends: a connect is refused and nobody can serve there."
+    proof: "tests/test_orchestrate.py"
+  - id: owner.read-the-installers-check-before-changing-what-it-wrote
+    dont: "Change a shortcut, a setting or a file an installer wrote because it looks wrong, without reading why the installer made it so."
+    cost: "2026-12-28 18:15: both Gorilla OpenCode shortcuts were changed to the program itself on 'repair shortcuts'; the taskbar then showed Windows Terminal's icon. The shortcut targets conhost on purpose (.github/verify-candidate-install.ps1 in the Gorilla OpenCode repository); it was put back at 18:18."
+    do: "Read the installer's own check (verify-*.ps1, the recipe) first and `fieldkit who started NAME`, which says which shortcut lends a name to which program. Change it only when the check agrees, and change the check in the same step."
+    proof: "tests/test_who_started_lenders.py"
+  - id: gate.a-check-of-files-runs-before-the-push-not-after
+    dont: "Keep a list a check needs (who may hold the job pass, who may do X) inside a test file, where only CI reads it after the push."
+    cost: "2026-12-28 22:03: pull request 4156 gave the pack job GitHub's job pass by the owner's yes (inbox 751); the list of allowed holders stood only in tests/test_ci_gh_budget.py, the push went out green on its gates and five shards went red a minute later; one more round of tests for a check that reads files in under a second."
+    do: "Put the list in a data file (.github/token_jobs.yaml), the rule in one product function (workflowgates.pass_gate) and name it as a push gate in preflight.yaml (pass-holders); the CI test calls the same function."
+    proof: "tests/pass_holders_mutations.yaml"
+  - id: ci.a-new-proof-row-is-run-before-the-merge
+    dont: "Merge a new or changed proof row that only the whole proofs run on main will try, hours later."
+    cost: "2026-12-28 22:55: the row added with pull request 4156 (the pack runs its scripts with the pass the step holds) merged green; the whole proofs run on main of 22:57 went red on it at 00:30 (158 of 160 clean), and six plan rows that wait for a green proofs run waited one more round."
+    do: "fieldkit ship push --auto starts the proofs workflow on the pushed branch for the proof lists the branch changed (proofpush.after_push) and says PROOFS started; read that run before the merge."
+    proof: "tests/proofpush_mutations.yaml"
+  - id: loop.an-approval-opens-its-row-without-a-hand-edit
+    dont: "Leave the fact that the owner answered in one file and the wait for that answer in another, joined only by a hand edit."
+    cost: "2026-12-29 11:12: five plan rows said OWNER (inbox N) for up to a day after the owner had approved N; no job is started for an OWNER row, and the owner found it by asking why approved jobs did not run."
+    do: "slotfill.row_of_text asks slotfill.owner_answered: an OWNER row whose named inbox items are all approved is read as open work and its job is told so in the first line."
+    proof: "tests/parked_row_mutations.yaml"
+  - id: loop.one-row-that-cannot-start-never-holds-its-group
+    dont: "Start a group of rows as one job without asking of each row alone what the job start will refuse for."
+    cost: "2026-12-29 10:13: the group G19.230, G19.233, G19.249, G19.253 was refused whole because the branch of one row was parked since 27 December; three startable rows waited pass after pass with places empty."
+    do: "slotfill._still_free asks slotfill.waits_parked for each row: the parked row waits alone with its reason in the idle line, the others start."
+    proof: "tests/parked_row_mutations.yaml"
+  - id: ci.a-refused-log-is-read-from-the-saved-record
+    dont: "Ask GitHub for the log of a red run a second time the same way, or say the failed test cannot be named."
+    cost: "2026-12-29 00:55 to 01:52: main was red at cf7445d0, GitHub refused the run log three times (empty, then a stream error), Zero reported the test as not known and the owner had to ask for a way around; the name stood in the failed machine's saved record all the time."
+    do: "fieldkit ci mainred (and the keeper's red line) prints the command: gh run download RUN -n test-pass-OS-N-attempt-A; reuse.json files_run names the test files that machine ran, proof.json nodes the tests that passed; the missing one failed."
+    proof: "tests/mainred_record_mutations.yaml"
+  - id: ci.a-wait-never-calls-green-what-github-will-refuse
+    dont: "Let a wait call a pull request green by a rule of its own while a check the base branch requires is red."
+    cost: "2026-12-29 10:51: batch PR 4381 (three plan rows) was called green by the plan-only rule on a red test check, GitHub refused the merge, the batch was closed and built again, 17 minutes of tests thrown away with 14 green changes waiting."
+    do: "train._plan_only_state compares the red checks with the required ones (gh.required_checks); a required one red ends the wait unproven, and the merge train re-runs the failed jobs once and merges on their green."
+    proof: "tests/plan_only_required_mutations.yaml"
+  - id: loop.one-list-question-never-fails-the-whole-rule
+    dont: "Put many records into one GitHub question without counting what GitHub allows, or let its refusal end the rule that asked."
+    cost: "2026-12-29 08:40 to 11:46: the keeper asked for 150 finished pull requests with their commits in one call, GitHub refused it (500,000 nodes allowed, 50 already ask for 505,050), the row pass failed 15 times, 20 rows merged up to seven hours before stood as waiting for the merge and 6 of 8 job places were empty."
+    do: "keeper.Ports.CLOSED_LIST times GH_NODES_A_REQUEST stays under GH_NODES_MAX (a test holds it), and _closed_list answers a refusal with no list, so each number is asked alone."
+    proof: "tests/keeper_round_cost_mutations.yaml"
+  - id: loop.a-need-a-program-can-fill-never-goes-to-a-reader
+    dont: "Send a note to Zero or to a person for something a program can fetch, such as the log of a GitHub run a job names."
+    cost: "2026-12-27 to 2026-12-29: row G19.218 waited two days for the log of one test machine; the job had no GitHub sign-in, its note to Zero was acknowledged and nothing was fetched; the log named the cause in ten lines once read."
+    do: "slotfill._run_log: the keeper downloads the kept logs of the run the blocked reason names (runlogs.fetch), the row is free in the same round and its order names the folder."
+    proof: "tests/run_log_blocked_row_mutations.yaml"
+  - id: loop.a-merge-is-an-event-not-a-thing-to-find-at-the-next-beat
+    dont: "Let the rows a merge finishes and the job places they held wait for the timer's next beat or for a look that rests."
+    cost: "2026-12-29: 17 finished rows waited 38 minutes after their merge for the row pass; four of eight job places stood empty; places used over two hours: 23 to 38 percent."
+    do: "batch.journal calls keeper.merge_done at every merged row: one ask to the scheduler (resting_ok) and a mark the resting look takes once, so the row pass runs though it rests."
+    proof: "tests/merge_fills_places_mutations.yaml"
+  - id: loop.bookkeeping-never-holds-work
+    dont: "Let the keeper's own note about a row lock that row away from the workers while the note waits in the merge queue."
+    cost: "2026-12-29 12:04 to 12:42: one bookkeeping request noted 17 part-done rows; for 38 minutes all 17 read as waiting for the merge and four of eight job places stood empty, on top of the hours lost the same morning to the failed row pass."
+    do: "keeper._row_file_held: the keeper's branch (plan/flip-) holds only the rows it closes; a noted row that stays open is given to a worker in the same round."
+    proof: "tests/keeper_note_hold_mutations.yaml"
+  - id: tool.a-file-every-repair-appends-to-merges-entry-by-entry
+    dont: "Leave a file that every repair adds an entry to (mistake records, rules, cookbook) to git's plain merge."
+    cost: "2026-12-29: 16 times in one day a bundle left a pull request out for a real conflict in fieldkit/method/mistakes.yaml; each waited a further bundle of 15 to 40 minutes or a repair job, with finished work standing at the merge door."
+    do: "Give the file to the merge tool: a line in fieldkit/method/mergedriver.py FILES and LISTS and in .gitattributes, with a test where two branches each add an entry at the same place."
+    proof: "tests/mistake_records_merge_mutations.yaml"
+  - id: ci.every-test-job-keeps-its-output
+    dont: "Send a test to a GitHub machine that prints only to GitHub's run log, or save its files only when it passed."
+    cost: "2026-12-29: about 240 test jobs kept nothing after a failure; GitHub refused the run log of a red main three times and the failed test had no name for an hour. The saving step existed since 2026-12-13, on the Windows test job alone."
+    do: "The script writes what it prints to a file as it runs (.github/e2e/keep_output.py, .github/ci_tests.py) and the job's last step saves it with if always() (.github/actions/keep-output), the same on Linux, Windows and macOS; the push gate output-kept refuses a test job or e2e script without it; fetch: gh run download RUN -n output-WORKFLOW-JOB-INDEX-OS-attempt-N."
+    proof: "tests/output_kept_mutations.yaml"
+  - id: gate.the-mistakes-list-is-checked-before-the-push
+    dont: "Push a new entry of the mistakes library that only the e2e jobs at GitHub will read."
+    cost: "2026-12-29, pull request 4253: an entry whose id had no area passed the push and turned two e2e jobs red on Linux and Windows; 230 jobs ran for one missing word."
+    do: "The push gate mistakes-list (fieldkit.method.mistakes entries_gate) reads the library in under a second and names the entry and the fault; an id is AREA.words."
+    proof: "tests/output_kept_mutations.yaml"
+  - id: loop.a-main-red-on-the-outage-alone-is-rerun-not-waited-on
+    dont: "Stop the merge train for a red main whose failed log holds only the runner's own outage (GitHub refused a request)."
+    cost: "2026-12-28 21:20: main was red on e2e-auditbin-fetch-linux, 'HTTP Error 403: rate limit exceeded' after 0 s; the train read it as main's fault and built nothing while a re-run alone would have cleared it."
+    do: "batch._main_outage reads main's failed log with strikes.infra: an outage proof re-runs the failed jobs at once and the batch is not stopped; a log with a failed test or one that cannot be read stays a red main."
+    proof: "tests/test_batch_main_red.py"
+  - id: loop.a-row-flipped-done-on-a-part-is-premature
+    dont: "Flip a plan row DONE on the merge of one part of its steps (a plan flip that reads the pull request, not the row's steps)."
+    cost: "2026-12-29: row G19.538 went DONE at 8705473e2 while steps 2, 5 and 6 (a proofs run at GitHub) were not done; the red main it names was still red."
+    do: "A row is DONE only when every step it names has its proof on main; a part merged is written as PARTLY with the missing steps (this row, fix/g19-538-partly)."
+    proof: "tests/test_dont.py"
+  - id: loop.a-row-zero-works-gets-no-second-worker
+    dont: "Fill a job place with a row that Zero builds in its own work folder, because no headless job runs on it and no request exists yet."
+    cost: "2026-12-29: Zero built row G19.535; the keeper started two jobs on it; each wrote another shape of one data file and Zero's pull request conflicted three times, each join restarting about 230 test jobs."
+    do: "slotfill.mark_row writes the row and its folder into the keeper's state (zero-rows.json); not_in_a_request holds a marked row until the folder is gone, and an open request already holds its row."
+    proof: "tests/test_g19_540_zero_row.py"
+  - id: code.a-telemetry-name-carries-its-reason
+    dont: "Add a line that names a telemetry service (a folder to clean, a block list, a fixture) without the telemetry-ok mark and its reason."
+    cost: "2026-12-29: three AI cleaner lines naming another tool's folder stopped the release build at the privacy stage."
+    do: "Put 'telemetry-ok: why nothing is sent' on the same line in the same commit; fieldkit telemetry scan . shows none left. A line that really sends is removed, never marked."
+    proof: "tests/test_core_telemetry.py"
+  - id: loop.a-shared-red-ends-the-wait-at-once
+    dont: "Let a batch in its tests wait out the whole run when main already fails the same required check the batch fails."
+    cost: "2026-12-28 19:53 to 21:04 and 2026-12-29: each batch ran 20 to 30 minutes on a main that failed the same check, and only then was it named main's failure."
+    do: "train.wait_green ends a pending wait as main-red when a required check fails on both the change's head and main's head (_shared_or, _shared_main_red); ci_wait names the next step (NOT_GREEN_NEXT)."
+    proof: "tests/train_main_red_mutations.yaml"
+  - id: code.the-release-scan-reads-the-tree-not-nested-work-folders
+    dont: "Let a scan of the release walk other work folders of the same repository that sit inside the folder it scans."
+    cost: "2026-12-29 08:30, release 0.12.4: the telemetry stage failed on files under .claude/worktrees and wt-net (other branches); the release stood still and a repair job was started for clutter."
+    do: "core.telemetry skips a folder only when both git pointers agree it is a linked work folder of this repository (_linked_worktree); a copied or stale folder is still scanned; a line that only names a folder carries a telemetry-ok mark with its reason."
+    proof: "tests/telemetry_worktree_mutations.yaml"
+  - id: ci.a-status-check-exits-nonzero-when-its-subject-failed
+    dont: "Name a status command as a cookbook step's check when it prints a failed stage and still exits 0."
+    cost: "2026-12-29, release 0.12.4: `cookbook done` moved R1 to R2 because `emerge status` exited 0 while the privacy stage had failed."
+    do: "fieldkit emerge status exits 3 when last-report.json says ok is false (emerge._status); a check of a step reads the exit code, so a status used as a check must set it."
+    proof: "tests/test_g19_543_emerge_status_exit.py"
+  - id: loop.a-lesson-of-one-harness-is-listed-for-every-other
+    dont: "Record a mistake with every_project naming other harnesses and never show whether those harnesses took it."
+    cost: "2026-12-29: the field every_project was read by nothing; the lessons of one harness never reached the others."
+    do: "`fieldkit lessons wire` (fieldkit/method/lessonwire.py) lists per harness the lessons taken (its cookbook names the record id) and not taken."
+    proof: "tests/test_g19_551_lesson_wire.py"
+  - id: loop.an-approval-no-plan-row-names-is-said-by-name
+    dont: "Leave an inbox item the owner approved to a note to Zero alone, with no plan row that names it."
+    cost: "2026-12-29: 33 approved inbox items stood unworked; ten were real work and only two were named by a plan row, so no job could pick the others up."
+    do: "keeper rule approved_stale counts each approved item older than a day that no plan row names (approvedgap.unnamed), says it by number and shows it in `fieldkit keeper status`; write a row that names the item, or close it with `fieldkit inbox done N NOTE`."
+    proof: "tests/test_lifecycle_keeper.py"
+  - id: owner.a-typed-yes-in-the-chat-is-read-by-the-tool-not-by-the-ai
+    dont: "Send the owner to a second window to copy a command when they already typed 'approve N' in the chat, or take an AI's reading of the chat as their yes."
+    cost: "2026-12-29: the owner wrote 'Approve it' about inbox 759 and still had to run `fk inbox show 759` (row G19.534)."
+    do: "fieldkit/typedyes.py reads the Claude Code session record on disk and takes only a human-typed 'approve N' / 'I approve N'; AI, tool, voice, paste and side-chain text never counts; other agents get the plain refusal that names the key press. fk inbox show N uses it."
+    proof: "tests/test_typedyes.py"
+  - id: loop.a-hold-names-what-ends-it
+    dont: "Refuse a push for a HOLD and name only a seat (Zero) with no command to lift it."
+    cost: "2026-12-27 audit W105: a hold stopped every push and the refusal named only Zero, a wait only one reader can end; the owner kept the order (inbox 742), so only the words change."
+    do: "A live hold keeps refusing word for word and says who may lift it (Zero or the owner) and the exact command: fieldkit brevity resume (fk resume). A model never lifts it on its own."
+    proof: "tests/test_brevity.py"
+  - id: data.a-foreign-commit-is-named-not-refused-silently
+    dont: "Refuse a release on a must-include commit that this repository does not know, when the row says it belongs to another repository, or pass it without a word."
+    cost: "2026-12-29, release 0.12.4: 12 rows named Gorilla OpenCode commits; the check failed them as not in the release, although they were never Fieldkit's to ship."
+    do: "mustinclude._row_failures: an unknown commit on a row whose text says another repository is said as skipped 'other repository, not checked here'; any other unknown commit still refuses."
+    proof: "tests/test_mustinclude.py"
+  - id: data.a-work-folder-reads-the-list-of-the-main-folder
+    dont: "Release from a work folder without the must-include list and say nothing, so every earlier release skipped the check unseen."
+    cost: "2026-12-29, release 0.12.4: the check ran only because the tag was made in the main folder; in a work folder the list is absent and the check said nothing (G19.542)."
+    do: "mustinclude.checklist_path falls back to the main folder of the work folder (git common dir); a missing list is said in one line, never silently passed."
+    proof: "tests/test_mustinclude.py"
+  - id: loop.a-module-binds-its-system-library-at-import
+    dont: "Import a system library (ctypes) inside a function that a watch thread calls, so the first call under a test's fake module keeps the fake for the whole run."
+    cost: "2026-12-27 and 2026-12-29, G19.218: a fake ctypes reached the window watch; the test worker overflowed its stack and the shard waited for 36 minutes, unnamed."
+    do: "fieldkit/hog/flash.py binds ctypes and wintypes at import; a test fakes sys.modules and checks the watch still holds the real module."
+    proof: "tests/test_hog_flash.py"
+  - id: data.a-part-done-row-reads-partly
+    dont: "Show a row with some steps DONE and others OPEN as NOT STARTED on the roadmap."
+    cost: "2026-12-29: the page said 0 of 12 stages while 218 rows were closed; part-done rows read NOT STARTED (plan row G19.564)."
+    do: "roadmap.core.part_done reads the row file's numbered steps; such a row is PARTLY with its steps done of all steps, in the typed command and the written file (one model())."
+    proof: tests/test_g19_564_roadmap_partly.py
+  - id: message.a-refusal-names-the-rule-that-applies
+    dont: "Refuse or warn about a file or command and leave the reader to find the matching don't rule in the whole list."
+    cost: "2026-12-29: 400+ rules; a push refusal named a gate and a fix but never the rule behind it (plan row G19.562)."
+    do: "mistakes.rule_at(text) gives `RULE id: do line` for the rule that names the file or command; the push refusal (shippreflight) and the tool router's refusal append it."
+    proof: tests/test_g19_562_rule_at_action.py
+  - id: loop.a-rule-that-fails-round-after-round-is-said
+    dont: "Catch the error of a keeper rule, write one action line, and let the same rule fail every round with nobody told."
+    cost: "2026-12-29: rule plan_flip failed 15 rounds in three hours and no alarm said so (plan row G19.563)."
+    do: "keeper.note_rule_run counts the rounds in a row per rule (state rule_fails); at three one wake rulefail names the rule and the error's first line; a pass sets the count to zero."
+    proof: tests/test_g19_563_rule_fails_thrice.py

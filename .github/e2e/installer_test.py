@@ -1,6 +1,7 @@
 """e2e: the real `fieldkit build-harness installer-test` entry point on this OS. A runner has no Firefox build, so the
 safe path is the one every install starts with: the task is looked up first, and a task that does not exist is REFUSED
 (exit 2) before anything is installed, removed or written."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

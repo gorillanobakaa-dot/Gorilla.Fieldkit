@@ -9,7 +9,8 @@ import json
 import os
 from pathlib import Path
 
-FIELDS = "url,state,number,headRefOid,headRefName,updatedAt"
+FIELDS = ("url,state,number,headRefOid,headRefName,updatedAt,"
+          "baseRefName,isCrossRepository,headRepository,headRepositoryOwner")   # the last four: `ship status` and `prune`
 PAGE = 1000           # GitHub's search answers at most this many: a full page may be a cut answer, the whole list is read
 ALL = 1_000_000       # the mark of "the whole list", as in method/shiprefs.py: gh pages it by itself
 KEEP = 20000          # rows kept on disk (about 4 MB); past it the oldest go and the copy no longer counts as whole
@@ -75,3 +76,17 @@ def known(rows, slug, whole):
     if whole:
         out[WHOLE] = {"repo": slug}
     return out
+
+
+def stored_index(slug, p=None):
+    """-> {head branch: [PRs]} read from the kept copy with NO question to GitHub, or None when the copy is not whole
+    or its rows lack the fields `ship status` needs (method/shiprefs.py, G19.511 step 5). Safe side only: a copy that
+    is behind can say open or none for a branch (kept), never merged for work that is not (a merge does not undo)."""
+    d = load(p or path()).get(slug) or {}
+    rows = list((d.get("prs") or {}).values())
+    if not d.get("whole") or not rows or any("baseRefName" not in r for r in rows):
+        return None
+    by = {}
+    for r in rows:
+        by.setdefault(r.get("headRefName"), []).append(r)
+    return by

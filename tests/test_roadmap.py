@@ -314,6 +314,40 @@ def test_stages_read_the_master_plan_titles_and_skip_dropped(tmp_path):
     assert [(s["id"], s["title"]) for s in stages] == [("E8", "the page names each stage")]
 
 
+def test_a_zero_of_working_jobs_says_it_is_one_moment_why_and_what_to_do(toy, monkeypatch):
+    """2026-12-28 (owner): "Working right now: 0 / none yet" with no reason sends a reader to have their AI audit the code."""
+    from fieldkit.lifecycle import keeper, tasks, waiting
+    from fieldkit.method import batch
+    monkeypatch.setattr(tasks, "ledger", lambda: {})
+    monkeypatch.setattr(waiting, "items", lambda: [])
+    monkeypatch.setattr(keeper, "load_state", lambda: {"slot_waits": {
+        "A": "done: its pull request waits for the merge", "B": "done: its pull request waits for the merge",
+        "C": "blocked, said twice: looked at again once a day", "D": "its last job found nothing left to do", "E": "refused"}})
+    journal = [{"kind": "opened", "pr": "7", "members": [1, 2, 3], "at": "2026-12-28 12:37:26"}]
+    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0: journal)
+    cfg = dict(CFG, sources={"git": True, "running": True})
+    page = core.write(cfg, toy, toy / "R.md")
+    assert "Working right now: 0" in page and "none yet" not in page
+    assert "one moment in time, not a fault" in page
+    assert "GitHub is testing 3 finished changes together since 12:37" in page
+    assert page.index("2 rows are finished and wait to be merged") < page.index("1 rows wait for something else first")
+    assert "1 rows have nothing a job can do right now" in page and "1 rows are paused" in page
+    assert "no search or audit is needed" in page and "fieldkit keeper status" in page
+    journal.append({"kind": "merged", "pr": 7})                      # the batch ended: the page no longer says it is tested
+    assert "GitHub is testing" not in core.write(cfg, toy, toy / "R.md")
+    monkeypatch.setattr(keeper, "load_state", lambda: 1 / 0)         # the reasons cannot be read: still the moment and what to do
+    page = core.write(cfg, toy, toy / "R.md")
+    assert "one moment in time" in page and "Why no job runs now" not in page and "no search or audit" in page
+
+
+def test_every_language_explains_the_zero():
+    words = core.load_yaml((core.Path(core.__file__).parent / "words.yaml").read_text(encoding="utf-8"))
+    for lang in ("en", "es", "it", "pt", "ro"):
+        for k in ("idle_moment", "idle_testing", "idle_why_head", "why_merge", "why_first", "why_nothing", "why_other", "idle_do"):
+            assert words[lang][k].strip(), (lang, k)
+        assert "{at}" in words[lang]["idle_moment"] and "{n}" in words[lang]["idle_testing"] and "fieldkit keeper status" in words[lang]["idle_do"]
+
+
 def _jobs_with_a_page(tmp_path):
     page = tmp_path / "desk" / "ROADMAP.md"
     page.parent.mkdir()
@@ -326,6 +360,7 @@ def test_g19_504_a_folder_with_no_project_shows_the_newest_job_page_and_names_it
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setattr(cli, "load_jobs", lambda: jobs)
+    monkeypatch.setattr(cli, "checkout_of", lambda folder: None)      # no checkout: the job page
     monkeypatch.chdir(home)
     assert cli.main([]) == 0
     out = capsys.readouterr().out
@@ -365,3 +400,57 @@ def test_g19_504_a_job_without_a_plan_copy_writes_none(toy, tmp_path):
     row = cli.tick(now=time.time(), jobs=jobs)[0]
     assert "plan_copy" not in row and "plan_copy_error" not in row
     assert not (tmp_path / "MASTER-PLAN.md").exists()
+
+
+def test_g19_512_every_count_line_has_a_line_that_explains_its_zero():
+    words = core.load_yaml((core.Path(core.__file__).parent / "words.yaml").read_text(encoding="utf-8"))
+    count_lines = ("running", "plan_line")          # lines that can print 0 for a person
+    explains = {k for k in words["en"] if k.startswith(("idle_", "why_"))}
+    assert {"idle_moment", "idle_do", "why_nothing"} <= explains
+    for lang in ("en", "es", "it", "pt", "ro"):
+        for k in count_lines:
+            assert "{" in words[lang][k], (lang, k)
+        assert explains <= set(words[lang]), (lang, sorted(explains - set(words[lang])))
+        for k in explains:
+            assert words[lang][k].strip(), (lang, k)
+
+
+def test_g19_512_an_empty_inbox_or_review_says_it_is_one_moment():
+    from fieldkit import inbox_index
+    for v in (inbox_index.InboxView, inbox_index.ReviewView):
+        assert "one moment" in v.empty and "nothing needs doing" in v.empty
+
+
+def test_g19_506_a_folder_with_no_project_shows_the_checkouts_roadmap_not_a_job_page(tmp_path, monkeypatch):
+    home, checkout = tmp_path / "home", tmp_path / "checkout"
+    home.mkdir()
+    (checkout / "docs" / "plan").mkdir(parents=True)
+    monkeypatch.setattr("fieldkit.core.rulesroot.rules_root", lambda code_root=None, **k: checkout)
+    assert cli.checkout_of(home) == checkout
+    assert cli.checkout_of(checkout) is None            # already there
+    typed_project = tmp_path / "proj"
+    typed_project.mkdir()
+    (typed_project / "README.md").write_text("- [ ] paint the door\n", encoding="utf-8")
+    assert cli.checkout_of(typed_project) is None       # a project of its own is never replaced
+
+
+def test_g19_506_view_in_the_home_folder_reads_the_checkout_never_a_job_page(tmp_path, monkeypatch):
+    """The case: a job page exists AND the checkout is found; the view must still go to the checkout."""
+    home, checkout = tmp_path / "home", tmp_path / "checkout"
+    home.mkdir()
+    checkout.mkdir()
+    seen = {}
+
+    class Stop(Exception):
+        pass
+
+    def project_cfg(folder):
+        seen["folder"] = folder
+        raise Stop
+    monkeypatch.setattr(cli, "checkout_of", lambda folder: checkout)
+    monkeypatch.setattr(cli, "newest_job_page", lambda folder, jobs=None: ("job", "file", ["a page"]))
+    monkeypatch.setattr(cli, "show_job_page", lambda page, js: seen.setdefault("page", page) and 0)
+    monkeypatch.setattr(cli, "project_cfg", project_cfg)
+    with pytest.raises(Stop):
+        cli.view(home, typed=False)
+    assert seen == {"folder": checkout}

@@ -62,20 +62,20 @@ def test_a_green_main_updates_it_once_and_a_second_red_is_its_own(quiet):
     assert p.updated == [(7, "a1")] and "updated to the green main" in said[0] and woken == []
     _said, woken = _round(p, st, "green", head="a2")
     assert p.updated == [(7, "a1")], "one update only"
-    assert any(k.startswith("red-unproven:7") for k in woken), "red on the green main: the usual path takes it"
+    assert not any(k.startswith("red-unproven") for k in woken), "an unproven red is a job, never a note to Zero"
 
 
 def test_a_failure_main_does_not_have_is_never_held(quiet):
     p, st = Port([f"FAILED {ONE} - x", "FAILED tests/test_b.py::test_own - x"]), _state()
     _said, woken = _round(p, st, "red")
-    assert p.counted == ["fix/x"] and any(k.startswith("red-unproven:7") for k in woken) and p.updated == []
+    assert p.counted == ["fix/x"] and not any(k.startswith("red-unproven") for k in woken) and p.updated == []
 
 
 def test_an_update_that_fails_goes_the_usual_way(quiet):
     p, st = Port([f"FAILED {ONE} - x"]), _state()
     p.ok = False
     said, woken = _round(p, st, "green")
-    assert any("FAILED (merge conflict)" in s for s in said) and any(k.startswith("red-unproven:7") for k in woken)
+    assert any("FAILED (merge conflict)" in s for s in said) and not any(k.startswith("red-unproven") for k in woken)
 
 
 def test_a_log_that_names_nothing_yet_is_read_again():

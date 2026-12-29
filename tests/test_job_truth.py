@@ -105,13 +105,16 @@ def test_a_repair_job_is_judged_by_the_pull_request_it_repaired(tmp_path, monkey
     brief.write_text(keeper.conflict_brief({"number": 7, "headRefName": "fix/x"}, "P9")
                      + "https://github.com/acme/App/pull/7\n", encoding="utf-8")
     asked = []
+    kept = tmp_path / "kept" / "merged.json"
+    monkeypatch.setattr(jobtruth, "_merged_path", lambda: kept)       # own folder: a kept MERGED answer is no leak
 
     def gh(argv):
         asked.append(argv)
         return {"url": "https://github.com/acme/App/pull/7", "state": "MERGED", "number": 7, "headRefOid": "h"}
     monkeypatch.setattr(jobtruth, "_gh", gh)
     prs = jobtruth.lookup({"id": "T-1", "brief": str(brief)})
-    assert jobtruth.classify({"id": "T-1"}, prs) == ("merged", True) and "7" in asked[0]
+    assert jobtruth.classify({"id": "T-1"}, prs) == ("merged", True) and "https://github.com/acme/App/pull/7" in asked[0]
+    kept.unlink()                                                      # the MERGED answer was kept; forget it for the next step
     monkeypatch.setattr(jobtruth, "_gh", lambda argv: None)            # GitHub not readable: unknown, never "no PR"
     assert jobtruth.lookup({"id": "T-1", "brief": str(brief)}) is None
     monkeypatch.setattr(jobtruth, "_gh", gh)

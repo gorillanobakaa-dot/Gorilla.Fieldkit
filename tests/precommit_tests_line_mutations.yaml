@@ -1,7 +1,21 @@
 # G18.51 the hook's line that names what CI will run: the mutation must be CAUGHT:
-#   fieldkit mutate --plan tests/precommit_tests_line_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_hook_reproduce.py -k covering
+#   fieldkit mutate --plan tests/precommit_tests_line_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_hook_reproduce.py -k "covering or g19_519 or privacy_refusal"
 - file: hooks/pre-commit
   swap:
   - 'runs $CI_WHAT"'
   - 'runs $CI_WHAT${CI_TESTS:-}"'
   why: the list of covering test files is printed twice again
+- file: hooks/pre-commit
+  swap:
+  - '"$PY" -m fieldkit.method.hookrun head'
+  - 'true'
+  why: G19.519 the head gates (identity, plan list) still run from the hook, as one program
+  tests:
+  - tests/test_hook_reproduce.py
+- file: hooks/pre-commit
+  swap:
+  - '"$PY" -m fieldkit.method.hookrun tail'
+  - 'true'
+  why: G19.519 the tail gates (privacy scan) still run from the hook, as one program
+  tests:
+  - tests/test_hook_reproduce.py

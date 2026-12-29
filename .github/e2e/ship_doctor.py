@@ -1,6 +1,7 @@
 """e2e (plan G11.45): a fresh install on this OS. No GitHub login and no GitHub call:
 the installer's `ship doctor --install` in a folder with no origin (a zip install), the same in a clone with no login,
 the dispatcher off by default, and the settings file read by the real entry point."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import os
 import subprocess
 import sys

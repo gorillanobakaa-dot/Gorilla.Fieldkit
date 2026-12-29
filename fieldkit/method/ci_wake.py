@@ -115,7 +115,22 @@ def running(pr, session=None, alive=pid_alive):
         m = json.loads((waits_dir() / f"pr-{int(pr)}.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return False
-    return bool(alive(m.get("pid")))
+    return bool(alive(m.get("pid"))) and not (alive is pid_alive and number_reused(m))
+
+
+BORN_SLACK_S = 5
+
+
+def number_reused(m, born=None):
+    """The marker's process number now belongs to a program started AFTER the marker was written: the wait is gone
+    and the system gave its number away (G19.499 step 5, the same look as batchwatch.another_program). Unread: False."""
+    try:
+        from ..core import proc as coreproc
+        b = (born or coreproc.create_time)(int(m.get("pid")))
+        at = time.mktime(time.strptime(str(m.get("started")), "%Y-%m-%d %H:%M:%S"))
+    except (OSError, ValueError, TypeError):
+        return False
+    return b is not None and b > at + BORN_SLACK_S
 
 
 def check(sessions_prs, state_fn, session=None, alive=pid_alive):

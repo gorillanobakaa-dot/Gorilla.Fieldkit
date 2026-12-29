@@ -3,7 +3,8 @@ without_it: Lessons pile up as rules and steps that nobody sees, so nobody can t
 analogy: A shop's ledger of new tools and new safety notes added this week, read in one glance.
 it_term: read-only git history aggregation over the rule, cookbook, test, gate and signature files
 protects_against: A harness that grows unseen, and hand counts that differ from one session to the next.
-how_it_works: One git log per file class lists what was added in the days asked; moved tests are not counted; counts are grouped by harness and the newest five of each kind are shown with the date.
+how_it_works: One git log per file class lists what was added in the days asked, by harness, newest five of each kind. The loop it counts runs from a lodged mistake to a repair in the source with a test that can fail, then a rule, a cookbook step and a plan row, and it ships in the next release. It is a harness that keeps what was learned, not a model that trains itself (docs/LEARNING-LOOP.md); beside it, `lessons proofs` counts the rules with a check that runs and `lessons wire` lists what each harness took from the others.
 limits: It counts additions in git, not whether a rule works; a harness that no domain names shows as other.
 owner_words:
 - Is any experience added to the harness? (owner 2026-12-26, asked, could not see it)
+- The loop as a whole (mistake, source fix with a test, rule, cookbook step, plan row, release) is explained in docs/LEARNING-LOOP.md. It is a harness that keeps what was learned, not a model that trains itself. (owner 2026-12-29)

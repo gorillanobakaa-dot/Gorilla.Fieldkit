@@ -1,0 +1,25 @@
+# G19.510 step 2: a change refused only in the joined batch leaves and the rest merges.
+- file: fieldkit/method/batch.py
+  swap:
+  - '    return bad or only_together(named, joined, asked, said)'
+  - '    return bad'
+  why: nobody refused alone and the batch refused means the named member leaves
+  tests: [tests/test_batch.py::test_a_member_refused_only_in_the_joined_batch_leaves_and_the_rest_merges]
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if not named or len(named) == len(joined) or any(why for _, why in asked):'
+  - '    if not named or any(why for _, why in asked):'
+  why: a refusal that names every member puts nobody out
+  tests: [tests/test_batch.py::test_a_refusal_that_names_every_member_or_got_no_clean_answer_puts_nobody_out]
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if not named or len(named) == len(joined) or any(why for _, why in asked):'
+  - '    if not named or len(named) == len(joined):'
+  why: an ask that got no clean answer puts nobody out
+  tests: [tests/test_batch.py::test_a_refusal_that_names_every_member_or_got_no_clean_answer_puts_nobody_out]
+- file: fieldkit/method/batch.py
+  swap:
+  - '"what": x.get("what", GATE_ALONE)}'
+  - '"what": GATE_ALONE}'
+  why: the change is told it passes alone and was refused only joined
+  tests: [tests/test_batch.py::test_a_member_refused_only_in_the_joined_batch_leaves_and_the_rest_merges]

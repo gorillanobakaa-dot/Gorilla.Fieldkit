@@ -1,5 +1,6 @@
 """e2e: the real `fieldkit peers link` command line on this OS (plan G9.16): notes by address are read once, the JSON is
 valid, a put lands in the durable inbox with a manifest, and `connect` says plainly that nothing is paired."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import base64
 import hashlib
 import json

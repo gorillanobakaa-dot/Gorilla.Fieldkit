@@ -117,7 +117,7 @@
   "why": "nobody asks which rows the open pull requests change"
 - "file": "fieldkit/lifecycle/slotfill.py"
   "swap":
-  - "    waits.update({r[\"row\"]: WAITS_MERGE for r in open_rows if r[\"row\"] in held})"
+  - "    waits.update({r[\"row\"]: f\"{WAITS_MERGE} (pull request {held[r['row']]})\" for r in open_rows if r[\"row\"] in held})"
   - "    pass"
   "why": "the idle line cannot say that the row waits for its merge"
 - "file": "fieldkit/lifecycle/keeper.py"
@@ -127,7 +127,7 @@
   "why": "a parked pull request holds its row for good"
 - "file": "fieldkit/lifecycle/keeper.py"
   "swap":
-  - " if f[\"path\"].startswith((\"docs/plan/rows/\", \"docs/plan/done/\"))}"
+  - " if _row_file_held(r, f[\"path\"])}"
   - "}"
   "why": "any changed file counts as a plan row"
 - file: fieldkit/lifecycle/slotfill.py

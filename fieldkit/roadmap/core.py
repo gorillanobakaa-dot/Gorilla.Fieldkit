@@ -240,11 +240,24 @@ def pr_numbers(text, unfinished=False):
     return sorted(set(out))
 
 
+def _listed_states(repo, numbers, got):
+    """G19.518 step 7: two or more numbers the page's list lacks cost ONE `gh pr list`, not one `gh pr view` each."""
+    missing = [n for n in numbers if n not in got]
+    if len(missing) < 2:
+        return {}
+    try:
+        rows = json.loads(_run(["gh", "pr", "list", "--state", "all", "--limit", "100000", "--json", "number,state"], repo, 120))
+        return {r["number"]: str(r["state"]).upper() for r in rows if r.get("number") in missing and r.get("state")}
+    except (SourceError, OSError, subprocess.TimeoutExpired, ValueError, TypeError):
+        return {}                                            # the one-by-one road in pr_read still answers
+
+
 def pr_read(repo, numbers, facts=None):
     """-> ({number: MERGED|CLOSED|OPEN}, [numbers that could not be read]): the list the page already read, then one
     `gh pr view` each for the rest (old pull requests are past the list's 200). Unread is never the same as "fine"."""
     known = (facts or {}).get("pr_all") or {p["number"]: p["state"] for p in (facts or {}).get("prs", [])}
     got = {n: known[n] for n in numbers if n in known}
+    got.update(_listed_states(repo, numbers, got))
     for n in numbers:
         if n in got:
             continue
@@ -382,7 +395,52 @@ def src_running(cfg, repo):
     and the ones waiting for a place. Reads only."""
     from fieldkit.lifecycle import waiting
     live = [{"what": _job_title(t), "since": str(t.get("at") or "")[:16]} for t in sorted(_live_jobs(), key=lambda t: str(t.get("at")))]
-    return {"running": live, "waiting": [{"what": _job_title(t)} for t in waiting.items()]}, ""
+    idle = {} if live else {"idle_at": time.strftime("%H:%M"), "idle_why": idle_why(), "testing": train_testing(repo)}
+    return {"running": live, "waiting": [{"what": _job_title(t)} for t in waiting.items()], **idle}, ""
+
+
+#: the keeper's own reason for a row it did not start (lifecycle/slotfill.py, st["slot_waits"]) -> the plain line of the page
+WHY_PLAIN = (("done: its pull request waits", "why_merge"), ("blocked", "why_first"), ("its last job found nothing", "why_nothing"))
+
+
+def idle_why():
+    """-> {word key: rows}: why no job runs, from the reasons the keeper wrote down at its last look; {} when unreadable.
+    2026-12-28 (owner): the page said "Working right now: 0 / none yet" with no reason. A reader with no IT background
+    takes a bare zero for a fault and has their AI search the whole code for it, which costs real money."""
+    try:
+        from fieldkit.lifecycle import keeper
+        said = keeper.load_state().get("slot_waits") or {}
+    except Exception:  # noqa: BLE001 - the page is written without the reasons, never not written
+        return {}
+    out = {}
+    for v in said.values():
+        k = next((key for start, key in WHY_PLAIN if str(v).startswith(start)), "why_other")
+        out[k] = out.get(k, 0) + 1
+    return out
+
+
+def train_testing(repo):
+    """-> {"n": changes, "since": "HH:MM"} when the merge train's newest batch is in GitHub's tests, else {}."""
+    try:
+        from fieldkit.method import batch
+        rows = batch.read_journal(repo, last=60)
+    except Exception:  # noqa: BLE001 - no journal here: the page says nothing about it
+        return {}
+    sent = [r for r in rows if r.get("kind") == "opened"]
+    ended = {str(r.get("pr")) for r in rows if r.get("kind") in ("merged", "ci", "closed-batch")}
+    if not sent or str(sent[-1].get("pr")) in ended:
+        return {}
+    return {"n": len(sent[-1].get("members") or ()), "since": str(sent[-1].get("at") or "")[11:16]}
+
+
+def idle_lines(w, f, pre):
+    """The lines under "Working right now: 0": it is one moment, what GitHub tests meanwhile, why, and what to do."""
+    out = [pre + w["idle_moment"].format(at=f.get("idle_at") or "")]
+    if f.get("testing"):
+        out.append(pre + w["idle_testing"].format(**f["testing"]))
+    why = sorted((f.get("idle_why") or {}).items(), key=lambda kv: -kv[1])
+    out += [pre + w["idle_why_head"]] * bool(why) + [pre + "  " + w[k].format(n=n) for k, n in why]
+    return out + [pre + w["idle_do"]]
 
 
 def _job_title(t):
@@ -507,6 +565,35 @@ def _list(v):
     return [v] if isinstance(v, (str, int)) else list(v or [])
 
 
+STEP_LINE = re.compile(r"^\s*\d+\.\s*(DONE|OPEN|PARTLY|MISSING)\b", re.M)
+
+
+def step_counts(text):
+    """-> (steps done, all steps) of a row file's text: the numbered lines that start with DONE, OPEN, PARTLY or MISSING."""
+    marks = STEP_LINE.findall(text or "")
+    return marks.count("DONE"), len(marks)
+
+
+def part_done(names, steps):
+    """True when a row of `names` has some steps DONE and some not (`steps` is {row: (done, all)})."""
+    return any(0 < (steps or {}).get(r, (0, 0))[0] < (steps or {}).get(r, (0, 0))[1] for r in names)
+
+
+def partly_words(stage, facts, w):
+    """-> "PARTLY (3 of 6 steps)" for a stage whose rows are part done, else "" (G19.564)."""
+    names = list(map(str, _list(stage.get("row"))))
+    steps = facts.get("steps") or {}
+    if not part_done(names, steps):
+        return ""
+    d, t = (sum(steps[r][i] for r in names if r in steps) for i in (0, 1))
+    return w.get("partly", "PARTLY") + " " + w.get("steps_of", "({d} of {t} steps)").format(d=d, t=t)
+
+
+def state_label(stage, facts, w):
+    """The word a stage shows: PARTLY (3 of 6 steps) for a part-done row, else the word of its state."""
+    return (w[stage["_state"]], partly_words(stage, facts, w))[part_done(list(map(str, _list(stage.get("row")))), facts.get("steps"))]
+
+
 def derived_state(stage, facts):
     """The state the plan row or the pull request(s) of a stage give, or None when the stage names none, or when any
     row or pull request it names could not be read: "done" is never derived from a part of what was named."""
@@ -518,7 +605,7 @@ def derived_state(stage, facts):
             return "done"
         if any(r in (facts.get("live_rows") or ()) for r, g in zip(names, got) if g not in ("done", "dropped")):
             return "doing"                         # a job works on it now, whatever word the row still has
-        first = str(rows[names[0]]).upper()
+        first = (str(rows[names[0]]), "PARTLY")[part_done(names, facts.get("steps"))].upper()   # G19.564: part done = PARTLY
         return "doing" if first.startswith(("PARTLY", "DOING")) or "done" in got else "todo"
     nums = [int(n) for n in _list(stage.get("pr")) if str(n).isdigit()]
     if nums and all(n in prs for n in nums):
@@ -543,6 +630,18 @@ def stage_state(stage, facts, repo):
     return "todo"
 
 
+def row_steps(repo, stages):
+    """-> {row id: (steps done, all steps)} for the rows the stages name, read from the row files (G19.564)."""
+    ids = {str(r) for s in stages for r in _list(s.get("row"))}
+    if not ids:
+        return {}
+    try:
+        from fieldkit import planrows
+        return {k: step_counts(r.get("text")) for k, r in planrows.load(repo).items() if k in ids}
+    except Exception:  # noqa: BLE001 - no step count is no PARTLY label, never a failed page
+        return {}
+
+
 def model(cfg, repo, reads=None):
     facts, notes, warns = gather(cfg, repo, reads)
     stages = cfg.get("stages") or []
@@ -550,6 +649,7 @@ def model(cfg, repo, reads=None):
     unread = {"prs": [], "jobs": [], "rows": [], "stages": []}
     if need:
         facts["pr_seen"], unread["prs"] = pr_read(repo, need, facts)
+    facts["steps"] = row_steps(repo, stages)
     stages = [dict(s, _state=stage_state(s, facts, repo)) for s in stages]
     for s in stages:                                     # a typed word used because the plan or GitHub could not be read
         d = derived_state(s, facts)                      # or "not started" while the ledger, which may say otherwise, was not read
@@ -625,7 +725,7 @@ def render(m, lang, now=None, since=None, text=False):
     if "running" in f:
         pre = "  " if text else "- "
         out += [h2 + w["running"].format(n=len(f["running"])), ""]
-        out += [pre + w["running_since"].format(what=j["what"], since=j["since"]) for j in f["running"]] or [pre + w["none_yet"]]
+        out += [pre + w["running_since"].format(what=j["what"], since=j["since"]) for j in f["running"]] or idle_lines(w, f, pre)
         out += [pre + w["waits"].format(what=j["what"]) for j in f.get("waiting") or []] + [""]
     out += [h2 + w["stages"], ""]
     if not m["stages"]:
@@ -634,7 +734,7 @@ def render(m, lang, now=None, since=None, text=False):
         out += [f"| {w['stage']} | {w['state']} |", "|---|---|"]
     for s in m["stages"]:
         label = f"{s.get('id', '')}. {s.get('title', '')}".strip(". ") + (f" ({s['words']})" if s.get("words") else "")
-        st = w[s["_state"]] + (" " + w["unconfirmed"] if s.get("_unconfirmed") else "")
+        st = state_label(s, f, w) + (" " + w["unconfirmed"] if s.get("_unconfirmed") else "")
         out.append(f"  {st:<12} {label}" if text else f"| {label} | {st} |")
     out.append("")
     if f.get("prs"):

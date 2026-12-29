@@ -213,10 +213,19 @@ def test_yaml_is_read_by_the_fast_reader_with_the_same_answer(monkeypatch):
 def test_no_module_reads_yaml_with_the_slow_reader():
     """2026-12-24: 195 modules did; one push check spent 7 of its 8 seconds there (G18.19).
     Under another name (_y, a function that gives the module) it hid in the refresh of the roadmap page: half its work."""
-    may = {"fieldkit/core/settings.py", "fieldkit/repair/ps_compat_check.py"}   # one names it, one runs alone
-    slow = {f.relative_to(ROOT).as_posix() for f in (ROOT / "fieldkit").rglob("*.py")
-            if ".safe_load(" in f.read_text(encoding="utf-8", errors="replace")}
-    assert slow <= may, "read it with fieldkit.core.settings.load_yaml: " + ", ".join(sorted(slow - may)[:5])
+    from fieldkit.core import settings
+    assert settings.slow_reader_gate(ROOT) is None, settings.slow_reader_gate(ROOT)
+
+
+def test_the_push_gate_names_a_module_that_reads_yaml_slowly(tmp_path):
+    """2026-12-28: the rule stood only in this test file; a push went out and went red on it a minute later."""
+    from fieldkit.core import settings
+    (tmp_path / "fieldkit" / "core").mkdir(parents=True)
+    (tmp_path / "fieldkit" / "core" / "settings.py").write_text("yaml.safe_load(x)\n", encoding="utf-8")   # may
+    (tmp_path / "fieldkit" / "new.py").write_text("import yaml\nd = yaml.safe_load(open('a'))\n", encoding="utf-8")
+    (tmp_path / "fieldkit" / "fine.py").write_text("d = load_yaml(t)\n", encoding="utf-8")
+    assert settings.slow_readers(tmp_path) == ["fieldkit/new.py"]
+    assert settings.slow_reader_gate(tmp_path).endswith("load_yaml: fieldkit/new.py")
 
 
 def test_a_docstring_is_read_without_the_code_below_it():

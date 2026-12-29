@@ -1,6 +1,7 @@
 """e2e: fieldkit default-terminal on a real machine. Windows: the real HKCU values change, read back and are undone
 exactly (conhost, since a runner may lack Windows Terminal; wt is refused with exit 3 when it is missing).
 Linux: not-this-platform, exit 0, nothing written."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

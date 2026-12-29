@@ -1,0 +1,14 @@
+# G19.547 a plan-only red on a required check: each mutation must make tests/test_planonly.py fail
+#   python -m fieldkit mutate --plan tests/plan_only_required_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_planonly.py
+- file: fieldkit/method/train.py
+  swap: ["    if not need:\n        return {\"state\": \"green\", \"why\": PLAN_GREEN}", "    if True:\n        return {\"state\": \"green\", \"why\": PLAN_GREEN}"]
+  why: "a red check GitHub requires is called green again and the merge is refused"
+  tests: tests/test_planonly.py
+- file: fieldkit/method/train.py
+  swap: ["    return {\"state\": \"unproven\", \"log\": gh.failed_log(head),", "    return {\"state\": \"red\", \"log\": gh.failed_log(head),"]
+  why: "the red of plan text is counted against the change instead of being run again"
+  tests: tests/test_planonly.py
+- file: fieldkit/method/train.py
+  swap: ["        need = sorted(set(gh.failed_checks(head)) & set(gh.required_checks(", "        need = sorted(set(gh.failed_checks(head)) - set(gh.required_checks("]
+  why: "a red check nobody requires stops a plan-text change"
+  tests: tests/test_planonly.py

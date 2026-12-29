@@ -14,17 +14,24 @@ from fieldkit.voice.doctor import GRADE
 
 
 # Windows must be untouched. The owner's instruction on 2026-10-13 was explicit:
-# it already works there, leave it alone. Every entry point must refuse.
-@pytest.mark.parametrize("fn", ["doctor", "plan", "apply", "clean", "speak"])
+# it already works there, leave it alone. Every entry point that sets up or changes a voice must refuse.
+@pytest.mark.parametrize("fn", ["doctor", "plan", "apply", "clean"])
 def test_windows_is_never_touched(fn):
     f = getattr(voice, fn, None) or getattr(vinstall, fn)
-    out = f("hello", platform="win32") if fn == "speak" else f(platform="win32")
-    if fn == "speak":
-        assert out == "not-this-platform"
-    else:
-        assert out["status"] == "not-this-platform"
-        assert out["why"]
-        assert not out.get("done") and not out.get("steps") and not out.get("remove")
+    out = f(platform="win32")
+    assert out["status"] == "not-this-platform"
+    assert out["why"]
+    assert not out.get("done") and not out.get("steps") and not out.get("remove")
+
+
+def test_g19_516_say_is_heard_on_windows_through_the_voice_it_already_has(monkeypatch):
+    """Owner, 2026-12-28 (inbox 733): asked to answer aloud, the AI got `not-this-platform` and said nothing."""
+    from fieldkit.buildh import herald
+    said = []
+    monkeypatch.setattr(herald, "say", lambda text, **k: said.append((text, k.get("platform"))) or "spoken")
+    assert voice.speak("hello", platform="win32") == "spoken" and said == [("hello", "win32")]
+    monkeypatch.setattr(herald, "say", lambda text, **k: "printed")
+    assert voice.speak("hello", platform="win32") == "no-voice", "no voice is said, never called spoken"
 
 
 # An engine that merely EXISTS is not good enough. The old check returned ok for
@@ -197,3 +204,40 @@ def test_rubberband_is_in_the_install_list():
         assert "rubberband-cli" in vinstall._apt_missing()
     finally:
         _sh.which = real
+
+
+def test_g19_516_the_say_command_writes_the_sentence_too_heard_or_not(monkeypatch, capsys):
+    """Owner, 2026-12-28: speak AND write, both: a person who cannot hear reads the same words."""
+    from fieldkit import cli
+    for result, word in (("spoken", "spoken aloud"), ("no-voice", "NOT spoken")):
+        monkeypatch.setattr(voice, "speak", lambda text, r=result: r)
+        code = cli.main(["voice", "say", "the", "build", "is", "done"])
+        out = capsys.readouterr().out
+        assert out.splitlines()[0] == "the build is done" and f"[{result}] {word}" in out, out
+        assert code == (0 if result == "spoken" else 3)
+
+
+# G19.516 steps 3-4: which of the five languages this Windows computer can speak (read only, changes nothing).
+class _Run:
+    def __init__(self, out="", rc=0, boom=False):
+        self.out, self.rc, self.boom = out, rc, boom
+
+    def __call__(self, *a, **k):
+        if self.boom:
+            raise OSError("no powershell")
+        return type("R", (), {"stdout": self.out, "returncode": self.rc})()
+
+
+def test_g19_516_windows_doctor_lists_the_five_languages_and_changes_nothing():
+    from fieldkit.voice.doctor import windows_doctor, windows_lines, language_note
+    d = windows_doctor(run=_Run("en-US\nes-ES\n"), platform="win32")
+    assert d["ok"] and d["languages"] == {"en": True, "es": True, "it": False, "pt": False, "ro": False}
+    assert [l for l in windows_lines(d) if l.startswith("  NONE ro")], "a missing language is named, not hidden"
+    assert language_note("ro", d).startswith("NOT spoken in ro"), "a sentence with no voice says so in one line"
+    assert language_note("en", d) == ""
+    assert windows_doctor(run=_Run("", rc=0), platform="win32")["status"] == "needs-setup"
+    assert windows_doctor(run=_Run("", rc=1), platform="win32")["status"] == "not-read"
+    unread = windows_doctor(run=_Run(boom=True), platform="win32")
+    assert unread["status"] == "not-read" and not unread["ok"], "a failed read is said as not read, never as no voice"
+    assert language_note("ro", unread) == ""
+    assert windows_doctor(run=_Run("en-US"), platform="linux")["status"] == "not-read", "no System.Speech off Windows"

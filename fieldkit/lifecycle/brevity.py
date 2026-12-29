@@ -18,12 +18,14 @@ Anything that cannot be read counts as NOT clean.
 """
 import argparse
 import json
+import os
 import re
 import sys
 import time
 from pathlib import Path
 
 from .. import proc as fkproc
+from ..core import proc
 from ..core.settings import state_root
 from . import permanence, roundup
 
@@ -477,12 +479,24 @@ def hold_state():
         return {"why": "the HOLD file is unreadable", "at": ""}     # a flag that exists holds
 
 
-def hold(why="", now=None):
+def hold(why="", now=None, pid=None):
+    """Set the flag. It names the SESSION that set it (the parent of this short command, G19.290, owner item 742)."""
     f = hold_file()
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps({"why": why or "Zero holds", "at": time.strftime("%Y-%m-%d %H:%M",
-                             time.localtime(now))}), encoding="utf-8")
+    pid = pid or os.getppid()
+    rec = {"why": why or "Zero holds", "at": time.strftime("%Y-%m-%d %H:%M", time.localtime(now)),
+           "pid": pid, "started": proc.create_time(pid)}
+    f.write_text(json.dumps(rec), encoding="utf-8")
     return f
+
+
+def setter_gone(h):
+    """True only on proof: the hold names a process and that process is gone (or the number now belongs to another)."""
+    pid, started = h.get("pid"), h.get("started")
+    if not isinstance(pid, int) or started is None:
+        return False                                   # an old or unreadable flag keeps holding
+    now = proc.create_time(pid)
+    return now is None or abs(now - started) > 2
 
 
 def resume():
@@ -495,8 +509,12 @@ def resume():
 
 def hold_text():
     h = hold_state()
+    if h is not None and setter_gone(h):
+        resume()                                       # proof: the session that set it has ended
+        return None
     return None if h is None else (f"HOLD since {h.get('at')}: {h.get('why')}. No push, merge or CI re-run while it is "
-                                   "set; carry on with local work. Zero lifts it: fk resume")
+                                   "set; carry on with local work. Only Zero or the owner lifts it, with this command: fieldkit brevity resume "
+                                   "(short: fk resume); a model never runs it on its own")
 
 
 def hold_refusal(call):

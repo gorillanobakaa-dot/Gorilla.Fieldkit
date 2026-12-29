@@ -1,4 +1,5 @@
 """e2e: the real `fieldkit antigravity` entry points on a runner, against the freshly built agy-tools binary."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import subprocess
 import sys

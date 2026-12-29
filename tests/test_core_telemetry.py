@@ -93,3 +93,16 @@ def test_pages_tracker_block_list_is_marked():
     from pathlib import Path
     pages = Path(__file__).resolve().parents[1] / "fieldkit" / "pages"
     assert tm.scan(str(pages))["findings"] == []
+
+
+def test_this_repos_linked_worktrees_are_not_the_tree_but_look_alikes_are_scanned(tmp_path):
+    hit = "host = 'telemetry.mozilla.org'\n"  # telemetry-ok: test fixture
+    admin = tmp_path / ".git" / "worktrees" / "wt"
+    wt, fake = tmp_path / "wt", tmp_path / "fake"
+    for d in (admin, wt, fake):
+        d.mkdir(parents=True)
+    for d in (wt, fake):
+        (d / ".git").write_text(f"gitdir: {admin}\n", encoding="utf-8")  # fake: a copied pointer
+        (d / "a.py").write_text(hit, encoding="utf-8")
+    (admin / "gitdir").write_text(f"{wt / '.git'}\n", encoding="utf-8")
+    assert [f["file"] for f in tm.scan(tmp_path)["findings"]] == ["fake/a.py"]

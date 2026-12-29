@@ -162,14 +162,23 @@ def block(d, selected, new_files=(), now=None, full=False):
     return ({**out, "estimated": estimated} if estimated else out), None
 
 
-DEFAULTS = {"selection_gate": "import", "target_seconds": 180, "setup_seconds": {"windows": 40, "linux": 20}, "budget": {"windows": 16, "linux": 16},
+DEFAULTS = {"selection_gate": "import", "target_seconds": 180, "setup_seconds": {"windows": 40, "linux": 20}, "budget": {},
             "degraded_file_seconds": 10, "max_spread": 1.25, "warn_spread": 1.3, "keep_together": [],
             "runner": {"mb_per_worker": 700, "reserve_mb": 1500, "min_ram_mb": 3000, "max_workers": 8},
             "hang": {"factor": 10, "floor": 120, "cap": 900, "default": 300},
-            "slots": {"reserve": 0,
-                      "projects": {"fieldkit": {"windows": 16, "linux": 16}, "rest": {"windows": 1, "linux": 1}}},
+            "slots": {"reserve": 0},
             "e2e_pack": {"per_pack": 12},           # read by .github/ci_e2e.py; named here so this loader knows the key
             "pull_request": {}}
+
+
+def _from_limits(cfg):
+    """The account limit and the run budget have ONE source (limits.yaml): filled in when the file does not type them."""
+    from fieldkit.github import limits
+    w = limits.working()
+    if isinstance(cfg.get("slots"), dict) and "account_limit" not in cfg["slots"]:
+        cfg["slots"] = {**cfg["slots"], "account_limit": w["total"]}
+    if not cfg.get("budget"):                              # one shared pool: the working limit per OS, never typed here
+        cfg["budget"] = {"windows": w["windows"], "linux": w["linux"]}
 
 
 def load_config(path=".github/ci.yaml"):
@@ -183,9 +192,7 @@ def load_config(path=".github/ci.yaml"):
             if k not in DEFAULTS:
                 raise ValueError(f"{path}: unknown key {k!r}")
             cfg[k] = {**cfg[k], **v} if isinstance(cfg[k], dict) else v
-    if isinstance(cfg.get("slots"), dict) and "account_limit" not in cfg["slots"]:
-        from fieldkit.github import limits                 # the account's working limit has ONE source (limits.yaml)
-        cfg["slots"] = {**cfg["slots"], "account_limit": limits.working()["total"]}
+    _from_limits(cfg)
     if cfg["selection_gate"] not in ("import", "coverage", "union"):
         raise ValueError(f"{path}: selection_gate {cfg['selection_gate']!r}: expected import, coverage or union")
     return cfg
@@ -204,23 +211,17 @@ def for_event(cfg, event):
     return out
 
 
-def slot_problems(cfg, project="fieldkit"):
-    """C3: the account runs at most `account_limit` jobs at once across every repository, so the per-project budgets
-    (both OSes) plus the reserve for small jobs must fit, and this project's runner budget must fit its own slots."""
+def slot_problems(cfg):
+    """C3: all projects share one pool, the account's working limit. A run's runner budget per OS (plus the reserve
+    for small jobs) must fit the working limit of that OS, and the account total."""
     s = cfg.get("slots")
     if not s:
         return []
-    problems = []
-    total = int(s["reserve"]) + sum(int(n) for p in s["projects"].values() for n in p.values())
-    if total > int(s["account_limit"]):
-        problems.append(f"slots: budgets {total} (incl. reserve {s['reserve']}) exceed the account limit {s['account_limit']}")
-    mine = s["projects"].get(project)
-    if mine is None:
-        problems.append(f"slots: no budget for project {project!r}")
-    else:
-        for o in ("windows", "linux"):
-            if int(cfg["budget"][o]) > int(mine.get(o, 0)):
-                problems.append(f"slots: runner budget {o} {cfg['budget'][o]} is over this project's {mine.get(o, 0)} slots")
+    from fieldkit.github import limits
+    w, problems = limits.working(), []
+    for o in ("windows", "linux"):
+        if int(cfg["budget"][o]) + int(s["reserve"]) > min(int(w[o]), int(s["account_limit"])):
+            problems.append(f"slots: runner budget {o} {cfg['budget'][o]} (incl. reserve {s['reserve']}) is over the working limit {w[o]} or the account limit {s['account_limit']}")
     return problems
 
 

@@ -1,4 +1,5 @@
 """Exercise the installed CLI against an isolated Antigravity desktop transcript."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 from pathlib import Path

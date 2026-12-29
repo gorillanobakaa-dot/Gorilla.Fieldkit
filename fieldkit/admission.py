@@ -430,9 +430,20 @@ def take_in_turn(marker, n, kind="other", label="", root=None):
     return try_take(n, kind, label, root)
 
 
+def _number_reused(w, born):
+    """G19.499 step 5: the marker's number now belongs to a program born AFTER the marker was written. Unread: False."""
+    try:
+        b = born(int(w.get("pid")))
+        return b is not None and b > float(w["t"]) + 5
+    except (OSError, ValueError, TypeError, KeyError):
+        return False
+
+
 def waiting(root=None, alive=None):
     """-> the jobs queued now; a marker whose process is gone is not counted (and is removed)."""
     import psutil
+    from .core import proc as coreproc
+    born = coreproc.create_time if alive is None else (lambda pid: None)   # a caller's own `alive` brings no real table
     alive = alive or psutil.pid_exists
     out = []
     d = _waiting_path(root)
@@ -441,7 +452,7 @@ def waiting(root=None, alive=None):
             w = json.loads(p.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        if alive(int(w.get("pid") or 0)):
+        if alive(int(w.get("pid") or 0)) and not _number_reused(w, born):
             out.append(w)
         else:
             p.unlink(missing_ok=True)

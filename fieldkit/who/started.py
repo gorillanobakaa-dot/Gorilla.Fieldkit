@@ -355,12 +355,49 @@ def answer_many(targets, cfg=None, table=None, each=5) -> dict:
     return {"targets": out}
 
 
+def shortcut_script(name) -> str:
+    """PowerShell that prints `path|target|arguments` of every shortcut called NAME in the Start Menu and Desktop folders."""
+    n = str(name).replace("'", "''")
+    return ("$s=New-Object -ComObject WScript.Shell;"
+            "$d=@([Environment]::GetFolderPath('Programs'),[Environment]::GetFolderPath('CommonPrograms'),"
+            "[Environment]::GetFolderPath('Desktop'),[Environment]::GetFolderPath('CommonDesktopDirectory'));"
+            f"foreach($x in $d){{if($x -and (Test-Path $x)){{Get-ChildItem $x -Recurse -Filter '*{n}*.lnk' -EA 0|"
+            "%{$l=$s.CreateShortcut($_.FullName);\"$($_.FullName)|$($l.TargetPath)|$($l.Arguments)\"}}}")
+
+
+def shortcut_lenders(name, lines) -> list[dict]:
+    """Shortcuts whose NAME Task Manager shows for a program the shortcut does not carry: the shortcut's target is a
+    Windows console host (conhost.exe) and the program is only its argument, so every console helper shows the name."""
+    out = []
+    for ln in lines:
+        parts = (ln.split("|", 2) + ["", ""])[:3]
+        shortcut, target, args = (x.strip() for x in parts)
+        if target.lower().replace("/", "\\").rsplit("\\", 1)[-1] == "conhost.exe":
+            out.append({"shortcut": shortcut, "target": target, "arguments": args,
+                        "line": f"the shortcut {shortcut} starts {target} {args}: Windows shows its name for every console helper"})
+    return out
+
+
+def shortcuts(name) -> list[dict]:
+    r = powershell(shortcut_script(name), 60)
+    return shortcut_lenders(name, (r.stdout or "").splitlines())
+
+
+def _is_name(target) -> bool:
+    return sys.platform == "win32" and not str(target).isdigit()
+
+
+def _starts_of(target) -> dict:
+    named = not str(target).isdigit()
+    return {"autostart": autostart(target) if named else [], "lent_by": shortcuts(target) if _is_name(target) else []}
+
+
 def answer(target, cfg=None, table=None, with_history=True) -> dict:
     cfg = cfg or config()
     table = table if table is not None else live_table()
     rows = matches(target, table)
     res = {"target": str(target), "live": [explain(r, table, cfg) for r in rows[:5]], "running": len(rows)}
-    res["autostart"] = autostart(target) if not str(target).isdigit() else []
+    res.update(_starts_of(target))
     if with_history and (not rows or not any(x["session"] or x["api_call"] for x in res["live"])):
         res["history"] = history(target, paths=[r["exe"] for r in rows if r.get("exe")])
     return res
