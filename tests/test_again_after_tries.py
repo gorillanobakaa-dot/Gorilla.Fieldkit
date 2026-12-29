@@ -66,7 +66,7 @@ def test_main_moved_starts_the_row_journals_once_and_records_the_head(env):
     keeper.tick(env, CFG, NOW)
     assert [b.name for b, _ in env.started] == ["row-F4.md"]
     assert _journal() == ["row F4: main moved; main aaaa1111bbbb -> cccc2222dddd; started again"]
-    assert _row()["look_head"] == "cccc2222dddd" and _row()["tries"] == 1
+    assert _row()["look_head"] == "cccc2222dddd" and _row()["tries"] == slotfill.MAX_TRIES   # ONE more try, not four
 
 
 def test_main_not_moved_starts_nothing_and_says_why(env):
@@ -152,3 +152,25 @@ def test_a_text_changed_after_the_block_starts_the_row(env):
     env.status.write_text(ONLY_F4.replace("One home for each", "One new home for each"), encoding="utf-8")
     keeper.tick(env, CFG, NOW)
     assert len(env.started) == 1, "the old reason was said about the old text"
+
+
+def test_main_moved_gives_one_try_and_the_days_count(env):
+    _used_up(env)
+    env.head = "cccc2222dddd"
+    keeper.tick(env, CFG, NOW)
+    assert _row()["tries"] == slotfill.MAX_TRIES and _row()["moved_n"] == 1
+
+
+def test_main_moved_three_times_today_starts_nothing_more(env):
+    import time
+    _used_up(env, moved_n=slotfill.MOVED_A_DAY, moved_day=time.strftime("%Y-%m-%d", time.localtime(NOW)))
+    env.head = "cccc2222dddd"
+    keeper.tick(env, CFG, NOW)
+    assert env.started == [] and _wait() == slotfill.MOVED_SPENT
+
+
+def test_yesterdays_count_does_not_hold_the_row_today(env):
+    _used_up(env, moved_n=slotfill.MOVED_A_DAY, moved_day="2000-01-01")
+    env.head = "cccc2222dddd"
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-F4.md"] and _row()["moved_n"] == 1
