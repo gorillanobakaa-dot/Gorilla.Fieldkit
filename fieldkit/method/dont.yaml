@@ -2981,3 +2981,8 @@ rules:
     cost: "2026-12-29: three AI cleaner lines naming another tool's folder stopped the release build at the privacy stage."
     do: "Put 'telemetry-ok: why nothing is sent' on the same line in the same commit; fieldkit telemetry scan . shows none left. A line that really sends is removed, never marked."
     proof: "tests/test_core_telemetry.py"
+  - id: loop.a-shared-red-ends-the-wait-at-once
+    dont: "Let a batch in its tests wait out the whole run when main already fails the same required check the batch fails."
+    cost: "2026-12-28 19:53 to 21:04 and 2026-12-29: each batch ran 20 to 30 minutes on a main that failed the same check, and only then was it named main's failure."
+    do: "train.wait_green ends a pending wait as main-red when a required check fails on both the change's head and main's head (_shared_or, _shared_main_red); ci_wait names the next step (NOT_GREEN_NEXT)."
+    proof: "tests/train_main_red_mutations.yaml"
