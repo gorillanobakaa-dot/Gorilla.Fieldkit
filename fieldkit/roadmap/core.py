@@ -589,6 +589,11 @@ def partly_words(stage, facts, w):
     return w.get("partly", "PARTLY") + " " + w.get("steps_of", "({d} of {t} steps)").format(d=d, t=t)
 
 
+def state_label(stage, facts, w):
+    """The word a stage shows: PARTLY (3 of 6 steps) for a part-done row, else the word of its state."""
+    return (w[stage["_state"]], partly_words(stage, facts, w))[part_done(list(map(str, _list(stage.get("row")))), facts.get("steps"))]
+
+
 def derived_state(stage, facts):
     """The state the plan row or the pull request(s) of a stage give, or None when the stage names none, or when any
     row or pull request it names could not be read: "done" is never derived from a part of what was named."""
@@ -600,9 +605,7 @@ def derived_state(stage, facts):
             return "done"
         if any(r in (facts.get("live_rows") or ()) for r, g in zip(names, got) if g not in ("done", "dropped")):
             return "doing"                         # a job works on it now, whatever word the row still has
-        if part_done(names, facts.get("steps")):
-            return "doing"                         # G19.564: some steps of a row are done, some not: PARTLY, never NOT STARTED
-        first = str(rows[names[0]]).upper()
+        first = (str(rows[names[0]]), "PARTLY")[part_done(names, facts.get("steps"))].upper()   # G19.564: part done = PARTLY
         return "doing" if first.startswith(("PARTLY", "DOING")) or "done" in got else "todo"
     nums = [int(n) for n in _list(stage.get("pr")) if str(n).isdigit()]
     if nums and all(n in prs for n in nums):
@@ -627,8 +630,9 @@ def stage_state(stage, facts, repo):
     return "todo"
 
 
-def row_steps(repo, ids):
-    """-> {row id: (steps done, all steps)} for the open rows a stage names, read from the row files (G19.564)."""
+def row_steps(repo, stages):
+    """-> {row id: (steps done, all steps)} for the rows the stages name, read from the row files (G19.564)."""
+    ids = {str(r) for s in stages for r in _list(s.get("row"))}
     if not ids:
         return {}
     try:
@@ -645,7 +649,7 @@ def model(cfg, repo, reads=None):
     unread = {"prs": [], "jobs": [], "rows": [], "stages": []}
     if need:
         facts["pr_seen"], unread["prs"] = pr_read(repo, need, facts)
-    facts["steps"] = row_steps(repo, {str(r) for s in stages for r in _list(s.get("row"))})
+    facts["steps"] = row_steps(repo, stages)
     stages = [dict(s, _state=stage_state(s, facts, repo)) for s in stages]
     for s in stages:                                     # a typed word used because the plan or GitHub could not be read
         d = derived_state(s, facts)                      # or "not started" while the ledger, which may say otherwise, was not read
@@ -730,7 +734,7 @@ def render(m, lang, now=None, since=None, text=False):
         out += [f"| {w['stage']} | {w['state']} |", "|---|---|"]
     for s in m["stages"]:
         label = f"{s.get('id', '')}. {s.get('title', '')}".strip(". ") + (f" ({s['words']})" if s.get("words") else "")
-        st = (partly_words(s, f, w) or w[s["_state"]]) + (" " + w["unconfirmed"] if s.get("_unconfirmed") else "")
+        st = state_label(s, f, w) + (" " + w["unconfirmed"] if s.get("_unconfirmed") else "")
         out.append(f"  {st:<12} {label}" if text else f"| {label} | {st} |")
     out.append("")
     if f.get("prs"):

@@ -1,10 +1,10 @@
 # fieldkit guard -- python -m fieldkit mutate --plan tests/g19_564_roadmap_partly_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19_564_roadmap_partly.py
 - file: fieldkit/roadmap/core.py
-  swap: ["        if part_done(names, facts.get(\"steps\")):", "        if False:"]
+  swap: ["[part_done(names, facts.get(\"steps\"))].upper()", "[0].upper()"]
   why: a part-done row reads NOT STARTED again
 - file: fieldkit/roadmap/core.py
   swap: ["return marks.count(\"DONE\"), len(marks)", "return 0, len(marks)"]
   why: the page counts no step as done
 - file: fieldkit/roadmap/core.py
-  swap: ["st = (partly_words(s, f, w) or w[s[\"_state\"]]) + (", "st = (w[s[\"_state\"]]) + ("]
+  swap: ["st = state_label(s, f, w) + (", "st = w[s[\"_state\"]] + ("]
   why: the page says IN PROGRESS and never PARTLY
