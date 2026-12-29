@@ -2037,7 +2037,7 @@ def holder(repo, alive=None):
     if not (alive or ci_wake.pid_alive)(pid):
         return {}
     now = _started(pid)
-    if alive is None and now and abs(now - at) > 2:       # same number, another process: the holder is gone
+    if now and abs(now - at) > 2:                          # same number, another process: the holder is gone (G19.499 step 5)
         return {}
     return {"pid": pid, "at": at, "who": who}
 
