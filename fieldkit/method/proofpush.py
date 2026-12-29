@@ -5,7 +5,7 @@ somebody started it. A new row that does not catch its swap merged green and tur
 `fieldkit ship push --auto` now starts the proofs workflow for the lists the branch changed; the run stands on the
 pushed head, so the merge train reads it with the other runs of that head.
 """
-from ..core import fkproc
+from fieldkit import proc as fkproc
 
 WORKFLOW = "proofs.yml"
 MARK = "mutations"
