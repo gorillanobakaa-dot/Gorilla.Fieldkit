@@ -521,3 +521,22 @@ def test_g19_548_a_row_whose_inbox_item_the_owner_approved_is_open_work(monkeypa
     assert no["state"] == "OWNER" and slotfill.startable([no]) == []
     parked = slotfill.row_of_text("F4", text.format(n=719).replace("OWNER:", "PARKED: owner said not now,"))
     assert parked["state"] == "PARKED", "only an OWNER row is opened by an approval"
+
+
+def test_g19_548_a_refused_group_is_asked_again_row_by_row(env, monkeypatch):
+    """Step 4: any refusal of the job start (lint, model, parked) that the group-wide check did not foresee is asked again per row."""
+    rows = "".join(f"| R{i} | Fieldkit | TODO | {i} | Row {i} |\n" for i in range(1, 4))
+    env.status.write_text(("| Row | Repository | State | Line | What |\n|---|---|---|---|---|\n") + rows, encoding="utf-8")
+    env.free = 5
+    real = env.start
+
+    def start(brief, **kw):
+        if "R2" in brief.name and brief.name != "row-R2.md":      # the group is refused because of R2
+            raise ValueError("brief refused because of R2")
+        return real(brief, **kw)
+    env.start = start
+    cfg = {**CFG, "rules": {**CFG["rules"], "slot_fill": {"enabled": True, "rows_per_job": 3}}}
+    for r in ("R1", "R2", "R3"):
+        monkeypatch.setattr(slotfill, "waits_parked", lambda *a, **k: "")
+    keeper.tick(env, cfg, NOW)
+    assert sorted(b.name for b, _ in env.started) == ["row-R1.md", "row-R2.md", "row-R3.md"], "each row starts alone"

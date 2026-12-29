@@ -24,3 +24,7 @@
   swap: ['    ns = INBOX_N.findall(raw or "") if owner else []', '    ns = INBOX_N.findall(raw or "")']
   why: "a row the owner parked is opened by an old approval it names"
   tests: tests/test_row_rechecked_before_start.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        if len(group) > 1:                           # G19.548 step 4", "        if False:                                    # G19.548 step 4"]
+  why: "a refused group marks every row refused and none of them starts"
+  tests: tests/test_row_rechecked_before_start.py
