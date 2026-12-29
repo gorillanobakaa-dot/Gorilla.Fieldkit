@@ -13,47 +13,63 @@ VOICE = re.compile(r"spoken on a voice call", re.I)
 PASTE = re.compile(r"<pasted_content|<system-reminder|<tool_result|<function_results", re.I)
 
 
+def _text(rec):
+    """-> the message's plain text when it holds text blocks only, else None."""
+    c = (rec.get("message") or {}).get("content")
+    if isinstance(c, str):
+        return c
+    if not isinstance(c, list) or not all(isinstance(b, dict) and b.get("type") == "text" for b in c):
+        return None
+    return "\n".join(b.get("text", "") for b in c)
+
+
 def _said(rec):
     """-> the plain text of a message the person typed, or None for every other kind of record."""
-    if rec.get("type") != "user" or rec.get("isSidechain") or rec.get("isMeta"):
-        return None
-    if (rec.get("origin") or {}).get("kind") != "human" or rec.get("turnOrigin", "human") != "human":
-        return None
-    c = (rec.get("message") or {}).get("content")
-    if isinstance(c, list):
-        if any(b.get("type") != "text" for b in c if isinstance(b, dict)) or not all(isinstance(b, dict) for b in c):
-            return None
-        c = "\n".join(b.get("text", "") for b in c)
-    if not isinstance(c, str) or VOICE.search(c) or PASTE.search(c):
-        return None
-    return c
+    own = rec.get("type") == "user" and not rec.get("isSidechain") and not rec.get("isMeta")
+    human = (rec.get("origin") or {}).get("kind") == "human" and rec.get("turnOrigin", "human") == "human"
+    t = _text(rec) if own and human else None
+    return None if t is None or VOICE.search(t) or PASTE.search(t) else t
 
 
 def yes_words(n):
     return re.compile(rf"^\s*(?:i\s+)?approve\s+(?:item\s+)?#?{int(n)}\s*[.!]?\s*$", re.I)
 
 
+def _lines(f, now, window):
+    """The lines of one record file that mention an approval; nothing when it is old or unreadable."""
+    try:
+        if now - Path(f).stat().st_mtime > window:
+            return
+        with open(f, encoding="utf-8", errors="replace") as fh:
+            yield from (ln for ln in fh if "pprove" in ln)
+    except OSError:
+        return
+
+
+def _typed(line, want):
+    try:
+        t = _said(json.loads(line))
+    except ValueError:
+        return False
+    return t is not None and bool(want.match(t))
+
+
 def typed_yes(n, files=None, now=None, window=WINDOW_S):
     """True when the person's own newest messages (inside `window` seconds) hold 'approve N' or 'I approve N'."""
     now = time.time() if now is None else now
-    if files is None:
-        files = Path.home().glob(".claude/projects/*/*.jsonl")
+    files = Path.home().glob(".claude/projects/*/*.jsonl") if files is None else files
     want = yes_words(n)
-    for f in files:
-        try:
-            if now - Path(f).stat().st_mtime > window:
-                continue
-            with open(f, encoding="utf-8", errors="replace") as fh:
-                for line in fh:
-                    if "pprove" not in line:
-                        continue
-                    try:
-                        rec = json.loads(line)
-                    except ValueError:
-                        continue
-                    t = _said(rec)
-                    if t is not None and want.match(t):
-                        return True
-        except OSError:
-            continue
-    return False
+    return any(_typed(ln, want) for f in files for ln in _lines(f, now, window))
+
+
+def answer(n, root=None, say=print):
+    """-> the review's result when the person typed 'approve N' in the chat (an agent's window, no second window),
+    else None: the caller goes on as before."""
+    from . import review
+    if review.can_ask() or not typed_yes(n):
+        return None
+    got = [e for e in review.entries(root) if e["type"] == "inbox" and e["raw"]["n"] == n]
+    if not got:
+        return None
+    say(review._w("typed_yes", n=n))
+    return review.apply(got, "a", "", root, None, say)
