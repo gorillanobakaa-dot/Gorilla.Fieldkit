@@ -2091,28 +2091,30 @@ def _judged_once(p, row, rec, n):
     return m
 
 
+def _every_step_done(p, row):
+    """True when the row's file on main lists numbered steps, none open, and is not DONE yet."""
+    from .. import planrows
+    repo = Path(getattr(p, "repo", "") or ".")
+    try:
+        text = git_main_text(repo, repo / planrows.FOLDER / f"{row}.md") or ""
+    except OSError:
+        return False
+    r = row_of_text(row, text)
+    return bool(text) and not r["open"] and r["state"] != "DONE" and bool(re.search(r"^\s*\d+\.\s*DONE\b", text, re.M))
+
+
 def close_finished_answered(p, pend, st, ctx):
     """G19.539 step 3: a row whose last job answered "nothing left to do" and whose own file lists numbered steps with
     none open is closed here (marked DONE in its file, shipped by the pull request), not left to wait for a change in
     its text. The row file is the proof; a file with no numbered step proves nothing and stays."""
-    from .. import planrows
     from . import keeper
-    repo = Path(getattr(p, "repo", "") or ".")
     out = []
     for row, rec in list((st.get("rows") or {}).items()):
-        if not rec.get("answered_job") or rec.get("closed"):
-            continue
-        try:
-            text = git_main_text(repo, repo / planrows.FOLDER / f"{row}.md")
-        except OSError:
-            continue
-        r = row_of_text(row, text or "") if text else None
-        if not r or r["open"] or r["state"] == "DONE" or not re.search(r"^\s*\d+\.\s*DONE\b", text, re.M):
-            continue
-        if _mark_done(p, pend, row, "", f"DONE ({ctx['now']}: every step of the row file is DONE; job {rec['answered_job']} found nothing left)"):
-            rec["closed"] = ctx["now"]
-            rec["kind"] = "done"
-            out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: every step DONE in its file, closed", True))
+        if rec.get("answered_job") and not rec.get("closed") and _every_step_done(p, row):
+            cell = f"DONE ({ctx['now']}: every step of the row file is DONE; job {rec['answered_job']} found nothing left)"
+            if _mark_done(p, pend, row, "", cell):
+                rec.update(closed=ctx["now"], kind="done")
+                out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: every step DONE in its file, closed", True))
     return out
 
 
