@@ -1,3 +1,5 @@
+# G19.517 a wait that meets a dropped connection looks again: every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/wait_dropped_connection_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_train.py tests/test_ci_wait_merged.py
 - file: fieldkit/method/train.py
   swap:
   - '    return "dropped connection" if NET_DOWN.search(err) and is_read(args) else ""'
