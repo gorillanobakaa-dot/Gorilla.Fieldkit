@@ -12,6 +12,7 @@ readers:
   fieldkit/github/wherecheck.py: {needs: both, why: "rows that say DONE with no proof live in docs/plan/done"}
   fieldkit/ideas.py: {needs: both, why: "an accepted idea becomes a new open row; its number is above every row in rows, done and the closed plans"}
   fieldkit/lifecycle/__init__.py: {needs: open, why: "help text only: the plan item of a brief"}
+  fieldkit/lifecycle/approvedgap.py: {needs: open, why: "which approved inbox items no open row names"}
   fieldkit/lifecycle/brieflint.py: {needs: both, why: "is the brief's plan id a row of the plan"}
   fieldkit/lifecycle/donegate.py: {needs: open, why: "old open rows only"}
   fieldkit/lifecycle/jobcard.py: {needs: both, why: "the title of one row by id (planrows.path_of)"}

@@ -740,6 +740,22 @@ entries:
     - fieldkit
     - gorilla-opencode
     - firefox
+  - id: loop.the-keepers-note-held-the-rows-it-noted
+    seen:
+    - '2026-12-29 12:04-12:42 pull request 4395 (plan/flip-20261229-120327): 17 row files noted; state/keeper/keeper.json slot_waits: 17 rows done, its pull request waits for the merge (pull request 4395); 4 of 8 places busy; owner asked 12:45 why only 4 jobs'
+    what_happened: 'after a part of a row merged the keeper wrote a note into the row file and sent it as a request; the rule that holds a row while an open request changes its file then held every noted row until the note itself had merged'
+    cost: '38 minutes with four of eight job places empty in one round; the same wait after every merge of a part-done row since the note was sent as a request'
+    rule_that_existed: 'owner standing order 2026-12-28 02:38: no job place on this computer sits idle; LONG HORIZON: ask what a rule does to a run with 1,000 requests queued'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'fieldkit/lifecycle/keeper.py _row_file_held: the keeper branch holds only rows it closes'
+      hook: 'n/a: the keeper fills the places'
+      fail_fast: 'the noted row is startable in the same round'
+      ci_test: 'tests/test_row_named_holds.py::test_g19_554_the_keepers_note_on_a_part_done_row_never_holds_it'
+      mutation: 'tests/keeper_note_hold_mutations.yaml'
+      signature: 'n/a: no build failure'
+    every_project:
+    - fieldkit
     ships_in: 'the version after 0.12.4'
     status: barrier-built
   - id: code.the-release-scan-read-nested-work-folders

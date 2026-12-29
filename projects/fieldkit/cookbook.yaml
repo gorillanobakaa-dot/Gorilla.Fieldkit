@@ -1154,6 +1154,12 @@ procedures:
       - {id: E1, does: "Read in the keeper journal when the merge was written and when the row pass next ran, and make the code that writes the merge ask for the pass itself, because a timer finds an event late.",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_merge_fills_places.py]}
 
+  - id: half-the-job-places-stay-empty
+    title: "Job places stay empty while open jobs read as waiting for a merge"
+    steps:
+      - {id: H1, does: "Read which request each waiting row names, because a row held by the keeper's own bookkeeping request is work that nobody is doing.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_named_holds.py]}
+
   - id: a-green-change-turns-the-batch-red-on-a-proof-list
     title: "A batch is red on one whole-tree test that the change's own tests never ran (a new proof list)"
     steps:
