@@ -1,0 +1,8 @@
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        main_new = bool(head and old and head != old)", "        main_new = False"]
+  why: main moving no longer restarts a used-up row
+  tests: tests/test_again_after_tries.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        if _waits_outside(r, mine):", "        if False:"]
+  why: a row waiting for the release would be restarted
+  tests: tests/test_again_after_tries.py

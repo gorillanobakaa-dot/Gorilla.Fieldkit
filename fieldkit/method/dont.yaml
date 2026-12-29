@@ -3121,3 +3121,8 @@ rules:
     cost: "2026-12-29 15:20-18:20: 57 changes in 9 bundles, about 6 each; at 18:20 19 green changes stood at the door beside a prepared bundle of 7; one bundle opened with ONE member at 15:29."
     do: "batch.prepared_for joins the green changes the prepared bundle never tried onto its branch at the moment it is opened (batch._join_late, up to the size limit); one that conflicts is left out and named. `fieldkit ship batch status` says per file how many were left out today."
     proof: "tests/test_g19_569_late_green_joins.py"
+  - id: loop.a-free-place-starts-a-used-up-job-when-main-moved
+    dont: "Leave a job place empty for a day because a row used its four tries, when main moved since its last try; or burn a try on a row nothing changed for."
+    cost: "2026-12-29 20:07: alarm SLOTS IDLE, 4 of 8 places free, 17 of 56 open rows had all tries used and waited a day; Zero gave the tries back by hand."
+    do: "slotfill._fresh_looks starts a used-up row again at once when a place is free and main's head differs from the head recorded at its last try (or its text changed), oldest first; unchanged it waits and says so in plain words; rows waiting for the owner, the release or a records count are left to their own readers; each restart is journaled again-after-tries."
+    proof: tests/test_again_after_tries.py

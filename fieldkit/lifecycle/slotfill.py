@@ -1426,18 +1426,43 @@ def _still_free(p, ctx, group, rows, waits):
     return not_in_a_request(p, free, waits, again=True) if free else free
 
 
-def _fresh_looks(p, ctx, exhausted, rows, waits, want):
-    """-> at most `want` rows that used every try and whose text changed since their last fresh look, oldest first; each
-    gets its tries back. One whose pull request waits or that has a job is left alone."""
+OUTSIDE_WAIT = re.compile(r"(?i)owner|inbox|release|records? count|\b\d+ records\b")
+
+
+def _waits_outside(r, mine):
+    """G19.556: a row whose reason names the owner, the public release or a records count is freed by its own readers."""
+    return bool(OUTSIDE_WAIT.search(mine.get("blocked_why") or "")) or _waits_release(r) != "other"
+
+
+def _fresh_looks(p, ctx, exhausted, rows, waits, want, acts=None):
+    """-> at most `want` rows that used every try and whose text changed since their last look, or main moved since
+    their last try (G19.556), oldest last try first; each gets its tries back. One whose pull request waits or that has
+    a job is left alone. Nothing changed: it keeps waiting, no try is burnt, and the reason says so."""
     out = []
+    head = (getattr(p, "main_head", None) or (lambda: ""))() or ""
     for _at, r in sorted(exhausted, key=lambda x: x[0]):
+        mine, mark = rows.get(r["row"]) or {}, row_mark(p, r)
+        if _waits_outside(r, mine):
+            continue
+        old = mine.get("look_head", "")
         if len(out) >= want:
             break
-        mine, mark = rows.get(r["row"]) or {}, row_mark(p, r)
-        if mine.get("looked") != mark and _still_free(p, ctx, [r], rows, waits):
-            rows[r["row"]] = {**mine, "tries": 0, "reset_at": ctx["now"], "looked": mark,
+        text_new = mine.get("looked") != mark
+        main_new = bool(head and old and head != old)
+        if not (text_new or main_new):
+            if head and not old:
+                rows[r["row"]] = {**mine, "look_head": head}
+            waits[r["row"]] = (f"tried {mine.get('tries', MAX_TRIES)} times; main has not changed since; "
+                               "next look when main moves")
+            continue
+        if _still_free(p, ctx, [r], rows, waits):
+            rows[r["row"]] = {**mine, "tries": 0, "reset_at": ctx["now"], "looked": mark, "look_head": head,
                               "reset_why": "a slot was idle and every try of this row was used: a fresh look"}
             out.append(r)
+            if main_new and acts is not None:
+                from . import keeper
+                acts.append(keeper._act("slot_fill", "again-after-tries", f"row {r['row']}: main moved {old[:10]} -> "
+                                        f"{head[:10]}, started again", True))
     return out
 
 
@@ -1668,7 +1693,7 @@ def rule_slot_fill(p, cfg, st, ctx):
     rows = st.setdefault("rows", {})
     out = []
     per_job = max(1, int(cfg.get("rows_per_job", ROWS_PER_JOB)))
-    ready, exhausted = [], []
+    ready, exhausted, again = [], [], []
     waits = st["slot_waits"] = {}                    # row -> why this pass left it: the idle line reads it (idle_reasons)
     open_rows_now = not_in_a_request(p, startable(p.plan_rows()), waits)
     github_unread_said(st, waits)
@@ -1724,7 +1749,7 @@ def rule_slot_fill(p, cfg, st, ctx):
         # earlier reports) does. Proof, not time: the pool has a free slot and nothing else can start.
         # One fresh look per row TEXT: the old loop gave G14.101 its tries back 22 times (93 jobs, 2026-12-14..20) and
         # nothing had changed in between. A row whose text changed (a job wrote what is missing) is new work again.
-        ready += _fresh_looks(p, ctx, exhausted, rows, waits, max(1, n_free) * per_job)
+        ready += _fresh_looks(p, ctx, exhausted, rows, waits, max(1, n_free) * per_job, again)
     ready = _gaps_still_there(p, ready, waits)
     _note_held(st, ready)
     st["slots_next"] = next_words(True, "", ready, len(open_rows_now))   # G12.3: the hook shows it every turn
@@ -1757,6 +1782,7 @@ def rule_slot_fill(p, cfg, st, ctx):
     if groups:                                       # the rows were chosen on the ledger the pass began with, and the
         with contextlib.suppress(Exception):         # rules before this one may have taken minutes: read it again
             ctx["led"] = p.ledger()
+    out += again                                     # G19.556: journaled after the start loop reads `out` as 'a start happened'
     queue = list(groups)
     while queue:
         chosen = queue.pop(0)
@@ -1828,7 +1854,7 @@ def rule_slot_fill(p, cfg, st, ctx):
             for i in ids:
                 old = rows.get(i) or {}
                 rows[i] = {"job": rec[-1] if rec else "", "tries": tries[i] + 1, "at": ctx["now"],
-                           **{k: old[k] for k in ("verify", "again_done", "reset_at", "looked", "open_mark", *BLOCK_KEYS) if old.get(k)},
+                           **{k: old[k] for k in ("verify", "again_done", "reset_at", "looked", "look_head", "open_mark", *BLOCK_KEYS) if old.get(k)},
                            **({"verified": ctx["now"]} if old.get("hits") else {})}   # one verify, then a worker
             keeper.persist(st)
             _idle_over(st, ctx)
