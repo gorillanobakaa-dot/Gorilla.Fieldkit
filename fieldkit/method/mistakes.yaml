@@ -558,3 +558,21 @@ entries:
     - fieldkit
     ships_in: '0.12.4'
     status: barrier-built
+  - id: ci.a-new-proof-row-is-run-before-the-merge
+    seen:
+    - '2026-12-28 22:55 pull request 4156: a new proof row merged untried; the proofs run on main went red on it at 00:30 the next day'
+    what_happened: 'A proof row was written while the one heavy place on the laptop was held by another proof, so it was never tried here; the tests of the pull request do not run proof lists, so it merged and failed on main.'
+    cost: 'one red whole proofs run (about 90 minutes) and one more round for six plan rows that wait for a green one'
+    rule_that_existed: 'AGENTS.md: a new check needs a test that proves it can fail (fieldkit mutate); nothing ran it before the merge'
+    why_it_was_skipped: check-after-cost
+    barriers:
+      in_command: 'fieldkit ship push --auto starts proofs.yml on the branch for the changed proof lists (proofpush.after_push)'
+      hook: 'n/a: the push command is the door; a hand push is refused by the tool router'
+      fail_fast: 'the run takes only the changed lists, each on its own machine, and stands on the pushed head'
+      ci_test: 'tests/test_proofpush.py::test_a_push_that_changed_a_proof_list_starts_its_run'
+      mutation: 'tests/proofpush_mutations.yaml'
+      signature: 'n/a: a surviving row, read from the proofs run'
+    every_project:
+    - fieldkit
+    ships_in: '0.12.4'
+    status: barrier-built
