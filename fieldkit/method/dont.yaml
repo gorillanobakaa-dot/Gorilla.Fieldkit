@@ -2371,6 +2371,11 @@ rules:
     cost: "2026-12-27 15:00-15:30: a keeper round of 236 CPU-seconds rested 33 minutes. Seven of eight job places stood free with 128 plan rows open; the pass asked for at a job's end rested too. The same had happened to the merge train on 2026-12-26 (51 minutes, 10 pull requests queued) and was repaired for the train only."
     do: "A resting keeper still runs two small looks, each billed and rested under its own name: the train look and the slot look (the starters of a pass). The processor budget of the round stays. When a loop rests, list what only that loop does and ask of each: may it wait this long?"
     proof: "tests/test_keeper_train_look.py"
+  - id: loop.a-job-end-refill-is-never-refused-by-a-rest
+    dont: "Put a rest (a processor budget) in front of the ask a job's end makes for its free place, or in front of the look that fills free places."
+    cost: "2026-12-29 07:00-10:15, from the keeper's own cost records: the ask at a job's end was refused while the round rested (schedule.run_now), and the free-place look rested up to 3 minutes for its own cost (17 minutes on 2 cores). Refills came up to 33 minutes apart; job places were used 11 to 17 percent with 50 rows open. The rule above existed and both paths had slipped past its test."
+    do: "A job's end asks with resting_ok=True; the free-place look runs at every pass (rests=False). Starting jobs is limited by its measured cost allowance and by the machine's full line, never by a timer rest. Heavy rounds keep their rest."
+    proof: "tests/free_place_no_rest_mutations.yaml"
   - id: message.a-brake-says-when-it-ends
     dont: "Refuse a job on cost or model grounds with a text that names neither the time it ends nor the next step."
     cost: "2026-12-27 audit: five refusals of the cost and model guards read to a model as a full stop."
