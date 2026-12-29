@@ -326,7 +326,7 @@ def enabled(job, platform=None, run=fkproc.run, home=None, listing=None):
     return scheduled(platform, run, home, job)[0]
 
 
-def follow_update(apply_fn=None):
+def follow_update(apply_fn=None, listing=None):
     """The comms check, the resource watch, the scorecard, the capture scan and the thermal keeper follow an update as the
     keeper's own timer does: a timer that is on and was written by an older version is written again (2026-12-22: both
     still stood in the older working folder). One that the person never switched on, switched off (disabled) or removed
@@ -339,7 +339,7 @@ def follow_update(apply_fn=None):
     py, root = python_exe(), settings.state_root()
     state = Path(root) / "state" / "coordination"
     out = []
-    memo = {}
+    memo = {} if listing is None else {"v": listing}   # a caller that already read the listing hands it in (G19.511)
 
     def ls():   # one ask for all five timers, and only when a timer may need writing (a quiet round starts nothing)
         if "v" not in memo:
