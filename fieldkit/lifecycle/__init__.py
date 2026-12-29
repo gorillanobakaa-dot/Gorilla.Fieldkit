@@ -312,7 +312,8 @@ def cmd_task(argv):
         from . import keeper                           # G18.115: the place this job leaves is filled now, not at the timer's
         if not keeper.hook_off({k: v for k, v in os.environ.items() if k not in keeper.REFILL_STRIPS}):     # next beat
             from ..zero import schedule
-            schedule.run_now(keeper.JOB)               # the scheduler starts the pass as the timer does, never this job
+            schedule.run_now(keeper.JOB, resting_ok=True)   # the scheduler starts the pass as the timer does, never this
+            # job; asked also while the round rests: a resting pass still fills the place this job leaves (G19.545)
         if a.status == "done" and rec["status"] == "done":    # G15.4: old open plan rows this change touched, said once
             from . import donegate
             for line in donegate.old_rows_lines(a.branch):

@@ -2211,6 +2211,11 @@ rules:
     cost: "2026-12-27 06:11-10:05: 2 of 8 job places ran while 17 open rows waited. 8 rows were held as 'blocked: waits for a change in the row's text' after ONE job said so; 4 of those reasons had already come true (the pull request named was merged). Zero got 76 to 1,078 wake lines a day (18-27 Dec) and acknowledged five 'slots idle' alarms without an action. Place use over ten days: 8 to 68 percent."
     do: "A row a job calls blocked gets a second job at once (fieldkit/lifecycle/slotfill.py _look_again). When two jobs agree the keeper looks again once a day, and at once when the pull request or row the reason names is merged or done (released). `fk queue retry ROW --why WORDS` frees it by hand. Every wait names what ends it without a reader."
     proof: "tests/test_slotfill.py"
+  - id: loop.a-retry-order-removes-every-mark-that-holds-the-row
+    dont: "Let `fk queue retry ROW` give the tries back and leave the blocked mark, so the row still waits."
+    cost: "2026-12-27: fk queue retry gave the tries back and left the blocked mark (BLOCK_KEYS)."
+    do: "The retry drops closed, refused, why and every BLOCK_KEYS field of the row (slotfill, the reader of the retry journal), so the keeper starts it next pass."
+    proof: "tests/test_slotfill.py"
   - id: loop.an-order-never-says-wait-for-one-reader
     dont: "Tell a job in its order to ask Zero for a GitHub read it cannot make."
     cost: "2026-12-27 (audit W7): the order sent every such job to wait for one reader."
@@ -2376,6 +2381,11 @@ rules:
     cost: "2026-12-29 00:55 main red for 23 minutes and 10:39 a merge batch failed: fk busy listed a running program whose command line held an old plan code, and the no-internal-codes rule failed the sweep. Random, so each time it was run again; the first time the log could not be read and the cause stayed unknown for ten hours."
     do: "Name the command in the content table of fieldkit/ui/message_rules.yaml with the reason; every other rule still judges it. Read the kept shard log of the failed job first (gh run download RUN -n shard-log-OS-N-attempt-1)."
     proof: "tests/message_sweep_mutations.yaml"
+  - id: loop.a-job-end-refill-is-never-refused-by-a-rest
+    dont: "Put a rest (a processor budget) in front of the ask a job's end makes for its free place, or in front of the look that fills free places."
+    cost: "2026-12-29 07:00-10:15, from the keeper's own cost records: the ask at a job's end was refused while the round rested (schedule.run_now), and the free-place look rested up to 3 minutes for its own cost (17 minutes on 2 cores). Refills came up to 33 minutes apart; job places were used 11 to 17 percent with 50 rows open. The rule above existed and both paths had slipped past its test."
+    do: "A job's end asks with resting_ok=True; the free-place look runs at every pass (rests=False). Starting jobs is limited by its measured cost allowance and by the machine's full line, never by a timer rest. Heavy rounds keep their rest."
+    proof: "tests/free_place_no_rest_mutations.yaml"
   - id: message.a-brake-says-when-it-ends
     dont: "Refuse a job on cost or model grounds with a text that names neither the time it ends nor the next step."
     cost: "2026-12-27 audit: five refusals of the cost and model guards read to a model as a full stop."
