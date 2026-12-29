@@ -2956,3 +2956,8 @@ rules:
     cost: "2026-12-29, pull request 4253: an entry whose id had no area passed the push and turned two e2e jobs red on Linux and Windows; 230 jobs ran for one missing word."
     do: "The push gate mistakes-list (fieldkit.method.mistakes entries_gate) reads the library in under a second and names the entry and the fault; an id is AREA.words."
     proof: "tests/output_kept_mutations.yaml"
+  - id: loop.a-main-red-on-the-outage-alone-is-rerun-not-waited-on
+    dont: "Stop the merge train for a red main whose failed log holds only the runner's own outage (GitHub refused a request)."
+    cost: "2026-12-28 21:20: main was red on e2e-auditbin-fetch-linux, 'HTTP Error 403: rate limit exceeded' after 0 s; the train read it as main's fault and built nothing while a re-run alone would have cleared it."
+    do: "batch._main_outage reads main's failed log with strikes.infra: an outage proof re-runs the failed jobs at once and the batch is not stopped; a log with a failed test or one that cannot be read stays a red main."
+    proof: "tests/test_batch_main_red.py"
