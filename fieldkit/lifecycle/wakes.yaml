@@ -11,7 +11,7 @@ kinds:
   unmerged: {ends_by: job, code: "fieldkit.lifecycle.keeper:_green_unmerged", how: "a job finishes the unmerged branch"}
   stale_checkout: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_stale_checkout", how: "one repair job after repair_after_min"}
   timer_failed: {ends_by: person, how: "a person restores the timer; the inbox holds one item for it, not a wake line per round"}
-  red-unproven: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_red_fix", how: "no note is sent: rule_red_fix starts the fix job that judges the red (G19.522)"}
+  red-unproven: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_red_fix", how: "no note is sent: rule_red_fix starts the fix job that judges the red"}
   rotating: {ends_by: program, code: "fieldkit.lifecycle.keeper:rule_silent_child", how: "the successor session starts the rotation"}
   silent: {ends_by: person, how: "a person checks the silent seat; the inbox holds one item, and the keeper says it once a day"}
   hung: {ends_by: program, code: "fieldkit.lifecycle.keeper:rule_prompt_hung", how: "the stall watch ends the proven-hung tree"}
