@@ -37,7 +37,12 @@ def checklist_path(repo="."):
                 return Path(p)
     except Exception:  # noqa: BLE001 - an unreadable local file falls back to the default
         pass
-    return Path(repo) / DEFAULT
+    here = Path(repo) / DEFAULT
+    if here.is_file():
+        return here
+    common = _git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir")  # a work folder: the main folder holds the list
+    main = Path(common.stdout.strip()).parent / DEFAULT if common.returncode == 0 and common.stdout.strip() else here
+    return main if main.is_file() else here
 
 
 def _refs(cell):
