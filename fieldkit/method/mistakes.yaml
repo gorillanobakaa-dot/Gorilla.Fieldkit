@@ -740,6 +740,8 @@ entries:
     - fieldkit
     - gorilla-opencode
     - firefox
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
   - id: loop.the-keepers-note-held-the-rows-it-noted
     seen:
     - '2026-12-29 12:04-12:42 pull request 4395 (plan/flip-20261229-120327): 17 row files noted; state/keeper/keeper.json slot_waits: 17 rows done, its pull request waits for the merge (pull request 4395); 4 of 8 places busy; owner asked 12:45 why only 4 jobs'
