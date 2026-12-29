@@ -1474,12 +1474,18 @@ def _gaps_still_there(p, ready, waits):
     return [r for r in ready if r["row"] not in gone]
 
 
+HELD_FOR_QUEUE = "the plan waits: a queued brief has not been tried yet and the queue goes first"
+HELD_FOR_QUEUE_START = "the plan waits: a queued brief took a place in this pass; the look after it fills the rest"
+
+
 def rule_slot_fill(p, cfg, st, ctx):
     from . import keeper
     if any(f"queue:{i['brief']}" not in st["queue"] and f"queue:{i['brief']}" not in st["done"]
            for i in norm_queue(p.queue(cfg.get("queue_file", QUEUE_REL)))):
+        st["slots_next"] = HELD_FOR_QUEUE            # G19.456 2b: a hold says its reason in the status line, never silence
         return []                                    # the queue goes first (rule queue_start)
     if any(a.get("rule") == "queue_start" and a.get("ok") for a in ctx["actions"]):
+        st["slots_next"] = HELD_FOR_QUEUE_START
         return []                                    # the queue start of this pass took a slot; the next pass fills the rest
     alarm = _plan_alarm(p, st, ctx)
     ok, why = p.admit(ctx["led"], None)
