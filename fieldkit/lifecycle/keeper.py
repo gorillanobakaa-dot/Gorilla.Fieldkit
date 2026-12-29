@@ -1239,6 +1239,11 @@ class Ports(HookPorts):
             return {}
         return {r["number"]: r for r in rows if isinstance(r, dict) and isinstance(r.get("number"), int)} if isinstance(rows, list) else {}
 
+    def run_log(self, run):
+        """G19.555: the kept logs of GitHub run `run` for a job that named it; the keeper has the sign-in, a job has none."""
+        from . import runlogs
+        return runlogs.fetch(run, self.gh().slug)
+
     def run_state(self, n):
         g = self.gh()
         return (g._json("run", "view", str(n), "-R", g.slug, "--json", "conclusion") or {}).get("conclusion") or ""

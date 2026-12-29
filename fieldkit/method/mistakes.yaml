@@ -702,6 +702,26 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.4'
     status: barrier-built
+  - id: loop.a-job-waited-two-days-for-a-log
+    seen:
+    - '2026-12-27 note M-99562cf4 to Zero: row G19.218 needs the log of shard (windows-latest, 13) of run 52024273181; acknowledged; fetched 2026-12-29 13:05 after the owner asked about blocked jobs'
+    what_happened: 'a job without a GitHub sign-in asked Zero by note for a run log; Zero acknowledged and did nothing; the keeper kept the row as blocked and looked at it once a day'
+    cost: 'two days on one row; the cause (a background thread left alive overflowed the stack on the test machine) was ten lines into the log'
+    rule_that_existed: 'Zero rule: never ack a keeper alarm or wake without an action; UNREAD: ack or answer every note'
+    why_it_was_skipped: rule-only-in-text
+    barriers:
+      in_command: 'fieldkit/lifecycle/slotfill.py _run_log and fieldkit/lifecycle/runlogs.py: the keeper fetches the kept logs'
+      hook: 'n/a: the keeper looks at blocked rows every round'
+      fail_fast: 'the row is free in the round its reason names a run'
+      ci_test: 'tests/test_run_log_for_a_blocked_row.py'
+      mutation: 'tests/run_log_blocked_row_mutations.yaml'
+      signature: 'n/a: no build failure'
+    every_project:
+    - fieldkit
+    - gorilla-opencode
+    - firefox
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
   - id: code.the-release-scan-read-nested-work-folders
     seen:
     - '2026-12-29 08:30 release 0.12.4, step R1: emerge stage privacy failed; every finding stood under .claude/worktrees or wt-net'
