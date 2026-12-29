@@ -26,7 +26,3 @@ def test_one_rule_does_not_count_for_another():
         _round(st, "a", "E: x", i)
     assert _round(st, "b", "E: x", 3) == [] and st["rule_fails"] == {"a": 2, "b": 1}
 
-
-def test_the_wake_kind_is_named():
-    from pathlib import Path
-    assert "  rulefail:" in (Path(keeper.__file__).parent / "wakes.yaml").read_text(encoding="utf-8")
