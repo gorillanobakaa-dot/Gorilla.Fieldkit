@@ -153,6 +153,12 @@ procedures:
       - {id: K2, does: "Count the programs started in the minutes of the costly round: which loop paid for them and which question was asked again and again; a daemon the round started must not be on its bill.", say: {es: "Cuenta los programas arrancados en los minutos de la ronda cara: qué bucle los pagó y qué pregunta se repitió; un servicio que la ronda arrancó no debe estar en su cuenta.", it: "Conta i programmi avviati nei minuti del giro costoso: quale ciclo li ha pagati e quale domanda è stata ripetuta; un servizio avviato dal giro non deve stare sul suo conto.", pt: "Conte os programas iniciados nos minutos da ronda cara: que ciclo os pagou e que pergunta se repetiu; um serviço que a ronda iniciou não deve estar na conta dela.", ro: "Numără programele pornite în minutele rundei scumpe: ce buclă le-a plătit și ce întrebare s-a repetat; un serviciu pornit de rundă nu are voie să fie pe nota ei."},
          run: "fieldkit who storm --minutes 15", check: "fieldkit lessons check", systems: [linux, windows], next: null, enforced_by: [ci:test_who.py]}
 
+  - id: a-row-waits-though-a-part-merged
+    title: "A plan row stands at every try used though its jobs merged parts: read the tries the way the starter counts them"
+    steps:
+      - {id: R1, does: "Read why each open row waits: a try whose job named a merged pull request for the row is given back (slotfill.real_tries); the same merged number counts once.", say: {es: "Lee por qué espera cada fila abierta: un intento cuyo trabajo nombró una pull request fusionada para la fila se devuelve (slotfill.real_tries); el mismo número fusionado cuenta una vez.", it: "Leggi perché ogni riga aperta aspetta: un tentativo il cui lavoro ha indicato una pull request unita per la riga viene restituito (slotfill.real_tries); lo stesso numero unito conta una volta.", pt: "Lê porque espera cada linha aberta: uma tentativa cujo trabalho nomeou uma pull request integrada para a linha é devolvida (slotfill.real_tries); o mesmo número integrado conta uma vez.", ro: "Citește de ce așteaptă fiecare rând deschis: o încercare al cărei job a numit o pull request unită pentru rând se dă înapoi (slotfill.real_tries); același număr unit contează o dată."},
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_watcher_budget.py]}
+
   - id: computer-slow-after-start
     title: "The computer is slow or loud after it starts: find who starts the programs and repair the cause"
     steps:
