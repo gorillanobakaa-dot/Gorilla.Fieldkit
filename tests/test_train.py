@@ -949,3 +949,41 @@ def test_g19_517_wait_green_looks_again_when_the_pull_request_read_drops(capsys)
     out = train.wait_green(gh, 7, "abc123", 600, sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0])
     assert out == ("green", "all checks passed") and gh.reads == 2
     assert "could not be reached" in capsys.readouterr().err
+
+
+def _g19_530_gh(failed_head, failed_main, base_sha="mainsha", t=None):
+    class Gh:
+        def wait_checks(self, n, timeout=0):          # the real call waits; the fake only moves the test clock
+            t[0] += timeout
+
+        def ci_state(self, head):
+            return "pending", "checks running"
+
+        def pr(self, n):
+            return {"state": "OPEN", "headRefOid": "abc123", "baseRefName": "main", "headRefName": "fix/x"}
+
+        def required_checks(self, base="main"):
+            return ["whole-system"]
+
+        def failed_checks(self, sha):
+            return set(failed_head if sha == "abc123" else failed_main)
+
+        def base_head(self, base="main"):
+            return base_sha
+    return Gh()
+
+
+def test_g19_530_step3_a_wait_ends_when_main_fails_the_same_check():
+    # G19.530 step 3: the batch fails the check main also fails -> the wait ends at once (proof), not after the run
+    t = [0.0]
+    out = train.wait_green(_g19_530_gh({"whole-system"}, {"whole-system"}, t=t), 7, "abc123", 3600,
+                           sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0])
+    assert out[0] == "main-red" and "whole-system" in out[1]
+    assert t[0] == 0, "no wait: the shared red is seen on the first look"
+
+
+def test_g19_530_step3_a_check_only_the_change_fails_keeps_waiting():
+    t = [0.0]
+    out = train.wait_green(_g19_530_gh({"unit"}, {"whole-system"}, t=t), 7, "abc123", 120,
+                           sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0])
+    assert out[0] == "pending" and t[0] >= 120, "a red the change alone has is not main's: the wait goes on to its limit"
