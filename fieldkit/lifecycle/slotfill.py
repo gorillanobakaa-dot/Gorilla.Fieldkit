@@ -1324,7 +1324,7 @@ def waits_note(p, row, word, pend):
     from .. import planrows
     repo = Path(getattr(p, "repo", "") or ".")
     f = getattr(p, "row_file", None)
-    path = Path(f(row)) if f else repo / planrows.FOLDER / f"{row}.md"
+    path = Path(f(row) if f else repo / planrows.FOLDER / f"{row}.md")
     t = pend.held.get(str(path))
     if t is None and not f:
         t = git_main_text(repo, path)
