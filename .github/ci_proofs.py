@@ -252,6 +252,16 @@ def lost(picked, results):
             for r in picked if r["plan"] not in seen]
 
 
+SLOW_S = 120
+
+
+def slow(results, limit=SLOW_S):
+    """-> one line for each plan that needed more than `limit` seconds, with its tests (G19.473 step 3): a proof that
+    loops until a time limit shows here, by name, before it is read as a dead swap text."""
+    return [f"{r['plan']} needed {r['seconds']} s (over {limit} s); tests: {' '.join(r.get('tests') or []) or 'none named'}"
+            for r in sorted(results, key=lambda r: -r.get("seconds", 0)) if r.get("seconds", 0) > limit]
+
+
 def results_of(folder):
     """-> one row a plan from the shards' files. A second look (proofs-wN.json, read last) replaces the first."""
     out = {}
@@ -316,6 +326,8 @@ def _join(a):
     for r in sorted(bad, key=lambda r: (r["state"], r["plan"])):
         for line in r["lines"]:                      # one line a row: a joined, cut text hid the third survivor (G19.466)
             print(f"::warning file={r['plan']}::{r['state']}: {line}")
+    for line in slow(results):
+        print(f"::warning title=slow proof::{line}")
     for r in (r for r in results if r.get("left")):
         print(f"::warning file={rule_of(r['plan'])[0]}::{r['plan']} left {len(r['left'])} program(s) running, stopped by "
               f"the run: {' | '.join(r['left'])[:700]}")
