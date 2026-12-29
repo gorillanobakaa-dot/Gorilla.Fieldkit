@@ -576,3 +576,21 @@ entries:
     - fieldkit
     ships_in: '0.12.4'
     status: barrier-built
+  - id: ci.a-refused-log-is-read-from-the-saved-record
+    seen:
+    - '2026-12-29 00:55 run 52420735364: the log of the failed test machine came back empty twice and as a stream error once; the failed test was reported as not known'
+    what_happened: 'Zero asked for the run log three times the same way and stopped; the failed machine had saved its own record (the test file it ran, the tests that passed), which names the failed test without the log.'
+    cost: 'one hour in which nobody could repair the red test, and one more question the owner had to ask'
+    rule_that_existed: 'rules HONESTY and SABOTAGE: verify what runs; a roadblock is fixed, never only reported'
+    why_it_was_skipped: tool-missing
+    barriers:
+      in_command: 'fieldkit ci mainred prints the download command of each failed test machine (mainred.records_of, _record_line)'
+      hook: 'the keeper sends the same lines to Zero each time main goes red'
+      fail_fast: 'one small download instead of a log GitHub may refuse'
+      ci_test: 'tests/test_mainred_record.py::test_g19_533_a_red_main_says_how_to_name_the_failed_test_without_the_log'
+      mutation: 'tests/mainred_record_mutations.yaml'
+      signature: 'n/a: the refusal has no text of its own (an empty log)'
+    every_project:
+    - fieldkit
+    ships_in: '0.12.4'
+    status: barrier-built
