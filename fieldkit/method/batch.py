@@ -561,6 +561,8 @@ def _join(repo, work, members, base, branch, pol, who, gaps, verify):
             left.append(dict(identity, why=got["why"], files=got["files"], **extra))
             journal(repo, "left-out", pr=m.get("pr"), source=m["branch"], branch=branch,
                     why=got["why"], files=got["files"])
+    if left:
+        tell_shared_files(repo, read_journal(repo))
     return joined, left
 
 
@@ -1635,6 +1637,10 @@ def prepared_for(repo, gh, take, base="main"):
     tree = mp._git(repo, "rev-parse", f"refs/remotes/origin/{base}^{{tree}}", check=False)
     tree = (getattr(tree, "stdout", tree) or "").strip()
     heads = {(m["pr"], m["head"]) for m in take}
+    if tree == x["a_tree"] and turned_green_since(x, take):
+        # G19.569: 2026-12-29 15:29 a bundle prepared with one member was opened while other green changes had arrived
+        drop_prepared(repo, "changes turned green since it was prepared: the batch is built again with them")
+        return None
     if tree == x["a_tree"] and {(m["pr"], m["head"]) for m in x["members"]} <= heads:
         ref = f"refs/remotes/origin/{x['branch']}"
         try:
@@ -2093,13 +2099,42 @@ def conflict_lines(c):
             f"(over {CONFLICT_ALARM_MIN} min is an alarm; the keeper joins them first: fieldkit/lifecycle/conflictjoin.py)"]
 
 
+FILE_TOLD_AT = 5
+
+
+def left_out_by_file(rows, day=None):
+    """G19.569: {file: changes left out on `day`} from the journal's left-out rows, most first."""
+    day = day or _now()[:10]
+    n = {}
+    for r in rows:
+        if r.get("kind") == "left-out" and str(r.get("at", "")).startswith(day):
+            for f in set(r.get("files") or []):
+                n[f] = n.get(f, 0) + 1
+    return dict(sorted(n.items(), key=lambda kv: (-kv[1], kv[0])))
+
+
+def tell_shared_files(repo, rows, tell=None):
+    """-> the files named FILE_TOLD_AT times today and not yet said to Zero; each is said once a day."""
+    day = _now()[:10]
+    said = {r.get("file") for r in rows if r.get("kind") == "file-told" and str(r.get("at", "")).startswith(day)}
+    counts = left_out_by_file(rows, day)
+    due = [f for f, c in counts.items() if c >= FILE_TOLD_AT and f not in said]
+    for f in due:
+        say = tell or (lambda t: _tell_zero(repo, t))
+        if say(f"MERGE QUEUE: {f} left {counts[f]} changes out of a bundle today: a shared file; "
+               "give it a merge rule (fieldkit/method/mergedriver.py FILES)"):
+            journal(repo, "file-told", file=f)
+    return due
+
+
 def status(repo=".", gh=None):
     rows = read_journal(repo)
+    tell_shared_files(repo, rows)
     last = [r for r in rows if r["kind"] in ("built", "ci", "merged", "dropped", "stopped", "gate-refused")][-8:]
     from . import batchwatch
     found = _lost_or_why(gh, repo) if gh else {"lost": [], "not_checked": []}
     return {"ok": not found["not_checked"], "rows": len(rows), "last": last,
-            "left_out": [r for r in rows if r["kind"] == "left-out"][-10:], "run": batchwatch.last_run(),
+            "left_out": [r for r in rows if r["kind"] == "left-out"][-10:], "left_out_files": left_out_by_file(rows), "run": batchwatch.last_run(),
             "refusals": open_refusals(repo), "conflicting": conflicting(gh) if gh else None, "company_left": company_left(repo), **found}
 
 
@@ -2129,6 +2164,7 @@ def _run_lines(run):
 def status_lines(d):
     out = [f"{x['kind']} {json.dumps({k: v for k, v in x.items() if k != 'kind'})}" for x in d["last"]] or ["no batch yet"]
     out += _lost_lines(d) + list(d.get("refusals") or []) + conflict_lines(d.get("conflicting")) + _run_lines(d.get("run"))
+    out += [f"left out today for {f}: {c} change(s)" for f, c in (d.get("left_out_files") or {}).items()]
     out += [f"#{pr} waits {m} min more for company (counted now from its first sight)" for pr, m in (d.get("company_left") or {}).items()]
     return out
 
