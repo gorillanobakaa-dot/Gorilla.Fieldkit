@@ -1318,6 +1318,28 @@ def waits_word(said):
     return m.group(1).lower() if m else ""
 
 
+def waits_note(p, row, word, pend):
+    """G19.501 step 2: write `waits: WORD` into the head of the row's file (read as origin/main has it), shipped with
+    the other plan changes. -> True when the file now carries the word."""
+    from .. import planrows
+    repo = Path(getattr(p, "repo", "") or ".")
+    f = getattr(p, "row_file", None)
+    path = Path(f(row)) if f else repo / planrows.FOLDER / f"{row}.md"
+    t = pend.held.get(str(path))
+    if t is None and not f:
+        t = git_main_text(repo, path)
+    if t is None:
+        t = path.read_text(encoding="utf-8") if path.is_file() else None
+    m = re.match(r"---\n(.*?)\n---\n", t or "", re.S)
+    if not m:
+        return False
+    head = re.sub(r"^waits:.*\n?", "", m.group(1) + "\n", flags=re.M).rstrip("\n")
+    new = f"---\n{head}\nwaits: {word}\n---\n" + t[m.end():]
+    if new != t:
+        pend.write(path, new, row)
+    return True
+
+
 def waits_mark(p, led, mine, row=""):
     """WAITS_MARK between the merge of a row's pull request and the keeper pass that judges it, else "".
 
@@ -2202,6 +2224,13 @@ def rule_plan_flip(p, cfg, st, ctx):
                     out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: DONE, {how} ({ev[:60]}), job {rec['job']}", True))
                     if holds != "yes":
                         _tell_unchecked(p, row, ev, how, rec["job"])
+            continue
+        if t.get("status") == "blocked":                # G19.501: "waits for the release / a date" is written into the row
+            word = waits_word(batchrows.whole(t.get("note") or "").get(row, ("", ""))[1])
+            if word and rec.get("waits_done") != word and waits_note(p, row, word, pend):
+                rec["waits_done"] = word
+                out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: job {rec['job']} waits for {word}; "
+                                       f"`waits: {word}` written, no model is asked before then", True))
             continue
         if t.get("status") != "done" or not n:
             continue
