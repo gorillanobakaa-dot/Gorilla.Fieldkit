@@ -13,3 +13,9 @@ def test_the_hint_names_the_kept_files_before_the_run_log():
 def test_an_own_red_carries_the_hint():
     src = inspect.getsource(train.ci_wait)
     assert "next=kept_hint(head) + " in src
+
+
+def test_a_dropped_member_comment_carries_the_hint():
+    from fieldkit.method import batch
+    src = inspect.getsource(batch.drop_member)
+    assert "train.kept_hint(" in src
