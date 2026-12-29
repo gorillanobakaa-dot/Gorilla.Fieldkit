@@ -10,6 +10,7 @@
     fieldkit lessons collect   every lesson note: the shared folder plus the agents' notes folders (lessons.yaml)
     fieldkit lessons mistake ID   record a repeated mistake from the YAML template (fk mistake ID)
     fieldkit lessons dont [WORDS] what NOT to build and what works instead (fk dont; fieldkit/method/dont.yaml)
+    fieldkit lessons proofs   how many rules, cookbook steps and mistakes have a check that runs (G19.544)
     fk lessons / fk lesson TEXT / fk lesson-notes / fk causes   the same, short
 
 Signatures: fieldkit/build/signatures/ci-gates.yaml (every agent reads the same file; nothing lives in one session's
@@ -457,7 +458,7 @@ def main(argv=None, prog="fieldkit lessons"):
     import argparse
     ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n\n")[0])
     ap.add_argument("action", choices=["record", "check", "rate", "add", "collect", "causes", "fixcheck", "slip", "mistake",
-                                           "dont", "learned"])
+                                           "dont", "learned", "proofs"])
     ap.add_argument("text", nargs="*", help="add: the lesson, what failed and what fixed it ('-' reads stdin)")
     ap.add_argument("--session", help="add: the file name (default: the agent's session id, else this folder)")
     ap.add_argument("--log", help="record: the red log file ('-' for stdin)")
@@ -503,6 +504,9 @@ def main(argv=None, prog="fieldkit lessons"):
             from fieldkit.ui import layout
             layout.say(mistakes.dont_lines(words, rules))
         return 0
+    if a.action == "proofs":
+        from . import ruleproofs
+        return ruleproofs.main(a.json)
     if a.action == "learned":
         return _cmd_learned(a)
     if a.action == "mistake":
