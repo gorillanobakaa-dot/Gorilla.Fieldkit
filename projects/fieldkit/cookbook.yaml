@@ -1185,9 +1185,9 @@ procedures:
     title: "The must-include list is read before the tag, not at it (a tag refused for a list the check misread)"
     steps:
       - {id: M1, does: "Read the must-include check's rows as a pull request only after PR, pull request, # or a /pull/ link (mustinclude._prs), so a date or a count in a cell is no pull request.",
-         run: "fieldkit ship preflight", check: "python -m pytest -q tests/test_mustinclude.py -k g19_542_dates", systems: [linux, windows, macos], next: M2, enforced_by: [ci:test_mustinclude.py]}
+         uses: github/preflight, check: "python -m pytest -q tests/test_mustinclude.py -k g19_542_dates", systems: [linux, windows, macos], next: M2, enforced_by: [ci:test_mustinclude.py]}
       - {id: M2, does: "A row that names a commit of another repository is said as skipped, not refused (mustinclude._row_failures), and an unknown commit on any other row still refuses.",
-         run: "fieldkit ship preflight", check: "python -m pytest -q tests/test_mustinclude.py -k g19_542_commit", systems: [linux, windows, macos], next: M3, enforced_by: [ci:test_mustinclude.py]}
+         uses: github/preflight, check: "python -m pytest -q tests/test_mustinclude.py -k g19_542_commit", systems: [linux, windows, macos], next: M3, enforced_by: [ci:test_mustinclude.py]}
       - {id: M3, does: "A release made from a work folder finds the list in the main folder (mustinclude.checklist_path), and a missing list is said in one line, never passed silently.",
          run: "python -m pytest -q tests/test_mustinclude.py -k work_folder", check: "python -m pytest -q tests/test_mustinclude.py -k work_folder", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_mustinclude.py]}
 
