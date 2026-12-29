@@ -1,5 +1,6 @@
 """e2e: the real `fieldkit rules inventory` and `rules lint --files` entry points on this OS (the song sheet): every
 instruction file found, with its tokens, and the lint findings over them, as JSON (read only)."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

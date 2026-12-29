@@ -1,6 +1,7 @@
 """Plan W3, end to end: make a worktree, push it to a local bare remote, remove it through the REAL entry point
 (`fieldkit size recycle --whole-folder`), check the disk is freed. On Windows also: the Explorer setting, check,
 apply and undo, through `fieldkit win11 run` (the runner is thrown away afterwards)."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import shutil
 import subprocess

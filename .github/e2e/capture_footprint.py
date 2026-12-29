@@ -1,4 +1,5 @@
 """Exercise the real clean preview and fresh lesson CLI in a disposable agent home."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 
 import json
 import os

@@ -172,6 +172,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/ci_rate.py end
+      - if: always()   # G19.535: keep what this job printed, also after a failure
+        uses: ./.github/actions/keep-output
+        with: {tag: "tests-selection-${{ strategy.job-index }}"}
 
   e2e:
     needs: selection
@@ -214,6 +217,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}   # owner, inbox 751: only auditbin_fetch.py reads it, after GitHub refused a read without a pass
         run: python .github/ci_e2e_run.py "${{ matrix.jobs }}"
+      - if: always()   # G19.535: keep what this job printed, also after a failure
+        uses: ./.github/actions/keep-output
+        with: {tag: "tests-e2e-pack-${{ strategy.job-index }}"}
 
   shard-windows-latest:
     needs: selection

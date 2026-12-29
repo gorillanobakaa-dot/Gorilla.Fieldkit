@@ -1,15 +1,30 @@
-# G19.535 step 1: the one standard for kept test logs (owner order 2026-12-29 02:13).
-# Per workflow: the folder a job writes its whole output to while it runs, and the name the kept file gets.
-# The name is built from OS, job and attempt: {os} = runner.os, {job} = the job or shard, {attempt} = run_attempt.
-# Steps 2-5 (runners write there, one upload step per job, the push gate, the red reader) read this file.
-folder: .ci-logs
-name: "log-{os}-{job}-attempt-{attempt}"
+# G19.535 (owner order 2026-12-29 02:13, inbox 761): the ONE standard for kept test output. Every job that runs tests
+# keeps what it printed as a file, also after a failure, on Linux, Windows and macOS.
+# Two readers: the push gate output-kept (fieldkit.method.workflowgates:output_gate) refuses a job of a workflow below
+# that runs one of the `runs` commands and has no `step` with `if: always()`; kept_logs_unlisted names a workflow
+# that runs tests and is missing here.
+# folder: where a job writes while it runs (under RUNNER_TEMP). name: the saved file set at GitHub;
+# {job} = workflow-job-index, {os} = runner.os, {attempt} = run_attempt. Fetch: gh run download RUN -n NAME.
+folder: fieldkit-output
+name: "output-{job}-{os}-attempt-{attempt}"
+step: ./.github/actions/keep-output
+# the commands that write their output to a file as they run (the file the step saves)
+runs:
+  - ".github/e2e/"            # each script imports keep_output: RUNNER_TEMP/fieldkit-output/NAME-PID.log
+  - ".github/ci_e2e_run.py"   # the pack: each of its scripts writes its own file the same way
+  - ".github/ci_tests.py"     # RUNNER_TEMP/fieldkit-pytest-N.log
 workflows:
-  tests.yml: {state: kept, how: ci_tests.py writes fieldkit-pytest-*.log (G19.533)}
-  proofs.yml: {state: kept, how: ci_proofs.py writes its own log}
-  e2e.yml: {state: open, how: ci_e2e_run.py writes one file per script}
-  e2e-l15.yml: {state: open, how: ci_e2e_run.py writes one file per script}
-  release.yml: {state: open, how: wrap run steps}
-  flaky-repeat.yml: {state: open, how: wrap run steps}
-  covmap.yml: {state: open, how: wrap run steps}
-  budget-4gb.yml: {state: open, how: wrap run steps}
+  tests.yml: {state: kept, how: ci_tests.py writes fieldkit-pytest-*.log (G19.533); the e2e pack and selection jobs save fieldkit-output}
+  proofs.yml: {state: kept, how: ci_proofs.py writes its own log and saves it}
+  e2e.yml: {state: kept, how: each e2e script imports keep_output; the job's last step saves the folder}
+  e2e-l15.yml: {state: kept, how: each e2e script imports keep_output; the job's last step saves the folder}
+  release.yml: {state: kept, how: the two shard jobs save fieldkit-pytest-*.log}
+  flaky-repeat.yml: {state: open, how: a pytest line typed in the workflow (step 2b)}
+  covmap.yml: {state: open, how: a pytest line typed in the workflow (step 2b)}
+  budget-4gb.yml: {state: open, how: a pytest line typed in the workflow (step 2b)}
+# a job that keeps the same files by a step of its own: JOB: why
+own_step:
+  "tests.yml/shard-windows-latest": "keep the shard log (G10.4, G19.533) saves fieldkit-pytest-*.log with if always()"
+  "tests.yml/shard-ubuntu-latest": "keep the shard log (G19.533) saves fieldkit-pytest-*.log with if always()"
+# not yet kept (G19.535 step 2b): a job whose test is a plain command line (cargo, pytest typed in the workflow,
+# python -m fieldkit ...) prints only to GitHub's run log; these are counted by `output_gate`'s report, not refused.

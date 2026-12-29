@@ -1101,7 +1101,9 @@ procedures:
     title: "GitHub hands out no log for a red run and the failed test has no name"
     steps:
       - {id: L1, does: "Run the red-main report and download the saved record it names for the failed test machine, then read the test file in reuse.json and the passed tests in proof.json; the test that is missing failed.",
-         run: "fieldkit ci mainred", check: "fieldkit ci mainred", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_mainred_record.py]}
+         run: "fieldkit ci mainred", check: "fieldkit ci mainred", systems: [linux, windows, macos], next: L2, enforced_by: [ci:test_mainred_record.py]}
+      - {id: L2, does: "Download the output file the failed job saved itself (gh run download RUN -n output-WORKFLOW-JOB-INDEX-OS-attempt-N) and read the failed line in it; a new test job gets the saving step and its script the import the push gate names.",
+         uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_ci_output_kept.py]}
   - id: a-new-proof-row-turns-the-proofs-run-on-main-red
     title: "A new proof row merged untried and the whole proofs run on main goes red on it"
     steps:

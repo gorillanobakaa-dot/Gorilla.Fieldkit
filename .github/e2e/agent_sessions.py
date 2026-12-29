@@ -1,5 +1,6 @@
 """e2e: the real `fieldkit agent-sessions` entry point on this OS, over synthetic stores of every agent: each one is
 found, read and exported, and no store is changed. No network, no real transcript."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import hashlib
 import json
 import subprocess

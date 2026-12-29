@@ -1,5 +1,6 @@
 """e2e: the real `fieldkit who asked-admin` entry point on this OS. It reads the record of program starts and prints
 the starts that asked for administrator rights; it writes nothing. Where no record is kept it says so. Never a traceback."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import subprocess
 import sys

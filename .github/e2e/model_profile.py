@@ -1,6 +1,7 @@
 """e2e (P78): model profiles on a real runner, from the installed package (the fresh-install proof): the profile file
 ships, the menu shows the price and tier of all three agents, `use budget` changes the model a job starts on, `use
 crunch` is refused without a terminal, and the price check runs. Linux and Windows run the same steps."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

@@ -2951,6 +2951,16 @@ rules:
     cost: "2026-12-29 00:55 to 01:52: main was red at cf7445d0, GitHub refused the run log three times (empty, then a stream error), Zero reported the test as not known and the owner had to ask for a way around; the name stood in the failed machine's saved record all the time."
     do: "fieldkit ci mainred (and the keeper's red line) prints the command: gh run download RUN -n test-pass-OS-N-attempt-A; reuse.json files_run names the test files that machine ran, proof.json nodes the tests that passed; the missing one failed."
     proof: "tests/mainred_record_mutations.yaml"
+  - id: ci.every-test-job-keeps-its-output
+    dont: "Send a test to a GitHub machine that prints only to GitHub's run log, or save its files only when it passed."
+    cost: "2026-12-29: about 240 test jobs kept nothing after a failure; GitHub refused the run log of a red main three times and the failed test had no name for an hour. The saving step existed since 2026-12-13, on the Windows test job alone."
+    do: "The script writes what it prints to a file as it runs (.github/e2e/keep_output.py, .github/ci_tests.py) and the job's last step saves it with if always() (.github/actions/keep-output), the same on Linux, Windows and macOS; the push gate output-kept refuses a test job or e2e script without it; fetch: gh run download RUN -n output-WORKFLOW-JOB-INDEX-OS-attempt-N."
+    proof: "tests/output_kept_mutations.yaml"
+  - id: gate.the-mistakes-list-is-checked-before-the-push
+    dont: "Push a new entry of the mistakes library that only the e2e jobs at GitHub will read."
+    cost: "2026-12-29, pull request 4253: an entry whose id had no area passed the push and turned two e2e jobs red on Linux and Windows; 230 jobs ran for one missing word."
+    do: "The push gate mistakes-list (fieldkit.method.mistakes entries_gate) reads the library in under a second and names the entry and the fault; an id is AREA.words."
+    proof: "tests/output_kept_mutations.yaml"
   - id: loop.a-main-red-on-the-outage-alone-is-rerun-not-waited-on
     dont: "Stop the merge train for a red main whose failed log holds only the runner's own outage (GitHub refused a request)."
     cost: "2026-12-28 21:20: main was red on e2e-auditbin-fetch-linux, 'HTTP Error 403: rate limit exceeded' after 0 s; the train read it as main's fault and built nothing while a re-run alone would have cleared it."

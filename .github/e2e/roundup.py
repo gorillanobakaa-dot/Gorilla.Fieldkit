@@ -1,6 +1,7 @@
 """e2e: the real `fieldkit roundup sitreps | handover | retire` entry points on this OS against a fake desktop app
 folder (FIELDKIT_CLAUDE_APP_DIRS) and a fake home: every open session is read from disk, one brief each plus
 FINISHER.md is written, the archived session is left out, and the quiet briefed session is listed as ready."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

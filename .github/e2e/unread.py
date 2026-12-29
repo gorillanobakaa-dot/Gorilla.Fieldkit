@@ -3,6 +3,7 @@
 A fresh computer has a DOWN ear (exit 3). A cable note for a session is an unread row with an owner (check exit 3)
 until it is acked (check exit 0). One ear round writes a heartbeat; the Linux unit keeps it alive with Restart=always.
 """
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

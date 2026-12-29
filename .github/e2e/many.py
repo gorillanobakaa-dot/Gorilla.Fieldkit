@@ -1,6 +1,7 @@
 """fieldkit many end to end: the real entry point, started from a process with no console (the 2026-12-07 fault), with
 600 short commands and with 300 files. An observer outside the tool counts processes, consoles and windows. A control
 run without the tool proves that the observer can see the fault."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import signal

@@ -1,4 +1,5 @@
 """e2e for `fieldkit ci`: the real entry point turns a junit report into a durations file and explains a selection."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import subprocess
 import sys

@@ -1,5 +1,6 @@
 """e2e: the real `fieldkit ship preflight` entry point on this OS: a repository that declares no gates runs only the
 one every repository gets (exit 0); a repository whose .github/preflight.yaml gate fails is refused with the gate's exact fix (exit 3)."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess
