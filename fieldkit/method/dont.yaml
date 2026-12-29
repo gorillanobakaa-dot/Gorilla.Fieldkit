@@ -89,6 +89,11 @@ rules:
     do: "Cap by measured dollars per session and per day. The fixed money line and the lock after it stay: they are the brake for a model gone wrong (owner 2026-12-22)."
     proof: tests/test_rotate.py
   # ---- hooks and loops ------------------------------------------------------------------------------------------
+  - id: loop.a-shortened-line-never-splits-a-command
+    dont: "Shorten a line of a job order by a plain cut at N characters."
+    cost: "2026-12-29: row G19.475's step was cut to `fieldkit ins`, the order was refused as naming a command that does not exist, twice per round, and the row could not start while 8 job places stood empty; the refusal read like a bad row, not like a bad cut."
+    do: "slotfill.short_step cuts at a space and takes a whole `command` out when the cut falls inside it; the row file keeps the whole step."
+    proof: "tests/slotfill_stepcut_mutations.yaml"
   - id: loop.pay-for-the-laptop-not-for-yours
     dont: "Call a loop, hook or watcher cheap because this computer hardly notices, or trust a temperature limit to protect an old one."
     cost: "2026-12-24: one keeper round cost 113 CPU-seconds (budget 5), 2,612 in 6 hours. A 2010 laptop has 2 slow cores and a BIOS that keeps the fan quiet until 80-90 C: it slows to a crawl or switches off, and for some people it is the only link to the world."
