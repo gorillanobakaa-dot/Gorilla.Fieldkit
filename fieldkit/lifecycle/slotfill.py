@@ -1445,7 +1445,7 @@ def _fresh_looks(p, ctx, exhausted, rows, waits, want, acts=None):
     their last try (G19.556), oldest last try first; each gets its tries back. One whose pull request waits or that has
     a job is left alone. Nothing changed: it keeps waiting, no try is burnt, and the reason says so."""
     out = []
-    head = (getattr(p, "main_head", None) or (lambda: ""))() or ""
+    head = _main_head(p)
     for _at, r in sorted(exhausted, key=lambda x: x[0]):
         if len(out) >= want:
             break
@@ -1457,9 +1457,18 @@ def _fresh_looks(p, ctx, exhausted, rows, waits, want, acts=None):
             _waits_unchanged(r, mine, head, rows, waits)
         elif _restart(p, ctx, r, mine, (mark, head, main_new), rows, waits):
             out.append(r)
-            if main_new and acts is not None:
-                acts.append(_again_act(r["row"], mine["look_head"], head))
+            _journal_again(acts, r["row"], mine, head, main_new)
     return out
+
+
+def _main_head(p):
+    ask = getattr(p, "main_head", None)
+    return (ask() if ask else "") or ""
+
+
+def _journal_again(acts, row, mine, head, main_new):
+    if main_new and acts is not None:
+        acts.append(_again_act(row, mine["look_head"], head))
 
 
 def _waits_unchanged(r, mine, head, rows, waits):
