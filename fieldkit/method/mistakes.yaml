@@ -612,6 +612,24 @@ entries:
     - fieldkit
     ships_in: '0.12.4'
     status: barrier-built
+  - id: loop.one-parked-row-held-its-group
+    seen:
+    - '2026-12-29 10:13:59 keeper journal: started row G19.230, G19.233, G19.249, G19.253: not started (Parked: fix/g19-249-brakes-list is PARKED since 2026-12-27 22:30:40)'
+    what_happened: 'the keeper put four rows into one job; the brief named the parked branch of one row and the job start refused the whole brief, so the three other rows did not start either'
+    cost: 'three startable rows waited for passes with job places empty; places used 21 % over two hours'
+    rule_that_existed: 'a refused brief must not leave a slot idle (owner 2026-12-14, in slotfill); it was applied to the group size, not to the reason of one row'
+    why_it_was_skipped: check-after-cost
+    barriers:
+      in_command: 'fieldkit/lifecycle/slotfill.py waits_parked, asked in _still_free for each row'
+      hook: 'n/a: the keeper is the loop'
+      fail_fast: 'the parked row is named in the idle line; the others start in the same pass'
+      ci_test: 'tests/test_row_rechecked_before_start.py::test_g19_548_a_row_whose_branch_is_parked_is_left_out_and_the_others_start'
+      mutation: 'tests/parked_row_mutations.yaml'
+      signature: 'n/a: no build failure'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
   - id: loop.a-job-order-was-cut-inside-a-command
     seen:
     - '2026-12-29 02:36 keeper round: row G19.475 not started, BriefRefused: line 47 names half a command name (the step was cut inside `fieldkit installed live --list`), which does not exist; 1 of 8 job places busy'

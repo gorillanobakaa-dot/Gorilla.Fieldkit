@@ -1355,6 +1355,25 @@ def waits_mark(p, led, mine, row=""):
     return WAITS_MARK if n and pr_state(p, n) == "MERGED" else ""
 
 
+WAITS_PARKED = "its earlier job's branch {branch} is parked (its own failed tests beat every model allowed now)"
+
+
+def waits_parked(led, r, named=None):
+    """G19.548 -> why a row cannot start: the branch or pull request its earlier job left is parked by strikes, else "".
+    The job start refuses any brief that names a parked branch (tasks.Parked), and the brief of a GROUP names what
+    every row's earlier job left. 2026-12-29 10:13: row G19.249's branch was parked since 27 December; the group
+    G19.230 + G19.233 + G19.249 + G19.253 was refused whole, pass after pass, with places empty. The parked row waits
+    alone, said by name; the other rows of the group start."""
+    work = earlier_work(led, r["row"])
+    if not work:
+        return ""
+    if named is None:
+        from ..method import strikes
+        named = strikes.named_in
+    hits = named(" ".join(f"{w.get('branch') or ''} #{w.get('pr') or 0}" for w in work))
+    return WAITS_PARKED.format(branch=hits[0]) if hits else ""
+
+
 def _still_free(p, ctx, group, rows, waits):
     """-> the rows of `group` no job and no open pull request has NOW, not when the pass began (G18.113); the reason of
     every other row goes into `waits`."""
@@ -1362,7 +1381,7 @@ def _still_free(p, ctx, group, rows, waits):
     for r in group:
         mine = rows.get(r["row"]) or {}
         why_not = (waits_date(r, ctx["now"]) or taken_now(p, ctx["led"], r["row"], mine.get("reset_at", 0))
-                   or waits_mark(p, ctx["led"], mine, r["row"]))
+                   or waits_mark(p, ctx["led"], mine, r["row"]) or waits_parked(ctx["led"], r))
         if why_not:
             waits[r["row"]] = why_not
         else:
