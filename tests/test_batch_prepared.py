@@ -183,3 +183,14 @@ def test_g19_498_a_member_that_was_tried_never_builds_the_batch_again():
     assert batch.turned_green_since(have, green) == []
     assert batch.turned_green_since(have, green + [{"pr": 9, "head": "d"}]) == [(9, "d")]      # a new head is a new try
     assert batch.turned_green_since({"members": [{"pr": 3, "head": "a"}]}, green) == [(9, "c")]  # a row of before the repair
+
+
+def test_g19_507_a_red_tested_batch_still_gets_its_next_batch_prepared_on_main(world):
+    w, gh, repo = world, world["gh"], world["repo"]
+    n, b = _tested_batch(w)
+    gh.ci[n] = "red"
+    r = batch.prepare_next(repo, gh, POL, push=w["push"])
+    assert r["state"] == "prepared" and sorted(r["members"]) == [3, 4], r
+    assert batch.prepared_row(repo)["a_head"] == batch.mp.rev(repo, "refs/remotes/origin/main")
+    assert batch._open_batch(repo, gh, POL) == ""
+    assert batch.prepared_row(repo), "a batch prepared on main outlives the red one"
