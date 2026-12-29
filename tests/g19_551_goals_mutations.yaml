@@ -56,8 +56,8 @@
   why: the goal line is added at every event, also with no session
 - file: fieldkit/autopilot/room.py
   swap:
-  - replysize.note(call, event), _goal(call, event), rows,
-  - replysize.note(call, event), rows,
+  - 'only_new(call.get("session_id"), ctx), _goal(call, event), _ear(call, event)'
+  - 'only_new(call.get("session_id"), ctx), _ear(call, event)'
   why: the hook never adds the goal line
 - file: fieldkit/lifecycle/keeper.py
   swap:

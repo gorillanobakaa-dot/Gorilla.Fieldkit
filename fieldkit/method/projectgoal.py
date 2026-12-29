@@ -144,15 +144,17 @@ def _floors(root, g, mem, now, date, every_s):
     floors = {**{str(f["id"]): {**f, "since": date} for f in g.get("floors") or []}, **mem.get("floors", {})}
     seen, alarms = mem.setdefault("floor_read", {}), []
     for fid, f in floors.items():
-        old = seen.get(fid) or {}
-        if fid in mem.get("lifted", []) or (now - old.get("at", 0) < every_s and "state" in old):
-            continue
-        v = read_source(f["source"], root) if f.get("source") else None
-        seen[fid] = {"at": now, "value": v, "state": "ok" if v is not None else "none"}
-        alarm = None if v is None else _floor_step(fid, f, v, mem, date)
-        if alarm:
-            alarms.append(alarm)
+        if _due(fid, mem, seen.get(fid) or {}, now, every_s):
+            v = read_source(f["source"], root) if f.get("source") else None
+            seen[fid] = {"at": now, "value": v, "state": "ok" if v is not None else "none"}
+            alarm = None if v is None else _floor_step(fid, f, v, mem, date)
+            alarms += [alarm] if alarm else []
     return alarms
+
+
+def _due(fid, mem, old, now, every_s):
+    """A floor is read when it is not lifted and was not read in the last every_s seconds."""
+    return fid not in mem.get("lifted", []) and not (now - old.get("at", 0) < every_s and "state" in old)
 
 
 def _floor_step(fid, f, v, mem, date):
@@ -261,15 +263,20 @@ def show(root):
         return ["This project states no goal yet. Add a `goals:` block to its project.yaml (vision, project, session).",
                 "NEXT: fieldkit goals show"]
     mem, pr = _mem(root, pid), g.get("project") or {}
-    out = [f"vision:  {g.get('vision', '-')}", f"project: {pr.get('words', '-')}" + (f" ({_n(pr['number'])} {pr.get('unit', '')}; read with `{pr['read']}`)" if pr.get("number") is not None and pr.get("read") else ""),
+    read = f" ({_n(pr['number'])} {pr.get('unit', '')}; read with `{pr['read']}`)" if pr.get("number") is not None and pr.get("read") else ""
+    out = [f"vision:  {g.get('vision', '-')}", f"project: {pr.get('words', '-')}{read}",
            f"session: {mem.get('session') or g.get('session') or '-'}"]
     out += [f"done:    {d['words']} (reached {d['date']})" for d in mem.get("done", [])]
-    for fid, f in {**{str(x["id"]): x for x in g.get("floors") or []}, **mem.get("floors", {})}.items():
-        r = (mem.get("floor_read") or {}).get(fid) or {}
-        v = r.get("value")
-        out.append(f"floor:   {fid}: {f.get('words')} stays {'under' if f.get('dir') == 'max' else 'at or over'} {'its first reading' if f.get('number') is None else _n(f['number'])}"
-                   f"; now {NOT_YET if v is None else _n(v)}" + ("; LIFTED" if fid in mem.get("lifted", []) else ""))
-    return out + ["NEXT: fieldkit goals check"]
+    every = {**{str(x["id"]): x for x in g.get("floors") or []}, **mem.get("floors", {})}
+    return out + [_floor_line(fid, f, mem) for fid, f in every.items()] + ["NEXT: fieldkit goals check"]
+
+
+def _floor_line(fid, f, mem):
+    v = ((mem.get("floor_read") or {}).get(fid) or {}).get("value")
+    side = "under" if f.get("dir") == "max" else "at or over"
+    num = "its first reading" if f.get("number") is None else _n(f["number"])
+    lifted = "; LIFTED" if fid in mem.get("lifted", []) else ""
+    return f"floor:   {fid}: {f.get('words')} stays {side} {num}; now {NOT_YET if v is None else _n(v)}{lifted}"
 
 
 def main(argv=None):

@@ -803,7 +803,7 @@ def _context(call, event):
     ctx = _workflows(call, event, ctx)
     from . import replysize, answerfirst
     answerfirst.mark(call, event)
-    out = "\n".join(x for x in (goal, replysize.note(call, event), _goal(call, event), rows, only_new(call.get("session_id"), ctx), _ear(call, event), _link(call, event),
+    out = "\n".join(x for x in (goal, replysize.note(call, event), rows, only_new(call.get("session_id"), ctx), _goal(call, event), _ear(call, event), _link(call, event),
                                 _unread(call, event)) if x)
     try:                                            # P37: the riders on a byte budget, and what was injected counted
         from .. import rules_song                     # a session's first prompt is its start (no SessionStart hook)
