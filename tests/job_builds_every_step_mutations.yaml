@@ -12,3 +12,7 @@
   swap: ["name each step you left and why in your report note", "say so in your report note"]
   why: a step left behind has no reason and nobody knows what it waits for
   tests: tests/test_job_builds_every_step.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["Add NO new plan row (owner 2026-12-29", "A new plan row is fine (owner 2026-12-29"]
+  why: every finding becomes a job again and the list never ends
+  tests: tests/test_job_builds_every_step.py

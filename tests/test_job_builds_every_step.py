@@ -35,3 +35,9 @@ def test_a_step_no_job_can_do_is_left_with_its_reason():
     text = _order()
     assert "name each step you left and why" in text
     assert "ROWS: X=partly:PR_NUMBER" in text
+
+
+def test_the_order_forbids_new_plan_rows_and_names_the_ideas_list():
+    text = _order()
+    assert "Add NO new plan row" in text
+    assert "fieldkit ideas add TITLE --why WORDS" in text
