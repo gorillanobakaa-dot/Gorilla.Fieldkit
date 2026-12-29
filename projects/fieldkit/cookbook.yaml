@@ -1181,3 +1181,12 @@ procedures:
     steps:
       - {id: S1, does: "A status command that a step uses as its check exits 3 when its subject failed (emerge._status reads last-report.json); read the check's own lines before marking a step done.",
          run: "fieldkit emerge status fieldkit", check: "fieldkit emerge status fieldkit", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_543_emerge_status_exit.py]}
+  - id: must-include-read-before-the-tag
+    title: "The must-include list is read before the tag, not at it (a tag refused for a list the check misread)"
+    steps:
+      - {id: M1, does: "Read the must-include check's rows as a pull request only after PR, pull request, # or a /pull/ link (mustinclude._prs); a date or a count in a cell is no pull request.",
+         run: "fieldkit ship preflight", check: "python -m pytest -q tests/test_mustinclude.py -k g19_542_dates", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_mustinclude.py]}
+      - {id: M2, does: "A row that names a commit of another repository is said as skipped, not refused (mustinclude._row_failures); an unknown commit on any other row still refuses.",
+         run: "fieldkit ship preflight", check: "python -m pytest -q tests/test_mustinclude.py -k g19_542_commit", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_mustinclude.py]}
+      - {id: M3, does: "Make the release from a work folder: the list is found in the main folder (mustinclude.checklist_path, git common dir). A missing list is said in one line, never passed silently.",
+         run: "python -m pytest -q tests/test_mustinclude.py -k work_folder", check: "python -m pytest -q tests/test_mustinclude.py -k work_folder", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_mustinclude.py]}

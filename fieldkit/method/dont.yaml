@@ -3071,6 +3071,11 @@ rules:
     cost: "2026-12-29, release 0.12.4: 12 rows named Gorilla OpenCode commits; the check failed them as not in the release, although they were never Fieldkit's to ship."
     do: "mustinclude._row_failures: an unknown commit on a row whose text says another repository is said as skipped 'other repository, not checked here'; any other unknown commit still refuses."
     proof: "tests/test_mustinclude.py"
+  - id: data.a-work-folder-reads-the-list-of-the-main-folder
+    dont: "Release from a work folder without the must-include list and say nothing, so every earlier release skipped the check unseen."
+    cost: "2026-12-29, release 0.12.4: the check ran only because the tag was made in the main folder; in a work folder the list is absent and the check said nothing (G19.542)."
+    do: "mustinclude.checklist_path falls back to the main folder of the work folder (git common dir); a missing list is said in one line, never silently passed."
+    proof: "tests/test_mustinclude.py"
   - id: loop.a-module-binds-its-system-library-at-import
     dont: "Import a system library (ctypes) inside a function that a watch thread calls, so the first call under a test's fake module keeps the fake for the whole run."
     cost: "2026-12-27 and 2026-12-29, G19.218: a fake ctypes reached the window watch; the test worker overflowed its stack and the shard waited for 36 minutes, unnamed."
