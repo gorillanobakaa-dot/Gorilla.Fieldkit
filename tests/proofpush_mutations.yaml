@@ -1,0 +1,22 @@
+#   fieldkit mutate --plan tests/proofpush_mutations.yaml -- python -m pytest -q -x tests/test_proofpush.py
+# G19.532: a changed proof list is run at GitHub on the pushed branch, before the merge
+- file: fieldkit/method/proofpush.py
+  swap:
+  - return MARK in name and name.endswith(".yaml") and not path.startswith(".")
+  - return MARK in name and name.endswith(".yml") and not path.startswith(".")
+  why: a changed proof list is not seen and its new row merges untried
+- file: fieldkit/method/proofpush.py
+  swap:
+  - return start(branch, lists, gh) if lists else ""
+  - return start(branch, lists, gh) if not lists else ""
+  why: a push with a changed proof list starts no run and a push without one starts an empty run
+- file: fieldkit/method/proofpush.py
+  swap:
+  - '"--ref", branch, "-f", "only=" + ",".join(lists))'
+  - '"--ref", "main", "-f", "only=" + ",".join(lists))'
+  why: the run tries the lists of main and not the new row of the branch
+- file: fieldkit/method/proofpush.py
+  swap:
+  - 'if not real:'
+  - 'if real:'
+  why: a dry or test push starts a real run at GitHub and a real push starts none

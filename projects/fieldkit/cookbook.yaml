@@ -1086,6 +1086,11 @@ procedures:
     steps:
       - {id: P1, does: "Add the job the gate names to .github/token_jobs.yaml with its file, its name and the reason it needs the pass, or take the pass off the job when it only reads the open pull requests.",
          uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_ci_gh_budget.py]}
+  - id: a-new-proof-row-turns-the-proofs-run-on-main-red
+    title: "A new proof row merged untried and the whole proofs run on main goes red on it"
+    steps:
+      - {id: R1, does: "Read the PROOFS line the push printed and wait for that run on the branch before the merge; when a row survives, change the test so it sees the swapped line and push again.",
+         run: "fieldkit ship ci-wait --run latest --workflow proofs.yml", check: "fieldkit ship ci-wait --run latest --workflow proofs.yml", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_proofpush.py]}
   - id: a-green-change-turns-main-red-on-a-check-it-never-ran
     title: "Every batch is red on one whole-system check that no pull request ran"
     steps:
