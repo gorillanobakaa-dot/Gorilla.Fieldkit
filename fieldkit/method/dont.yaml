@@ -2966,3 +2966,8 @@ rules:
     cost: "2026-12-28 21:20: main was red on e2e-auditbin-fetch-linux, 'HTTP Error 403: rate limit exceeded' after 0 s; the train read it as main's fault and built nothing while a re-run alone would have cleared it."
     do: "batch._main_outage reads main's failed log with strikes.infra: an outage proof re-runs the failed jobs at once and the batch is not stopped; a log with a failed test or one that cannot be read stays a red main."
     proof: "tests/test_batch_main_red.py"
+  - id: loop.a-row-flipped-done-on-a-part-is-premature
+    dont: "Flip a plan row DONE on the merge of one part of its steps (a plan flip that reads the pull request, not the row's steps)."
+    cost: "2026-12-29: row G19.538 went DONE at 8705473e2 while steps 2, 5 and 6 (a proofs run at GitHub) were not done; the red main it names was still red."
+    do: "A row is DONE only when every step it names has its proof on main; a part merged is written as PARTLY with the missing steps (this row, fix/g19-538-partly)."
+    proof: "tests/test_g19_538_partly.py"
