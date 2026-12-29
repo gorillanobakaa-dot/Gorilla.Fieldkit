@@ -3001,6 +3001,11 @@ rules:
     cost: "2026-12-29 12:04 to 12:42: one bookkeeping request noted 17 part-done rows; for 38 minutes all 17 read as waiting for the merge and four of eight job places stood empty, on top of the hours lost the same morning to the failed row pass."
     do: "keeper._row_file_held: the keeper's branch (plan/flip-) holds only the rows it closes; a noted row that stays open is given to a worker in the same round."
     proof: "tests/keeper_note_hold_mutations.yaml"
+  - id: tool.a-file-every-repair-appends-to-merges-entry-by-entry
+    dont: "Leave a file that every repair adds an entry to (mistake records, rules, cookbook) to git's plain merge."
+    cost: "2026-12-29: 16 times in one day a bundle left a pull request out for a real conflict in fieldkit/method/mistakes.yaml; each waited a further bundle of 15 to 40 minutes or a repair job, with finished work standing at the merge door."
+    do: "Give the file to the merge tool: a line in fieldkit/method/mergedriver.py FILES and LISTS and in .gitattributes, with a test where two branches each add an entry at the same place."
+    proof: "tests/mistake_records_merge_mutations.yaml"
   - id: ci.every-test-job-keeps-its-output
     dont: "Send a test to a GitHub machine that prints only to GitHub's run log, or save its files only when it passed."
     cost: "2026-12-29: about 240 test jobs kept nothing after a failure; GitHub refused the run log of a red main three times and the failed test had no name for an hour. The saving step existed since 2026-12-13, on the Windows test job alone."
