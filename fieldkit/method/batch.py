@@ -2143,6 +2143,8 @@ def _minutes(a):
 
 
 def _status(a):
+    if a.verb == "minutes":
+        return _minutes(a)
     if a.lost:
         return _show_lost(a.repo, a.lost)
     r = status(a.repo, _status_gh(a.repo))
@@ -2166,10 +2168,8 @@ def main(argv=None, prog="fieldkit ship batch"):
             r = before_pr(a.repo, a.branches or [], a.base)
             emit(r, a.json, lines)
             return 0 if r["ok"] else 3
-        if a.verb == "status":
+        if a.verb in ("status", "minutes"):
             return _status(a)
-        if a.verb == "minutes":
-            return _minutes(a)
         gh = BatchGH(a.repo)
         if a.verb == "collect":
             r = dict(collect(gh, None, a.max_n), ok=True)
