@@ -1097,7 +1097,7 @@ def _open_batch(repo, gh, pol):
             return f"batch PR #{p['number']} is still open ({state}): GitHub merges it when its checks are green"
         why = f"its CI is red ({detail})" if state == "red" else "it conflicts with main"
         gh.close(p["number"], f"Closed by the merge train: {why}. Its members go into a new batch.")
-        drop_prepared_of_a(repo, f"the tested batch is out: {why}")
+        drop_prepared(repo, f"the tested batch is out: {why}")
         journal(repo, "closed-batch", pr=p["number"], why=why)
     return ""
 
@@ -1477,16 +1477,11 @@ def prepared_row(repo):
 def drop_prepared(repo, why):
     """The prepared batch is thrown away (its branch stays on GitHub, nothing opens it). -> True when there was one."""
     x = prepared_row(repo)
+    if x and why.startswith("the tested batch") and x.get("a_head") == mp.rev(repo, "refs/remotes/origin/main"):
+        return False                                     # G19.507 step 4: built on main, a red batch does not take it
     if x:
         journal(repo, "prepared-dropped", branch=x["branch"], why=why)
     return bool(x)
-
-
-def drop_prepared_of_a(repo, why):
-    """A red batch takes only a prepared batch that stands on it; one built on main (G19.507 step 4) stays."""
-    x = prepared_row(repo)
-    head = mp.rev(repo, "refs/remotes/origin/main") if x else None
-    return False if x and head and x.get("a_head") == head else drop_prepared(repo, why)
 
 
 def _members_of(repo, n):
@@ -1520,25 +1515,26 @@ def prepare_next(repo, gh, pol=None, base="main", max_n=None, only=None, builder
     open nothing, write one `prepared` row. -> {"state", ...}. Nothing is merged that A's test did not cover: `prepared_for`
     uses the row only when main's tree is A's tree."""
     pol = pol or policy()
-    a = next((p for p in gh.batch_prs() if is_batch_pr(p)), None)
+    a, red = _tested_or_main(repo, gh, pol, base)
     if not a:
         return {"state": "no-open-batch"}
-    red = gh.required_ok(a["headRefOid"], pol.get("need_checks") or train.NEED_OS)[0] == "red"
-    if red:                                              # G19.507 step 4: the search of a red batch tests the next one too
-        a = _main_as_tested(repo, a, base)
-        if not a:
-            return {"state": "no-open-batch"}
     have = prepared_row(repo)
-    inside = _members_of(repo, a["number"])
-    take = _prepare_take(repo, collect_unmerged(repo, gh, pol, max_n, only, base)["take"], inside)
+    take = _prepare_take(repo, collect_unmerged(repo, gh, pol, max_n, only, base)["take"], _members_of(repo, a["number"]))
     if red:
-        bad = _held_heads(read_journal(repo), repo)
-        take = [m for m in take if (m["pr"], m["head"]) not in bad]
+        take = [m for m in take if (m["pr"], m["head"]) not in _held_heads(read_journal(repo), repo)]
     if _prepared_holds(have, a, take):
         return {"state": "already-prepared", "branch": have["branch"]}
     drop_prepared(repo, "the tested batch changed, or more pull requests are green now")
     work = work or train.clone_for(repo, PREPARE_CLONE)            # never the holder's `batch-clone`: two programs, one clone
     return _build_prepared(repo, a, take, pol, builder, push, work) if take else {"state": "nothing-to-prepare"}
+
+
+def _tested_or_main(repo, gh, pol, base):
+    """-> (the open batch, False), or for a red one (main as its stand-in, True); (None, False) with no open batch."""
+    a = next((p for p in gh.batch_prs() if is_batch_pr(p)), None)
+    if a and gh.required_ok(a["headRefOid"], pol.get("need_checks") or train.NEED_OS)[0] == "red":
+        return _main_as_tested(repo, a, base), True       # G19.507 step 4: a red batch's search tests the next one too
+    return a, False
 
 
 def _main_as_tested(repo, a, base):
@@ -1833,11 +1829,11 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         found = (finder or find_culprit)(log, files, repo)
         r["culprit"] = {k: v for k, v in found.items() if k != "owners"}
         if found["state"] == "infra":                  # ci-wait already re-ran it: nothing to split
-            drop_prepared_of_a(repo, "the tested batch was red by the runner")
+            drop_prepared(repo, "the tested batch was red by the runner")
             gh.close(n, "Batch CI red by the runner: " + found.get("why", ""))
             release_members(repo, gh, members, n, found.get("why", ""))
             return dict(rep, ok=False, state="infra", error=found.get("why"), next=found.get("next"), log=log[-30:])
-        drop_prepared_of_a(repo, "the tested batch was red: its members change")
+        drop_prepared(repo, "the tested batch was red: its members change")
         note_search(repo, n, members, found)
         if found["state"] != "culprit":
             gh.close(n, "Batch CI red: " + (f"split in halves to find the PR ({found.get('why', '')})"
