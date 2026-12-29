@@ -1,0 +1,17 @@
+#   fieldkit mutate --plan tests/report_kept_mutations.yaml -- python -m pytest -q -x tests/test_ci_report_kept.py
+# G19.533: every test job keeps its report and its own log also when a test failed
+- file: fieldkit/method/workflowgates.py
+  swap:
+  - 'if "always()" not in str(report[0].get("if", "")):'
+  - 'if "always()" in str(report[0].get("if", "")):'
+  why: a report saved only on success passes the push and a red run names no failed test
+- file: fieldkit/method/workflowgates.py
+  swap:
+  - 'and str(s.get("if")) == "always()" for s in steps):'
+  - 'for s in steps):'
+  why: a kept-log step that runs only on success passes and a failed job keeps no log
+- file: fieldkit/method/workflowgates.py
+  swap:
+  - 'return "; ".join(found) if found else None'
+  - 'return "; ".join(found) if not found else None'
+  why: the push gate passes a workflow that loses its report and refuses a good one

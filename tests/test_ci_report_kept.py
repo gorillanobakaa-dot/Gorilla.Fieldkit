@@ -1,24 +1,27 @@
 """G19.533: a test machine keeps its report and its own log also when a test failed (owner, inbox 759)."""
 from pathlib import Path
 
-from fieldkit.core.settings import load_yaml
+from fieldkit.method import workflowgates
 
 ROOT = Path(__file__).resolve().parent.parent
-JOBS = load_yaml((ROOT / ".github/workflows/tests.yml").read_text(encoding="utf-8"))["jobs"]
-SHARDS = [n for n, j in JOBS.items() if any("junit-" in str((s.get("with") or {}).get("name", "")) for s in j.get("steps") or [])]
+GOOD = {"steps": [{"name": "keep the shard log (G10.4)", "if": "always()"},
+                  {"if": "${{ always() && x }}", "with": {"name": "junit-Linux-1"}}]}
 
 
-def test_both_test_jobs_save_a_report():
-    assert len(SHARDS) == 2
+def test_the_test_workflow_keeps_report_and_log_after_a_failed_test():
+    assert workflowgates.report_gate(ROOT) is None
 
 
-def test_the_report_is_saved_after_a_failed_test_too():
-    for name in SHARDS:
-        step = next(s for s in JOBS[name]["steps"] if "junit-" in str((s.get("with") or {}).get("name", "")))
-        assert "always()" in str(step.get("if", "")), f"{name}: the report is saved only when every test passed"
+def test_a_report_saved_only_on_success_is_named():
+    job = {"steps": [GOOD["steps"][0], {"if": "x != 'pull_request'", "with": {"name": "junit-Linux-1"}}]}
+    assert workflowgates.unkept_reports({"shard": job}) == ["shard: the report is saved only when every test passed"]
 
 
-def test_every_test_job_keeps_its_own_log():
-    for name in SHARDS:
-        logs = [s for s in JOBS[name]["steps"] if "keep the shard log" in str(s.get("name", ""))]
-        assert len(logs) == 1 and str(logs[0].get("if")) == "always()", f"{name}: no kept log after a failed or cancelled job"
+def test_a_test_job_without_its_kept_log_is_named():
+    job = {"steps": [{"name": "keep the shard log", "if": "success()"}, GOOD["steps"][1]]}
+    assert workflowgates.unkept_reports({"shard": job}) == ["shard: no kept log after a failed or cancelled job"]
+    assert workflowgates.unkept_reports({"shard": {"steps": [GOOD["steps"][1]]}}) == ["shard: no kept log after a failed or cancelled job"]
+
+
+def test_a_job_that_saves_no_report_and_a_good_one_are_not_named():
+    assert workflowgates.unkept_reports({"e2e": {"steps": [{"run": "x"}]}, "call": {"uses": "y"}, "shard": GOOD}) == []

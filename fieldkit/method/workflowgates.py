@@ -91,3 +91,30 @@ def pass_gate(root):
             for n, job in ((load_yaml(f.read_text(encoding="utf-8")) or {}).get("jobs") or {}).items()]
     found = unknown_pass_jobs(jobs, allowed, own)
     return (", ".join(f"{f}: {n}" for f, n in found) + f" hold(s) the job pass and stand(s) in no line of {PASS_LIST}") if found else None
+
+
+REPORT, KEPT_LOG = "junit-", "keep the shard log"
+
+
+def unkept_reports(jobs):
+    """Pure. `jobs`: {name: job} of tests.yml. -> a line per test job whose report or own log is lost after a failed
+    test (2026-12-29 00:55: the report step ran only when every test passed, so the red run named no failed test)."""
+    out = []
+    for name, job in jobs.items():
+        steps = job.get("steps") or []
+        report = [s for s in steps if REPORT in str((s.get("with") or {}).get("name", ""))]
+        if not report:
+            continue
+        if "always()" not in str(report[0].get("if", "")):
+            out.append(f"{name}: the report is saved only when every test passed")
+        if not any(KEPT_LOG in str(s.get("name", "")) and str(s.get("if")) == "always()" for s in steps):
+            out.append(f"{name}: no kept log after a failed or cancelled job")
+    return out
+
+
+def report_gate(root):
+    """The push gate `report-kept`: None, or each test job of tests.yml that loses its report or log on a failure."""
+    from ..core.settings import load_yaml
+    text = (Path(root) / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+    found = unkept_reports((load_yaml(text) or {}).get("jobs") or {})
+    return "; ".join(found) if found else None
