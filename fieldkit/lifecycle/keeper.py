@@ -2518,18 +2518,6 @@ def _count_unwatched(p, st, ctx, pr):
     return []
 
 
-def _say_unproven(ctx, pr):
-    """Zero is told of a red nobody could prove. Not when GitHub was unreadable: that has its own finding."""
-    from ..method import strikes
-    if ctx.get("gh_blind"):
-        return
-    n, head, branch = pr["number"], pr["headRefOid"], pr["headRefName"]
-    ctx["wake"].append({"key": f"red-unproven:{n}:{head}", "state": "RED",
-                        "line": f"PR {n} ({branch}) is red and nobody could prove it is its own fault: not counted, not parked; "
-                                f"{(strikes.escalate_for(branch) or 'a stronger model')} should judge it",
-                        "next": f"fieldkit strikes check {branch}; read `gh pr checks {n}`"})
-
-
 RED_HOUR_S = 3600
 
 
@@ -2566,9 +2554,7 @@ def rule_red_fix(p, cfg, st, ctx):
             if p.parked(branch):
                 out.append(_act("red_fix", key, f"PR {n} ({branch}) parked: its own red failed on every model allowed now (strikes); judged again when its head or main changes (park_ends), or by a stronger model"))
                 continue
-            if head not in p.own_red_heads(branch):
-                _say_unproven(ctx, pr)
-                continue
+            # G19.522: a red nobody could prove is no note to Zero: the fix job below judges it (a whole run is read there)
         if _no_job_needed(p, pr, ctx):
             continue                                     # its own job is at work and sees the red; looked at again next pass
         _say_red_hour(st, ctx, pr)
