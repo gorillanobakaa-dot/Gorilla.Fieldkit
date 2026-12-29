@@ -1366,12 +1366,11 @@ def open_half(repo, gh, ahead, queue, splits, mk, base, pol, rep):
 
 
 def open_halves(repo, gh, ahead, queue, splits, mk, base, pol, rep):
-    """G19.568: every waiting group of the same search level (the halves and the bundle of green changes that are not in
-    the search) is built and opened now, not only the first; one that cannot be built ahead goes in turn."""
+    """G19.568: every waiting group of a search (the halves and the bundle of green changes that are not in the search) is
+    built and opened now, whatever its level: after a second split the groups wait at different levels, and the outsiders
+    must not wait behind the other half. open_half skips a group already ahead and a group at level 0."""
     for i in range(len(queue)):
-        if queue[i][1] != splits:
-            break
-        open_half(repo, gh, ahead, queue[i:], splits, mk, base, pol, rep)
+        open_half(repo, gh, ahead, queue[i:], queue[i][1], mk, base, pol, rep)
 
 
 def _apart(repo, gh, pol, max_n, only, rep, groups, level):
