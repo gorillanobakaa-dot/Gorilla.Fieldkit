@@ -1258,6 +1258,17 @@ def waits_date(r, now):
     return f"the row waits for {day}: no job before then" if now < until else ""
 
 
+WAITS_WORD = re.compile(r"(?i)\bwaits? (?:for |until )?(?:the )?(?:public )?(release|\d{4}-\d\d-\d\d)\b")
+
+
+def waits_word(said):
+    """G19.501: -> the word a row file gets (`release` or YYYY-MM-DD) from a job's blocked reason, else ''.
+    `blocked: waits for the release` or `waits for 2027-01-04` becomes `waits: release` / `waits: 2027-01-04`, so
+    waits_date keeps the next jobs off the row. No model asked."""
+    m = WAITS_WORD.search(said or "")
+    return m.group(1).lower() if m else ""
+
+
 def waits_mark(p, led, mine, row=""):
     """WAITS_MARK between the merge of a row's pull request and the keeper pass that judges it, else "".
 
