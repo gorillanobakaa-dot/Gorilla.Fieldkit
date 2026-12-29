@@ -126,6 +126,32 @@ def master_rows(text):
     return rows
 
 
+INBOX_N = re.compile(r"\binbox \[?(\d+)")
+OWNER_YES = "[the owner approved inbox {ns}: this row no longer waits for the owner] "
+
+
+def inbox_approved(n):
+    """-> True when the owner approved inbox item `n` on this computer (its file says approved); unread or absent: False."""
+    try:
+        from ..autopilot import inbox
+        files = sorted(inbox.INBOX.glob(f"{int(n):04d}-*.json"))
+        return bool(files) and json.loads(files[0].read_text(encoding="utf-8")).get("approved") is True
+    except (OSError, ValueError):
+        return False
+
+
+def owner_answered(raw, approved=None):
+    """G19.548 step 7 -> the inbox numbers a row's OWNER state names when the owner approved EVERY one, else [].
+    2026-12-29 11:12: five rows said "OWNER: ... (inbox N)" for up to a day after the owner had approved item N. No
+    job is started for an OWNER row, nobody edited the state line, and the owner found it by asking. The approval is
+    the fact; the state line is a note about it. A row with no number, or with one item not approved, waits as before."""
+    from .. import planrows
+    owner = _word(planrows._unquoted((raw or "").strip())) == "OWNER"   # a PARKED or HELD row is never opened by an approval
+    ns = INBOX_N.findall(raw or "") if owner else []
+    ok = approved or inbox_approved
+    return ns if ns and all(ok(int(n)) for n in ns) else []
+
+
 def row_of_text(row_id, txt):
     """-> one row from the text of its docs/plan/rows/<ID>.md file."""
     from .. import planrows
@@ -133,6 +159,9 @@ def row_of_text(row_id, txt):
     head, body = (m.group(1), m.group(2)) if m else ("", txt)
     st = re.search(r"^state:\s*(.*)$", head, re.M)
     what = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
+    yes = owner_answered(st.group(1)) if st else []
+    if yes:                                            # the row is read as open work; the job is told why in its first line
+        st, what = re.match(r"(.*)", "OPEN"), OWNER_YES.format(ns=", ".join(yes)) + what
     wt = re.search(r"^waits:[ \t]*(\d{4}-\d\d-\d\d|release)[ \t]*$", head, re.M)   # G19.501: a row that only waits for a date
     return {"row": row_id, "repo": "Fieldkit", "state": _word(planrows._unquoted(st.group(1).strip())) if st else "", "line": "", "what": what,
             "judged": judged(body), "open": open_steps(body), **({"waits": wt.group(1)} if wt else {})}
@@ -1356,6 +1385,25 @@ def waits_mark(p, led, mine, row=""):
     return WAITS_MARK if n and pr_state(p, n) == "MERGED" else ""
 
 
+WAITS_PARKED = "its earlier job's branch {branch} is parked (its own failed tests beat every model allowed now)"
+
+
+def waits_parked(led, r, named=None):
+    """G19.548 -> why a row cannot start: the branch or pull request its earlier job left is parked by strikes, else "".
+    The job start refuses any brief that names a parked branch (tasks.Parked), and the brief of a GROUP names what
+    every row's earlier job left. 2026-12-29 10:13: row G19.249's branch was parked since 27 December; the group
+    G19.230 + G19.233 + G19.249 + G19.253 was refused whole, pass after pass, with places empty. The parked row waits
+    alone, said by name; the other rows of the group start."""
+    work = earlier_work(led, r["row"])
+    if not work:
+        return ""
+    if named is None:
+        from ..method import strikes
+        named = strikes.named_in
+    hits = named(" ".join(f"{w.get('branch') or ''} #{w.get('pr') or 0}" for w in work))
+    return WAITS_PARKED.format(branch=hits[0]) if hits else ""
+
+
 def _still_free(p, ctx, group, rows, waits):
     """-> the rows of `group` no job and no open pull request has NOW, not when the pass began (G18.113); the reason of
     every other row goes into `waits`."""
@@ -1363,7 +1411,7 @@ def _still_free(p, ctx, group, rows, waits):
     for r in group:
         mine = rows.get(r["row"]) or {}
         why_not = (waits_date(r, ctx["now"]) or taken_now(p, ctx["led"], r["row"], mine.get("reset_at", 0))
-                   or waits_mark(p, ctx["led"], mine, r["row"]))
+                   or waits_mark(p, ctx["led"], mine, r["row"]) or waits_parked(ctx["led"], r))
         if why_not:
             waits[r["row"]] = why_not
         else:

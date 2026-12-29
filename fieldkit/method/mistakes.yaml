@@ -612,6 +612,42 @@ entries:
     - fieldkit
     ships_in: '0.12.4'
     status: barrier-built
+  - id: loop.approved-rows-still-waited-for-the-owner
+    seen:
+    - '2026-12-29 11:12 owner asked which 19 jobs wait: rows G19.290 326 473 482 534 said OWNER (inbox 742 764 719 720 763), every item approved, the oldest on 2026-12-28 14:03'
+    what_happened: 'Zero closed the inbox items after the approval and did not edit the state lines of the rows; no job is started for an OWNER row, so five approved jobs stood for up to a day'
+    cost: 'five approved jobs not worked for up to 21 hours; the owner had to find it'
+    rule_that_existed: 'Zero checks the inbox every turn and acts on approved items (memory, rules); nothing compared the approval with the row'
+    why_it_was_skipped: rule-only-in-text
+    barriers:
+      in_command: 'fieldkit/lifecycle/slotfill.py owner_answered, asked in row_of_text'
+      hook: 'n/a: the keeper reads rows through row_of_text on every pass'
+      fail_fast: 'the row is open work at the next keeper pass after the approval'
+      ci_test: 'tests/test_row_rechecked_before_start.py::test_g19_548_a_row_whose_inbox_item_the_owner_approved_is_open_work'
+      mutation: 'tests/parked_row_mutations.yaml'
+      signature: 'n/a: no build failure'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
+  - id: loop.one-parked-row-held-its-group
+    seen:
+    - '2026-12-29 10:13:59 keeper journal: started row G19.230, G19.233, G19.249, G19.253: not started (Parked: fix/g19-249-brakes-list is PARKED since 2026-12-27 22:30:40)'
+    what_happened: 'the keeper put four rows into one job; the brief named the parked branch of one row and the job start refused the whole brief, so the three other rows did not start either'
+    cost: 'three startable rows waited for passes with job places empty; places used 21 % over two hours'
+    rule_that_existed: 'a refused brief must not leave a slot idle (owner 2026-12-14, in slotfill); it was applied to the group size, not to the reason of one row'
+    why_it_was_skipped: check-after-cost
+    barriers:
+      in_command: 'fieldkit/lifecycle/slotfill.py waits_parked, asked in _still_free for each row'
+      hook: 'n/a: the keeper is the loop'
+      fail_fast: 'the parked row is named in the idle line; the others start in the same pass'
+      ci_test: 'tests/test_row_rechecked_before_start.py::test_g19_548_a_row_whose_branch_is_parked_is_left_out_and_the_others_start'
+      mutation: 'tests/parked_row_mutations.yaml'
+      signature: 'n/a: no build failure'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
   - id: loop.a-job-order-was-cut-inside-a-command
     seen:
     - '2026-12-29 02:36 keeper round: row G19.475 not started, BriefRefused: line 47 names half a command name (the step was cut inside `fieldkit installed live --list`), which does not exist; 1 of 8 job places busy'
@@ -662,6 +698,24 @@ entries:
       ci_test: 'tests/test_core_telemetry.py::test_this_repos_linked_worktrees_are_not_the_tree_but_look_alikes_are_scanned'
       mutation: 'tests/telemetry_worktree_mutations.yaml'
       signature: 'n/a: the finding names a different file each time'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
+  - id: ci.a-live-program-name-failed-the-sweep
+    seen:
+    - '2026-12-29 00:55 main red 23 minutes, run 52420735364 shard ubuntu 4; 10:39 batch run 52502860700 shard ubuntu 4: fk busy internal-code P53'
+    what_happened: 'the command sweep judged the names of programs running at that moment as if they were Fieldkit words; a program whose command line held an old plan code failed the test at random'
+    cost: 'main red 23 minutes at night, at least two batch reruns, and ten hours with the cause unknown because the first log could not be read'
+    rule_that_existed: 'two strikes and never diagnose the same failure twice (AGENTS.md rule 5); the red was run again without its cause'
+    why_it_was_skipped: tool-missing
+    barriers:
+      in_command: 'fieldkit/ui/message_rules.yaml content table: busy, memory, storm, procs, talkers, startup'
+      hook: 'n/a: the test runs at GitHub'
+      fail_fast: 'n/a: the test now passes for live names and still fails for a crash'
+      ci_test: 'tests/test_message_sweep.py::test_g19_546_a_live_program_name_holding_a_plan_code_fails_no_sweep'
+      mutation: 'tests/message_sweep_mutations.yaml'
+      signature: 'fieldkit/build/signatures/ci-gates.yaml already names the internal-code sweep failure'
     every_project:
     - fieldkit
     ships_in: 'the version after 0.12.4'

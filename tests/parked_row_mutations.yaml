@@ -1,0 +1,26 @@
+# G19.548 a parked row never holds its group: each mutation must make tests/test_row_rechecked_before_start.py fail
+#   python -m fieldkit mutate --plan tests/parked_row_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_row_rechecked_before_start.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: [' or waits_parked(ctx["led"], r))', ')']
+  why: "a parked row goes into the group again and the job start refuses all its rows"
+  tests: tests/test_row_rechecked_before_start.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['    return WAITS_PARKED.format(branch=hits[0]) if hits else ""', '    return ""']
+  why: "a row whose branch is parked is not told apart from a free row"
+  tests: tests/test_row_rechecked_before_start.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    if not work:\n        return \"\"\n    if named is None:", "    if named is None:"]
+  why: "every free row pays a read of the parked list though it has no earlier job"
+  tests: tests/test_row_rechecked_before_start.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['    return ns if ns and all(ok(int(n)) for n in ns) else []', '    return []']
+  why: "a row the owner approved stays closed to every job until somebody edits its state line"
+  tests: tests/test_row_rechecked_before_start.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['    return ns if ns and all(ok(int(n)) for n in ns) else []', '    return ns if ns and any(ok(int(n)) for n in ns) else []']
+  why: "a row opens though one of its inbox items is not approved"
+  tests: tests/test_row_rechecked_before_start.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['    ns = INBOX_N.findall(raw or "") if owner else []', '    ns = INBOX_N.findall(raw or "")']
+  why: "a row the owner parked is opened by an old approval it names"
+  tests: tests/test_row_rechecked_before_start.py

@@ -2376,6 +2376,11 @@ rules:
     cost: "2026-12-27 15:00-15:30: a keeper round of 236 CPU-seconds rested 33 minutes. Seven of eight job places stood free with 128 plan rows open; the pass asked for at a job's end rested too. The same had happened to the merge train on 2026-12-26 (51 minutes, 10 pull requests queued) and was repaired for the train only."
     do: "A resting keeper still runs two small looks, each billed and rested under its own name: the train look and the slot look (the starters of a pass). The processor budget of the round stays. When a loop rests, list what only that loop does and ask of each: may it wait this long?"
     proof: "tests/test_keeper_train_look.py"
+  - id: ci.a-test-never-judges-the-computers-own-live-words
+    dont: "Let a test of a command's wording also judge text the command only passes on from the computer at that moment: names and command lines of running programs."
+    cost: "2026-12-29 00:55 main red for 23 minutes and 10:39 a merge batch failed: fk busy listed a running program whose command line held an old plan code, and the no-internal-codes rule failed the sweep. Random, so each time it was run again; the first time the log could not be read and the cause stayed unknown for ten hours."
+    do: "Name the command in the content table of fieldkit/ui/message_rules.yaml with the reason; every other rule still judges it. Read the kept shard log of the failed job first (gh run download RUN -n shard-log-OS-N-attempt-1)."
+    proof: "tests/message_sweep_mutations.yaml"
   - id: loop.a-job-end-refill-is-never-refused-by-a-rest
     dont: "Put a rest (a processor budget) in front of the ask a job's end makes for its free place, or in front of the look that fills free places."
     cost: "2026-12-29 07:00-10:15, from the keeper's own cost records: the ask at a job's end was refused while the round rested (schedule.run_now), and the free-place look rested up to 3 minutes for its own cost (17 minutes on 2 cores). Refills came up to 33 minutes apart; job places were used 11 to 17 percent with 50 rows open. The rule above existed and both paths had slipped past its test."
@@ -2961,6 +2966,16 @@ rules:
     cost: "2026-12-28 22:55: the row added with pull request 4156 (the pack runs its scripts with the pass the step holds) merged green; the whole proofs run on main of 22:57 went red on it at 00:30 (158 of 160 clean), and six plan rows that wait for a green proofs run waited one more round."
     do: "fieldkit ship push --auto starts the proofs workflow on the pushed branch for the proof lists the branch changed (proofpush.after_push) and says PROOFS started; read that run before the merge."
     proof: "tests/proofpush_mutations.yaml"
+  - id: loop.an-approval-opens-its-row-without-a-hand-edit
+    dont: "Leave the fact that the owner answered in one file and the wait for that answer in another, joined only by a hand edit."
+    cost: "2026-12-29 11:12: five plan rows said OWNER (inbox N) for up to a day after the owner had approved N; no job is started for an OWNER row, and the owner found it by asking why approved jobs did not run."
+    do: "slotfill.row_of_text asks slotfill.owner_answered: an OWNER row whose named inbox items are all approved is read as open work and its job is told so in the first line."
+    proof: "tests/parked_row_mutations.yaml"
+  - id: loop.one-row-that-cannot-start-never-holds-its-group
+    dont: "Start a group of rows as one job without asking of each row alone what the job start will refuse for."
+    cost: "2026-12-29 10:13: the group G19.230, G19.233, G19.249, G19.253 was refused whole because the branch of one row was parked since 27 December; three startable rows waited pass after pass with places empty."
+    do: "slotfill._still_free asks slotfill.waits_parked for each row: the parked row waits alone with its reason in the idle line, the others start."
+    proof: "tests/parked_row_mutations.yaml"
   - id: ci.a-refused-log-is-read-from-the-saved-record
     dont: "Ask GitHub for the log of a red run a second time the same way, or say the failed test cannot be named."
     cost: "2026-12-29 00:55 to 01:52: main was red at cf7445d0, GitHub refused the run log three times (empty, then a stream error), Zero reported the test as not known and the owner had to ask for a way around; the name stood in the failed machine's saved record all the time."

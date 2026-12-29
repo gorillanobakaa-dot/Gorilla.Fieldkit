@@ -270,6 +270,12 @@ procedures:
          run: "fieldkit ship push --tag v{v}", check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows], next: R3, enforced_by: [gate:tag-guard, ci:test_redleft.py]}
       - {id: R3, uses: github/publish, with: {tag: "v{v}"}, systems: [linux, windows], next: null}
 
+  - id: a-merge-batch-fails-on-a-test-at-random
+    title: "A merge batch or main fails on a test that passes when run again"
+    steps:
+      - {id: F1, does: "Fetch the kept log of the failed test machine and read its FAILED line and message before any second run, because a random red has a cause that the log names.",
+         uses: github/preflight, check: "fieldkit ci mainred", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_message_sweep.py]}
+
   - id: the-release-stage-fails-on-other-work-folders
     title: "A release stage fails on files of another work folder"
     steps:
@@ -1135,6 +1141,18 @@ procedures:
     steps:
       - {id: B1, does: "Read the failing test name of the red batch, find the member that added or changed the file the failure prints (batch.named_members), leave that member out at its head, and never build the next batch with that head until the search ended (batch._searching_heads); a proof list needs its command in its first comment lines.",
          run: "fieldkit ship batch status", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_proof_list_gate.py]}
+  - id: an-approved-job-does-not-start
+    title: "The owner approved an item and the job it allows still does not start"
+    steps:
+      - {id: A1, does: "Read the state line of the plan row and the approval of the inbox item it names, and when the item is approved make the reader of rows take the approval as the fact, because a state line is only a note about it.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_rechecked_before_start.py]}
+
+  - id: a-group-of-rows-is-refused-for-one-row
+    title: "A job for several rows is refused at the start because of one of its rows"
+    steps:
+      - {id: G1, does: "Read the refusal in the keeper's journal, find the one row it names, and make the look before the start leave that row out with its reason, because the other rows of the group can start.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_rechecked_before_start.py]}
+
   - id: a-row-zero-works-got-a-second-job
     title: "Two jobs build the row that Zero builds in its own folder"
     steps:

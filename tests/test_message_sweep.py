@@ -224,3 +224,19 @@ def test_ci_sweeps_every_short_name_on_both_systems():
     assert "tester-path --sweep" in runs
     n = len(m["shard"])
     assert f"/{n}" in runs and sorted(m["shard"]) == list(range(n))
+
+
+LIVE_NAMES = ("busy", "memory", "storm", "procs", "talkers", "startup")
+
+
+def test_g19_546_a_live_program_name_holding_a_plan_code_fails_no_sweep(monkeypatch):
+    """2026-12-29 10:39 (and 00:55): `fk busy` listed a running program whose command line held an old plan code; the
+    sweep failed the merge batch for it, at random, and the batch was run again. The names of running programs are
+    the computer's words. Every other rule still judges these commands, and every other command keeps the rule."""
+    out = "CPU 99%: python reading docs/P53-ACTION-PLAN.md 43%\nNEXT: fieldkit who started 2770"
+    monkeypatch.setattr(tester_path, "run_fresh", lambda command, idle, root: (0, out))
+    for name in LIVE_NAMES:
+        assert tester_path.judge("fk " + name)["problems"] == [], name
+    assert tester_path.judge("fk kpi")["problems"] == ["internal-code: P53"]
+    monkeypatch.setattr(tester_path, "run_fresh", lambda command, idle, root: (1, "Traceback (most recent call last):"))
+    assert tester_path.judge("fk busy")["problems"], "a crash of the same command is still a finding"
