@@ -29,3 +29,18 @@ def test_all_checked_exits_zero(tmp_path):
     (tmp_path / "fieldkit/method/mistakes.yaml").write_text(yaml.dump({"entries": []}))
     (tmp_path / "projects/fieldkit/cookbook.yaml").write_text(yaml.dump({"procedures": []}))
     assert ruleproofs.main(root=tmp_path) == 0
+
+
+def test_a_new_rule_without_a_proof_file_is_refused(tmp_path):
+    import subprocess
+    _tree(tmp_path, "t.py")
+    g = ["git", "-C", str(tmp_path)]
+    subprocess.run(g + ["init", "-q"], check=True)
+    subprocess.run(g + ["add", "."], check=True)
+    subprocess.run(g + ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"], check=True)
+    subprocess.run(g + ["update-ref", "refs/remotes/origin/main", "HEAD"], check=True)
+    assert ruleproofs.new_rules_gate(tmp_path) == ""
+    (tmp_path / "fieldkit/method/dont.yaml").write_text(yaml.dump({"rules": [
+        {"id": "a.one", "proof": "open: x"}, {"id": "a.two", "proof": "t.py"}, {"id": "a.new", "proof": "open: later"}]}))
+    out = ruleproofs.new_rules_gate(tmp_path)
+    assert "a.new" in out and "a.one" not in out and "a.two" not in out
