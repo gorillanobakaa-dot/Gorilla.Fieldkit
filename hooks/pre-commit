@@ -104,6 +104,7 @@ if [ -z "$FIELDKIT_LOCAL_TESTS" ] && [ -z "$FIELDKIT_FULL_SUITE" ]; then
   if [ -n "$CI_TESTS" ]; then CI_WHAT="the covering test file(s): $CI_TESTS"; else CI_WHAT="whatever the change selects"; fi
   echo "pre-commit: no tests run here; GitHub CI (Linux and Windows) runs $CI_WHAT"
 elif [ "$SEEN" = 1 ] && [ -n "$KEY" ]; then
+  echo "pre-commit: the full suite already passed on this exact tree: not run again"
   SKIP=1
   "$PY" -m fieldkit.testcost record full-suite skipped 0 --key "$KEY" --note "saved=$("$PY" -c 'from fieldkit import testcost as t; print(t.budget("full-suite") or 0)' 2>/dev/null) same tree" || true
 elif "$PY" -m fieldkit.testcost docs-only 2>/dev/null; then
