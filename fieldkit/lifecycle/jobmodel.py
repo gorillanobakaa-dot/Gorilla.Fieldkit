@@ -141,7 +141,7 @@ def decide(job=None, data=None, log=False):
                "tier": _tier(c, d), "reason": why, "note": note, "allowed_by": _grant(model) or (
                    "table" if _within_ceiling(model, agent, d) else "none")}
     except Exception as e:  # noqa: BLE001 - broken data: the cheapest known choice, never up
-        dec = {"model": "claude-sonnet-5-5", "helper": "claude-haiku-5-5", "agent": "claude", "level": "normal",
+        dec = {"model": "claude-sonnet-5-6", "helper": "claude-haiku-5-5", "agent": "claude", "level": "normal",
                "refused": False, "thinking": "medium", "tier": "cheap", "allowed_by": "table",
                "reason": f"normal: data unreadable ({type(e).__name__}), cheapest choice"}
     if log:
@@ -234,7 +234,7 @@ def _cheaper_in_ceiling(model, agent, d):
         c = c if _cost(c, d) <= _cost(model, d) else model
         return _allowed_pick(c, d["difficulty"]["levels"]["normal"][agent]["executor"])[0]
     except Exception:  # noqa: BLE001
-        return "claude-sonnet-5-5"
+        return "claude-sonnet-5-6"
 
 
 def line(dec):

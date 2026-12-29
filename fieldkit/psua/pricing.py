@@ -5,7 +5,7 @@ from __future__ import annotations
 from fieldkit.lifecycle import scorecard_cost as cost
 
 # The model whose cache rates the plugin-overhead scenario uses; a test holds that the table lists it.
-OVERHEAD_MODEL = "claude-sonnet-5-5"
+OVERHEAD_MODEL = "claude-sonnet-5-6"
 
 
 def price_rows() -> dict:
