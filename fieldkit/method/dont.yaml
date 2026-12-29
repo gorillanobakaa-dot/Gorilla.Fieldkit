@@ -839,7 +839,7 @@ rules:
     dont: "Let a test fixture delete files under the real home folder."
     cost: "2026-12-22, a worker's change: an autouse fixture unlinked every file new under the home folder's skill folders after each test. The test setup gives tests no home of their own, and jobs run tests on the laptop (fieldkit mutate): a skill installed meanwhile would be deleted for good."
     do: "Give the tests a home folder of their own (HOME and USERPROFILE in a temp folder), then nothing outside needs cleaning."
-    proof: "open: tests/conftest.py sets no HOME, and no check refuses an unlink under the home folder in a test"
+    proof: "tests/conftest.py"
   - id: loop.a-job-never-changes-the-model-ladder
     dont: "Let a row job change which model a profile chooses."
     cost: "2026-12-22: a job's answer to 'the model table still names Opus 5.5' swapped the model in 21 lines of fieldkit/lifecycle/profiles.yaml (roles, ceilings, the ladder steps), the day the owner said he finds the new model worse."
@@ -1339,7 +1339,7 @@ rules:
     dont: "Give a constant at the top of a test file a general name (PLAN, LOG, TEXT, BASE), or rename one by replacing the word everywhere, also inside quoted paths."
     cost: "2026-12-24: two pull requests each added PLAN to tests/test_mergedriver.py, one a path and one a text. Each was green alone; joined, a batch of 32 was red. The repair replaced the word in the file names too (docs/P53-ACTION-TABLE.md) and the batch was red once more: 50 minutes."
     do: "Name the constant after what it holds (PLAN_TABLE_TEXT). Rename with whole-word search and read each changed line."
-    proof: "open: no check"
+    proof: "tests/test_rule_scans.py"
   - id: tool.a-proof-runs-every-test-file-of-its-plan
     dont: "Run a proof plan with fewer test files than its header names, or repair the code because such a run says 'survived'."
     cost: "2026-12-24: three 'survivors' in one night were false: the test that holds the rule stood in a file the command left out. Each cost a second place in a queue of 15-20 minutes per proof."
@@ -1564,7 +1564,7 @@ rules:
     dont: "Give a new plan row the number after the last one you happened to read."
     cost: "2026-12-24: a new row was written over G17.108, a finished one; the rows went up to 113. Seen before the merge, by luck."
     do: "List docs/plan/rows on origin/main and take the next free number. The commit must show the row file as new, never as changed."
-    proof: "open: a gate that refuses a row file whose text is replaced"
+    proof: "tests/test_planrows_duplicates.py"
   - id: guard.a-refusal-that-repeats-the-program
     dont: "Refuse a call in front of a program that already refuses it by itself and changes nothing."
     cost: "2026-12-24: the rule for unknown commands stopped 22 whole lines in a day, the good commands with the wrong one. Four helper functions and five tests existed only to repair its false alarms."
