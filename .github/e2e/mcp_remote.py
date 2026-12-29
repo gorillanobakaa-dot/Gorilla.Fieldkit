@@ -4,6 +4,7 @@ Starts a real local HTTP MCP server on 127.0.0.1 and invokes the real CLI entry 
 (`python -m fieldkit mcp-remote`) for inspect, dry-run call, and live call.
 """
 from __future__ import annotations
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 
 import http.server
 import json

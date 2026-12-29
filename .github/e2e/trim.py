@@ -1,4 +1,5 @@
 """fieldkit trim end to end: the real entry point cuts a long output, keeps the error and the exit code."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

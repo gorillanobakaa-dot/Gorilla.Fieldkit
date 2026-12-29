@@ -1,5 +1,6 @@
 """e2e: the real `fieldkit aiclean` entry point on this OS, on a made-up home folder: the catalog lists the 83 AI tools,
 a preview of the clean slate moves nothing and says so, one tool alone can be named, a wrong verb exits 2."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import os
 import subprocess
 import sys

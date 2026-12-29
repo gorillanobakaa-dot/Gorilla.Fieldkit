@@ -86,7 +86,7 @@ def test_a_packed_job_gets_its_own_system_install_line_checkout_depth_and_comman
             shape = e2e.packable(name, job)
             assert shape and name in packed[wf]
             assert (shape["os"], shape["install"], shape["depth"]) == (row["os"], row["install"], row["depth"])
-            assert shape["run"] == str(job["steps"][-1]["run"]).strip()
+            assert shape["run"] == str([s for s in job["steps"] if "run" in s][-1]["run"]).strip()   # G19.535: the saving step comes last
             assert row["os"] == job["runs-on"] and ("linux" in row["id"]) == (row["os"] == "ubuntu-latest")
 
 

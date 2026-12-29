@@ -1,6 +1,7 @@
 """e2e: the real `fieldkit ship batch select|build|run` entry points on this OS, each with `--only 0` (no PR is a
 member). select: empty selection, exit 0. build: stops at "empty" (exit 3), pushes nothing. run: stops at
 "nothing-to-batch" (exit 3) before any branch, PR or merge."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

@@ -1,4 +1,5 @@
 """Exercise the installed command and the compiled proof engine against an offline checkout."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import subprocess
 import sys

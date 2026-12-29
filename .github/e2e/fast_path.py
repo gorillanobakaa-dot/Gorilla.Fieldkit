@@ -1,5 +1,6 @@
 """e2e (G11.44, the GitHub fast path): a FRESH clone has no generated file, builds them at the first command, takes a plan
 row as one file that the progress reader counts, and has none of them tracked. No GitHub call, no model."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import subprocess
 import sys
 import tempfile

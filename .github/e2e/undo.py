@@ -1,5 +1,6 @@
 """e2e: fk undo on a real machine: an idea is parked, the journal says so in plain words, `fieldkit undo 1 --yes`
 puts the folder back byte for byte, and a second undo has nothing left to do."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

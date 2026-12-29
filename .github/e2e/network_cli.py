@@ -1,4 +1,5 @@
 """e2e: unified cross-platform `fieldkit network` and human top-level shortcuts (`show`, `diagnose`, `connect`)."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import subprocess
 import sys

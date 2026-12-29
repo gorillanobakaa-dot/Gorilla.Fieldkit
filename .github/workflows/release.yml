@@ -91,6 +91,9 @@ jobs:
           FIELDKIT_CI_READ_TOKEN: ${{ github.token }}
           FIELDKIT_REUSE_CI: '1'
         run: python .github/ci_tests.py full --shard "${{ matrix.shard }}/16"
+      - if: always()   # G19.535: keep what this job printed, also after a failure
+        uses: ./.github/actions/keep-output
+        with: {tag: "release-shard-windows-latest-${{ strategy.job-index }}"}
 
   shard-ubuntu-latest:
     needs: [reuse, checks]
@@ -122,6 +125,9 @@ jobs:
           FIELDKIT_CI_READ_TOKEN: ${{ github.token }}
           FIELDKIT_REUSE_CI: '1'
         run: python .github/ci_tests.py full --shard "${{ matrix.shard }}/16"
+      - if: always()   # G19.535: keep what this job printed, also after a failure
+        uses: ./.github/actions/keep-output
+        with: {tag: "release-shard-ubuntu-latest-${{ strategy.job-index }}"}
 
   test:
     # aggregate: green only when every shard of both OSes is green

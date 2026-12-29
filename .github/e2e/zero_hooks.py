@@ -1,4 +1,5 @@
 """Install the native hooks into a disposable home and exchange real Zero messages."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 
 import json
 import os

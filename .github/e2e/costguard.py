@@ -1,4 +1,5 @@
 """End to end: the real command refuses a cold Opus wake, retires it, and shows that no cap is set."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

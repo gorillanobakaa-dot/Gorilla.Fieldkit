@@ -1,5 +1,6 @@
 """E2E (fresh install, Windows and Linux): P77, one master plan. A new install has the hook, the gate, the keeper entry,
 the YAML and the rule text, and the gate is red on a planted second list and green after `fk master merge`."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import subprocess
 import sys
