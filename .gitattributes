@@ -17,6 +17,7 @@ fieldkit/build/signatures/*.yaml merge=fieldkit-generated
 tests/testmap.yaml merge=fieldkit-generated
 tests/*mutations*.yaml merge=fieldkit-generated
 fieldkit/method/dont.yaml merge=fieldkit-generated
+fieldkit/method/mistakes.yaml merge=fieldkit-generated
 projects/*/cookbook.yaml merge=fieldkit-generated
 fieldkit/method/preflight.yaml merge=fieldkit-generated
 fieldkit/desk/goals.yaml merge=fieldkit-generated
