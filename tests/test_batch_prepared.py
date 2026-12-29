@@ -1,3 +1,4 @@
+import time
 """G19.476: the next batch is built while the last one is tested; nothing merges that was not tested on what main is."""
 from fieldkit.method import batch
 
@@ -194,3 +195,12 @@ def test_g19_507_a_red_tested_batch_still_gets_its_next_batch_prepared_on_main(w
     assert batch.prepared_row(repo)["a_head"] == batch.mp.rev(repo, "refs/remotes/origin/main")
     assert batch._open_batch(repo, gh, POL) == ""
     assert batch.prepared_row(repo), "a batch prepared on main outlives the red one"
+
+
+def test_g19_569_left_out_files_are_counted_per_day_and_told_once():
+    day = time.strftime("%Y-%m-%d")
+    rows = [{"kind": "left-out", "at": day + " 10:00:00", "files": ["a.yaml"]}] * 5 + [
+        {"kind": "left-out", "at": "2020-01-01 10:00:00", "files": ["a.yaml"]}, {"kind": "left-out", "at": day + " 1:00:00", "files": ["b"]}]
+    assert batch.left_out_by_file(rows) == {"a.yaml": 5, "b": 1}
+    said = []
+    assert batch.tell_shared_files(".", rows, tell=lambda t: said.append(t) or False) == ["a.yaml"] and len(said) == 1

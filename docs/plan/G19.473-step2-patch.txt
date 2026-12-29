@@ -1,0 +1,9 @@
+G19.473 step 2 (owner yes: inbox 774). Two edits in fieldkit/method/mutate.py; a session cannot commit this file (hard line 3).
+Tests ready: tests/test_mutate_names_a_timed_out_row.py (in this PR).
+
+1. in mutate_once, the `if passed is None:` return becomes
+   return {"verdict": "refused", "file": str(p), "detail": out, "timed_out": "never ends (stopped after" in out}
+
+2. in _lines, right after the `tag = {...}[r["verdict"]]` line add
+        if r.get("timed_out"):
+            tag = "TIMED OUT"

@@ -177,15 +177,13 @@ def test_every_reader_of_the_plan_folders_names_its_folder():
 
 # 2026-12-28: a batch of 24 changes went red because a test's made-up program 4242 was a real program on GitHub's
 # Windows machine and the stop guard, rightly, refused to stop it. The list below only shrinks.
-MADE_UP_SMALL = ['tests/test_app.py',
-                 'tests/test_batch.py',
-                 'tests/test_hog.py',
-                 'tests/test_hog_consoles.py']
+MADE_UP_SMALL = []
 
 
 def test_no_new_test_makes_up_a_program_number_a_computer_can_give():
     import re
-    small = re.compile(r"^\s+pid = \d{1,7}$", re.M)
+    # the second form (28 Dec 13:43, tests/test_web_fetch.py): `self.a, self.pid = x, 4242` on a stand-in program
+    small = re.compile(r"^\s+pid = \d{1,7}$|^.*\.pid\b[^#=\n]*=[^=#\n]*\b\d{1,7}\s*$", re.M)
     found = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "tests").glob("*.py")
                    if small.search(p.read_text(encoding="utf-8", errors="replace")))
     new = sorted(set(found) - set(MADE_UP_SMALL))
