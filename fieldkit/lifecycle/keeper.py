@@ -1973,7 +1973,7 @@ def rule_place_day(p, cfg, st, ctx):
     used, offered = place_use(led, now, cap, 24.0, live)
     pct = round(100 * used / offered) if offered else 0
     rows = len(slotfill.startable(p.plan_rows())) if getattr(p, "plan_rows", None) else 0
-    st["place_days"] = (st.get("place_days") or []) + [{"at": now, "pct": pct, "rows": rows}]
+    st["place_days"] = (st.get("place_days") or []) + [{"at": now, "pct": pct, "rows": rows, "used": used, "offered": offered}]
     st["place_days"] = st["place_days"][-30:]
     if pct >= PLACE_TARGET or not rows:
         return []
@@ -3995,6 +3995,12 @@ def refill(p, cfg, st, ctx):
         slotfill.round_changed(ctx["actions"][had:])     # G19.132
 
 
+def _refill_after_flip(name, new, p, cfg, st, ctx):
+    """G19.554 step 5: a row that a merge just freed (rule plan_flip ticked it) starts now, not at the next look."""
+    if name == "plan_flip" and any(a.get("ok") for a in new or ()):
+        refill(p, cfg, st, ctx)
+
+
 def between_rules(p, cfg, st, ctx):
     """One look between two rules, and what the looks of this pass cost: `between` in the state file, next to
     `slow_walls`. 2026-12-24: a pass took 54 minutes, its slow rules 26; nothing said where the rest went."""
@@ -4127,6 +4133,7 @@ def _tick(p=None, cfg=None, now=None, dry=False):
                 ctx["actions"] += new
                 if any(a.get("ok") and "start" in str(a.get("what", "")) for a in new or ()):
                     save_state(st)                       # G17.94: a pass cut off later still remembers this start
+                _refill_after_flip(name, new, p, cfg, st, ctx)
             except Exception as e:  # noqa: BLE001 - one broken rule never stops the others
                 ctx["actions"].append(_act(name, name, f"rule failed: {type(e).__name__}: {str(e)[:140]}", False))
             _sf.round_changed(ctx["actions"][had:])      # G19.132: it did something, or broke halfway: GitHub is asked again
@@ -4318,6 +4325,17 @@ def alarm_screen_lines():
     return "\n".join(["!! " + title] + ["   " + x for x in lines if x]) + "\n"
 
 
+def place_day_line(st):
+    """G19.554 step 6: the one standing number of job places, from the daily rule's record (place-minutes used of offered)."""
+    days = (st.get("place_days") or [])[-30:]
+    if not days:
+        return "job places, last 24 h: not counted yet (the daily rule writes the first day)"
+    last = days[-1]
+    avg = round(sum(d["pct"] for d in days) / len(days))
+    return (f"job places, last counted day: {last['pct']} % ({last.get('used', '?')} of {last.get('offered', '?')} place-minutes); "
+            f"target {PLACE_TARGET} %; {len(days)}-day average {avg} %")
+
+
 def _status(as_json):
     led = tasks.ledger()
     from ..hog import registry as _hog
@@ -4326,7 +4344,7 @@ def _status(as_json):
     d = {"timer": port.timer_state(), "running": [t["id"] for t in led.values() if t.get("status") == "started"],
          "last": last_actions(5), "rest": _hog.rest_line("keeper tick")}
     print(json.dumps(d, indent=1, ensure_ascii=False) if as_json else
-          f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n" +
+          f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n{place_day_line(load_state())}\n" +
           alarm_screen_lines() + _status_notes(led, port) + capped_line(load_state()) + approvedgap.line(load_state().get('unnamed_approved')) + repair_wait_line(load_state()) +
           (d["rest"] + "\n" if d["rest"] else "") +
           "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
