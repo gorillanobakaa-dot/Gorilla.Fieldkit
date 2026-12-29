@@ -135,9 +135,9 @@ The fourth part is cleaning. People who try AI tools end up with many of them. E
 - Affects: Everyone who lets an AI work unattended; think of a smoke alarm that rings in your room when the caretaker only presses "silence"
 
 **An alarm you cannot hear is shown on the screen**
-- Before: The alarm was spoken. A person who cannot hear, or has the sound off, saw nothing.
-- After:  The same alarm appears as the system's own notice in three short lines: what is wrong, the numbers, and one sentence to say to the AI. It also stands on the first screen of `fk inbox` and in `fieldkit keeper status`, in English, Spanish, Italian, Portuguese and Romanian.
-- Affects: Deaf and hard-of-hearing people, and anyone working with the sound off; think of a smoke alarm with a flashing light as well as a bell
+- Before: The alarm was only spoken.
+- After:  It also shows as a notice in three short lines, in five languages.
+- Affects: Deaf and hard-of-hearing people; think of a smoke alarm with a flashing light
 
 **A job that waits for nobody**
 - Before: A job marked "blocked" stayed blocked until somebody read the note about it. Nobody did. Six jobs stood still for a day while free work places sat empty.
