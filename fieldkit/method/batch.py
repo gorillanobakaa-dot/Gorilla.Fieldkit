@@ -2225,6 +2225,7 @@ def status(repo=".", gh=None):
     rows = read_journal(repo)
     last = [r for r in rows if r["kind"] in ("built", "ci", "merged", "dropped", "stopped", "gate-refused")][-8:]
     from . import batchwatch
+    tell_shared_files(repo, rows)
     found = _lost_or_why(gh, repo) if gh else {"lost": [], "not_checked": []}
     return {"ok": not found["not_checked"], "rows": len(rows), "last": last,
             "left_out": [r for r in rows if r["kind"] == "left-out"][-10:], "run": batchwatch.last_run(),
@@ -2240,6 +2241,25 @@ def left_per_file(rows, day=None):
             for f in set(r.get("files") or []):
                 out[f] = out.get(f, 0) + 1
     return dict(sorted(out.items(), key=lambda kv: -kv[1]))
+
+
+left_out_by_file = left_per_file
+
+FILE_TOLD_AT = 5
+
+
+def tell_shared_files(repo, rows, tell=None):
+    """G19.569 step 5: -> the files named FILE_TOLD_AT times today and not yet said to Zero; each is said once a day."""
+    day = time.strftime("%Y-%m-%d")
+    said = {r.get("file") for r in rows if r.get("kind") == "file-told" and str(r.get("at", "")).startswith(day)}
+    counts = left_per_file(rows, day)
+    due = [f for f, c in counts.items() if c >= FILE_TOLD_AT and f not in said]
+    for f in due:
+        say = tell or (lambda t: _tell_zero(repo, t))
+        if say(f"MERGE QUEUE: {f} left {counts[f]} changes out of a bundle today: a shared file; "
+               "give it a merge rule (fieldkit/method/mergedriver.py FILES)"):
+            journal(repo, "file-told", file=f)
+    return due
 
 
 def _status_gh(repo):
