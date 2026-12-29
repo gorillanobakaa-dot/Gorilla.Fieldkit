@@ -29,3 +29,12 @@ def test_g19_533_no_record_line_without_a_failed_test_machine_or_a_run():
     assert mainred._record_line(dict(RED, newest_url="", failed_jobs=["shard (ubuntu-latest, 4)"])) == []
     one = mainred._record_line(dict(RED, failed_jobs=["shard (ubuntu-latest, 4)"]))
     assert "other failed machines" not in one[0]
+
+
+def test_g19_535_a_red_main_names_the_kept_output_of_the_failed_jobs_first():
+    r = dict(RED, failed_jobs=["e2e (windows-latest)"])
+    line = mainred._kept_line(r)
+    assert len(line) == 1 and "gh run download 52420735364 --pattern 'output-*'" in line[0]
+    assert "run log second" in line[0] and line[0] in mainred.describe(r)
+    assert mainred._kept_line(dict(RED, failed_jobs=[])) == []
+    assert mainred._kept_line(dict(RED, failed_jobs=["e2e"], newest_url="")) == []

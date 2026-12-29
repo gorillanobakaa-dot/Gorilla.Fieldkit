@@ -2971,3 +2971,8 @@ rules:
     cost: "2026-12-29: row G19.538 went DONE at 8705473e2 while steps 2, 5 and 6 (a proofs run at GitHub) were not done; the red main it names was still red."
     do: "A row is DONE only when every step it names has its proof on main; a part merged is written as PARTLY with the missing steps (this row, fix/g19-538-partly)."
     proof: "tests/test_dont.py"
+  - id: loop.a-row-zero-works-gets-no-second-worker
+    dont: "Fill a job place with a row that Zero builds in its own work folder, because no headless job runs on it and no request exists yet."
+    cost: "2026-12-29: Zero built row G19.535; the keeper started two jobs on it; each wrote another shape of one data file and Zero's pull request conflicted three times, each join restarting about 230 test jobs."
+    do: "slotfill.mark_row writes the row and its folder into the keeper's state (zero-rows.json); not_in_a_request holds a marked row until the folder is gone, and an open request already holds its row."
+    proof: "tests/test_g19_540_zero_row.py"

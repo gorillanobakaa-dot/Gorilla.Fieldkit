@@ -12,11 +12,16 @@
   why: the report reads the wrong list and never says how to name the failed test
 - file: fieldkit/method/mainred.py
   swap:
-  - '*_failed_line(r), *_record_line(r),'
-  - '*_failed_line(r),'
+  - '*_failed_line(r), *_kept_line(r), *_record_line(r),'
+  - '*_failed_line(r), *_kept_line(r),'
   why: the line is built and never shown in the report
 - file: fieldkit/method/mainred.py
   swap:
   - 'if recs[1:] else "")]'
   - 'if not recs[1:] else "")]'
   why: the other failed machines are left out and a lone one gets an empty list
+- file: fieldkit/method/mainred.py
+  swap:
+  - '*_failed_line(r), *_kept_line(r), *_record_line(r),'
+  - '*_failed_line(r), *_record_line(r),'
+  why: G19.535 the kept-output line is built and never shown in the report

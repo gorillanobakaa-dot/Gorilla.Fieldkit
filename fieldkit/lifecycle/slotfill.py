@@ -734,6 +734,36 @@ def taken_now(p, led, row, since=0):
     return ""
 
 
+ZERO_MARKS = "zero-rows.json"
+
+
+def zero_marks(path=None):
+    """G19.540 step 2: -> {row: folder} of the rows Zero works in its own folder. A mark ends on proof: the folder is
+    gone (its request merged or closed and the folder was recycled). Written by `mark_row`."""
+    from . import keeper
+    try:
+        d = json.loads((path or keeper.state_dir() / ZERO_MARKS).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {r: f for r, f in d.items() if isinstance(f, str) and Path(f).exists()}
+
+
+def mark_row(row, folder, path=None):
+    """Zero takes `row` in `folder`: one line in the keeper's state; the filler reads it."""
+    from . import keeper
+    path = path or keeper.state_dir() / ZERO_MARKS
+    d = zero_marks(path)
+    d[row] = str(folder)
+    path.write_text(json.dumps(d), encoding="utf-8")
+
+
+def _zero_held(open_rows, held, waits):
+    """G19.540: `held` plus the open rows Zero has marked (waits says in which folder)."""
+    marks = {r: f for r, f in zero_marks().items() if r not in held and any(o["row"] == r for o in open_rows)}
+    waits.update({r: f"{WAITS_MERGE} (Zero works it in {f})" for r, f in marks.items()})
+    return {**held, **marks}
+
+
 def not_in_a_request(p, open_rows, waits, again=False):
     """-> the rows of `open_rows` whose file no open pull request changes; the others go into `waits`.
 
@@ -752,6 +782,7 @@ def not_in_a_request(p, open_rows, waits, again=False):
         return []
     # G19.498 step 5: the line names the pull request that holds the row
     waits.update({r["row"]: f"{WAITS_MERGE} (pull request {held[r['row']]})" for r in open_rows if r["row"] in held})
+    held = _zero_held(open_rows, held, waits)
     return [r for r in open_rows if r["row"] not in held]
 
 
