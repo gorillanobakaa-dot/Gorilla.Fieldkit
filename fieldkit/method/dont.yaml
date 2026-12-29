@@ -3031,3 +3031,8 @@ rules:
     cost: "2026-12-29, release 0.12.4: `cookbook done` moved R1 to R2 because `emerge status` exited 0 while the privacy stage had failed."
     do: "fieldkit emerge status exits 3 when last-report.json says ok is false (emerge._status); a check of a step reads the exit code, so a status used as a check must set it."
     proof: "tests/test_g19_543_emerge_status_exit.py"
+  - id: loop.a-hold-names-what-ends-it
+    dont: "Refuse a push for a HOLD and name only a seat (Zero) with no command to lift it."
+    cost: "2026-12-27 audit W105: a hold stopped every push and the refusal named only Zero, a wait only one reader can end; the owner kept the order (inbox 742), so only the words change."
+    do: "A live hold keeps refusing word for word and says who may lift it (Zero or the owner) and the exact command: fieldkit brevity resume (fk resume). A model never lifts it on its own."
+    proof: "tests/test_brevity.py"
