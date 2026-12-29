@@ -2996,6 +2996,11 @@ rules:
     cost: "2026-12-27 to 2026-12-29: row G19.218 waited two days for the log of one test machine; the job had no GitHub sign-in, its note to Zero was acknowledged and nothing was fetched; the log named the cause in ten lines once read."
     do: "slotfill._run_log: the keeper downloads the kept logs of the run the blocked reason names (runlogs.fetch), the row is free in the same round and its order names the folder."
     proof: "tests/run_log_blocked_row_mutations.yaml"
+  - id: loop.a-merge-is-an-event-not-a-thing-to-find-at-the-next-beat
+    dont: "Let the rows a merge finishes and the job places they held wait for the timer's next beat or for a look that rests."
+    cost: "2026-12-29: 17 finished rows waited 38 minutes after their merge for the row pass; four of eight job places stood empty; places used over two hours: 23 to 38 percent."
+    do: "batch.journal calls keeper.merge_done at every merged row: one ask to the scheduler (resting_ok) and a mark the resting look takes once, so the row pass runs though it rests."
+    proof: "tests/merge_fills_places_mutations.yaml"
   - id: loop.bookkeeping-never-holds-work
     dont: "Let the keeper's own note about a row lock that row away from the workers while the note waits in the merge queue."
     cost: "2026-12-29 12:04 to 12:42: one bookkeeping request noted 17 part-done rows; for 38 minutes all 17 read as waiting for the merge and four of eight job places stood empty, on top of the hours lost the same morning to the failed row pass."
