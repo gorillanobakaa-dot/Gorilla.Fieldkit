@@ -1753,6 +1753,16 @@ def _idle_ladder(msg, now):
         pass
 
 
+def full_machine_note(read=None):
+    """G19.518 step 4: a free place that starts nothing may be a full processor: say it, with the live number. "" when it has room."""
+    try:
+        from . import routing
+        why = routing.held_to_one(*(read() if read else (routing.MACHINE(), routing.load()["parallel"])))
+    except Exception:  # noqa: BLE001 - no reading: no claim
+        return ""
+    return f" The computer is full now ({why}): no new job starts beside a running one." if "processor" in why else ""
+
+
 def _idle_repeats(p, st, ctx, msg):
     """W54: -> (reason, how often this reason was said, msg with the count when it repeats)."""
     why = idle_reasons(p, st, ctx) or "queue is empty"
@@ -1783,6 +1793,7 @@ def _idle(p, st, ctx, cfg=None):
     rows, blank = len(startable(allrows)), [r["row"] for r in undefined(allrows)]
     msg = (f"SLOTS IDLE (keeper): a job slot is free, {rows} plan row(s) are open and nothing could be started "
            f"({idle_reasons(p, st, ctx) or 'queue is empty'}): fill the slots (`fk queue`)."
+           + full_machine_note()
            + (f" {len(blank)} open row(s) have no definition and are never started: {', '.join(blank[:12])}." if blank else ""))
     stuck = stuck_rows(p, st)
     if stuck:
