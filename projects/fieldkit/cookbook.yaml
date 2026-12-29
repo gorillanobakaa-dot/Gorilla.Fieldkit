@@ -1035,7 +1035,7 @@ procedures:
   - id: a-row-waits-for-a-green-proofs-run-on-main
     title: "A row waits for a green proofs run that a headless job cannot read"
     steps:
-      - {id: P1, does: "Read the order's proofs line (needs.proofs_line), because the keeper writes the last proofs run on main (number, verdict, time) into the order of a job whose row names one; the job reads it without a GitHub sign-in. A row whose run is green is closed by the keeper within one round of the run turning green; a red run is named as the reason, never a blocked count.",
+      - {id: P1, does: "Read the order's proofs line (needs.proofs_line), because the keeper writes the last proofs run on main (number, verdict, time) into the order of a job whose row names one, so the job reads it without a GitHub sign-in and a green run closes the row within one round, and a red run is named as the reason.",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_needs_proofs_line.py]}
 
   - id: the-train-is-refused-again-and-again-and-no-change-is-refused-alone
