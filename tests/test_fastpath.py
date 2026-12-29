@@ -549,3 +549,17 @@ def test_a_change_of_a_workflow_or_docs_page_runs_the_e2e_that_names_it(monkeypa
     monkeypatch.setattr(e2e, "jobs_of", lambda name: {"j": "python .github/e2e/reader.py"})
     assert any(v == ["j"] for v in e2e.select(["docs/PAGE.md"]).values())
     assert not any(e2e.select(["docs/OTHER.md"]).values())
+
+
+def test_g19_529_a_batch_red_on_mains_job_within_six_minutes_is_named():
+    batches = [{"branch": "batch/a", "jobs": ["e2e-one-master-plan-linux", "other"], "at": 1200},
+               {"branch": "batch/late", "jobs": ["e2e-one-master-plan-linux"], "at": 1000 + 7 * 60},
+               {"branch": "batch/else", "jobs": ["other"], "at": 1000}]
+    got = mainred.batch_same_job(["e2e-one-master-plan-linux"], 1000, batches)
+    assert got == [("batch/a", ["e2e-one-master-plan-linux"])], "the job's name, only the near batch, only the shared job"
+    wake = []
+    r = {"newest_red": "a" * 40, "failed_jobs": ["e2e-one-master-plan-linux"], "red_at": 1000, "batch_runs": batches}
+    seen = {}
+    mainred._say_batches(r, seen, {"now": 5, "wake": wake})
+    mainred._say_batches(r, seen, {"now": 6, "wake": wake})
+    assert len(wake) == 1 and "e2e-one-master-plan-linux" in wake[0]["line"], "told once, with the job's name"
