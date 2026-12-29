@@ -1269,3 +1269,11 @@ signatures:
   source: "tests run on main 92e2c9151 and batch pull request 4135, 2026-12-28 19:53 to 20:35, job e2e-one-master-plan-linux"
   cause: "A merged change made hooks/pre-commit call fieldkit.method.hookrun for its cheap gates; the plan check moved into fieldkit/method/hookrun.py. The e2e script still looked for the words in the hook, and no pull request ran that script."
   fix: "The script reads the check where it runs. Row G19.529 step 2: a pull request that changes a git hook runs the e2e scripts that name that hook."
+
+- id: ci-main-red-only-on-the-outage-stopped-the-batch
+  pattern: "waits for a green main: main is red on e2e-auditbin-fetch"
+  whole_log: true
+  gate: tests/test_batch_main_red.py
+  source: "main run 2026-12-28 21:20, check e2e-auditbin-fetch-linux: HTTP Error 403: rate limit exceeded after 0 s; row G19.530 step 4"
+  cause: "main_red_stop read every failed required check of main as main's own fault, also when the failed log held only the runner's outage."
+  fix: "batch._main_outage reads main's failed log with strikes.infra; an outage re-runs the failed jobs and the batch is not stopped (tests/test_batch_main_red.py)."
