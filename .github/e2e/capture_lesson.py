@@ -1,4 +1,5 @@
 """Run the real capture CLI with synthetic transcripts, hook input and a disposable home."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 
 import json
 import os

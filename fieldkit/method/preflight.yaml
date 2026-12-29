@@ -465,6 +465,15 @@ gates:
   fix: "give the step that saves .ci-proof/junit.xml `always()` in its `if:`, and keep the step `keep the shard log` with `if: always()` in every test job"
   source: "2026-12-29 00:55: main went red, GitHub refused the run log and the failed machine had saved no report, because the saving step ran only when every test passed (owner yes, inbox 759); the CI test tests/test_ci_report_kept.py calls the same function"
 
+- id: output-kept
+  what: every job that runs tests saves what it printed as a file, also after a failure, on every system
+  fn: fieldkit.method.workflowgates:output_gate
+  when: &kept [".github/workflows/*.yml", ".github/kept_logs.yaml", ".github/e2e/*.py", "fieldkit/method/workflowgates.py"]
+  reads: *kept
+  timeout: 20
+  fix: "give the job this last step: `- if: always()` / `uses: ./.github/actions/keep-output` / `with: {tag: \"WORKFLOW-JOB-${{ strategy.job-index }}\"}`, and start the e2e script with `import keep_output  # noqa: F401`"
+  source: "2026-12-29: about 240 test jobs kept nothing after a failure and GitHub refused the run log three times (owner order 02:13, inbox 761); the CI test tests/test_ci_output_kept.py calls the same function"
+
 - id: workflow-slots
   what: the runner budget fits the account, and every workflow has the shared concurrency block
   fn: fieldkit.method.workflowgates:slots_gate

@@ -1,4 +1,5 @@
 """e2e (named fk_queue.py, not queue.py: a script folder on sys.path must not shadow the standard library): the real `fieldkit queue` entry point on this OS: add puts a brief in line, list shows it, remove takes it out."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import os
 import subprocess
 import sys

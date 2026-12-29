@@ -1,5 +1,6 @@
 """The scorecard audit end to end on this system: export the standalone copy, give it a made-up home with one Claude
 log and a saved GitHub answer, run the launcher, and read the three files. No network, no real records."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

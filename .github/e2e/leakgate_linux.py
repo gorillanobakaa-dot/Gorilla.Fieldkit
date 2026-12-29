@@ -7,6 +7,7 @@ makes two connections from inside the gate's network namespace to servers on the
 The gate's rule is `policy drop`; a forbidden connection that gets through, or an allowed one that does not, fails.
 Exit 0 only when both hold. It does not need a browser. (A full gate run on a fake browser is NOT part of this job.)
 """
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import socket
 import subprocess
 import sys

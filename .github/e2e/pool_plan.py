@@ -1,4 +1,5 @@
 """e2e: the real `python -m fieldkit pool plan` entry point on this OS (plan P37): a session list in, ordered app-tool calls out."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import subprocess
 import sys

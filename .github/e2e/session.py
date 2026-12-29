@@ -2,6 +2,7 @@
 
 A typo exits 2 and names the closest verb; a verb's --help gives the old name; the menu with --json is valid JSON.
 """
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import subprocess
 import sys

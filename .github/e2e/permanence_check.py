@@ -1,5 +1,6 @@
 """e2e: the real `fieldkit permanence check` entry point on this OS: a repository with an uncommitted change is
 reported UNCOMMITTED (exit 3); the check reads, it never commits or pushes."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

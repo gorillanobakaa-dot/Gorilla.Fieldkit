@@ -594,3 +594,21 @@ entries:
     - fieldkit
     ships_in: '0.12.4'
     status: barrier-built
+  - id: a-test-job-kept-no-output-after-a-failure
+    seen:
+    - '2026-12-29 02:15 count over .github/workflows: about 240 test jobs relied on the run log of GitHub alone; the step that saves a log stood on one Windows job since 2026-12-13'
+    what_happened: 'A way to keep a job''s output was built once, for one job on one system, and never made the standard; every later test job was written without it, and when GitHub refused a run log nobody could name the failed test.'
+    cost: 'one hour of a red main without a name on 2026-12-29, and the same search on every earlier red run whose log came back empty or cut'
+    rule_that_existed: 'rules SABOTAGE (verify what runs) and DONE (a fix reaches every install): a repair for one job is a gap for every other job'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: '.github/e2e/keep_output.py writes each script''s output to a file as it runs; .github/actions/keep-output saves it with if always()'
+      hook: 'the push gate output-kept (workflowgates.output_gate) refuses a test job without the saving step and an e2e script without the import'
+      fail_fast: 'the gate reads YAML files in under a second, before the push'
+      ci_test: 'tests/test_ci_output_kept.py::test_every_test_job_and_script_of_the_real_workflows_keeps_its_output'
+      mutation: 'tests/output_kept_mutations.yaml'
+      signature: 'n/a: a missing file has no text'
+    every_project:
+    - fieldkit
+    ships_in: '0.12.4'
+    status: barrier-built

@@ -1,4 +1,5 @@
 """e2e: the screen guard command end to end: refused while present, passes after away, refused again after back."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import subprocess
 import sys
 from pathlib import Path
