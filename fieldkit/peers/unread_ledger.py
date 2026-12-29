@@ -39,6 +39,7 @@ to the owner through `fieldkit inbox add`. Windows and Linux alike.
 import argparse
 import json
 import os
+import re
 import time
 
 from ..core import heldfile, oslock
@@ -163,19 +164,42 @@ def known(note_id, d=None):
     return any(r["id"] in forms for r in (d or load())["notes"].values())
 
 
-def _mark(d, note_id, state, by, now):
+ASKS = re.compile(r"\b(?:please|need(?:s|ed)?|needs-you|roadblock|fetch|run|fix|check|send|add)\b|\?", re.I)
+
+
+def asks(text):
+    """G19.555 step 5: True when a note asks for something (a request word or a question mark)."""
+    return bool(ASKS.search(str(text or "")))
+
+
+def _close(r, state, by, now, did):
+    r.update(state=state, closed_at=now, closed_by=by or "cli")
+    if state == "acked" and not did and asks(r.get("text")):
+        r["asks_open"] = True                      # read is not done: a request stays tracked until an action names it
+    elif did or state == "answered":
+        r.pop("asks_open", None)
+        if did:
+            r["did"] = did
+
+
+def _takes(r, state, did):
+    return (r["state"] == OPEN or (state == "answered" and r["state"] == "acked")
+            or bool(did and r.get("asks_open")))
+
+
+def _mark(d, note_id, state, by, now, did=""):
     n = 0
     forms = id_forms(note_id)
     for r in d["notes"].values():
         if r["id"] not in forms or (by and r["owner"] != by and not _same(r["owner"], by)):
             continue
-        if r["state"] == OPEN or (state == "answered" and r["state"] == "acked"):
-            r.update(state=state, closed_at=now, closed_by=by or "cli")
+        if _takes(r, state, did):
+            _close(r, state, by, now, did)
             n += 1
     return n
 
 
-def mark(note_id, state="acked", by=None, now=None):
+def mark(note_id, state="acked", by=None, now=None, did=""):
     """The note (or each note of a list, in one write) is read: `acked` or `answered`, for owner `by` (every owner when
     None). -> rows changed."""
     if state not in STATES:
@@ -183,10 +207,18 @@ def mark(note_id, state="acked", by=None, now=None):
     now = time.time() if now is None else now
     with _Lock(store_path()):
         d = load()
-        n = sum(_mark(d, i, state, by, now) for i in ([note_id] if isinstance(note_id, str) else note_id))
+        n = sum(_mark(d, i, state, by, now, did) for i in ([note_id] if isinstance(note_id, str) else note_id))
         if n:
             save(d)
     return n
+
+
+def asks_open(d=None, now=None):
+    """-> the acked notes that ask for something and have no action named yet, oldest first, each with age_minutes."""
+    now = time.time() if now is None else now
+    rows = [dict(r, age_minutes=int((now - r["ts"]) // 60)) for r in (d or load())["notes"].values()
+            if r.get("asks_open") and r.get("state") == "acked"]
+    return sorted(rows, key=lambda r: r["ts"])
 
 
 def _same(owner, station):
@@ -763,11 +795,18 @@ def _mark_cmd(ap, a, out):
     """ack, answer: mark the notes read; -> the exit code."""
     if not a.ids:
         ap.error(f"{a.action} needs at least one note id")
-    n = sum(mark(i, "acked" if a.action == "ack" else "answered", by=a.as_name) for i in a.ids)
+    n = sum(mark(i, "acked" if a.action == "ack" else "answered", by=a.as_name, did=a.did) for i in a.ids)
     d = load()
     unknown = [i for i in a.ids if not known(i, d)]          # never silent: every id that named nothing is said
     _marked_said(a, n, unknown, out)
     return 3 if unknown else (0 if n else 1)
+
+
+def _asks_lines(d, out):
+    pend = asks_open(d)
+    if pend:
+        out(_w("asks_open", n=len(pend), age=pend[0]["age_minutes"], ids=", ".join(r["id"] for r in pend[:4]))
+            + f"\nNEXT: fieldkit peers unread ack {pend[0]['id']} --did ROW-OR-COMMIT")
 
 
 def main(argv=None, out=print):
@@ -819,6 +858,7 @@ def main(argv=None, out=print):
             if rows else _w("all_read"))
         if rows:
             out(f"NEXT: {ACK_HOW}")
+        _asks_lines(d, out)
     if a.action == "check":
         return 3 if any(r["state"] == OPEN for r in rows) else 0
     return 0
