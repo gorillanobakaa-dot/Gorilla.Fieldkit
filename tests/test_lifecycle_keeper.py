@@ -964,3 +964,14 @@ def test_g19_497_a_batch_run_that_still_works_gets_no_second_run_beside_it(monke
     d = batchwatch.decide(prs, parked=lambda b: False, now=1060, alive=lambda pid: pid == 4242)
     assert d["action"] == "none" and "never two batches at once" in d["why"], d
     assert batchwatch.decide(prs, parked=lambda b: False, now=1060, alive=lambda pid: False)["action"] == "run"
+
+
+def test_g19_550_approved_item_no_plan_row_names_is_counted_and_said(env, tmp_path):
+    p = Approved(tmp_path)
+    p.items = [approved_item(707), approved_item(724)]
+    p.plan_row_texts = lambda: ["state: OPEN\nRow G19.326 waits for inbox 724 (the owner's order)"]
+    keeper.tick(p, APPROVED_CFG, now=1_000_000.0 + 90_000)
+    assert keeper.load_state().get("unnamed_approved") == [707]
+    from fieldkit.lifecycle import approvedgap
+    assert "707" in approvedgap.line([707]) and approvedgap.line([]) == ""
+    assert approvedgap.named_numbers(["inbox items 707, 709 and 723"]) == {707, 709, 723}

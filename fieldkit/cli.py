@@ -1634,8 +1634,10 @@ def _one_request_command(it):
 
 
 def _answer_inbox(n=None, text=None):
-    from . import ideas, review
+    from . import ideas, review, typedyes
     try:
+        if n is not None and typedyes.answer(n) is not None:
+            return
         review.answer_inbox(n, text=text, index=n is None)
     except (review.Refused, ideas.Refused) as ex:
         review.say_error(f"fk inbox: {ex}")

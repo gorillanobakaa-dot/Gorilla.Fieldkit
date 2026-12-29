@@ -1148,6 +1148,12 @@ procedures:
       - {id: W1, does: "Let the keeper fetch the kept logs of the run the job names, because a job has no GitHub sign-in and a note to a reader can wait for days.",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_run_log_for_a_blocked_row.py]}
 
+  - id: half-the-job-places-stay-empty
+    title: "Job places stay empty while open jobs read as waiting for a merge"
+    steps:
+      - {id: H1, does: "Read which request each waiting row names, because a row held by the keeper's own bookkeeping request is work that nobody is doing.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_named_holds.py]}
+
   - id: a-green-change-turns-the-batch-red-on-a-proof-list
     title: "A batch is red on one whole-tree test that the change's own tests never ran (a new proof list)"
     steps:

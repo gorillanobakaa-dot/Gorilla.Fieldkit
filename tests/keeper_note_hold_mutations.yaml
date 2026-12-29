@@ -1,0 +1,14 @@
+# G19.554 the keeper's note never holds a part-done row: each mutation must make tests/test_row_named_holds.py fail
+#   python -m fieldkit mutate --plan tests/keeper_note_hold_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_row_named_holds.py
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["    return path.startswith(\"docs/plan/rows/\") and not _keeper_note(r)", "    return path.startswith(\"docs/plan/rows/\")"]
+  why: the keeper's note holds every part-done row until the note has passed the merge queue
+  tests: tests/test_row_named_holds.py
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["self._rows_named([r for r in rows if not _keeper_note(r)])", "self._rows_named(rows)"]
+  why: the title of the keeper's note names the rows and holds them all the same
+  tests: tests/test_row_named_holds.py
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["    if path.startswith(\"docs/plan/done/\"):\n        return True", "    if path.startswith(\"docs/plan/done/\"):\n        return not _keeper_note(r)"]
+  why: a row the keeper is closing gets a paid job for work that is done
+  tests: tests/test_row_named_holds.py
