@@ -54,3 +54,24 @@ def test_each_project_cookbook_is_counted(tmp_path):
     res = ruleproofs.count_projects(tmp_path)
     assert res == {"fieldkit": [2, ["p/S1"]], "other": [2, ["q/T2"]]}
     assert ruleproofs.main(root=tmp_path) == 3
+
+
+def test_one_lesson_of_each_kind_is_counted_by_its_own_check(tmp_path):
+    """G19.559 step 2: a rule, a cookbook step and a mistake record, each once with a check and once without."""
+    (tmp_path / "fieldkit/method").mkdir(parents=True)
+    (tmp_path / "projects/fieldkit").mkdir(parents=True)
+    (tmp_path / "t.py").write_text("")
+    (tmp_path / "fieldkit/method/dont.yaml").write_text(yaml.dump({"rules": [
+        {"id": "r.proved", "proof": "t.py::test_x"}, {"id": "r.open", "proof": "open: later"},
+        {"id": "r.missing", "proof": "gone.py"}]}))
+    (tmp_path / "fieldkit/method/mistakes.yaml").write_text(yaml.dump({"entries": [
+        {"id": "m.test", "barriers": {"ci_test": "t.py"}}, {"id": "m.hook", "barriers": {"hook": "h"}},
+        {"id": "m.words", "barriers": {"note": "be careful"}}]}))
+    (tmp_path / "projects/fieldkit/cookbook.yaml").write_text(yaml.dump({"procedures": [
+        {"id": "p", "steps": [{"id": "E", "enforced_by": "t.py"}, {"id": "C", "check": "c"},
+                              {"id": "W", "does": "words only"}, {"id": "U", "uses": "p/E"}]}]}))
+    res = ruleproofs.count(tmp_path)
+    assert res["dont"] == [3, ["r.open", "r.missing"]]
+    assert res["mistakes"] == [3, ["m.words"]]
+    assert res["cookbook"] == [3, ["p/W"]]
+    assert ruleproofs.count_projects(tmp_path) == {"fieldkit": [3, ["p/W"]]}

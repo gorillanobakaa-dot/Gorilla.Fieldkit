@@ -16,3 +16,7 @@
   swap: ["    with contextlib.suppress(OSError):\n        mark.unlink()\n    return True", "    return True"]
   why: one merge switches the rest of the row pass off for ever
   tests: tests/test_merge_fills_places.py
+- file: fieldkit/method/train.py
+  swap: ["    keeper.merge_done()                                  # G19.556 step 4", "    pass                                                 # G19.556 step 4"]
+  why: a lone merge by ci-wait asks nobody and the places wait for the timer
+  tests: tests/test_merge_fills_places.py
