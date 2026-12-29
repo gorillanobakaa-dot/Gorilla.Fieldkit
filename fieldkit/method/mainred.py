@@ -315,6 +315,17 @@ def _record_line(r):
             + (f"; other failed machines: {', '.join(recs[1:])}" if recs[1:] else "")]
 
 
+def _kept_line(r):
+    """G19.535 step 5: -> the line that names the kept output of the failed jobs (any workflow, any system), read BEFORE
+    the run log; [] when no job failed or the run is unknown."""
+    run = re.search(r"/actions/runs/(\d+)", r.get("newest_url") or "")
+    if not r.get("failed_jobs") or not run:
+        return []
+    return [f"read the kept output of the failed jobs FIRST, the run log second: gh run download {run.group(1)} "
+            f"--pattern 'output-*' --pattern 'fieldkit-pytest-*' -D FOLDER (one file per script, the whole output; "
+            f"the failed test's name and error stand in it)"]
+
+
 def _failed_line(r):
     """-> the line of the failed jobs, [] when `r` does not carry them (a state that was not read from GitHub)."""
     if "failed_jobs" not in r:
@@ -335,7 +346,7 @@ def describe(r):
     return [f"main: RED since {r['first_red'][:8]} (last green {r['last_green'][:8] or 'not in the last 200 runs'})",
             f"batch: commits {r['last_green'][:8] or '?'}..{r['first_red'][:8]}, {len(r.get('merges') or [])} merge(s)",
             f"broken by one of: {who}", *_bisect_line(r.get("bisect") or {}, later_red(r)), r["url"],
-            *_failed_line(r), *_record_line(r),
+            *_failed_line(r), *_kept_line(r), *_record_line(r),
             *([f"read this one FIRST, the newest red ({r['newest_red'][:8]}); the first red may be repaired already and a "
                f"later merge may be the cause: {r.get('newest_url', '')}"] if later_red(r) else [])]
 
