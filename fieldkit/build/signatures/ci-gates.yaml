@@ -1277,3 +1277,11 @@ signatures:
   source: "main run 2026-12-28 21:20, check e2e-auditbin-fetch-linux: HTTP Error 403: rate limit exceeded after 0 s; row G19.530 step 4"
   cause: "main_red_stop read every failed required check of main as main's own fault, also when the failed log held only the runner's outage."
   fix: "batch._main_outage reads main's failed log with strikes.infra; an outage re-runs the failed jobs and the batch is not stopped (tests/test_batch_main_red.py)."
+
+- id: red-main-kept-output-not-named
+  pattern: "read the kept output of the failed jobs FIRST"
+  whole_log: true
+  gate: tests/test_mainred_record.py
+  source: "G19.535 on 2026-12-29: GitHub gave no run log for a red run three times; the kept file of the failed job was not named in the red line"
+  cause: A red-main report named the run log only, which GitHub can refuse.
+  fix: "mainred._kept_line names the kept output (gh run download RUN --pattern 'output-*') before the run log; tests/test_mainred_record.py holds it."

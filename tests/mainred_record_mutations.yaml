@@ -12,8 +12,8 @@
   why: the report reads the wrong list and never says how to name the failed test
 - file: fieldkit/method/mainred.py
   swap:
-  - '*_failed_line(r), *_record_line(r),'
-  - '*_failed_line(r),'
+  - '*_failed_line(r), *_kept_line(r), *_record_line(r),'
+  - '*_failed_line(r), *_kept_line(r),'
   why: the line is built and never shown in the report
 - file: fieldkit/method/mainred.py
   swap:
