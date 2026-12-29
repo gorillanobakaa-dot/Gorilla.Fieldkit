@@ -594,9 +594,13 @@ class Ports(HookPorts):
         return bool(checks) and all(c.get("status") == "COMPLETED" or c.get("state") in done for c in checks)
 
     def _read_whole(self, g, r):
+        from . import slotfill
+        key = ("whole_rollup", g.slug, r["number"], str(r.get("headRefOid") or ""))   # G19.511: once a round per head
+        if slotfill.round_kept(key) is not None:
+            return slotfill.round_kept(key)
         try:
             whole = g._json("pr", "view", str(r["number"]), "-R", g.slug, "--json", "statusCheckRollup") or {}
-            return whole.get("statusCheckRollup") or []
+            return slotfill.round_keep(key, whole.get("statusCheckRollup") or []) or []
         except Exception:  # noqa: BLE001 - not known: no verdict from a cut list, never green
             return []
 
