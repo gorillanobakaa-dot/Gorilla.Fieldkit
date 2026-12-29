@@ -3116,3 +3116,8 @@ rules:
     cost: "2026-12-29: rule plan_flip failed 15 rounds in three hours and no alarm said so (plan row G19.563)."
     do: "keeper.note_rule_run counts the rounds in a row per rule (state rule_fails); at three one wake rulefail names the rule and the error's first line; a pass sets the count to zero."
     proof: tests/test_g19_563_rule_fails_thrice.py
+  - id: loop.a-prepared-bundle-takes-the-changes-green-before-it-opens
+    dont: "Open a prepared bundle with only the members it was built with while other changes turned green after it was prepared."
+    cost: "2026-12-29 15:20-18:20: 57 changes in 9 bundles, about 6 each; at 18:20 19 green changes stood at the door beside a prepared bundle of 7; one bundle opened with ONE member at 15:29."
+    do: "batch.prepared_for joins the green changes the prepared bundle never tried onto its branch at the moment it is opened (batch._join_late, up to the size limit); one that conflicts is left out and named. `fieldkit ship batch status` says per file how many were left out today."
+    proof: "tests/test_g19_569_late_green_joins.py"
