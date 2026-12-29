@@ -24,6 +24,7 @@ kinds:
   unpriced: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_price_check", how: "a row adds the price"}
   stuck: {ends_by: job, code: "fieldkit.lifecycle.keeper:_stuck_look", how: "repair job for the pull request"}
   died: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_died_restart", how: "died_restart rule"}
+  plan_flip: {ends_by: program, code: "fieldkit.lifecycle.slotfill:rule_plan_flip", how: "a job that calls a row done with no proof on main leaves the row open and skipped for 24 hours (NO_EVIDENCE_S); then the keeper starts one verify job on it by itself"}
   done: {ends_by: program, code: "fieldkit.lifecycle.slotfill:rule_plan_flip", how: "a finished job is marked on its plan row by the keeper, and the after-action draft records it; no line goes to Zero"}
   unhandled: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_wake", how: "headless wake job when old; no line to Zero while the job can start"}
   stalled: {ends_by: job, code: "fieldkit.lifecycle.keeper:rule_wake", how: "headless job when old"}
