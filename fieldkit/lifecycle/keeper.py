@@ -4046,6 +4046,24 @@ def _look_between(p, cfg, st, ctx):
     slotfill.round_changed(ctx["actions"][had:])         # G19.132: the batch rule changed something, or broke halfway
 
 
+RULE_FAIL_WAKE = 3
+
+
+def note_rule_run(st, ctx, name, error):
+    """G19.563: count the rounds in a row a rule ended with "rule failed". At RULE_FAIL_WAKE one wake says it, with the
+    rule's name and the error's first line; the fourth and later rounds say nothing more; the first pass sets it to 0.
+    (2026-12-29: rule plan_flip failed 15 rounds in three hours and no alarm said so.)"""
+    fails = st.setdefault("rule_fails", {})
+    if not error:
+        fails.pop(name, None)
+        return
+    fails[name] = n = fails.get(name, 0) + 1
+    if n == RULE_FAIL_WAKE:
+        ctx["wake"].append({"key": f"rulefail:{name}:{ctx.get('stamp', n)}", "state": "FAILED",
+                            "line": f"keeper rule {name} failed {n} rounds in a row: {error.splitlines()[0]}",
+                            "next": f"read the rule's error (fieldkit keeper status), then repair keeper.rule_{name}"})
+
+
 def tick(p=None, cfg=None, now=None, dry=False):
     from . import slotfill as _sf0
     _sf0.round_begin()
@@ -4128,6 +4146,7 @@ def _tick(p=None, cfg=None, now=None, dry=False):
                 continue
             mark("between")
             cpu0, wall0, had = time.process_time(), time.monotonic(), len(ctx["actions"])
+            failed = ""
             try:
                 new = fn(p, rc, st, ctx)
                 ctx["actions"] += new
@@ -4136,6 +4155,8 @@ def _tick(p=None, cfg=None, now=None, dry=False):
                 _refill_after_flip(name, new, p, cfg, st, ctx)
             except Exception as e:  # noqa: BLE001 - one broken rule never stops the others
                 ctx["actions"].append(_act(name, name, f"rule failed: {type(e).__name__}: {str(e)[:140]}", False))
+                failed = f"{type(e).__name__}: {str(e)[:140]}"
+            note_rule_run(st, ctx, name, failed)
             _sf.round_changed(ctx["actions"][had:])      # G19.132: it did something, or broke halfway: GitHub is asked again
             used = time.process_time() - cpu0
             mark(name)

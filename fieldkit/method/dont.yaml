@@ -3096,3 +3096,8 @@ rules:
     cost: "2026-12-29: 400+ rules; a push refusal named a gate and a fix but never the rule behind it (plan row G19.562)."
     do: "mistakes.rule_at(text) gives `RULE id: do line` for the rule that names the file or command; the push refusal (shippreflight) and the tool router's refusal append it."
     proof: tests/test_g19_562_rule_at_action.py
+  - id: loop.a-rule-that-fails-round-after-round-is-said
+    dont: "Catch the error of a keeper rule, write one action line, and let the same rule fail every round with nobody told."
+    cost: "2026-12-29: rule plan_flip failed 15 rounds in three hours and no alarm said so (plan row G19.563)."
+    do: "keeper.note_rule_run counts the rounds in a row per rule (state rule_fails); at three one wake rulefail names the rule and the error's first line; a pass sets the count to zero."
+    proof: tests/test_g19_563_rule_fails_thrice.py

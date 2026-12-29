@@ -1217,3 +1217,8 @@ procedures:
     steps:
       - {id: H1, does: "Read the HOLD line (who set it, since when); a hold whose setting session is gone lifts itself on proof (brevity.setter_gone), a live one stays until Zero or the owner runs `fieldkit brevity resume`; a model never lifts it on its own.",
          run: "fieldkit ship status", check: "fieldkit ship status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_brevity.py]}
+  - id: a-keeper-rule-fails-round-after-round
+    title: "A keeper rule ended with rule failed for many rounds and no alarm said so"
+    steps:
+      - {id: F1, does: "Read state rule_fails in `fieldkit keeper status` (rounds in a row per rule) and the wake line rulefail that names the rule and the error's first line; repair the rule's code, the count restarts at its first passing round (keeper.note_rule_run).",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_563_rule_fails_thrice.py]}
