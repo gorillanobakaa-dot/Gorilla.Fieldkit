@@ -3419,23 +3419,31 @@ def rule_notice_pairs(p, cfg, st, ctx):
     The merged pull requests come from the kept copy (prmirror, cfg slug); the open and ended jobs from Zero's anchor
     ledger; the rows from the row files. Each pair found opens its mistake record once (notice.record)."""
     from ..method import notice
-    from ..zero import anchor
-    from . import prmirror
     from ..core.rulesroot import rules_root
-    root = rules_root(Path(__file__).resolve().parents[2])
-    rows = notice.rows_of(root)
     slug = str(cfg.get("slug") or "")
     if not slug:
         return [_act("notice_pairs", "slug", "no slug in keeper.yaml: merged-pull-request pairs not read", False)]
-    copy = (prmirror.load(prmirror.path()).get(slug) or {}).get("prs") or {}
-    merged = {int(k) for k, r in copy.items() if str(r.get("state") or "").upper() == "MERGED"}
-    data = anchor.load()
-    jobs = data.get("job") or {}
-    ended = [k for k, v in jobs.items() if str(v.get("state") or "").split(" ")[0].rstrip(":;,.").lower() in anchor.ENDED]
-    open_ids = list(anchor.open_jobs(anchor.jobs(data, {})).keys())
-    found = notice.merged_waiting(rows, merged) + notice.job_closed_open(open_ids, ended)
+    found = _notice_findings(notice.rows_of(rules_root(Path(__file__).resolve().parents[2])), _merged_in_copy(slug))
     opened = notice.record(found)
     return [_act("notice_pairs", f["id"], f["what_happened"], False) for f in found if f["id"] in opened]
+
+
+def _merged_in_copy(slug):
+    """Pull request numbers the kept copy of `slug` says are MERGED (no question to GitHub)."""
+    from . import prmirror
+    copy = (prmirror.load(prmirror.path()).get(slug) or {}).get("prs") or {}
+    return {int(k) for k, r in copy.items() if str(r.get("state") or "").upper() == "MERGED"}
+
+
+def _notice_findings(rows, merged):
+    """The two pair kinds, from the row states, the merged set and Zero's anchor ledger."""
+    from ..method import notice
+    from ..zero import anchor
+    data = anchor.load()
+    ended = [k for k, v in (data.get("job") or {}).items()
+             if str(v.get("state") or "").split(" ")[0].rstrip(":;,.").lower() in anchor.ENDED]
+    open_ids = list(anchor.open_jobs(anchor.jobs(data, {})).keys())
+    return notice.merged_waiting(rows, merged) + notice.job_closed_open(open_ids, ended)
 
 
 def rule_approved_stale(p, cfg, st, ctx):
