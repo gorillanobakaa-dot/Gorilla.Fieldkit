@@ -1345,14 +1345,14 @@ def _red_ahead(gh, hit):
     return bool(hit and hit.get("head") and hasattr(gh, "ci_state") and gh.ci_state(hit["head"])[0] == "red")
 
 
-def _member_pushed(gh, hit):
-    """True when a member of a batch built ahead has another head on GitHub now than the one the batch holds."""
+def _unless_pushed(gh, hit):
+    """-> the batch built ahead, or None (closed) when a member has another head on GitHub now than the batch holds."""
     moved = [m for m in (hit or {}).get("members") or []
              if m.get("head") and (gh.pr(m["pr"]) or {}).get("headRefOid") not in (None, m["head"])]
     if moved:
         gh.close(hit["ahead_pr"], "Closed by the merge train: a member was pushed again since this batch was built "
                                   "ahead. Its members go into a new batch at their new heads.")
-    return bool(moved)
+    return None if moved else hit
 
 
 def built_ahead(gh, ahead, group, mk, base="main"):
@@ -1360,12 +1360,12 @@ def built_ahead(gh, ahead, group, mk, base="main"):
     else a new build. Main moved: the batch built ahead may conflict with it and was tested without it, so it is
     closed and built again (a head that cannot be read counts as moved). One that holds some of these members with
     others is closed too."""
-    hit = ahead.pop(_key(group), None)
+    hit = _unless_pushed(gh, ahead.pop(_key(group), None))     # G19.507 step 5: a pushed member: build at its new head
     now = _base_head(gh, base)
-    if _member_pushed(gh, hit):
-        return mk(group)                      # G19.507 step 5: the new head is taken in the next round at once
-    if _red_ahead(gh, hit) or (hit and now and now == hit["base_was"]):
-        return hit            # G19.507 step 3: its red run is the verdict (main moving cannot turn it green): no second run
+    if hit and now and hit["base_was"] == now:
+        return hit
+    if _red_ahead(gh, hit):
+        return hit             # G19.507 step 3: its red run is the verdict (main moving cannot turn it green): no second run
     mine = set(_key(group))
     for b in [hit] + [ahead.pop(k) for k in [k for k, b in ahead.items() if b and mine & set(k)]]:
         if b:
