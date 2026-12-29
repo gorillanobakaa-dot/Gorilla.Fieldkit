@@ -142,7 +142,7 @@ def test_htmltext_drops_script_style_and_keeps_links():
 # -- chromium -------------------------------------------------------------------------------------------------
 class FakeProc:
     def __init__(self, out=b"", err=b"", code=0, hang=False):
-        self.out, self.err, self.returncode, self.hang, self.killed, self.pid = out, err, code, hang, False, 4242
+        self.out, self.err, self.returncode, self.hang, self.killed, self.pid = out, err, code, hang, False, 2_000_000_001
         self.stuck = hang
 
     def communicate(self, timeout=None):

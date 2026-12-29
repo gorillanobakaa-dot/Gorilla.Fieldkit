@@ -423,8 +423,8 @@ def _skills(call, event, ctx):
                 line = ondemand.drift_line()
                 if line:
                     return (ctx + "\n" if ctx else "") + line
-    except Exception:
-        pass
+    except Exception as e:  # noqa: BLE001 - fail open, but leave one line (G19.570 item 709)
+        note_failure("room._skills", e)
     return ctx
 
 
@@ -436,8 +436,8 @@ def _rotate(call, event, ctx):
         line = rotate.hook_line(call, event)
         if line:
             return (ctx + "\n" if ctx else "") + line
-    except Exception:
-        pass
+    except Exception as e:  # noqa: BLE001 - fail open, but leave one line (G19.570 item 709)
+        note_failure("room._rotate", e)
     return ctx
 
 
@@ -452,8 +452,8 @@ def _goalcost(call, event):
         if line:
             call["_goal_warning"] = line
             return line
-    except Exception:
-        pass
+    except Exception as e:  # noqa: BLE001 - fail open, but leave one line (G19.570 item 709)
+        note_failure("room._goalcost", e)
     return ""
 
 def _agentmodels(call, event, ctx):
@@ -466,8 +466,8 @@ def _agentmodels(call, event, ctx):
         line = agent_models.hook_line(call, event)
         if line:
             return (ctx + "\n" if ctx else "") + line
-    except Exception:
-        pass
+    except Exception as e:  # noqa: BLE001 - fail open, but leave one line (G19.570 item 709)
+        note_failure("room._agentmodels", e)
     return ctx
 
 
@@ -483,8 +483,8 @@ def _primer(call, event, ctx):
                     else front.relevant(str(call.get("prompt") or ""), names))
             if line:
                 return (ctx + "\n" if ctx else "") + line
-    except Exception:
-        pass
+    except Exception as e:  # noqa: BLE001 - fail open, but leave one line (G19.570 item 709)
+        note_failure("room._primer", e)
     return ctx
 
 
@@ -497,8 +497,8 @@ def _installed(call, event, ctx):
         line = installed.hook_line(call, event)
         if line:
             return (ctx + "\n" if ctx else "") + line
-    except Exception:
-        pass
+    except Exception as e:  # noqa: BLE001 - fail open, but leave one line (G19.570 item 709)
+        note_failure("room._installed", e)
     return ctx
 
 
@@ -510,8 +510,8 @@ def _net(call, event, ctx):
         line = net.hook_line(call, event)
         if line:
             return (ctx + "\n" if ctx else "") + line
-    except Exception:
-        pass
+    except Exception as e:  # noqa: BLE001 - fail open, but leave one line (G19.570 item 709)
+        note_failure("room._net", e)
     return ctx
 
 
@@ -525,8 +525,8 @@ def _plan(call, event, ctx):
         line = plan.line(live=False)
         if line:
             return (ctx + "\n" if ctx else "") + line
-    except Exception:
-        pass
+    except Exception as e:  # noqa: BLE001 - fail open, but leave one line (G19.570 item 709)
+        note_failure("room._plan", e)
     return ctx
 
 
@@ -671,8 +671,8 @@ def _ideas(call, event, ctx):
         t = ideas.hook_text(call.get("session_id"))
         if t:
             return (ctx + "\n" if ctx else "") + t
-    except Exception:
-        pass
+    except Exception as e:  # noqa: BLE001 - fail open, but leave one line (G19.570 item 709)
+        note_failure("room._ideas", e)
     return ctx
 
 
@@ -685,8 +685,8 @@ def _refusals(call, event, ctx):
         t = refusals.hook_text()
         if t:
             return (ctx + "\n" if ctx else "") + t
-    except Exception:
-        pass
+    except Exception as e:  # noqa: BLE001 - fail open, but leave one line (G19.570 item 709)
+        note_failure("room._refusals", e)
     return ctx
 
 
@@ -700,8 +700,8 @@ def _workflows(call, event, ctx):
         t = workflows.offer_line(call.get("prompt") or "")
         if t:
             return (ctx + chr(10) if ctx else "") + t
-    except Exception:
-        pass
+    except Exception as e:  # noqa: BLE001 - fail open, but leave one line (G19.570 item 709)
+        note_failure("room._workflows", e)
     return ctx
 
 
@@ -772,8 +772,8 @@ def _context(call, event):
         try:
             from ..mandate import upkeep
             ctx = upkeep.session_warning(call.get("session_id")) or ""
-        except Exception:
-            pass
+        except Exception as e:  # noqa: BLE001 - fail open, but leave one line (G19.570 item 709)
+            note_failure("room._context", e)
     ctx = _mode(call, event, ctx)
     ctx = _hog(call, event, ctx)
     ctx = _skills(call, event, ctx)
@@ -797,8 +797,8 @@ def _context(call, event):
         out = rules_song.apply_cap(out, "SessionStart" if first else event, session=sid)
         if out:
             rules_song.record(event, len(out.encode("utf-8")), call.get("session_id"))
-    except Exception:
-        pass
+    except Exception as e:  # noqa: BLE001 - fail open, but leave one line (G19.570 item 709)
+        note_failure("room._context", e)
     return out
 
 
@@ -888,8 +888,8 @@ def hook(stdin=None, agent=None):
             if call.get("_goal_warning"):
                 out["systemMessage"] = call["_goal_warning"]       # the person reads it too
             print(json.dumps(out))
-    except Exception:
-        pass
+    except Exception as e:  # noqa: BLE001 - fail open, but leave one line (G19.570 item 709)
+        note_failure("room.hook", e)
     return 0
 
 
