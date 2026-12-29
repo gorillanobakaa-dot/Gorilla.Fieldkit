@@ -2986,6 +2986,11 @@ rules:
     cost: "2026-12-29 10:51: batch PR 4381 (three plan rows) was called green by the plan-only rule on a red test check, GitHub refused the merge, the batch was closed and built again, 17 minutes of tests thrown away with 14 green changes waiting."
     do: "train._plan_only_state compares the red checks with the required ones (gh.required_checks); a required one red ends the wait unproven, and the merge train re-runs the failed jobs once and merges on their green."
     proof: "tests/plan_only_required_mutations.yaml"
+  - id: loop.one-list-question-never-fails-the-whole-rule
+    dont: "Put many records into one GitHub question without counting what GitHub allows, or let its refusal end the rule that asked."
+    cost: "2026-12-29 08:40 to 11:46: the keeper asked for 150 finished pull requests with their commits in one call, GitHub refused it (500,000 nodes allowed, 50 already ask for 505,050), the row pass failed 15 times, 20 rows merged up to seven hours before stood as waiting for the merge and 6 of 8 job places were empty."
+    do: "keeper.Ports.CLOSED_LIST times GH_NODES_A_REQUEST stays under GH_NODES_MAX (a test holds it), and _closed_list answers a refusal with no list, so each number is asked alone."
+    proof: "tests/keeper_round_cost_mutations.yaml"
   - id: ci.every-test-job-keeps-its-output
     dont: "Send a test to a GitHub machine that prints only to GitHub's run log, or save its files only when it passed."
     cost: "2026-12-29: about 240 test jobs kept nothing after a failure; GitHub refused the run log of a red main three times and the failed test had no name for an hour. The saving step existed since 2026-12-13, on the Windows test job alone."
