@@ -1,0 +1,13 @@
+# G19.535 step 1: the one standard for kept test output, as data. Every workflow that runs tests is named here.
+# kept: yes = a failed job already uploads its own file (artifact `name`); no = it relies on GitHub's run log alone
+# (the upload step needs the owner's yes for the workflow file, row G19.535 step 3).
+# name tokens: OS = runner.os, JOB = job or shard, ATTEMPT = github.run_attempt.
+workflows:
+  tests.yml: {kept: yes, folder: "${{ runner.temp }}", name: "shard-log-OS-JOB-attempt-ATTEMPT"}
+  proofs.yml: {kept: yes, folder: ".ci-proof", name: "proof-log-OS-JOB-attempt-ATTEMPT"}
+  e2e.yml: {kept: no, folder: ".ci-e2e", name: "e2e-log-OS-JOB-attempt-ATTEMPT"}
+  e2e-l15.yml: {kept: no, folder: ".ci-e2e", name: "e2e-log-OS-JOB-attempt-ATTEMPT"}
+  release.yml: {kept: no, folder: ".ci-e2e", name: "release-log-OS-JOB-attempt-ATTEMPT"}
+  flaky-repeat.yml: {kept: no, folder: ".ci-e2e", name: "flaky-log-OS-JOB-attempt-ATTEMPT"}
+  covmap.yml: {kept: no, folder: ".ci-e2e", name: "covmap-log-OS-JOB-attempt-ATTEMPT"}
+  budget-4gb.yml: {kept: no, folder: ".ci-e2e", name: "budget-log-OS-JOB-attempt-ATTEMPT"}

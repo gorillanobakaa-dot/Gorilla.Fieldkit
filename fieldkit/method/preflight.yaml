@@ -615,6 +615,7 @@ file_only_reasons:
   test_g19_304_snapshot.py: "reads one workflow file for the snapshot step: a red or green word, no run; it takes under a second in CI and a gate would repeat it"
   test_g19_304_job_limits.py: "reads e2e.yml and one data file for the source of each job limit; a missing source misleads and stops nothing, and the test runs in under a second in CI"
   test_wakes.py: "reads two lifecycle sources and wakes.yaml, one second in CI; a new wake kind is added in the same change as its line in wakes.yaml, a gate would repeat the test"
+  test_ci_kept_logs_standard.py: "reads kept_logs.yaml and the workflow names (G19.535 step 1); a missing line misleads and stops nothing, runs in under a second in CI; the push gate that refuses an unkept test job is step 4 of the row"
   test_g19_327_pip_cache.py: "reads two workflow files for a cache line; a missing line only slows CI and the test runs in under a second in CI"
   test_g19_330_cost_numbers.py: "reads three source files for the words beside each cost number; a missing note misleads and stops nothing, and the test runs in under a second in CI"
   test_g19_279_fallbacks.py: "reads four workflow and script files for the warning line text; the workflow-files gate already reads those files and the test runs in under a second in CI"
