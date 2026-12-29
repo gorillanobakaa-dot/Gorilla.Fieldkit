@@ -1454,19 +1454,29 @@ def _fresh_looks(p, ctx, exhausted, rows, waits, want, acts=None):
             continue
         main_new = _main_moved(mine, head)
         if mine.get("looked") == mark and not main_new:
-            rows[r["row"]] = {**mine, "look_head": mine.get("look_head") or head}
-            waits[r["row"]] = (f"tried {mine.get('tries', MAX_TRIES)} times; main has not changed since; "
-                               "next look when main moves")
-            continue
-        if main_new:
-            mine = {**mine, "looked": None}           # main moved: a fresh look though the text is the same
-        if mine.get("looked") != mark and _still_free(p, ctx, [r], rows, waits):
-            rows[r["row"]] = {**mine, "tries": 0, "reset_at": ctx["now"], "looked": mark, "look_head": head,
-                              "reset_why": "a slot was idle and every try of this row was used: a fresh look"}
+            _waits_unchanged(r, mine, head, rows, waits)
+        elif _restart(p, ctx, r, mine, (mark, head, main_new), rows, waits):
             out.append(r)
             if main_new and acts is not None:
                 acts.append(_again_act(r["row"], mine["look_head"], head))
     return out
+
+
+def _waits_unchanged(r, mine, head, rows, waits):
+    """Nothing changed since the last try: no try is burnt; the head is recorded once and the reason says so."""
+    rows[r["row"]] = {**mine, "look_head": mine.get("look_head") or head}
+    waits[r["row"]] = f"tried {mine.get('tries', MAX_TRIES)} times; main has not changed since; next look when main moves"
+
+
+def _restart(p, ctx, r, mine, seen, rows, waits):
+    mark, head, main_new = seen
+    if main_new:
+        mine = {**mine, "looked": None}               # main moved: a fresh look though the text is the same
+    if mine.get("looked") != mark and _still_free(p, ctx, [r], rows, waits):
+        rows[r["row"]] = {**mine, "tries": 0, "reset_at": ctx["now"], "looked": mark, "look_head": head,
+                          "reset_why": "a slot was idle and every try of this row was used: a fresh look"}
+        return True
+    return False
 
 
 def _again_act(row, old, new):
