@@ -287,3 +287,8 @@
 - file: fieldkit/hog/probe.py
   swap: ['{"win32": _pages_input}', '{"win32": _swapped}']
   why: Windows has no paging rate, so a computer that thrashes is not seen
+- file: fieldkit/hog/probe.py
+  swap:
+  - "import urllib.parse\n"
+  - "import urllib.parse\nimport urllib.request\n"
+  why: every look at the heat loads 4 MB of network code

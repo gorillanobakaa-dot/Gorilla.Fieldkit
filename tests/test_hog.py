@@ -251,6 +251,22 @@ def test_ollama_not_asked_when_not_running(cfg):
     assert probe.ollama([{"name": "x.exe"}], cfg, opener=boom)["models"] == []
 
 
+def test_a_look_at_the_heat_brings_no_network_modules():
+    """2026-12-30: each look of the keeper at the temperature loaded ssl, http and email, 4 MB, for a question it never asked."""
+    code = "import sys, fieldkit.hog.probe; print([m for m in ('ssl', 'http.client', 'email.parser') if m in sys.modules])"
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    assert r.stdout.strip() == "[]", r.stdout + r.stderr
+
+
+def test_ollama_is_asked_through_the_usual_door_when_none_is_given(cfg, monkeypatch):
+    import io
+    import urllib.request
+    asked = []
+    monkeypatch.setattr(urllib.request, "urlopen", lambda url, timeout=0: asked.append(url) or io.BytesIO(b'{"models": [{"name": "m"}]}'))
+    got = probe.ollama([{"name": "ollama.exe"}], cfg)
+    assert got["ok"] and got["models"][0]["name"] == "m" and asked[0].endswith("/api/ps")
+
+
 # ---- leaks / cpu -------------------------------------------------------------------------------------------------
 def _hist(rss_gb, step_min=5, cpu=None, pid=7):
     out = []
