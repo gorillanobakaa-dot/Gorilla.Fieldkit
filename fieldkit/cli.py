@@ -4340,8 +4340,9 @@ def main(argv=None):
 def _polite(args):
     """Background and scanning verbs run at below-normal priority; in a person's window, closing it ends every
     program it started (core/lowprio.py, heat emergency 2026-12-11)."""
-    from .core import lowprio
+    from .core import ceiling, lowprio
     lowprio.lower_for(args)
+    ceiling.hold_for(args)
     if sys.stdin and sys.stdin.isatty():
         lowprio.kill_on_close()
 

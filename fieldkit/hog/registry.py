@@ -296,9 +296,9 @@ def count_children():
     Windows: this process joins a job object of its own, which only counts (no limit, nothing is killed when it
     closes); the system adds up every process below it, the ones that already ended too. Linux and macOS: the system
     keeps that sum for a process by itself (os.times). -> True when the count is exact. Never raises."""
-    if sys.platform != "win32":
-        return True
-    if _KIDS["job"]:
+    from ..core import ceiling
+    ceiling.hold_loop()                             # a loop is background work; BEFORE its own group, which goes inside this one
+    if sys.platform != "win32" or _KIDS["job"]:
         return True
     try:
         import ctypes

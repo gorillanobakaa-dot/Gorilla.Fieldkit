@@ -25,3 +25,10 @@ verbs:
 # and a job start 40-68 s instead of 8 (measured 2026-12-23, row G18.111).
 foreman:
   - keeper
+# Background work under a hard ceiling (core/ceiling.py): with everything it starts it never takes more than a fifth of the
+# whole processor, so two slow cores stay cool. Every `--scheduled` command and every loop that counts its cost is held too.
+held:
+  - ship push
+  - ship commit
+  - ship preflight
+  - ship update

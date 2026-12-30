@@ -96,9 +96,10 @@ BREAKAWAY = 0x01000000                # CREATE_BREAKAWAY_FROM_JOB
 
 
 def _counted() -> bool:
-    """True in a loop that counts what its children cost (fieldkit/hog/registry.py count_children, Windows)."""
-    reg = sys.modules.get("fieldkit.hog.registry")
-    return bool(reg and reg._KIDS.get("job"))
+    """True in a loop that counts what its children cost (fieldkit/hog/registry.py count_children, Windows), and
+    in work under the processor ceiling (fieldkit/core/ceiling.py): a program that outlives either must leave its group."""
+    reg, top = sys.modules.get("fieldkit.hog.registry"), sys.modules.get("fieldkit.core.ceiling")
+    return bool(reg and reg._KIDS.get("job") or top and top.on())
 
 
 def _leaves(kw: dict, low: bool, counted: bool) -> dict:
