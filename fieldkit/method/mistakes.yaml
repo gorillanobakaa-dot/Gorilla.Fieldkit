@@ -1034,12 +1034,12 @@ entries:
   - id: loop.a-round-starts-hundreds-of-small-programs
     seen:
     - '2026-12-29 21:59 5174 programs in 5 minutes on the owner laptop; keeper tick 501 programs, merge queue 227, plan flip shipment 361'
-    what_happened: 'a keeper round started one schtasks per timer (22)'
+    what_happened: 'each part of a round asked for each thing alone: 21 schtasks for nine timers, git once per job folder, gh once per request, and a full rebuild of the copy fk runs after updates that brought only plan rows. The first repair counted one function and not the rule, called it 22 to 1, and its one table cost more CPU-seconds than the many programs'
     cost: 'the laptop froze; the owner could not take a screenshot'
     rule_that_existed: 'loop.one-round-asks-github-once (lists only, not the login or the timers)'
     why_it_was_skipped: check-after-cost
     barriers:
-      in_command: 'zero.schedule.failing reads one table'
+      in_command: 'zero.schedule.timer_texts is one cheap listing for the whole timer rule; core.installed.commit_of reads git files; batch.now_of asks for many requests at once; core.editable rebuilds only when the files of the copy changed'
       hook: 'n/a: no hook is involved'
       fail_fast: 'n/a: nothing is refused'
       ci_test: 'tests/test_g19_132_one_round_asks_once.py'

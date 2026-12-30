@@ -446,7 +446,7 @@ def worker_choice(now=None):
     except Exception:
         pass
     pol = _read_json(policy_path()) or _read_json(TEMPLATE) or {}
-    return {"model": pol.get("default_worker") or "claude-sonnet-5-5", "helper": pol.get("helper") or "claude-haiku-5-5",
+    return {"model": pol.get("default_worker") or "claude-sonnet-5-6", "helper": pol.get("helper") or "claude-haiku-5-5",
             "source": "policy default"}
 
 

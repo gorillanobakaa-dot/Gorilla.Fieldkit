@@ -84,11 +84,17 @@ def identity(repo="."):
 
 
 def rev(repo, ref):
+    from ..core import installed
+    if known := installed.commit_of(repo, ref):          # G19.132: git's own files, read now; anything else asks git
+        return known
     r = _git(repo, "rev-parse", "--verify", "--quiet", ref, check=False)
     return r.stdout.strip() or None
 
 
 def common_dir(repo):
+    from ..core import installed
+    if known := installed.common_of(repo):               # every line of the train's journal asked git for this folder
+        return known
     return Path(_git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir").strip())
 
 

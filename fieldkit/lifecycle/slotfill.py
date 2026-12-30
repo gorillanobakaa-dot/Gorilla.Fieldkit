@@ -26,6 +26,7 @@ import functools
 import json
 import re
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -1078,6 +1079,18 @@ def round_keep(key, value):
     if _ROUND is not None and value:
         _ROUND[key] = value
     return value
+
+
+_ORIGIN = threading.Lock()                # job_truth asks for several jobs at once
+
+
+def origin_url(repo, ask):
+    """-> the address of `repo`'s origin, `ask()`ed once per REPOSITORY per round: every work folder of one clone has the
+    same one (G19.132: `git remote get-url` ran 7 to 18 times a round, once per job folder). No round, no kept answer."""
+    from ..core import installed
+    key = ("origin", str(installed.common_of(repo) or repo))
+    with _ORIGIN:
+        return round_kept(key) or round_keep(key, ask())
 
 
 def round_forget(name):
