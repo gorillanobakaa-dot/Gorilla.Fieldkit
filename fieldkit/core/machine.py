@@ -95,12 +95,11 @@ def _linux(root="/sys/block"):
     return disks, "unknown"
 
 
-def _darwin(run=None):
+def _darwin():
     """-> (disks, ram_type) of a Mac: `diskutil info /` and `system_profiler SPMemoryDataType`, once in its life."""
     from .. import proc
-    run = run or proc.run
-    disk = run(["diskutil", "info", "/"], capture_output=True, text=True).stdout or ""
-    mem = run(["system_profiler", "SPMemoryDataType"], capture_output=True, text=True).stdout or ""
+    disk = proc.run(["diskutil", "info", "/"], capture_output=True, text=True).stdout or ""
+    mem = proc.run(["system_profiler", "SPMemoryDataType"], capture_output=True, text=True).stdout or ""
     solid = re.search(r"Solid State:\s*(Yes|No)", disk)
     bus = re.search(r"Protocol:\s*(.+)", disk)
     fast = bool(bus and re.search(r"PCI|Apple Fabric|NVMe", bus[1]))
@@ -118,11 +117,13 @@ def cpu_name(platform=None):
             with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as k:
                 return str(winreg.QueryValueEx(k, "ProcessorNameString")[0]).strip()
         if platform == "darwin":
-            from .. import proc
-            return proc.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip()
+            import ctypes
+            out, size = ctypes.create_string_buffer(256), ctypes.c_size_t(256)
+            bad = ctypes.CDLL(None).sysctlbyname(b"machdep.cpu.brand_string", out, ctypes.byref(size), None, 0)
+            return "" if bad else out.value.decode("ascii", "replace").strip()
         said = re.search(r"^model name\s*:\s*(.+)$", Path("/proc/cpuinfo").read_text(encoding="utf-8"), re.M)
         return said[1].strip() if said else ""
-    except (OSError, ImportError):
+    except (OSError, ImportError, AttributeError):
         return ""
 
 
@@ -205,12 +206,17 @@ def again(where=None, measure=measure):
     return prof
 
 
+def _slow_part(prof):
+    """True when the processor is of OLD_YEAR or before, or the disk writes under SLOW_MB_S; not read is not slow."""
+    year, speed = prof.get("cpu_year"), prof.get("disk_mb_s")
+    return bool(year and year <= OLD_YEAR) or bool(speed and speed < SLOW_MB_S)
+
+
 def klass(prof):
     """-> "old" | "modern". Old: a spinning, unknown or very slow disk, four threads or fewer, 4 GiB or less, or a
     processor of 2012 or before: the laptop the project is for. One of them is enough: the weakest part rules."""
     disks = prof.get("disks") or ["unknown"]
-    slow = any(d in ("hdd", "unknown") for d in disks) or (prof.get("disk_mb_s") or SLOW_MB_S) < SLOW_MB_S \
-        or (prof.get("cpu_year") or OLD_YEAR + 1) <= OLD_YEAR
+    slow = any([_slow_part(prof), *(d in ("hdd", "unknown") for d in disks)])
     small = int(prof.get("threads") or 1) <= OLD_THREADS or float(prof.get("ram_gib") or 0) <= OLD_RAM_GIB
     return "old" if slow or small else "modern"
 

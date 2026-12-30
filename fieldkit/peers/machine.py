@@ -423,6 +423,8 @@ def main(argv=None):
     if argv[:1] == ["reach"]:
         from . import household
         return household.main(argv[1:])
+    if argv[:1] in (["show"], ["again"]):
+        return profile_main(argv[0], "--json" in argv)
     ap = argparse.ArgumentParser(prog="fieldkit machine", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["name", "list", "reach", "hook", "show", "again"],
@@ -432,8 +434,6 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.action == "hook":
         return hook()
-    if a.action in ("show", "again"):
-        return profile_main(a.action, a.json)
     if a.action == "name":
         r = name()
         print(json.dumps(r, indent=1, ensure_ascii=False) if a.json else

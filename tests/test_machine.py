@@ -102,9 +102,11 @@ def test_an_old_processor_or_a_very_slow_disk_makes_the_old_class():
     ("Solid State:   Yes\n Protocol:  PCI-Express", "Type: LPDDR4X", (["nvme"], "LPDDR4X")),
     ("Protocol: SATA\n Solid State:  Yes", "Type: DDR3", (["ssd"], "DDR3")),
     ("Protocol: SATA\n Solid State:  No", "Type: DDR2", (["hdd"], "DDR2")), ("", "", (["unknown"], "unknown"))])
-def test_a_mac_says_its_disk_and_memory(disk, mem, want):
+def test_a_mac_says_its_disk_and_memory(monkeypatch, disk, mem, want):
     from types import SimpleNamespace
-    assert machine._darwin(lambda argv, **kw: SimpleNamespace(stdout=disk if argv[0] == "diskutil" else mem)) == want
+    from fieldkit import proc
+    monkeypatch.setattr(proc, "run", lambda argv, **kw: SimpleNamespace(stdout=disk if argv[0] == "diskutil" else mem))
+    assert machine._darwin() == want
 
 
 def test_the_disk_is_timed_and_leaves_no_file(tmp_path):

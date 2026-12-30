@@ -1,6 +1,6 @@
 # Proof that tests/test_machine.py can fail for the second half of the machine profile (G19.518 step 1d).
 - file: fieldkit/core/machine.py
-  swap: ["(prof.get(\"cpu_year\") or OLD_YEAR + 1) <= OLD_YEAR", "False"]
+  swap: ["bool(year and year <= OLD_YEAR)", "False"]
   why: a 2011 processor with eight threads is pushed like a new one
   tests: tests/test_machine.py
 - file: fieldkit/core/machine.py
