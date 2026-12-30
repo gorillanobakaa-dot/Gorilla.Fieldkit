@@ -202,7 +202,7 @@ def _in_our_console(kw: dict, args, ours) -> dict:
     2026-12-30, 6 pairs in one shipment. A detached child keeps pythonw. `ours`: there is a console to share and we
     read what the child says."""
     argv = args[0] if ours and args else None
-    if not isinstance(argv, (list, tuple)) or not argv or kw.get("shell") or kw.get("executable"):
+    if kw.get("executable") or kw.get("shell") or not isinstance(argv, (list, tuple)) or not argv:
         return kw
     quiet = str(argv[0])
     shown = nowindow.console_python(quiet)
@@ -214,7 +214,8 @@ def _prepare(kw: dict, args=()) -> dict:
     global started
     started += 1
     _count(args)
-    kw = _told(_zoned(kw, args), args)
+    kw = _zoned(kw, args)
+    kw = _told(kw, args)
     if sys.platform != "win32":
         return kw
     kw = _one_program(kw, args)

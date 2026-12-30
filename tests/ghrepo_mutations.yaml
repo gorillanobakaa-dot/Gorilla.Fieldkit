@@ -1,6 +1,6 @@
 # Proof that tests/test_ghrepo.py can fail (2026-12-30: each gh call started git twice to learn its repository).
 - file: fieldkit/proc.py
-  swap: ["    kw = _told(_zoned(kw, args), args)", "    kw = _zoned(kw, args)"]
+  swap: ["    kw = _told(kw, args)\n", ""]
   why: gh starts git twice at every call again
   tests: tests/test_ghrepo.py
 - file: fieldkit/proc.py
