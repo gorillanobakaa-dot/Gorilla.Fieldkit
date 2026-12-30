@@ -3241,3 +3241,8 @@ rules:
     cost: "2026-12-28: `fieldkit peers link find` probed 10.77.0.2%17, got `getaddrinfo failed` on both ports and told the owner that no door was open; neither port had been tried."
     do: "link_find.reachable adds the card's number only to an IPv6 address; an IPv4 peer is probed as it is, on every system."
     proof: "tests/test_peers_link_find.py"
+  - id: tool.a-kit-packs-the-code-that-runs-never-a-branch-by-name
+    dont: "Let a tool that writes an installer, a kit or a copy name a work branch as its source, or test it only in a made-up repository that has that branch."
+    cost: "2026-12-30: `fieldkit peers link setup --first --usb` packed the branch feat/agent-link, merged and deleted in October; no stick could be written for two months and every test stayed green, because the test made the branch itself."
+    do: "Pack HEAD of the checkout the running copy came from (rulesroot.rules_root), and let the test start the finished kit on a computer with and one without Fieldkit."
+    proof: "tests/test_peers_link_setup.py"

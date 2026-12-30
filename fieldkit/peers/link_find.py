@@ -166,7 +166,8 @@ Hello from the Claude session on the Windows laptop (the other end of the Cat8 c
 linked. Please, when your current work allows it:
 
 1. The owner brings a USB stick with a folder fieldkit-link (SHA256SUMS, fieldkit-agent-link.bundle, setup-linux.sh,
-   link-pair-*.json). Run:   sh <the stick>/fieldkit-link/setup-linux.sh
+   link-pair-*.json). The owner double-clicks START-LINUX.desktop there, or you run:
+   sh <the stick>/fieldkit-link/setup-linux.sh
    It checks every file against SHA256SUMS, adds Fieldkit's agent-link code as a new worktree (it never switches a
    checkout you are using), sets 10.77.0.2/30 on the wired card (no gateway), imports the key, opens ufw/firewalld for
    10.77.0.1 only if one is active, listens on 10.77.0.2:47077, and says hello to the laptop.
