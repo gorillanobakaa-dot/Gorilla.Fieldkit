@@ -68,25 +68,28 @@ def scan(root=None, only=None):
     clock; a stopping VERB is listed whether or not it reads one (pure).
     only: the files a push changed (shippreflight.read_changed); None reads every file."""
     from ..method.shippreflight import product_files
-    root = Path(root or ROOT / "fieldkit")
-    out = {}
-    for f in (sorted(root.rglob("*.py")) if only is None else product_files(root.parent, only)):
-        src = f.read_text(encoding="utf-8", errors="ignore")
-        tree = _tree(src)
-        lines = src.splitlines()
-        rel = f.relative_to(root.parent).as_posix()
-        for fn in ast.walk(tree):
-            if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                continue
-            calls = [n for n in ast.walk(fn) if isinstance(n, ast.Call)]
-            verb = any(_verb(n) for n in calls)
-            if not verb and not any(STOP_CALLS.match(_name(n) or "-") for n in calls):
-                continue
-            body = "\n".join(lines[fn.lineno - 1:fn.end_lineno])
-            words = sorted({m.group(0).strip() for m in CLOCK.finditer(body)})
-            if words or verb:
-                out[f"{rel}:{fn.name}"] = words or ["(verb)"]
+    top, out = Path(root or ROOT / "fieldkit").parent, {}
+    for f in product_files(top, only):
+        rel = f.relative_to(top).as_posix()
+        for name, words in _in_file(f.read_text(encoding="utf-8", errors="ignore")):
+            out[f"{rel}:{name}"] = words
     return out
+
+
+def _in_file(src):
+    """-> (function, its clock words) for each function of one file that stops something."""
+    lines = src.splitlines()
+    for fn in ast.walk(_tree(src)):
+        if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        calls = [n for n in ast.walk(fn) if isinstance(n, ast.Call)]
+        verb = any(_verb(n) for n in calls)
+        if not verb and not any(STOP_CALLS.match(_name(n) or "-") for n in calls):
+            continue
+        body = "\n".join(lines[fn.lineno - 1:fn.end_lineno])
+        words = sorted({m.group(0).strip() for m in CLOCK.finditer(body)})
+        if words or verb:
+            yield fn.name, words or ["(verb)"]
 
 
 def load(path=None):
@@ -170,17 +173,22 @@ def stale_doc(doc=None):
 WHOLE = ("fieldkit/lifecycle/timers.py", "fieldkit/lifecycle/timers.yaml")
 
 
+
+def _asked(argv):
+    """-> the files `--changed LIST` names (the push gate), or None: read every file."""
+    if "--changed" not in argv[:-1]:
+        return None
+    from ..method.shippreflight import read_changed
+    return read_changed(argv[argv.index("--changed") + 1], WHOLE)
+
+
 def main(argv=None):
     a = list(sys.argv[1:] if argv is None else argv)
     as_json = "--json" in a
     a = [x for x in a if x != "--json"]
     verb = a[0] if a else "show"
     if verb == "check":
-        only = None
-        if "--changed" in a[:-1]:                          # the push gate: read the files this push changed
-            from ..method.shippreflight import read_changed
-            only = read_changed(a[a.index("--changed") + 1], WHOLE)
-        f = check(only=only) + stale_doc()
+        f = check(only=_asked(a)) + stale_doc()
         print(json.dumps({"findings": f}) if as_json else "\n".join(f) or "PASS: every stop that reads a clock acts on proof, a run-time limit, a symptom or only reports")
         if f:
             print("NEXT: fieldkit timers   (the inventory); fix the code to act on proof, then add the row")

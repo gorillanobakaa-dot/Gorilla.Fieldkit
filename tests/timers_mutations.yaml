@@ -2,8 +2,8 @@
 #   fieldkit mutate --plan tests/timers_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_timers.py
 - file: fieldkit/lifecycle/timers.py
   swap:
-  - '        f = check() + stale_doc()'
-  - '        f = check()'
+  - '        f = check(only=_asked(a)) + stale_doc()'
+  - '        f = check(only=_asked(a))'
   why: a stale page passes the check here and turns CI red one full run later
 - file: fieldkit/lifecycle/timers.py
   swap: ['DOC.write_text(render(), encoding="utf-8", newline="\n")', 'DOC.write_text(render(), encoding="utf-8")']
