@@ -196,11 +196,12 @@ def _told(kw: dict, args=()) -> dict:
     return ghrepo.told(kw, argv) if isinstance(argv, (list, tuple)) and ghpace.is_gh(argv) else kw
 
 
-def _in_our_console(kw: dict, args=()) -> dict:
+def _in_our_console(kw: dict, args, ours) -> dict:
     """kw of a `pythonw` child whose output we read, started as the python.exe beside it: it then shares our hidden
     console. pythonw never takes its parent's console, so each one made its own (`cmd /c pause` and conhost.exe):
-    2026-12-30, 6 pairs in one shipment. A detached child keeps pythonw."""
-    argv = args[0] if args else None
+    2026-12-30, 6 pairs in one shipment. A detached child keeps pythonw. `ours`: there is a console to share and we
+    read what the child says."""
+    argv = args[0] if ours and args else None
     if not isinstance(argv, (list, tuple)) or not argv or kw.get("shell") or kw.get("executable"):
         return kw
     quiet = str(argv[0])
@@ -229,7 +230,7 @@ def _prepare(kw: dict, args=()) -> dict:
     kw = dict(kw)
     if not shared:
         kw["creationflags"] = flags | CREATE_NO_WINDOW
-    kw = _in_our_console(kw, args) if shared and captured else kw
+    kw = _in_our_console(kw, args, ours=all((shared, captured)))
     if captured and not own and kw.get("stdin") is None and "input" not in kw:
         kw["stdin"] = subprocess.DEVNULL
     return kw

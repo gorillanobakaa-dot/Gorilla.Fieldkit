@@ -4,11 +4,11 @@
   why: gh starts git twice at every call again
   tests: tests/test_ghrepo.py
 - file: fieldkit/proc.py
-  swap: ["_in_our_console(kw, args) if shared and captured else kw", "kw"]
+  swap: ["_in_our_console(kw, args, ours=all((shared, captured)))", "kw"]
   why: every windowless Python helper makes a console of its own
   tests: tests/test_ghrepo.py
 - file: fieldkit/proc.py
-  swap: ["if shared and captured else kw", "if captured else kw"]
+  swap: ["ours=all((shared, captured))", "ours=captured"]
   why: with no console to share, python.exe opens a window
   tests: tests/test_ghrepo.py
 - file: fieldkit/ghrepo.py
@@ -20,6 +20,6 @@
   why: the repository somebody chose is replaced
   tests: tests/test_ghrepo.py
 - file: fieldkit/ghrepo.py
-  swap: ['or a[1] not in NAMED or (len(a) > 2 and not a[2].startswith("-"))', "or True"]
+  swap: ['verb not in NAMED or what[:1] not in ("", "-")', "True"]
   why: a command that works on the local branch loses it
   tests: tests/test_ghrepo.py

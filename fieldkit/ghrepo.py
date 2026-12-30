@@ -24,16 +24,20 @@ _URL = re.compile(r"^\s*url\s*=\s*(\S+)\s*$", re.M)
 _GITHUB = re.compile(r"https://github\.com/([\w.-]+)/([\w.-]+?)(?:\.git)?/?")
 
 
+def _far(noun, verb, what) -> bool:
+    """`gh noun verb what` reads or changes GitHub only; a `pr` verb with no `what` means the local branch."""
+    if verb not in VERBS.get(noun, ()):
+        return False
+    return noun != "pr" or verb not in NAMED or what[:1] not in ("", "-")
+
+
 def asks(argv) -> bool:
     """True for a `gh` command that needs the repository and nothing else of the folder it runs in."""
     a = [str(x) for x in argv[1:]]
     if any(x in LOCAL or x.startswith(("--repo=", "-R=")) for x in a):
         return False
-    if a[:1] == ["api"]:
-        return True
-    if len(a) < 2 or a[1] not in VERBS.get(a[0], ()):
-        return False
-    return a[0] != "pr" or a[1] not in NAMED or (len(a) > 2 and not a[2].startswith("-"))
+    noun, verb, what = (a + ["", "", ""])[:3]
+    return noun == "api" or _far(noun, verb, what)
 
 
 def _config(folder):
