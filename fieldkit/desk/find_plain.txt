@@ -1852,3 +1852,4 @@ command:goals lift|Lets go of one kept goal you no longer want to hold.|Renunț�
 command:goals reached|Says the project goal is reached and files it with today's date.|Spune că scopul proiectului e atins și îl trece cu data de azi.
 command:goals session|Says what this session is for.|Spune pentru ce e această sesiune.
 command:goals show|Shows your goal in three layers and what must stay reached.|Arată scopul tău pe trei niveluri și ce trebuie să rămână atins.
+command:rsi|how does the harness learn from its mistakes|cum învață harness-ul din greșelile lui

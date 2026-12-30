@@ -2612,6 +2612,9 @@ def build_parser():
                          help="parked suggestions: written down while a job runs, never added to the running plan; "
                               "only the owner at a terminal accepts, keeps or forgets (fieldkit ideas list)")
     idp.add_argument("args", nargs=argparse.REMAINDER)
+    rsp = sub.add_parser("rsi", add_help=False,
+                         help="capture and learning as one tree: capture, mistakes, share, floors (fieldkit rsi)")
+    rsp.add_argument("args", nargs=argparse.REMAINDER)
     gop = sub.add_parser("goals", add_help=False,
                          help="this project's own goal in three layers (vision, project, session), what was reached "
                               "and stays as a floor (fieldkit goals show)")
@@ -4763,6 +4766,9 @@ def _main(argv=None):
         from . import ideas
         from .method import projectgoal
         return {"ideas": ideas.main, "goals": projectgoal.main}[args[0]](args[1:])
+    if args[:1] == ["rsi"]:                           # P170: one tree over capture and learning
+        from .method import rsi
+        return rsi.main(args[1:])
     if args[:1] == ["metrics"]:                       # long-horizon proof: how long and how much the harness ran
         from . import metrics
         return metrics.main(args[1:])
