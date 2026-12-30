@@ -1,0 +1,7 @@
+problem: A model forgets the goal of the project, a cost to the goal goes unsaid, and a goal that was reached can fall again unseen.
+without_it: The owner finds out a cap by asking, and every session starts without knowing what the work is for.
+analogy: The line painted on the wall of a workshop that says what the shop is for, and a mark on the door frame for the height that was reached.
+it_term: project goal file with a live reading, a reminder line in the prompt hook, and floors watched by the keeper
+protects_against: Forgetting the goal, parking a finding that caps it, and slipping back under what was reached.
+how_it_works: The project's own file holds the goal (words, number, unit, where the number is read). The keeper writes the live number to one small file; the model gets one line of at most 30 words. A reached goal is kept as a floor and the keeper alarms when the number falls under it.
+limits: It reads a number; it does not choose the goal. A goal with no reader says "not measured yet", never 0.

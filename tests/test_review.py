@@ -236,7 +236,7 @@ def test_inner_names_are_spelled_out_in_plain_words():
 
 def test_a_defect_never_reaches_the_review(env):
     ideas.add("Real suggestion", "owner wants it", root=env, now=NOW)
-    ideas.add("Stop kills the worker", "found broken", source="agent:zero", root=env, now=NOW, defect=True)
+    ideas.add("Stop kills the worker", "found broken", source="agent:zero", root=env, now=NOW, defect=True, costs="nothing-measured test")
     ideas.mark_defect("I-01", root=env)
     assert [e["raw"]["id"] for e in review.entries(env) if e["type"] == "idea"] == []
     ideas.add("Another suggestion", "owner wants it too", root=env, now=NOW)
