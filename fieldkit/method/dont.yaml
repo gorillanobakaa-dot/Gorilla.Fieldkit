@@ -3327,3 +3327,8 @@ rules:
     cost: "2026-12-30: each round of the keeper passed its test, while a list and a draft grew at every one of about 200 rounds a day until a round held 94 MB. The draft of one day was 3 MB."
     do: "Run forty rounds in a test and compare round 40 with round 10: the peak memory and the bytes on disk. The limit is for ONE round, never for how long a program lives: age, silence, a full core or growing memory is reported and stops nothing (long builds run for hours and days)."
     proof: "tests/test_rounds_do_not_grow.py"
+  - id: loop.many-folders-are-asked-about-in-one-question
+    dont: "Start a git program for each work folder, or several for one folder, when one question to the repository answers for all."
+    cost: "2026-12-30: the scan for unsent work asked 127 folders that stand on no branch three things each: 568 programs and 27 s every half hour, the most repeated question on the computer. The end of every turn started six programs where one answers. Each program costs processor AND memory."
+    do: "Read what a folder stands on from its .git files, then ask the repository once for all of them (`git rev-list A B C --not origin/main`), and read branch, upstream, commits ahead and changes from one `git status --porcelain=v2 --branch`. The test counts the programs with 2 folders and with 12: the count is the same."
+    proof: "tests/test_permanence.py"

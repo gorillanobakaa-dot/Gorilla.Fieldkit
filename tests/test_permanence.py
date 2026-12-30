@@ -241,3 +241,69 @@ def test_keeper_permanence_scans_once_per_beat_and_keeps_the_entries():
         keeper.rule_permanence(P(), cfg, st, ctx)
         assert len(ctx["wake"]) == 1
     assert calls == [1000, 2800]
+
+
+def _count(monkeypatch):
+    calls, real = [], pm._run_git
+    monkeypatch.setattr(pm, "_run_git", lambda root, args, timeout=30: calls.append(args) or real(root, args, timeout))
+    return calls
+
+
+def test_folders_that_stand_on_no_branch_are_asked_about_together(tmp_path, monkeypatch, capsys):
+    """2026-12-30: 127 such folders cost 440 programs at every scan. Twelve cost what two cost."""
+    from fieldkit.core import sync
+    root = make(tmp_path)
+    monkeypatch.setattr(sync, "repos", lambda extra: [root])
+    calls, cost = _count(monkeypatch), []
+    for upto in (2, 12):
+        for i in range(len(list(tmp_path.glob("linked-*"))), upto):
+            git(root, "worktree", "add", "-q", "--detach", str(tmp_path / f"linked-{i}"), "HEAD")
+        calls.clear()
+        assert pm.scan(keeper=True, gh_open=lambda r: set(), parked=lambda b: False) == []
+        cost.append(len(calls))
+        assert f"skipped {upto + 1} worktrees" in capsys.readouterr().out
+    assert cost[0] == cost[1], calls
+
+
+def test_a_folder_on_no_branch_with_its_own_commit_is_still_looked_at(tmp_path, monkeypatch):
+    from fieldkit.core import sync
+    root = make(tmp_path)
+    monkeypatch.setattr(sync, "repos", lambda extra: [root])
+    tree = tmp_path / "linked"
+    git(root, "worktree", "add", "-q", "--detach", str(tree), "HEAD")
+    (tree / "b.txt").write_text("b")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "only here")
+    found = pm.scan(keeper=True, gh_open=lambda r: set(), parked=lambda b: False)
+    assert [(f["kind"], Path(f["root"]).resolve()) for f in found] == [("UNPUSHED", tree.resolve())]
+
+
+def test_one_question_answers_the_end_of_a_turn(tmp_path, monkeypatch):
+    """The Stop hook asks this at the end of every turn: a clean, sent branch is one program, not six."""
+    wt = make(tmp_path)
+    git(wt, "push", "-q", "-u", "origin", "feat/x")
+    calls = _count(monkeypatch)
+    assert scan(wt, blocking_only=True) == []
+    assert len(calls) == 1, calls
+
+
+def test_the_one_question_reads_every_kind_of_change(tmp_path):
+    wt = make(tmp_path)
+    git(wt, "push", "-q", "-u", "origin", "feat/x")
+    (wt / "a.txt").write_text("mine")
+    git(wt, "commit", "-qam", "mine")
+    git(wt, "checkout", "-qb", "other", "origin/main")
+    (wt / "a.txt").write_text("theirs")
+    git(wt, "commit", "-qam", "theirs")
+    subprocess.run(["git", "-C", str(wt), "-c", "user.email=t@t", "-c", "user.name=t", "merge", "feat/x"], capture_output=True)
+    (wt / "two words.txt").write_text("n")
+    got = pm._status(wt)
+    assert sorted(p.strip('"') for p in got["files"]) == ["a.txt", "two words.txt"]
+    assert (got["branch"], got["up"], got["ahead"]) == ("other", "origin/main", 1)
+
+
+def test_an_upstream_that_is_gone_is_no_upstream(tmp_path):
+    wt = make(tmp_path)
+    git(wt, "push", "-q", "-u", "origin", "feat/x")
+    git(wt, "update-ref", "-d", "refs/remotes/origin/feat/x")
+    assert pm._status(wt)["up"] is None

@@ -22,3 +22,15 @@
   - '    ctx["wake"].extend(dict(w) for w in st.get("permanence_wake") or [])'
   - '    pass'
   why: between scans the entries of the last scan are said again, none dropped
+- file: fieldkit/lifecycle/permanence.py
+  swap: ["else head if _COMMIT.fullmatch(head) else \"\"", "else \"\""]
+  why: every folder on no branch is asked three things of its own again
+- file: fieldkit/lifecycle/permanence.py
+  swap: ["(int(ct), sha not in left)", "(int(ct), True)"]
+  why: a commit that is on no branch and not in main is skipped and nobody is told
+- file: fieldkit/lifecycle/permanence.py
+  swap: ["got[\"up\"], got[\"ahead\"] = upstream, int(value.split()[0])", "got[\"up\"], got[\"ahead\"] = upstream, 0"]
+  why: commits that were never sent are not seen
+- file: fieldkit/lifecycle/permanence.py
+  swap: ["\"u\": 9, ", ""]
+  why: a file in conflict is no change
