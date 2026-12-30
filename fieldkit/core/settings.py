@@ -78,6 +78,13 @@ def ran_outside_runner(env=None):
 
 
 
+def lifecycle_dir():
+    """The folder of the jobs' own state (ledger, leases, routing log); here so that a hook finds it without the job module."""
+    d = Path(os.environ.get("FIELDKIT_LIFECYCLE_DIR") or (state_root() / "state" / "lifecycle"))
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
 def state_root(root=None):
     """The folder whose state/ every checkout shares: the main checkout when `root` (default ROOT) is a linked git
     worktree, else `root` itself. 2026-10-28: each worktree wrote its own state/, so a task ledger, a hold, a turbo
