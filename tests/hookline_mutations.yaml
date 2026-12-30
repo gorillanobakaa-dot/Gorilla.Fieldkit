@@ -1,8 +1,8 @@
 # Proof that tests/test_hookline.py can fail (2026-12-30: a hook stored as a string starts two shells per call).
 - file: fieldkit/hookd/hookline.py
   swap:
-  - '            if words and Path(words[0]).is_file():'
-  - '            if words:'
+  - '    if words and Path(words[0]).is_file():'
+  - '    if words:'
   why: a hook whose program is not there is moved to the exec form, where nothing reports that it never runs
   tests: tests/test_hookline.py
 - file: fieldkit/hookd/hookline.py
@@ -19,8 +19,8 @@
   tests: tests/test_hookline.py
 - file: fieldkit/hookd/hookline.py
   swap:
-  - '            if h.get("type") != "command" or isinstance(h.get("args"), list) or not ours(h):'
-  - '            if h.get("type") != "command" or isinstance(h.get("args"), list):'
+  - '    if h.get("type") != "command" or isinstance(h.get("args"), list) or not ours(h):'
+  - '    if h.get("type") != "command" or isinstance(h.get("args"), list):'
   why: somebody else's hook is rewritten by Fieldkit
   tests: tests/test_hookline.py
 - file: fieldkit/hookd/switch.py

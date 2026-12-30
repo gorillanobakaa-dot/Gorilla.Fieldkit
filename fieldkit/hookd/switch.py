@@ -113,6 +113,13 @@ def noshell(settings, on, version=None):
     print("NEXT: undo with: python -m fieldkit.hookd.switch shell" if on else "NEXT: nothing to do")
     return 0
 
+def noshell_or_usage(settings, argv):
+    """The two verbs main does not know itself, else the usage text and exit 2."""
+    if argv in (["noshell"], ["shell"]):
+        return noshell(settings, argv == ["noshell"])
+    print(__doc__)
+    return 2
+
 def permanent(client=CLIENT):
     """A hook must not point into a job's worktree: it is recycled, and then every hook fails. (.git is a file there.)
     The installed copy (INSTALLED) is a worktree too and stays: it is what the hooks and the command run."""
@@ -261,9 +268,8 @@ def main(argv=None):
         i = argv.index("--binary")
         binary = Path(argv[i + 1])
         del argv[i:i + 2]
-    if argv not in (["on"], ["off"], ["status"], ["rust"], ["proof"], ["noshell"], ["shell"]):
-        print(__doc__)
-        return 2
+    if argv not in (["on"], ["off"], ["status"], ["rust"], ["proof"]):
+        return noshell_or_usage(settings, argv)
     if argv == ["status"]:
         text = settings.read_text(encoding="utf-8")
         print(f"{text.count('client.py')} hook command(s) use the thin client, {text.count('gorilla-hook')} of them through "
@@ -271,8 +277,6 @@ def main(argv=None):
         print(cpu_line())
         print(lives_line())
         return lives_exit()
-    if argv in (["noshell"], ["shell"]):
-        return noshell(settings, argv == ["noshell"])
     if argv in (["rust"], ["proof"]):
         from . import rustproof
         binary = binary or rustproof.binary_path()

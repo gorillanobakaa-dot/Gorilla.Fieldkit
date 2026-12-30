@@ -51,29 +51,41 @@ def ours(h):
     return "fieldkit" in text or "gorilla-hook" in text
 
 
+def entries(data):
+    """-> every hook entry of a loaded settings file."""
+    return [h for groups in (data.get("hooks") or {}).values() for g in groups for h in g.get("hooks", [])]
+
+
+def words_to_move(h):
+    """-> the words of a Fieldkit string hook whose program is a real file, else None (a line only a shell could run, a
+    program that is not there, somebody else's hook and a hook already in the exec form stay as they are)."""
+    if h.get("type") != "command" or isinstance(h.get("args"), list) or not ours(h):
+        return None
+    words = split(str(h.get("command") or ""))
+    if words and Path(words[0]).is_file():
+        return words
+    return None
+
+
 def shellless(data):
     """Every Fieldkit hook of a loaded Claude Code settings file whose program is a real file goes to the exec form.
-    -> the number changed. A line only a shell could run, and a program that is not there, stay as they are."""
+    -> the number changed."""
     changed = 0
-    for groups in (data.get("hooks") or {}).values():
-        for h in (h for g in groups for h in g.get("hooks", [])):
-            if h.get("type") != "command" or isinstance(h.get("args"), list) or not ours(h):
-                continue
-            words = split(str(h.get("command") or ""))
-            if words and Path(words[0]).is_file():
-                h["command"], h["args"], changed = words[0], words[1:], changed + 1
+    for h in entries(data):
+        words = words_to_move(h)
+        if words:
+            h["command"], h["args"], changed = words[0], words[1:], changed + 1
     return changed
 
 
 def shelled(data):
     """The undo: every Fieldkit hook in the exec form becomes its command line again. -> the number changed."""
     changed = 0
-    for groups in (data.get("hooks") or {}).values():
-        for h in (h for g in groups for h in g.get("hooks", [])):
-            if isinstance(h.get("args"), list) and ours(h):
-                text = line(h)
-                h.pop("args")
-                h["command"], changed = text, changed + 1
+    for h in entries(data):
+        if isinstance(h.get("args"), list) and ours(h):
+            text = line(h)
+            h.pop("args")
+            h["command"], changed = text, changed + 1
     return changed
 
 
