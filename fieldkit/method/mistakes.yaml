@@ -1103,6 +1103,24 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.4'
     status: barrier-built
+  - id: loop.a-closed-row-was-closed-again-each-round
+    seen:
+    - '2026-12-28 17:55 to 2026-12-30 06:28 keeper plan_flip: row G19.290: DONE (row not found in the master plan), 180 journal lines'
+    what_happened: 'a row closed as no request kept that label after its request merged, and the rule looks again at every row with that label. The journal said it each round; notes about it were acknowledged and the cause was not read.'
+    cost: 'one question to git and one false alarm each round for two days'
+    rule_that_existed: 'loop.known-news-is-not-written-again'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'slotfill.rule_plan_flip writes the kind done together with the closing time'
+      hook: 'n/a: no hook is involved'
+      fail_fast: 'n/a: nothing is refused'
+      ci_test: 'tests/test_plan_flip_ships.py'
+      mutation: 'tests/closed_once_mutations.yaml'
+      signature: 'n/a: the keeper journal repeats the line'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.5'
+    status: barrier-built
   - id: loop.every-git-call-on-windows-started-two-programs
     seen:
     - '2026-12-30 02:43 keeper plan flip shipment: 349 programs, 311 in its push step, each git command twice (cmd\git.exe, then git.exe)'

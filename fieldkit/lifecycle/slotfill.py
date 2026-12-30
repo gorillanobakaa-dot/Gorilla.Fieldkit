@@ -2542,7 +2542,7 @@ def rule_plan_flip(p, cfg, st, ctx):
         done_plan = _mark_done(p, pend, row, master, f"DONE: PR {n} (merge {str(m.get('sha') or '')[:8]}), NOT verified until released")
         if status and Path(status).is_file():
             pend.write(status, refresh_counts(pend.read(status), (row,)), row)
-        rec["closed"] = ctx["now"]
+        rec.update(closed=ctx["now"], kind="done")     # a kept "nopr" let every round close the same row again
         from . import keeper
         out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: DONE, PR {n}, merge {str(m.get('sha'))[:8]}"
                                + ("" if done_plan else " (row not found in the master plan: counts only)"), done_plan))
