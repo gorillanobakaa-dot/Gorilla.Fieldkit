@@ -181,6 +181,9 @@ def test_g19_526_no_alarm_when_every_open_row_waits_for_somebody_else(tmp_path, 
     assert look(outside) == "", "nothing here can start: no alarm, and the old one is gone"
     assert "SLOTS EMPTY" in look(outside, red=True), "a red change is work"
     assert "SLOTS EMPTY" in look(outside, said="slot_fill starts row G1 next"), "a row that starts is work"
+    # 2026-12-30: "2 open row(s) ... no open row in the plan": both were built and waited for the merge
+    assert look({}, said="no open row in the plan: nothing to start") == "", "the starter found nothing to start: no alarm"
+    assert "SLOTS EMPTY" in look({}, said="no open row in the plan: nothing to start", red=True), "a red change is work"
 
 
 def test_g19_244_every_alarm_line_agrees_with_the_starter(tmp_path, monkeypatch):

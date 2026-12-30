@@ -3944,6 +3944,8 @@ def _rows_that_can_start(p, st, ctx):
     or its own job (`slotfill.only_outside`). 2026-12-30: this alarm stood for 35 minutes over 17 such rows and asked
     for a repair nobody could make."""
     from . import slotfill
+    if str(st.get("slots_next") or "").startswith("no open row"):
+        return 0                                          # the starter asked each row: the last ones are built and wait for the merge
     rows = len(slotfill.startable(p.plan_rows())) if getattr(p, "plan_rows", None) else 0
     if rows and "cannot start a row" in str(st.get("slots_next") or ""):
         slotfill.idle_reasons(p, st, ctx)                 # writes the counts by reason into the state
