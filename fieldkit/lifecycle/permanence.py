@@ -46,28 +46,24 @@ STALE_HOURS = 2.0
 MAIN_NAMES = ("main", "master")
 
 
-# the reads scan_worktree always or almost always makes; none depends on another's answer
-AHEAD = (("rev-parse", "--abbrev-ref", "HEAD"),
-         ("status", "--porcelain=v1", "-uall", "--no-renames"),
-         ("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"),
-         ("rev-list", "--count", "@{u}..HEAD"),
-         ("rev-parse", "--verify", "--quiet", "origin/main"),
-         ("merge-base", "--is-ancestor", "HEAD", "origin/main"))
-_ready = {}
-
-
-def _read_ahead(root):
-    """Run AHEAD at the same time, not one after another (the Stop hook waits on this); _git hands each answer out once."""
-    from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(len(AHEAD)) as pool:
-        got = list(pool.map(lambda a: _run_git(root, a), AHEAD))
-    _ready.update({(str(root), a): out for a, out in zip(AHEAD, got)})
-
-
-def _git(root, *args, timeout=30):
+def _git(root, *args):
     """-> stdout of a git command in root, or None when it failed."""
-    key = (str(root), args)
-    return _ready.pop(key) if key in _ready else _run_git(root, args, timeout)
+    return _run_git(root, args)
+
+
+def _status(root):
+    """-> {branch, head, up, ahead, files}: all a scan always needs, from ONE git program. It was six side by side, at
+    the end of every turn and for every work folder (2026-12-30). up is None without an upstream that exists."""
+    lines = (_git(root, "status", "--porcelain=v2", "--branch", "--ahead-behind", "-uall", "--no-renames") or "").splitlines()
+    said = dict(ln[2:].split(" ", 1) for ln in lines if ln.startswith("# ") and " " in ln[2:])
+    head, branch = said.get("branch.oid", "").replace("(initial)", ""), said.get("branch.head", "")
+    counts = said.get("branch.ab")                        # said only when the upstream is still there
+    return {"branch": branch if head and branch != "(detached)" else "", "head": head,
+            "up": said.get("branch.upstream") if counts else None, "ahead": int(counts.split()[0]) if counts else 0,
+            "files": [ln[2:].split(" ", _BEFORE_PATH[ln[0]])[-1] for ln in lines if ln[:1] in _BEFORE_PATH]}
+
+
+_BEFORE_PATH = {"1": 7, "u": 9, "?": 0}                   # how many words git writes between the kind and the path
 
 
 def _run_git(root, args, timeout=30):
@@ -103,8 +99,9 @@ def _gh_open_prs(root):
         return None
 
 
-def _head_branch(wt):
-    """-> the branch a worktree stands on, read from its files (no subprocess); '' = detached or unreadable."""
+def _head(wt):
+    """-> the branch a worktree stands on, or its commit when it stands on none, read from its files (no subprocess);
+    '' = unreadable."""
     dot = Path(wt) / ".git"
     try:
         if dot.is_file():
@@ -112,7 +109,26 @@ def _head_branch(wt):
         head = (dot / "HEAD").read_text(encoding="utf-8").strip()
     except OSError:
         return ""
-    return head[16:] if head.startswith("ref: refs/heads/") else ""
+    return head[16:] if head.startswith("ref: refs/heads/") else head if _COMMIT.fullmatch(head) else ""
+
+
+_COMMIT = re.compile(r"[0-9a-f]{40,64}")
+ASK_AT_ONCE = 400                                         # commits on one command line: Windows takes 32,000 characters
+
+
+def _commits(repo, heads):
+    """-> {commit: (its time, is it in origin/main)} for work folders that stand on no branch, in two git calls per 400.
+    127 such folders were asked three things each, every half hour: 440 of the 568 programs of a scan (2026-12-30)."""
+    default, out = _default_ref(repo) if heads else None, {}
+    for i in range(0, len(heads) if default else 0, ASK_AT_ONCE):
+        some = heads[i:i + ASK_AT_ONCE]
+        times = _git(repo, "log", "--no-walk", "--format=%H %ct", *some)
+        outside = _git(repo, "rev-list", *some, "--not", default)
+        if times is None or outside is None:              # one commit git does not have: those folders are asked one by one
+            continue
+        left = set(outside.split())
+        out.update({sha: (int(ct), sha not in left) for sha, ct in (row.split() for row in times.splitlines())})
+    return out
 
 
 def _branches(repo):
@@ -128,11 +144,20 @@ def _branches(repo):
     return {name: (int(ct), name in inside) for ct, name in rows if ct.isdigit()}
 
 
+def _known(trees):
+    """-> {repository: what it says of every branch and of every commit a folder of it stands on}, asked once each."""
+    by = {}
+    for wt in trees:
+        by.setdefault(_common(wt), []).append(wt)
+    return {shared: {**_branches(at[0]), **_commits(at[0], sorted(h for h in set(map(_head, at)) if _COMMIT.fullmatch(h)))}
+            for shared, at in by.items()}
+
+
 def _should_skip_keeper(wt, now, open_branches, known=None):
     """True when keeper should skip wt: under fieldkit-scratch, merged into origin/main, or >7d old with no open PR."""
     if "fieldkit-scratch" in wt.parts or "fieldkit-scratch" in wt.resolve().parts:
         return True
-    branch = _head_branch(wt)
+    branch = _head(wt)
     fact = (known or {}).get(branch)
     if fact:                                              # known from the two calls for the whole repository
         if branch in MAIN_NAMES:
@@ -277,17 +302,25 @@ def _after(merged_at, commit_ts):
         return False
 
 
-def _age_h(root, now):
-    t = (_git(root, "log", "-1", "--format=%ct") or "").strip()
+def _in_main(root):
+    """True or False, one git call; None = there is no origin/main or origin/master to ask about."""
+    for ref in ("origin/main", "origin/master"):
+        left = _git(root, "rev-list", "--count", "--max-count=1", "HEAD", "--not", ref)
+        if left is not None:
+            return left.strip() == "0"
+    return None
+
+
+def _age_h(root, now, t=None):
+    t = (_git(root, "log", "-1", "--format=%ct") or "").strip() if t is None else t
     return round((now - int(t)) / 3600, 1) if t.isdigit() else 0.0
 
 
-def _changes(root, edited, only_edited):
+def _changes(root, seen, edited, only_edited):
     """-> the changed paths (relative) of a worktree: tracked changes and untracked, not ignored, nothing under state/."""
-    out = _git(root, "status", "--porcelain=v1", "-uall", "--no-renames")
     files = []
-    for ln in (out or "").splitlines():
-        rel = ln[3:].strip().strip('"')
+    for path in seen:
+        rel = path.strip().strip('"')
         if not rel or rel.replace("\\", "/").startswith("state/"):
             continue
         if only_edited and str((Path(root) / rel).resolve()) not in edited:
@@ -307,33 +340,28 @@ def scan_worktree(root, edited=None, only_edited=False, now=None, gh=None, alive
     now = time.time() if now is None else now
     gh = gh or _gh_prs
     root = Path(root)
-    _ready.clear()                                        # an unused answer is never carried to a later scan
-    _read_ahead(root)
-    branch = (_git(root, "rev-parse", "--abbrev-ref", "HEAD") or "").strip()
-    branch = "" if branch == "HEAD" else branch
+    here = _status(root)
+    branch, head, up = here["branch"], here["head"], here["up"]
     label = branch or "(detached)"
     out = []
 
     def add(kind, detail, nxt, age=0.0):
         out.append({"kind": kind, "root": str(root), "branch": branch, "detail": detail, "next": nxt, "age_h": age,
                     "blocking": kind in BLOCKING})
-    files = _changes(root, edited or set(), only_edited)
+    files = _changes(root, here["files"], edited or set(), only_edited)
     if files:
         add("UNCOMMITTED", f"{len(files)} file(s): {', '.join(files[:4])}{' ...' if len(files) > 4 else ''}",
             f'cd "{root}" && git add -A && git commit -m "WHY" && fieldkit ship push --auto')
-    up = _git(root, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")
     if up is not None:
-        n = (_git(root, "rev-list", "--count", "@{u}..HEAD") or "0").strip()
-        why = f"{n} commit(s) ahead of {up.strip()}"
+        n = str(here["ahead"])
+        why = f"{n} commit(s) ahead of {up}"
     else:
         n = (_git(root, "rev-list", "--count", "HEAD", "--not", "--remotes") or "0").strip()
         why = f"{n} commit(s) on no remote (no upstream)"
-    default = _default_ref(root)
     if n.isdigit() and int(n) > 0:
         add("UNPUSHED", why, f'cd "{root}" && fieldkit ship push --auto', _age_h(root, now))
-    elif not blocking_only and branch and branch not in MAIN_NAMES and default and _git(root, "merge-base", "--is-ancestor", "HEAD", default) is None \
-            and _git(root, "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{branch}") is not None:
-        head = (_git(root, "rev-parse", "HEAD") or "").strip()
+    elif not blocking_only and branch and branch not in MAIN_NAMES and _in_main(root) is False \
+            and (up == f"origin/{branch}" or _git(root, "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{branch}") is not None):
         prs = gh(root, branch)
         if prs is None:
             return out                                    # gh cannot say: no finding (fail open), the keeper tries again
@@ -341,7 +369,7 @@ def scan_worktree(root, edited=None, only_edited=False, now=None, gh=None, alive
         merged = [p for p in prs if p.get("state") == "MERGED" and (p.get("headRefOid") == head or _after(p.get("mergedAt"), ct))]
         if merged:
             return out
-        age = _age_h(root, now)
+        age = _age_h(root, now, ct)
         op = [p for p in prs if p.get("state") == "OPEN"]
         if parked and parked(branch):
             add("PARKED", f"{label}: parked: its own CI failures beat every model allowed now, left for the owner or a stronger model", "fieldkit ship ci-wait --help", age)
@@ -380,19 +408,17 @@ def scan(repos=None, session=None, now=None, gh=None, alive=None, parked=None, g
     if gh_fn is None and session is None and open_branches is not None:
         gh_fn = lambda r, b: ([{"number": 0, "state": "OPEN", "url": ""}] if b in open_branches else [])
     found, seen = [], set()
-    checked, skipped, known = 0, 0, {}
-    for wt in _candidates(repo_list, roots_scope):
+    checked, skipped = 0, 0
+    trees = list(_candidates(repo_list, roots_scope))
+    known = _known(trees if keeper and session is None else ())
+    for wt in trees:
         key = str(wt.resolve())
         if key in seen:
             continue
         seen.add(key)
         if roots_scope is not None and wt.resolve() not in roots_scope:
             continue
-        if keeper and session is None:
-            shared = _common(wt)
-            if shared not in known:
-                known[shared] = _branches(wt)
-        if keeper and session is None and _should_skip_keeper(wt, now_val, open_branches, known[shared]):
+        if keeper and session is None and _should_skip_keeper(wt, now_val, open_branches, known[_common(wt)]):
             skipped += 1
             continue
         checked += 1
