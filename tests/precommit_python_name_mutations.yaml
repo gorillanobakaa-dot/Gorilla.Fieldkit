@@ -1,0 +1,9 @@
+# Proof that tests/test_precommit_python_name.py can fail (G19.132: the commit check started Python through a starter).
+- file: hooks/pre-commit
+  swap: ['[ "${OS:-}" = Windows_NT ] && NAMES="python python3"', ':']
+  why: on Windows each of the four Python starts of a commit is two programs again
+  tests: tests/test_precommit_python_name.py
+- file: hooks/pre-commit
+  swap: ['NAMES="python3 python"', 'NAMES="python python3"']
+  why: Linux and macOS keep python3 first, where a bare python may be another program
+  tests: tests/test_precommit_python_name.py
