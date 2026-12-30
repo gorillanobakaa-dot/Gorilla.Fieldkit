@@ -3410,6 +3410,11 @@ rules:
     cost: "2026-12-30: eight to ten of the 27 to 49 programs of a keeper round only read a line that stands in git's own small files, and the main_red step asked for the newest runs twice. On a processor of 2010 each start costs 0.3 to 0.5 seconds."
     do: "Read it from git's files (installed.commit_of, branch_of, origin_of, level_at) and start git only when they do not say. Give the list one part has read to the part after it. Compare the answer with git's own on real folders first."
     proof: "tests/test_git_files_first.py"
+  - id: code.a-program-that-is-gone-breaks-the-pipe-twice
+    dont: "Catch the error of a write to a started program and leave its pipe open for the end of the `with` block."
+    cost: "2026-12-30: git was gone before the question was written. The error was caught, then closing the pipe sent the same words again and raised BrokenPipeError. It happened on Linux only and not every time; a bundle of two changes went red."
+    do: "Close the pipe where the write failed, with the second error suppressed, then say what the program said. The test ends the program first, so it fails every time and not by chance."
+    proof: "tests/test_takes_back.py"
   - id: loop.a-look-keeps-its-answers-like-a-round
     dont: "Run a rule of the round from a small look of its own without opening a round for it."
     cost: "2026-12-30: the plan look of a resting keeper started 19 programs each time, 8 of them the same question and 7 of them one file each, because answers are kept only inside a round and nobody had opened one."

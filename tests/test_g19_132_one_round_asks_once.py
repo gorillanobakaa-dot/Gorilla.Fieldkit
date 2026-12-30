@@ -103,11 +103,14 @@ def test_the_state_of_a_checkout_asks_git_for_no_commit_it_can_read(repo, tmp_pa
 
 
 def test_the_folders_of_many_jobs_ask_for_the_address_of_their_repository_once_a_round(repo, tmp_path, started):
-    """Before: two programs per job folder, eight here."""
+    """Before: two programs per job folder, eight here. Now none; one a round where only git can read the settings."""
     git(repo, "remote", "add", "origin", "https://github.com/someone/Thing.git")
     jobs = [tmp_path / f"job{i}" for i in range(4)]
     for i, job in enumerate(jobs):
         git(repo, "worktree", "add", "-q", "-b", f"fix/{i}", str(job))
+    assert [jobtruth.repos_of({"worktree": str(j)}) for j in jobs] == [["someone/Thing"]] * 4 and started == []
+    with open(repo / ".git" / "config", "a", encoding="utf-8") as f:
+        f.write("[include]\n\tpath = not-there\n")
     slotfill.round_begin()
     try:
         assert [jobtruth._worktree_branch(j) for j in jobs] == [f"fix/{i}" for i in range(4)]
