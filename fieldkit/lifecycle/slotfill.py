@@ -250,6 +250,11 @@ def startable(rows):
     return [r for r in rows if _open(r["state"]) and not UNDEFINED.search(r.get("what") or "")]
 
 
+def startable_today(rows, now):
+    """-> the open rows a free place could serve now: a row whose own file waits for the release or a day is not one."""
+    return [r for r in startable(rows) if not waits_date(r, now)]
+
+
 def undefined(rows):
     """-> the open rows with no definition: said to Zero (rule slot_fill), never started, never counted as work."""
     return [r for r in rows if _open(r["state"]) and UNDEFINED.search(r.get("what") or "")]
@@ -2606,7 +2611,7 @@ def idle_row(cfg=None, ports=None, led=None):
     if ((cfg.get("rules") or {}).get("slot_fill") or {}).get("enabled"):
         return None
     p = ports or keeper.Ports()
-    n = len(startable(p.plan_rows()))
+    n = len(startable_today(p.plan_rows(), time.time()))
     ok, _why = p.admit(led if led is not None else p.ledger(), None)
     if not n or not ok:
         return None

@@ -138,11 +138,11 @@ def read_blocked(gh, owner):
     return out
 
 
-def read_free_slots(ports):
-    """-> open plan rows waiting while a job slot is free (0 when the pool is full or nothing is open)."""
+def read_free_slots(ports, now):
+    """-> open plan rows a free job slot could serve (0 when the pool is full or each row waits for the release or a day)."""
     from ..lifecycle import slotfill
     ok, _why = ports.admit(ports.ledger(), None)
-    return len(slotfill.startable(ports.plan_rows())) if ok else 0
+    return len(slotfill.startable_today(ports.plan_rows(), now)) if ok else 0
 
 
 def read_idle(idle_min, now):
@@ -211,7 +211,7 @@ class Ports:
             def ledger(self):
                 from ..lifecycle.tasks import ledger
                 return ledger()
-        return read_free_slots(P(self.repo))
+        return read_free_slots(P(self.repo), now)
 
     def idle(self, now):
         return read_idle(int(self.cfg["kpis"]["idle"]["idle_min"]), now)

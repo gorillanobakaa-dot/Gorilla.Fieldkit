@@ -21,7 +21,7 @@ def test_g19_240_a_low_day_with_open_rows_writes_one_repair_row(tmp_path, monkey
     monkeypatch.setattr(routing, "choice", lambda d: {"mode": "m"})
     monkeypatch.setattr(routing, "running", lambda led: [])
     monkeypatch.setattr(keeper, "place_use", lambda led, now, cap, hours, live: (used, 100))
-    monkeypatch.setattr(slotfill, "startable", lambda r: r)
+    monkeypatch.setattr(slotfill, "startable_today", lambda r, now: r)
     monkeypatch.setattr(slotfill, "idle_reasons", lambda p, st, ctx: "none")
     st, ctx = {}, {"now": NOW, "led": {}}
     keeper.rule_place_day(P(list(range(rows))), {}, st, ctx)

@@ -106,3 +106,27 @@ def test_this_repos_linked_worktrees_are_not_the_tree_but_look_alikes_are_scanne
         (d / "a.py").write_text(hit, encoding="utf-8")
     (admin / "gitdir").write_text(f"{wt / '.git'}\n", encoding="utf-8")
     assert [f["file"] for f in tm.scan(tmp_path)["findings"]] == ["fake/a.py"]
+
+
+def test_the_push_check_reads_only_what_the_branch_changed(tmp_path):
+    """2026-12-30: two unmarked lines in a test passed the push and stopped the release hours later."""
+    import subprocess
+
+    def git(*a):
+        subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *a],
+                       check=True, capture_output=True)
+    line = "import posthog\n"  # telemetry-ok: test fixture
+    git("init", "-q")
+    (tmp_path / "old.py").write_text(line, encoding="utf-8")
+    git("add", ".")
+    git("commit", "-qm", "main")
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    assert tm.gate(tmp_path) is None                                  # an old line of main is not this branch's
+    (tmp_path / "new.py").write_text("x = 1\n" + line, encoding="utf-8")
+    git("add", ".")
+    git("commit", "-qm", "branch")
+    said = tm.gate(tmp_path)
+    assert "1 line(s)" in said and "new.py:2" in said and "old.py" not in said
+    (tmp_path / "new.py").write_text(line.rstrip() + "  # telemetry-ok: a name in a block list\n", encoding="utf-8")
+    git("commit", "-qam", "marked")
+    assert tm.gate(tmp_path) is None

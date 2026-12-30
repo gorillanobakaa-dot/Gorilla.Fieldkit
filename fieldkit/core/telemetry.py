@@ -148,6 +148,21 @@ def scan(root, max_bytes=2_000_000, only=None):
     return {"findings": found, "marked": marked, "files": n}
 
 
+def gate(root, base="main", run=fkproc.run):
+    """Preflight gate: the files this branch changed name no telemetry service without a reasoned mark (G19.544).
+    The release stage reads the same scan hours later, with every other step already done."""
+    r = run(["git", "-C", str(root), "diff", "--name-only", "--diff-filter=d", f"origin/{base}...HEAD"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode:
+        raise RuntimeError(f"git diff: {(r.stderr or '').strip()[:200]}")
+    bad = scan(root, only=set(r.stdout.splitlines()))["findings"]
+    if not bad:
+        return None
+    what = "; ".join(f"{f['file']}:{f['line']} {f['match']}" for f in bad[:5])
+    return (f"{len(bad)} line(s) name a telemetry service with no reason beside it: {what}. A line that sends is taken out; "
+            "a line that only names it gets `telemetry-ok: WHY` on the same line")
+
+
 ARTIFACT_PATTERNS = [("module", SOURCE_PATTERNS[1][1]), ("sdk", SOURCE_PATTERNS[0][1]), ("endpoint", SOURCE_PATTERNS[2][1])]
 
 
