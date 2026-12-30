@@ -2025,17 +2025,15 @@ def rule_held_ci(p, cfg, st, ctx):
 
 def rule_ci_orphans(p, cfg, st, ctx):
     """G19.271: once a day a CI result nobody reads (a wake line untaken for an hour, a handed pull request still open)
-    becomes one keeper finding each (`fieldkit gh findings`). A pull request whose state cannot be read is skipped."""
-    from ..method import batch, ci_wake
+    becomes one keeper finding each (`fieldkit gh findings`). Which ones are open stands in the round's one list: asked one
+    by one it was 174 `gh` calls and 40 CPU-seconds on 2026-12-30, for eight open requests (G19.132)."""
+    from ..method import ci_wake
     now = ctx["now"]
     if now - st.get("ci_orphans_at", 0) < 24 * 3600:
         return []
     st["ci_orphans_at"] = now
-    gh = batch._status_gh(p.repo)
-
-    def state(num):
-        return gh.pr(num).get("state") if gh is not None else "UNKNOWN"
-    n = ci_wake.report(ci_wake.orphans(now=now, state_fn=state))
+    open_now = {pr.get("number") for pr in ctx.get("prs") or ()}
+    n = ci_wake.report(ci_wake.orphans(now=now, state_fn=lambda num: "OPEN" if num in open_now else "ENDED"))
     return [_act("ci_orphans", f"ci_orphans:{n}", f"{n} CI result(s) with no reader: findings written")] if n else []
 
 

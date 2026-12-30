@@ -1429,6 +1429,19 @@ def test_the_rows_of_main_cost_two_git_calls_however_many_they_are(tmp_path, mon
     assert len(slotfill._main_file_rows(p.repo, slotfill.ROWS_REL)) == 3 and calls == ["ls-tree", "cat-file"]
 
 
+def test_in_a_round_the_text_of_a_row_comes_from_the_one_read_of_all_rows(tmp_path, monkeypatch):
+    """2026-12-30: every round ran `git show` once for each of nine rows it had just read (G19.132)."""
+    from fieldkit import proc as fkproc
+    p = _behind_checkout(tmp_path, monkeypatch)
+    p.fetch_main()
+    f = Path(p.repo) / slotfill.ROWS_REL / "G18.46.md"
+    alone = slotfill.git_main_text(p.repo, f)
+    monkeypatch.setattr(slotfill, "_ROUND", {})
+    assert len(slotfill.main_file_rows(p.repo)) == 3
+    monkeypatch.setattr(fkproc, "run", lambda argv, **kw: pytest.fail(f"started {argv}"))
+    assert alone and slotfill.git_main_text(p.repo, f) == alone
+
+
 def test_rows_come_from_the_checkout_only_when_main_cannot_be_read(tmp_path, monkeypatch):
     solo = tmp_path / "solo"
     solo.mkdir()

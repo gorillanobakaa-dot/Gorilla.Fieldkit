@@ -1212,7 +1212,10 @@ def _main_file_rows(repo, rel):
         if len(head) != 3 or head[1] != b"blob" or not head[2].isdigit():
             return None                                  # half an answer is no answer: never a plan with rows missing
         size = int(head[2])
-        out.append(row_of_text(stem, data[end + 1:end + 1 + size].decode("utf-8", "replace")))
+        text = data[end + 1:end + 1 + size].decode("utf-8", "replace")
+        out.append(row_of_text(stem, text))
+        if _ROUND is not None:                   # git_main_text answers from here: `git show` ran 9 times a round (G19.132)
+            _ROUND.setdefault(("text", str(repo), str(Path(repo) / rel / f"{stem}.md")), text)
         at = end + 1 + size + 1
     return out
 
