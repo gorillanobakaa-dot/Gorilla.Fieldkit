@@ -122,6 +122,17 @@ def test_e2e_smoke_gate_names_the_command_that_fails(tmp_path, monkeypatch):
     assert e2esmoke.gate(repo(tmp_path / "fine", spec=SPEC + "e2e_smoke:\n- --version\n")) is None and read == [0]
 
 
+def test_the_smoke_runs_as_wide_as_the_checks_around_it(tmp_path, monkeypatch):
+    """2026-12-30: eight programs side by side held 225 MB; on two slow cores the checks run one at a time."""
+    from fieldkit import many
+    from fieldkit.method import e2esmoke, shippreflight
+    asked = []
+    monkeypatch.setattr(shippreflight, "worker_limit", lambda: 1)
+    monkeypatch.setattr(many, "run", lambda calls, **kw: asked.append(kw.get("workers")) or {"failed": []})
+    monkeypatch.setattr(many, "read_out", lambda rep: None)
+    assert e2esmoke.gate(repo(tmp_path, spec=SPEC + "e2e_smoke:\n- --version\n")) is None and asked == [1]
+
+
 def test_a_gate_module_only_the_branch_has_runs_from_the_branch_code(tmp_path):
     """F29: a branch that adds a gate module the installed program lacks still has that gate run, from its own code."""
     pkg = tmp_path / "fieldkit" / "method"

@@ -257,12 +257,56 @@ def _modname(path, root):
 
 
 class _Module:
-    def __init__(self, name, path, tree, is_pkg):
-        self.name, self.path, self.tree, self.is_pkg = name, path, tree, is_pkg
-        self.funcs = {}             # qualname -> FunctionDef
+    """What the scan needs of one file, not its syntax tree: the trees of all files read held 259 MB together, an eighth
+    of a 2 GB laptop, for one check before a push (2026-12-30)."""
+
+    def __init__(self, name, path, is_pkg):
+        self.name, self.path, self.is_pkg = name, path, is_pkg
+        self.funcs = {}             # qualname -> _Facts
         self.classes = {}           # class name -> [method qualnames]
         self.aliases = {}           # module-level name -> ("mod", modname) | ("attr", modname, name)
-        self.top = []               # module-level statements (not defs/classes)
+        self.top = None             # _Facts of what runs at import
+
+
+_IMPORTS = (ast.Import, ast.ImportFrom)
+
+
+class _Facts:
+    """One piece of code: its import statements, and what it calls or hands to a call, in the order _walk meets it.
+    seen: ("call", called, [callbacks], line) with each reference as _ref gives it, or ("str", program word, line)."""
+    __slots__ = ("imports", "seen")
+
+    def __init__(self, body, prune_defs=False):
+        whole = ast.walk(body) if prune_defs else ()       # what _walk leaves out can still import
+        self.imports = [n for n in whole if isinstance(n, _IMPORTS)]
+        self.seen = []
+        for node, in_args in _walk(body, prune_defs=prune_defs):
+            if isinstance(node, ast.Call):
+                self._call(node)
+            elif in_args and isinstance(node, ast.Constant):
+                self._word(node, body)
+            elif not prune_defs and isinstance(node, _IMPORTS):
+                self.imports.append(node)
+        self.imports.sort(key=lambda n: n.lineno)          # of two imports of one name the later line counts
+
+    def _call(self, node):
+        called, handed = _ref(node.func), [r for r in map(_ref, _callbacks(node)) if r]
+        if called or handed:
+            self.seen.append(("call", called, handed, node.lineno))
+
+    def _word(self, node, body):
+        w = isinstance(node.value, str) and SINK_WORDS.search(node.value)    # a program name handed to a call, not a name list
+        if w and not _docstring(body, node):
+            self.seen.append(("str", w.group(1).lower(), node.lineno))
+
+
+def _ref(node):
+    """`name` -> (name,), `a.b` -> (a, b), anything else -> (): the only two shapes the scan can follow."""
+    if isinstance(node, ast.Name):
+        return (sys.intern(node.id),)
+    if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+        return sys.intern(node.value.id), sys.intern(node.attr)
+    return ()
 
 
 def _resolve_from(mod, node):
@@ -315,23 +359,23 @@ class Graph:
         except SyntaxError:
             self._bad.add(name)
             return None
-        m = _Module(name, p, tree, p.name == "__init__.py")
+        m, top = _Module(name, p, p.name == "__init__.py"), []
         dict.__setitem__(self.mods, name, m)      # stored before its imports bind: an import cycle finds it
         for node in tree.body:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                m.funcs[node.name] = node
+                m.funcs[node.name] = _Facts(node)
             elif isinstance(node, ast.ClassDef):
                 meths = []
                 for sub in node.body:
                     if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                        m.funcs[f"{node.name}.{sub.name}"] = sub
+                        m.funcs[f"{node.name}.{sub.name}"] = _Facts(sub)
                         meths.append(f"{node.name}.{sub.name}")
                 m.classes[node.name] = meths
-                m.top.append(node)            # class bodies run at import (decorators, attributes)
+                top.append(node)              # class bodies run at import (decorators, attributes)
             elif not _is_main_guard(node):
-                m.top.append(node)
-        self._bind(m, [n for n in ast.walk(ast.Module(body=m.top, type_ignores=[]))
-                       if isinstance(n, (ast.Import, ast.ImportFrom))], m.aliases)
+                top.append(node)
+        m.top = _Facts(ast.Module(body=top, type_ignores=[]), prune_defs=True)
+        self._bind(m, m.top.imports, m.aliases)
         return m
 
     def _bind(self, m, nodes, into):
@@ -356,34 +400,35 @@ class Graph:
         p = self.root / rel
         return p.with_suffix(".py").is_file() or (p / "__init__.py").is_file()
 
-    def _local_aliases(self, m, fn):
+    def _local_aliases(self, m, facts):
         out = dict(m.aliases)
-        self._bind(m, [n for n in ast.walk(fn) if isinstance(n, (ast.Import, ast.ImportFrom))], out)
+        self._bind(m, facts.imports, out)
         return out
 
     def _targets(self, m, ref, aliases):
         """A called/referenced name -> [(modname, qualname)] of functions in this package."""
         out = []
-        if isinstance(ref, ast.Name):
-            n = ref.id
+        if len(ref) == 1:
+            n = ref[0]
             if n in m.funcs:
                 out.append((m.name, n))
             elif n in m.classes:
                 out += [(m.name, q) for q in m.classes[n]]
             elif n in aliases and aliases[n][0] == "attr":
                 out += self._attr(aliases[n][1], aliases[n][2])
-        elif isinstance(ref, ast.Attribute) and isinstance(ref.value, ast.Name):
-            a = aliases.get(ref.value.id)
+        elif ref:
+            owner, attr = ref
+            a = aliases.get(owner)
             if a and a[0] == "mod":
-                out += self._attr(a[1], ref.attr)
+                out += self._attr(a[1], attr)
             elif a and a[0] == "attr":                     # from pkg import mod-like-name (a class) -> Class.meth
                 tm = self.mods.get(a[1])
-                if tm and f"{a[2]}.{ref.attr}" in tm.funcs:
-                    out.append((a[1], f"{a[2]}.{ref.attr}"))
-            elif ref.value.id in m.classes and f"{ref.value.id}.{ref.attr}" in m.funcs:
-                out.append((m.name, f"{ref.value.id}.{ref.attr}"))
-            elif ref.value.id in ("self", "cls"):
-                out += [(m.name, q) for q in m.funcs if q.endswith("." + ref.attr)]
+                if tm and f"{a[2]}.{attr}" in tm.funcs:
+                    out.append((a[1], f"{a[2]}.{attr}"))
+            elif owner in m.classes and f"{owner}.{attr}" in m.funcs:
+                out.append((m.name, f"{owner}.{attr}"))
+            elif owner in ("self", "cls"):
+                out += [(m.name, q) for q in m.funcs if q.endswith("." + attr)]
         return out
 
     def _attr(self, modname, name, depth=0):
@@ -400,16 +445,15 @@ class Graph:
         return []
 
     @staticmethod
-    def _sink(call, aliases):
-        f = call.func
-        if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name):
-            a = aliases.get(f.value.id)
-            mod = a[1] if a and a[0] == "mod" else f.value.id
+    def _sink(ref, aliases):
+        if len(ref) == 2:
+            a = aliases.get(ref[0])
+            mod = a[1] if a and a[0] == "mod" else ref[0]
             mod = "subprocess" if mod == PROC_MODULE else mod      # fieldkit.proc wraps subprocess: same sink, same keys
-            if f.attr in SINK_CALLS.get(mod, ()):
-                return f"{mod}.{f.attr}"
-        if isinstance(f, ast.Name):
-            a = aliases.get(f.id)
+            if ref[1] in SINK_CALLS.get(mod, ()):
+                return f"{mod}.{ref[1]}"
+        if len(ref) == 1:
+            a = aliases.get(ref[0])
             if a and a[0] == "attr":
                 mod = "subprocess" if a[1] == PROC_MODULE else a[1]
                 if a[2] in SINK_CALLS.get(mod, ()):
@@ -437,15 +481,14 @@ class Graph:
                 continue
             m = self.mods[mn]
             if fn == "<module>":
-                body = ast.Module(body=m.top, type_ignores=[])
-                aliases = m.aliases
+                facts, aliases = m.top, m.aliases
                 parts = mn.split(".")                       # importing a.b.c runs a and a.b first
                 todo += [(".".join(parts[:i]), "<module>") for i in range(1, len(parts))]
             else:
-                body = m.funcs.get(fn)
-                if body is None:
+                facts = m.funcs.get(fn)
+                if facts is None:
                     continue
-                aliases = self._local_aliases(m, body)
+                aliases = self._local_aliases(m, facts)
             here = (mn, fn)
 
             def push(t, here=here):
@@ -456,20 +499,16 @@ class Graph:
                 target = a[1]
                 if a[0] == "mod" or target in self.mods:
                     push((target, "<module>"))
-            for node, in_args in _walk(body, prune_defs=fn == "<module>"):
-                if isinstance(node, ast.Call):
-                    s = self._sink(node, aliases)
-                    if s:
-                        self._hit(hits, m, fn, s, node)
-                    for t in self._targets(m, node.func, aliases):
+            for kind, what, *rest in facts.seen:
+                if kind == "str":
+                    self._hit(hits, m, fn, "str:" + what, rest[0])
+                    continue
+                s = self._sink(what, aliases)
+                if s:
+                    self._hit(hits, m, fn, s, rest[1])
+                for ref in (what, *rest[0]):                  # rest[0]: a function handed to a thread, map or sort key
+                    for t in self._targets(m, ref, aliases):
                         push(t)
-                    for ref in _callbacks(node):              # a function handed to a thread, map or sort key
-                        for t in self._targets(m, ref, aliases):
-                            push(t)
-                elif in_args and isinstance(node, ast.Constant) and isinstance(node.value, str):
-                    w = SINK_WORDS.search(node.value)          # a program name handed to a call, not a name list
-                    if w and not _docstring(body, node):
-                        self._hit(hits, m, fn, "str:" + w.group(1).lower(), node)
         return sorted(hits.values(), key=lambda h: h["key"])
 
     def path(self, mn, fn):
@@ -480,10 +519,10 @@ class Graph:
             cur = self.parent.get(cur)
         return out[::-1]
 
-    def _hit(self, hits, m, fn, callee, node):
+    def _hit(self, hits, m, fn, callee, line):
         key = f"{m.name}:{fn}:{callee}"
         if key not in hits:
-            hits[key] = {"key": key, "module": m.name, "function": fn, "callee": callee, "line": node.lineno,
+            hits[key] = {"key": key, "module": m.name, "function": fn, "callee": callee, "line": line,
                          "path": str(m.path)}
 
 

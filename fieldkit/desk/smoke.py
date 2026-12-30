@@ -22,6 +22,7 @@ import shutil
 import sys
 from pathlib import Path
 
+from .. import compileonce
 from ..core import settings
 from ..core.host import platform_ok
 from . import cards as cardmod
@@ -75,6 +76,17 @@ def _bash():
     return found
 
 
+def _broken(files):
+    """-> what the first Python file that does not compile says, or "". A current compiled file is proof that it does."""
+    for f in files:
+        if f.suffix == ".py" and not compileonce.pyc_is_fresh(f)[0]:
+            try:
+                compile(f.read_bytes(), str(f), "exec", dont_inherit=True)
+            except (SyntaxError, ValueError) as e:
+                return f"{f.name}: {type(e).__name__}: {e}"[:200]
+    return ""
+
+
 def plan_card(tool, card, cli=None):
     """-> {id, path, status, check, detail} or, when a program has to answer, the same with "argv" and no status."""
     row = {"id": tool["id"], "path": tool.get("path"), "check": None}
@@ -97,12 +109,9 @@ def plan_card(tool, card, cli=None):
     files = []
     if path is not None:
         files = sorted(path.rglob("*.py")) if path.is_dir() else [path]
-    for f in files:
-        if f.suffix == ".py":
-            try:
-                compile(f.read_bytes(), str(f), "exec", dont_inherit=True)
-            except (SyntaxError, ValueError) as e:
-                return done(FAIL, "parse", f"{f.name}: {type(e).__name__}: {e}"[:200])
+    broken = _broken(files)
+    if broken:
+        return done(FAIL, "parse", broken)
     if is_cli:
         status, detail = check_cli(entry[3:], cli)
         return done(status, "cli", detail)

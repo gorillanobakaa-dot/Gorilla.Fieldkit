@@ -56,3 +56,23 @@ def test_a_meant_undo_says_why_and_passes(repo):
     root, commit = repo
     commit(OLD, "fix: back to the plain swap\n\nTakes-back: the quiet swap lost a file on a network drive")
     assert takesback.gate(root) is None
+
+
+def test_only_the_versions_of_one_file_are_in_memory(repo):
+    """2026-12-30: every version of every changed file was read at once, 200 MB more for a moment on a laptop of 2 GB."""
+    from memhelp import peak
+    root, commit = repo
+    big = [f"line {n} of a long list that main changes several times an hour" for n in range(4000)]
+    for n in range(12):
+        big[n] = f"line {n} was changed by commit {n} of main today"
+        commit("\n".join(big) + "\n", f"feat: {n}")
+    subprocess.run(["git", "-C", str(root), "update-ref", "refs/remotes/origin/main", "HEAD"], check=True)
+    commit("\n".join([*big, "one line of mine at the end"]) + "\n", "feat: mine")
+    size = len("\n".join(big))
+    limit = 14 * size                                       # four versions as sets of lines; all twenty-six take five times that
+    assert peak(lambda: takesback.finding(root, "origin/main"), limit) < limit
+
+
+def test_a_git_that_ends_is_said_never_read_as_no_lines(tmp_path):
+    with pytest.raises(RuntimeError, match="git cat-file"), takesback.blobs(tmp_path / "nowhere") as lines:
+        lines("HEAD:a.py")
