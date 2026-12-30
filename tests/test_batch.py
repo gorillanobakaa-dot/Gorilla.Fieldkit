@@ -61,6 +61,9 @@ class FakeGH:
         return git(self.bare, "rev-parse", f"refs/heads/{branch}")
 
     def batch_prs(self):
+        for p in self.prs_.values():          # GitHub closes a pull request whose branch was deleted
+            if p["state"] == "OPEN" and git(self.bare, "rev-parse", "--verify", "--quiet", f"refs/heads/{p['headRefName']}", check=False) == "":
+                p["state"] = "CLOSED"
         return [dict(p, headRefOid=self.head(p["headRefName"])) for p in self.prs_.values() if p["state"] == "OPEN"]
 
     def required_ok(self, head, need):
@@ -70,16 +73,24 @@ class FakeGH:
         return "none", "unknown head"
 
     def pr(self, n):
-        return dict(self.prs_[n], headRefOid=self.head(self.prs_[n]["headRefName"]))
+        try:
+            head = self.head(self.prs_[n]["headRefName"])
+        except AssertionError:                  # the branch is gone from GitHub: the pull request is still there
+            head = None
+        return dict(self.prs_[n], headRefOid=head)
 
     def files(self, n):
         br = self.prs_[n]["headRefName"]
         return git(self.bare, "diff", "--name-only", f"main...{br}").split()
 
-    def create_pr(self, branch, base, title, body):
+    def ready(self, n):
+        self.prs_[n]["isDraft"] = False
+        return True
+
+    def create_pr(self, branch, base, title, body, draft=False):
         n = self.next_n
         self.next_n += 1
-        self.prs_[n] = {"number": n, "headRefName": branch, "baseRefName": base, "isDraft": False,
+        self.prs_[n] = {"number": n, "headRefName": branch, "baseRefName": base, "isDraft": draft,
                         "createdAt": "2099", "state": "OPEN", "autoMergeRequest": None, "body": body}
         self.ci[n] = "green"
         return n, ""
@@ -203,7 +214,7 @@ def test_collect_with_only_reads_no_ci_of_a_pr_not_asked_for(world):
     asked = []
     real = gh.required_ok
     gh.required_ok = lambda head, need: asked.append(head) or real(head, need)
-    assert batch.collect(gh, POL, parked=no_parked, only=[0]) == {"take": [], "left": []}
+    assert batch.collect(gh, POL, parked=no_parked, only=[0]) == {"take": [], "left": [], "reads": 0, "unread": 0}
     assert asked == []
     assert [m["pr"] for m in batch.collect(gh, POL, parked=no_parked, only=[3])["take"]] == [3] and len(asked) == 1
 
@@ -240,6 +251,7 @@ def test_collect_reads_no_ci_once_the_batch_is_full_and_stops_at_its_read_budget
     got = batch.collect(gh, POL, 1, parked=no_parked)
     assert got["take"] == [] and len(asked) == 4                             # budget max(2 x 1, 4)
     assert sum("read budget" in x["why"] for x in got["left"]) == 4
+    assert (got["reads"], got["unread"]) == (4, 4)                           # G19.288 W22: the reads left are said
 
 
 # -- 1. collect: only PRs green at their own head ----------------------------------------------------------------------
@@ -278,6 +290,8 @@ def test_build_regenerates_generated_conflict_and_leaves_a_real_conflict_out(wor
     assert git(w["bare"], "show", f"refs/heads/{tip}:shared.txt").startswith("ONE")
     kinds = [r["kind"] for r in batch.read_journal(w["repo"])]
     assert kinds.count("joined") == 2 and "left-out" in kinds
+    built = [r for r in batch.read_journal(w["repo"]) if r["kind"] == "built"][-1]
+    assert set(built["parts_s"]) == {"join", "hook", "generate", "push"}      # G19.571: seconds of each part
 
 
 def test_a_generator_that_fails_leaves_the_pr_out_not_a_hand_edit(world):
@@ -404,6 +418,29 @@ def test_a_member_the_push_gates_refuse_alone_leaves_and_the_rest_merges(world, 
     assert [(x["pr"], x["head"]) for x in rows if x["kind"] == "dropped"] == [(2, gh.head("feat/bad"))]
     assert [x["pr"] for x in rows if x["kind"] == "gate-refused"] == [2]
     assert "alone on today's main" in (mp.state_dir(w["repo"]) / "batch-brief-2.md").read_text(encoding="utf-8")
+
+
+def test_a_member_refused_only_in_the_joined_batch_leaves_and_the_rest_merges(world, monkeypatch):
+    """G19.510, 2026-12-28 12:11: 16 changes, each green alone; one moved a file a rule named; nothing merged, 3 times."""
+    w, gh = world, world["gh"]
+    for i, c in enumerate(["a", "mover", "c"], 1):
+        w["pr"](i, f"feat/{c}", card=f"{c}.txt")
+    both = lambda work: all((Path(work) / "cards" / f"{c}.txt").exists() for c in ("a", "mover"))   # noqa: E731
+    push, asked = _gated(w, monkeypatch, both, "rule x: proof cards/mover.txt is not a file here")
+    r = batch.run(w["repo"], gh, pol=POL, push=push, waiter=lambda n: {"ok": True})
+    assert r["ok"] and sorted(r["merged"]) == [1, 3] and [x["pr"] for x in r["dropped"]] == [2], r
+    assert len(asked) == 1 and "feat/mover" in asked[0], "only the member the refusal names is asked alone"
+    said = [body for n, body in gh.comments if n == 2]
+    assert len(said) == 1 and "proof cards/mover.txt is not a file here" in said[0], gh.comments
+    assert "joined with the other changes" in (mp.state_dir(w["repo"]) / "batch-brief-2.md").read_text(encoding="utf-8")
+
+
+def test_a_refusal_that_names_every_member_or_got_no_clean_answer_puts_nobody_out():
+    a, b = {"pr": 1}, {"pr": 2}
+    assert batch.only_together([a, b], [a, b], [(a, ""), (b, "")], "said") == []
+    assert batch.only_together([], [a, b], [(a, ""), (b, "")], "said") == []
+    assert batch.only_together([a], [a, b], [(a, "slow: TimeoutExpired")], "said") == []
+    assert [m["pr"] for m, why in batch.only_together([a], [a, b], [(a, "")], "said")] == [1]
 
 
 def test_a_push_gate_that_ran_out_of_time_puts_nobody_out(world, monkeypatch):
@@ -956,7 +993,7 @@ def test_job_with_one_branch_takes_the_normal_path_and_a_parked_one_is_refused(w
     repo = world["repo"]
     job_branches(repo, ("feat/a", "a.txt", None))
     assert batch.job_ship(repo, "j2", normal=lambda: {"ok": True, "state": "normal"})["state"] == "normal"
-    monkeypatch.setattr(strikes, "parked_for", lambda branch: {"why": "two strikes"})
+    monkeypatch.setattr(strikes, "parked_for", lambda branch, **k: {"why": "two strikes"})
     monkeypatch.setattr(strikes, "refusal", lambda branches: f"{branches} parked")
     with pytest.raises(RuntimeError):
         batch.job_ship(repo, "j2", normal=lambda: {"ok": True})
@@ -1028,7 +1065,7 @@ def test_the_train_stands_in_the_folder_that_follows_every_merge(monkeypatch, tm
     repo.mkdir()
 
     class Started:
-        pid = 4242
+        pid = 2_000_000_001
 
     def popen(argv, **kw):
         seen.append((argv, kw))
@@ -1038,7 +1075,7 @@ def test_the_train_stands_in_the_folder_that_follows_every_merge(monkeypatch, tm
     monkeypatch.setattr(batchwatch, "_dir", lambda: tmp_path)
     monkeypatch.setattr(batchwatch.fkproc, "Popen", popen)
     monkeypatch.setattr("fieldkit.core.procs.record", lambda *a, **k: None)
-    assert batchwatch.start(repo, now=1.0) == {"ok": True, "pid": 4242}
+    assert batchwatch.start(repo, now=1.0) == {"ok": True, "pid": 2_000_000_001}
     argv, kw = seen[0]
     assert kw["cwd"] == str(inst), "the train runs the merged code"
     assert argv[-2:] == ["--repo", str(repo)], "the repository is named, never taken from the standing folder"
@@ -1053,7 +1090,7 @@ def test_a_started_run_leaves_what_it_said_and_status_shows_the_end_of_it(monkey
     seen = []
 
     class Started:
-        pid = 77
+        pid = 2_000_000_077
 
     def popen(argv, **kw):
         if hasattr(kw["stdout"], "write"):
@@ -1077,11 +1114,11 @@ def test_a_started_run_leaves_what_it_said_and_status_shows_the_end_of_it(monkey
     assert b"line 0" not in (tmp_path / "batch-run.log").read_bytes() and b"line 2" in (tmp_path / "batch-run.log").read_bytes()
     assert sorted(p.name for p in tmp_path.glob("batch-run*")) == ["batch-run.log", "batch-run.prev.log"]
     run = batchwatch.last_run(alive=lambda pid: False)
-    assert run["pid"] == 77 and run["alive"] is False and run["tail"][-1] == "Traceback: the reason"
+    assert run["pid"] == 2_000_000_077 and run["alive"] is False and run["tail"][-1] == "Traceback: the reason"
     assert sum(len(x) for x in run["tail"]) <= 2000, "the end of the file, never all of it"
     monkeypatch.setattr(batch, "read_journal", lambda repo, last=0: [])
     said = batch.status_lines(dict(batch.status("."), run=run))
-    assert said[0] == "no batch yet" and "pid 77, ended" in said[1] and said[-1] == "  Traceback: the reason"
+    assert said[0] == "no batch yet" and "pid 2000000077, ended" in said[1] and said[-1] == "  Traceback: the reason"
     assert batch.status_lines({"last": [], "run": None}) == ["no batch yet"]
     held = tmp_path / "held"                               # a log nobody can open (a folder stands there): the run starts
     (held / "batch-run.log").mkdir(parents=True)
@@ -1314,6 +1351,23 @@ def test_a_member_whose_head_moved_after_the_merge_stays_open_with_a_comment():
     assert g.closed == [2] and [n for n, _ in g.said] == [1] and "bbbbbbbbb" in g.said[0][1]
 
 
+def test_g19_341_a_member_with_a_newer_head_is_not_merged_at_the_old_one():
+    """G19.341: the batch merged at the build-time head; a member that got a commit later is never closed as merged."""
+    said, closed = [], []
+
+    class G:
+        def pr(self, n):
+            return {"state": "MERGED" if n == 9 else "OPEN", "headRefOid": "n" * 40}
+
+        def comment(self, n, body):
+            said.append(n)
+
+        def close(self, n, c):
+            closed.append(n)
+    assert batch._land(G(), 9, "h", [{"pr": 3548, "head": "o" * 40}]) == ""
+    assert said == [3548] and closed == []
+
+
 class ClosedGH:
     """GitHub's list of closed, unmerged pull requests, as (number, head); `asked` counts the questions."""
     CLOSED_PAGE = 200
@@ -1323,8 +1377,12 @@ class ClosedGH:
 
     def closed_unmerged(self, day=None):
         self.asked += 1
-        return [{"number": n, "headRefOid": head, "headRefName": (r[2] if len(r) > 2 else f"fix/x{n}")}
+        return [{"number": n, "headRefOid": head, "headRefName": (r[2] if len(r) > 2 else f"fix/x{n}"),
+                 "title": (r[3] if len(r) > 3 else f"x{n}")}
                 for r in self.rows for n, head in [r[:2]]]
+
+    def batch_prs(self):
+        return []
 
     def pr(self, n):
         return {"state": self.states.get(n, "CLOSED")}
@@ -1364,7 +1422,8 @@ def test_status_asks_the_same_number_of_questions_for_a_long_list(world, monkeyp
         gh = ClosedGH(some)
         assert len(batch.lost_heads(gh, world["repo"])["lost"]) == len(some)
         return gh.asked, len(calls)
-    assert cost(rows[:1]) == cost(rows[1:]) == (1, 5)
+    # G19.467: one extra git read for each pull request that still looks lost (is its content already on main?)
+    assert cost(rows[:1]) == (1, 5 + 1) and cost(rows[1:]) == (1, 5 + len(rows) - 1)
 
 
 def test_status_says_when_the_closed_list_was_cut(world):
@@ -1478,6 +1537,23 @@ def test_a_closed_batch_branch_with_every_member_merged_is_not_lost_but_a_real_o
     assert [x.split(":")[0] for x in found] == ["LOST #3"] and "status --lost 3" in found[0]
 
 
+def test_status_says_how_old_the_run_words_are_and_the_minutes_left_now(monkeypatch, tmp_path):
+    """G19.450: the run log's lines carry their age; a waiting PR's minutes are counted now, and looking writes no row."""
+    import time as _t
+    monkeypatch.setattr(batchwatch, "_dir", lambda: tmp_path)
+    (tmp_path / "batch-inflight.json").write_text('{"pid": 5}')
+    (tmp_path / batchwatch.RUN_LOG).write_bytes(b"x" * 3000 + b"\nwhole line\n")
+    run = batchwatch.last_run(alive=lambda p: False)
+    assert run["tail"] == ["whole line"], "the cut first piece of the seek is dropped"
+    assert _t.time() - run["wrote"] < 60
+    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0: [
+        {"kind": "company-wait", "pr": 7, "seen": 1000.0}, {"kind": "company-wait", "pr": 8, "seen": 1000.0},
+        {"kind": "merged", "pr": 8}])
+    assert batch.company_left(".", now=1000.0 + 240) == {7: 6}
+    out = batch.status_lines({"last": [], "run": {**run, "wrote": _t.time() - 300}, "company_left": {7: 6}})
+    assert any("last written 5 min ago" in x for x in out) and "#7 waits 6 min more for company" in " ".join(out)
+
+
 def test_g19_459_a_closed_batch_of_real_merges_is_not_lost_while_its_members_are_open_or_merged(world):
     """2026-12-27 18:36: batch #3648 was closed after one member was dropped; its ten other members were open and merged
     20 minutes later in the next batch. The daily rule called it lost ("lacks 39 commits") and wrote a repair row. The
@@ -1526,6 +1602,23 @@ def test_a_batch_merged_by_github_gets_its_merged_row(world):
     assert batch.note_merged(repo, GH()) == []          # written once
 
 
+def test_a_closed_revert_and_a_pr_whose_files_are_equal_on_main_are_not_lost(world):
+    """G19.467: #3470 (a revert closed as not needed) and #3370 (its work reached main another way)."""
+    bare = world["bare"]
+    [(n, head)] = _closed_heads(bare, 1)
+    assert _found(world["repo"], ClosedGH([(n, head, f"fix/x{n}", "Revert #5: it turned main red")])) == []
+    base = git(bare, "rev-parse", "main")
+    listing = git(bare, "ls-tree", "main")
+    blob = subprocess.run(["git", "-C", str(bare), "hash-object", "-w", "--stdin"], input="the work\n",
+                          capture_output=True, text=True, check=True).stdout.strip()
+    tree = subprocess.run(["git", "-C", str(bare), "mktree"], input=listing + f"\n100644 blob {blob}\tg19467.txt\n",
+                          capture_output=True, text=True, check=True).stdout.strip()
+    same = git(bare, "commit-tree", tree, "-p", base, "-m", "a file that main gets by another pull request")
+    git(bare, "update-ref", "refs/heads/main", git(bare, "commit-tree", tree, "-p", base, "-m", "the same file, another pull request"))
+    git(bare, "update-ref", "refs/pull/2/head", same)
+    assert _found(world["repo"], ClosedGH([(2, same)])) == [], "no changed file differs from main: nothing is lost"
+
+
 def test_g19_301_a_not_collected_row_is_written_once_per_reason(world, monkeypatch):
     repo = world["repo"]
     left = [{"pr": 5, "why": "its own CI is red"}]
@@ -1540,3 +1633,105 @@ def test_g19_301_a_not_collected_row_is_written_once_per_reason(world, monkeypat
     for i in range(5):
         batch.journal(repo, "x", i=i)
     assert batch.company_wait(repo, 9, {"company_min": 10}, now=1000.0 + 300) == 5          # 10 min wait, 5 min gone
+
+
+def _halves_world(w, monkeypatch, n, bad):
+    make_red_world(w, n, bad)
+    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None, only=None: _collect(g))
+    seen, red = [], red_waiter(w)
+
+    def wait(pr):
+        seen.append((pr, sorted(k for k, p in w["gh"].prs_.items() if k >= 100 and p["state"] == "OPEN")))
+        return red(pr)
+    tmap = {i: {"tests/test_bad.py"} for i in range(1, n + 1)}
+    r = batch.run(w["repo"], w["gh"], pol=POL, push=w["push"], waiter=wait, finder=finder_with(tmap))
+    return r, seen, [x for x in batch.read_journal(w["repo"]) if x["kind"] in ("half-ahead", "half-in-turn")]
+
+
+def test_both_halves_of_a_red_batch_are_open_at_once_and_the_green_half_merges_first(world, monkeypatch):
+    """G19.507 (2026-12-28): a red batch was searched one small round after the other, 20 minutes each, while the half
+    that was green all along waited behind the search and every job place stood."""
+    r, seen, rows = _halves_world(world, monkeypatch, 4, 1)
+    assert r["ok"] and sorted(r["merged"]) == [2, 3, 4] and [d["pr"] for d in r["dropped"]] == [1], json.dumps(r, default=str)
+    first_half, open_then = seen[1]
+    assert len(open_then) == 2, seen                               # the other half has its pull request before the wait
+    other = [n for n in open_then if n != first_half][0]
+    assert rows[0]["kind"] == "half-ahead" and rows[0]["pr"] == other and rows[0]["members"] == [3, 4]
+    assert seen[2][0] == other, seen                               # tested already and green: it goes before the search
+    assert r["merged"][:2] == [3, 4] and world["gh"].merged[0] == other
+    assert not [c for n, c in world["gh"].closed if n == other]    # the batch built ahead is the one that merged
+
+
+def test_a_batch_built_ahead_is_built_again_when_main_moved_under_it(world, monkeypatch):
+    w, gh = world, world["gh"]
+    made = []
+    hit = {"ahead_pr": 7, "base_was": "old", "members": [{"pr": 3}]}
+    gh.prs_[7] = {"number": 7, "headRefName": "main", "state": "OPEN"}
+    got = batch.built_ahead(gh, {(3,): hit}, [{"pr": 3}], lambda g: made.append(g) or {"new": True})
+    assert got == {"new": True} and made and gh.closed[0][0] == 7 and "main moved" in gh.closed[0][1]
+    same = dict(hit, base_was=gh.base_head("main"))
+    assert batch.built_ahead(gh, {(3,): same}, [{"pr": 3}], lambda g: pytest.fail("built again")) is same
+    assert batch.after_ahead({(3,): same}, [([{"pr": 3}], 1)]) == 1 and batch.after_ahead({(3,): None}, [([{"pr": 3}], 1)]) == 0
+
+
+def test_a_batch_built_ahead_is_built_again_when_a_member_was_pushed_again(world):
+    gh = world["gh"]
+    gh.pr = lambda n: {"number": n, "headRefOid": "new", "state": "OPEN"}
+    gh.prs_[7] = {"number": 7, "headRefName": "main", "state": "OPEN"}
+    gh.ci_state = lambda sha: ("red", "")
+    hit = {"ahead_pr": 7, "base_was": gh.base_head("main"), "head": "abc", "members": [{"pr": 3, "head": "old"}]}
+    got = batch.built_ahead(gh, {(3,): hit}, [{"pr": 3}], lambda g: {"new": True})
+    assert got == {"new": True} and gh.closed[0][0] == 7 and "pushed again" in gh.closed[0][1]
+
+
+def test_a_red_batch_built_ahead_keeps_its_verdict_when_main_moved(world):
+    gh = world["gh"]
+    gh.ci_state = lambda sha: ("red", "")
+    hit = {"ahead_pr": 7, "base_was": "old", "head": "abc", "members": [{"pr": 3}]}
+    assert gh.base_head("main") != "old"                       # the case is there: main moved
+    assert batch.built_ahead(gh, {(3,): hit}, [{"pr": 3}], lambda g: pytest.fail("built again")) is hit
+    assert not gh.closed
+
+
+# -- G19.520 steps 3 and 4 (2026-12-28, batch PR 4077: a proof list of PR 4008 made the red "unproven") -------------
+PROOF_RED_LOG = [
+    "FAILED tests/test_ci_proofs.py::test_every_plan_of_this_repository_names_a_test_that_exists - AssertionError",
+    "E   AssertionError: tests/ship_refs_whole_list_mutations.yaml has no command line",
+]
+
+
+def test_g19_520_a_red_that_reads_a_new_proof_list_names_the_member_that_added_it_and_no_halves():
+    """Step 3: the file the failed test prints is one member's own; that member is the culprit with no bisect run."""
+    files = {4008: ["tests/ship_refs_whole_list_mutations.yaml", "fieldkit/x.py"], 4001: ["fieldkit/y.py"]}
+    assert batch.named_members(PROOF_RED_LOG, files, {"tests/test_ci_proofs.py"}) == \
+        {4008: ["tests/ship_refs_whole_list_mutations.yaml"]}
+    found = batch.find_culprit(PROOF_RED_LOG, files, tests_of_=lambda pr: set())
+    assert found["state"] == "culprit" and found["pr"] == 4008 and found["runs"] == 0
+
+
+def test_g19_520_a_head_of_an_unfinished_red_search_is_not_built_into_the_next_batch(tmp_path, monkeypatch):
+    """Step 4: the member of a red batch with no known culprit is held at its head until its search ends."""
+    git(tmp_path, "init", "-q")
+    repo = str(tmp_path)
+    member = {"pr": 4008, "branch": "fix/x", "head": "h1", "auto": True}
+    monkeypatch.setattr(batch, "collect", lambda *a, **k: {"take": [member], "left": []})
+
+    class GH:
+        def batch_prs(self):
+            return []
+
+    def new_now():
+        return [m["pr"] for m in batch.newly_green(repo, GH(), {"max": 5}, 5, None, {"collected": [], "left": []}, [])]
+
+    assert new_now() == [4008]                                  # no search open: the member may join
+    batch.journal(repo, "searching", pr=4001, members=[4001, 4008], heads=[[4001, "h0"], [4008, "h1"]], state="unproven")
+    assert new_now() == []                                      # same head, search open: held
+    member["head"] = "h2"
+    assert new_now() == [4008]                                  # a new commit joins again
+    member["head"] = "h1"
+    batch.journal(repo, "merged", pr=4001, members=[4001, 4008])
+    assert new_now() == [4008]                                  # the search ended with a merge: released
+    batch.journal(repo, "searching", pr=4009, members=[4008], heads=[[4008, "h1"]], state="candidates")
+    batch.journal(repo, "dropped", pr=4008, head="h1", batch=1, how="bisect", runs=2)
+    assert new_now() == []                                      # dropped at this head: waits for a new commit
+

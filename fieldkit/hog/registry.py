@@ -244,7 +244,29 @@ def mark(part, value=None):
     begun = int(proc.started)                       # how many programs this part started (G19.132)
     _PART_STARTS[part] = _PART_STARTS.get(part, 0) + begun - _PART_STARTS.pop("", 0)
     _PART_STARTS[""] = begun
+    _what_to(part, proc.started_what)
     return value
+
+
+_PART_WHAT = {}
+PART_WHAT_TOP = 4
+
+
+def _what_to(part, now):
+    """The programs started since the last mark belong to PART, by name (G19.508: the line named the rule, look_between
+    333 starts, and the programs of the whole round, but not which rule started which program)."""
+    seen = _PART_WHAT.setdefault("", {})
+    mine = _PART_WHAT.setdefault(part, {})
+    for k, v in now.items():
+        if v > seen.get(k, 0):
+            mine[k] = mine.get(k, 0) + v - seen.get(k, 0)
+    _PART_WHAT[""] = dict(now)
+
+
+def what_parts():
+    """{"what_parts": {part: {name: n}}}: per part the PART_WHAT_TOP programs it started most ({} when none)."""
+    out = {p: dict(sorted(w.items(), key=lambda kv: (-kv[1], kv[0]))[:PART_WHAT_TOP]) for p, w in _PART_WHAT.items() if p and w}
+    return {"what_parts": out} if out else {}
 
 
 #: "job" is set in a loop whose children are counted. A daemon it starts (the merge queue run, a watcher) is no cost
@@ -319,6 +341,17 @@ def children_cost(own_cpu_s):
     return out
 
 
+def spent_s():
+    """CPU seconds this process and everything it started have used so far (0.0 when unreadable). Never raises."""
+    try:
+        import psutil
+        t = psutil.Process().cpu_times()
+        own = round(t.user + t.system, 2)
+        return round(own + children_cost(own)["kids_cpu_s"], 2)
+    except Exception:  # noqa: BLE001 - a count is a report
+        return 0.0
+
+
 def _named_parts():
     """The parts of this run worth a line: `parts` = the loop's own CPU seconds per part, `kids_parts` = what the
     programs each part started cost (2026-12-25: 557 CPU-seconds of started programs and no part named), `starts_parts`
@@ -327,14 +360,57 @@ def _named_parts():
     kids = {k: v for k, v in _PART_KIDS.items() if k and v >= 1}
     begun = {k: v for k, v in _PART_STARTS.items() if k and v}
     return {**({"parts": own} if _PARTS else {}), **({"kids_parts": kids} if kids else {}),
-            **({"starts_parts": begun} if begun else {})}
+            **({"starts_parts": begun} if begun else {}), **starts_what(), **what_parts()}
 
 
-def note_loop(name, started=None):
+_WHAT_SEEN = {}
+WHAT_TOP = 12
+
+
+def starts_what():
+    """{"starts_what": {name: n}}: the programs this process started since its last line, most first ({} when none).
+    2026-12-28: a keeper round started 1,340 programs and rested the full hour with job places free; the line named the
+    rule (look_between 333) but not the program, so nobody could say which call to take out."""
+    from .. import proc
+    now = dict(proc.started_what)
+    new = {k: v - _WHAT_SEEN.get(k, 0) for k, v in now.items() if v > _WHAT_SEEN.get(k, 0)}
+    _WHAT_SEEN.clear()
+    _WHAT_SEEN.update(now)
+    top = dict(sorted(new.items(), key=lambda kv: (-kv[1], kv[0]))[:WHAT_TOP])
+    return {"starts_what": top} if top else {}
+
+
+def most_started(row, top=3):
+    """-> ", most often NAME N, NAME N" for the cost line of a round, '' when the round's line names no program."""
+    what = sorted((row.get("starts_what") or {}).items(), key=lambda kv: (-kv[1], kv[0]))[:top]
+    return ", most often " + ", ".join(f"{k} {v}" for k, v in what) if what else ""
+
+
+_BILLED = {}
+
+
+def _only_new(row):
+    """Leave in `row` only what this process cost since its last part was written down. 2026-12-28: a resting keeper
+    runs five looks in one process and each was billed the whole process so far: the look for free places paid the 51
+    CPU-seconds of the look before it and rested 7 minutes instead of 1, the look for red pull requests 34."""
+    for k in ("own_cpu_s", "kids_cpu_s", "starts", "procs"):
+        if k in row:
+            was, _BILLED[k] = _BILLED.get(k, 0), row[k]
+            row[k] = round(max(0, row[k] - was), 2)
+    row["cpu_s"] = round(row["own_cpu_s"] + row["kids_cpu_s"], 2)
+
+
+def starts_a_second(row, age_s):
+    """Programs a round started per second of its own life (the larger of counted starts and Windows `procs`)."""
+    return round(max(int(row.get("starts") or 0), int(row.get("procs") or 0)) / max(1.0, float(age_s)), 2)
+
+
+def note_loop(name, started=None, part=False):
     """A Fieldkit loop (hog watch, keeper tick, job folders) records what ONE run cost: CPU seconds of this process AND
     of every process it started (cpu_s is the sum; own_cpu_s and kids_cpu_s say which), how many it started, and the
     peak MB of this process. `hog check` reads them (rules.loop_cost) and rest_left rests the loop by them, so a loop
-    that hands its work to 2,000 children pays for them. Never raises."""
+    that hands its work to 2,000 children pays for them. `part`: one of several looks of the same process, billed
+    only what the process cost since its last part. Never raises."""
     try:
         import time
         import psutil
@@ -345,6 +421,9 @@ def note_loop(name, started=None):
         kids = children_cost(own)
         row = {"t": time.time(), "name": name, "cpu_s": round(own + kids["kids_cpu_s"], 2), "own_cpu_s": own, **kids,
                "mb": round(getattr(mi, "peak_wset", mi.rss) / 2**20, 1), **_named_parts()}
+        row["starts_per_s"] = starts_a_second(row, time.time() - p.create_time())   # G19.518 step 4: the round's own rate
+        if part:
+            _only_new(row)
         f = state_dir() / "loops.jsonl"
         lines = f.read_text(encoding="utf-8").splitlines()[-LOOP_KEEP + 1:] if f.is_file() else []
         f.write_text("\n".join(lines + [json.dumps(row)]) + "\n", encoding="utf-8")
@@ -354,6 +433,11 @@ def note_loop(name, started=None):
 
 LOOP_SHARE = 0.01        # of all cores together: what one background loop may use, on average
 LOOP_REST_MAX_S = 3600   # a round still comes every hour, so an unattended run never stands still
+
+
+def look_allowance_s(cores=None):
+    """CPU seconds one look may spend on starting jobs: what a loop may use in its longest rest (the hourly share)."""
+    return LOOP_SHARE * (cores or os.cpu_count() or 1) * LOOP_REST_MAX_S
 
 
 def rest_left(name, now=None, cores=None):
@@ -378,7 +462,7 @@ def rest_line(name, now=None, cores=None):
         return ""
     return (f"{name}: resting {left // 60} min {left % 60} s more: the last round cost {float(last.get('cpu_s') or 0):.0f} "
             f"CPU-seconds ({float(last.get('kids_cpu_s') or 0):.0f} of them by {int(last.get('procs') or last.get('starts') or 0)} "
-            f"programs it started); a round costs its share, never more than {LOOP_REST_MAX_S // 60} min of rest")
+            f"programs it started{most_started(last)}); a round costs its share, never more than {LOOP_REST_MAX_S // 60} min of rest")
 
 
 def loops():

@@ -34,8 +34,9 @@ def run(diary, during, rounds=3):
 
 def test_an_alarm_written_while_it_listens_ends_the_listener_and_is_printed(diary):
     code, said = run(diary, [lambda: say(diary, "slot_fill", "woke Zero: SLOTS IDLE (keeper): a job slot is free")])
-    assert code == 0 and "SLOTS IDLE" in said[0] and "OLD alarm" not in said[0]
-    assert "zero listen" in said[1], "it says how to listen again"
+    assert code == 0 and said[0].startswith("ORDER:"), "the order to show it comes first (G19.477)"
+    assert "SLOTS IDLE" in " ".join(said[1:]) and "OLD alarm" not in " ".join(said)
+    assert "zero listen" in said[-1], "it says how to listen again"
 
 
 def test_an_alarm_from_before_it_started_and_other_keeper_lines_do_not_end_it(diary):
@@ -52,7 +53,7 @@ def test_a_half_written_line_is_read_when_it_is_whole(diary):
         with open(diary, "ab") as f:
             f.write(b'TS IDLE"}\n')
     code, said = run(diary, [half, rest])
-    assert code == 0 and "SLOTS IDLE" in said[0]
+    assert code == 0 and "SLOTS IDLE" in " ".join(said) and said[0].startswith("ORDER:")
 
 
 def test_the_mark_says_a_listener_runs_only_while_it_runs(diary, tmp_path):
@@ -83,3 +84,33 @@ def test_zero_stopping_with_no_listener_is_sent_back_once(tmp_path, monkeypatch,
     assert stop(monkeypatch, capsys, done, active=True, listener=False) == "", "the second stop passes"
     (tmp_path / listen.MARK).write_text(json.dumps({"pid": os.getpid()}), encoding="utf-8")
     assert stop(monkeypatch, capsys, done, listener=False) == "", "a listener runs: the turn ends"
+
+
+def test_g19_477_listener_prints_the_three_plain_lines():
+    from fieldkit.github import alarmscreen
+    from fieldkit.zero import listen
+    said = ["KEEPER ALARM: CI machines in use: 8 of 34"]
+    got = listen.alarm_lines(said)
+    _, three = alarmscreen.three_lines("default", said[-1])
+    assert three[0] and three[1] in " ".join(got)
+    for line in three:
+        assert line in " ".join(got).replace("   ", "")
+    assert got[0].startswith("ORDER: show these three lines")
+
+
+def test_g19_477_step3_a_hook_agent_gets_the_three_lines_once(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
+    assert listen.hook_order() == ""                     # nothing waiting
+    listen.alarm_lines(["KEEPER ALARM: CI machines in use: 8 of 34"])
+    assert (tmp_path / listen.SHOWN).is_file()           # the case is there
+    first = listen.hook_order()
+    assert first.startswith("ORDER: show these three lines") and "8 of 34" in first
+    assert listen.hook_order() == ""                     # told once
+
+
+def test_the_listener_runs_without_the_cli_and_its_refusal_names_that_command(monkeypatch, tmp_path):
+    src = (tmp_path / "x").with_suffix(".py")
+    assert 'if __name__ == "__main__"' in open(listen.__file__, encoding="utf-8").read()      # the case is there
+    monkeypatch.setattr(listen, "listening", lambda pid_lives=None: False)
+    assert "python -m fieldkit.zero.listen" in listen.refusal()
+    assert src.suffix == ".py"

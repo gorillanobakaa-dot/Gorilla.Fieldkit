@@ -42,6 +42,18 @@ def left_partly(repo, row, sha, run=None):
     True when the row's file on origin/main says PARTLY and the pull request itself, or a commit after it, wrote that
     file: whoever wrote it knew of the pull request and still left the row unfinished. A row that was PARTLY before
     the pull request and has not been written since is finished by it, as before."""
+    from . import slotfill
+    key = ("left_partly", str(repo), row, sha)       # G19.132: up to 4 git starts per row, the same answer all round
+    kept = slotfill.round_kept(key) if run is None else None
+    if kept:
+        return kept[0]
+    got = _left_partly(repo, row, sha, run)
+    if got is not None and run is None:
+        slotfill.round_keep(key, (got,))
+    return got
+
+
+def _left_partly(repo, row, sha, run):
     path = f"{planrows.FOLDER}/{row}.md"
     if _git(repo, run, "cat-file", "-e", f"{sha}^{{commit}}")[0] != 0:
         return None

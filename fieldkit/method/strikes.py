@@ -98,9 +98,12 @@ def _match(d, ident):
     return None
 
 
-def parked_for(branch, p=None):
-    """-> the parked record of this branch, or None."""
-    return load(p)["parked"].get(branch)
+def parked_for(branch, p=None, head=None):
+    """-> the parked record of this branch, or None. With `head` (G19.320): a head none of the parked rounds judged is
+    a new commit, judged anew, so a repaired branch can push; a branch parked by hand (no rounds) stays parked."""
+    rec = load(p)["parked"].get(branch)
+    heads = {r.get("head") for r in (rec or {}).get("rounds") or ()}
+    return None if rec and head and heads and head not in heads else rec
 
 
 def attempt_model():
@@ -508,7 +511,7 @@ def _inbox_unproven(branch, head, pr, ev, up, inbox=None):
     if inbox is None:
         from ..autopilot import inbox as ib
         inbox = ib.add
-    who = f"{up} judges it next" if up else "no stronger model is allowed now, so the owner decides"
+    who = f"{up} judges it next" if up else "no stronger model is allowed now; it is judged again when the head or main changes"
     inbox(f"UNPROVEN red {branch} ({'PR #' + str(pr) if pr else 'no PR yet'})",
           f"Head {head[:10]} is red and nobody could prove whose fault it is: {ev}. Not counted as a strike, not parked; "
           f"{who}.", f"fieldkit strikes check {branch}")
@@ -520,8 +523,10 @@ def _attempt(branch, job, own, p=None):
     try:
         from ..lifecycle import models
         models.record_attempt(branch, job, attempt_model(), "fail", own=own)
-    except (OSError, ValueError, KeyError):
-        pass
+    except (OSError, ValueError, KeyError) as err:
+        import sys
+        print(f"strikes: attempt ledger write failed for {branch} ({err}); the success table counts one round fewer",
+              file=sys.stderr)
 
 
 def _tried(rounds):
@@ -573,7 +578,7 @@ def _inbox(branch, rec, inbox=None):
     fails = "; ".join(f"{r['head'][:10]}: {r['why'] or 'red'}" for r in rec["rounds"])
     inbox(f"PARKED {branch} ({pr})", f"STRIKES: {branch} ({pr}) was parked: {rec.get('why') or 'own failed CI rounds'}. "
           f"Own failures, one per head: {fails}. {_tried(rec['rounds'])}. "
-          "Not tried again; left open for the owner or a stronger model than any tried.",
+          "Not tried again on these heads; a new commit is judged anew at the next push.",
           f"fieldkit strikes unpark {rec.get('pr') or branch}")
 
 
@@ -627,8 +632,8 @@ def refusal(branches, p=None):
     for br in branches:
         r = d["parked"][br]
         out.append(f"{br}{' (PR #' + str(r['pr']) + ')' if r.get('pr') else ''} is PARKED since {r['at']}: "
-                   f"{r.get('why') or 'own failed CI rounds'}. The owner or a stronger model than any tried repairs it, "
-                   f"then `fieldkit strikes unpark {r.get('pr') or br}`.")
+                   f"{r.get('why') or 'own failed CI rounds'}. A new head that is green ends the park by itself (the keeper); otherwise the owner or a stronger "
+                   f"model repairs it, then `fieldkit strikes unpark {r.get('pr') or br}`.")
     return " ".join(out)
 
 
@@ -725,6 +730,17 @@ def recount(branch, fetch=runs_from_gh, p=None, logger=run_log, base_of=merge_ba
     parked = branch in d["parked"]
     return {"ok": True, "branch": branch, "heads": out, "own": own, "parked": parked,
             "would_unpark": parked and own < LIMIT}
+
+
+def release_green(branch, head, green, p=None):
+    """G19.320: a parked branch whose newest `head` none of its own rounds judged, and whose CI is `green`, leaves the
+    park by program (logged: who keeper, branch, head, why). -> True when it was released. Silent or red: stays parked."""
+    d = load(p)
+    rec = d["parked"].get(branch)
+    if not rec or not head or not green or any(r.get("head") == head for r in rec.get("rounds") or ()):
+        return False
+    unpark(branch, note=f"head {head[:10]} is new and its CI is green", who="keeper", p=p)
+    return True
 
 
 def _list_lines(d):

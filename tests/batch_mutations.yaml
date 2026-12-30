@@ -1,5 +1,5 @@
 # fieldkit ship batch + shard balancer: every rule must be CAUGHT (2026-11-12):
-#   fieldkit mutate --plan tests/batch_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_batch.py tests/test_shard.py tests/test_train_fresh.py tests/test_rules_noticed_ship.py
+#   fieldkit mutate --plan tests/batch_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_batch.py tests/test_shard.py tests/test_train_fresh.py tests/test_rules_noticed_ship.py tests/test_batch_prepared.py
 - file: fieldkit/method/batch.py
   swap:
   - '        if len(common) == 1:'
@@ -168,7 +168,7 @@
   why: the next start does not wipe what the run before said (a few runs start each hour; the reason is read later)
 - file: fieldkit/method/batchwatch.py
   swap:
-  - 'f.seek(max(0, log.stat().st_size - 2000))'
+  - 'f.seek(start)'
   - 'f.seek(0)'
   why: status reads the end of the log, never the whole file
 - file: fieldkit/method/batchwatch.py
@@ -228,8 +228,8 @@
   why: a member the push gates refuse alone leaves the batch and the rest is pushed
 - file: fieldkit/method/batch.py
   swap:
-  - '    for m in named or joined:'
-  - '    for m in joined:'
+  - '    asked = [(m, _alone(work, start, branch, m, pol, who, base)) for m in named or joined]'
+  - '    asked = [(m, _alone(work, start, branch, m, pol, who, base)) for m in joined]'
   why: only the members whose files the refusal names are asked alone
 - file: fieldkit/method/batch.py
   swap:
@@ -303,8 +303,8 @@
   why: G18.130 - a push gate that ran out of time judged nothing, the push is asked once more
 - file: fieldkit/method/batch.py
   swap:
-  - '            if not ok and "TimeoutExpired" not in why:'
-  - '            if not ok:'
+  - '    bad = [(m, why) for m, why in asked if why and "TimeoutExpired" not in why]   # a busy machine is not the member''s fault'
+  - '    bad = [(m, why) for m, why in asked if why]'
   why: G18.130 - a busy machine is not the member's fault
 - file: fieldkit/method/batch.py
   swap:
@@ -378,16 +378,38 @@
   why: a member the gates dropped is journaled with no gate list, so it is asked again at every run
 - file: fieldkit/method/batch.py
   swap:
-  - '    bad = _dropped_heads(read_journal(repo), gates_sig(repo))'
+  - '    bad = _held_heads(read_journal(repo), repo)'
   - '    bad = _dropped_heads(read_journal(repo))'
   why: the rebuilt batch never asks a gate-dropped member again after the gate list changed
 - file: fieldkit/method/batch.py
   swap:
-  - '    bad_heads = _dropped_heads(rows, gates_sig(repo))'
+  - '    bad_heads = _held_heads(rows, repo)'
   - '    bad_heads = _dropped_heads(rows)'
   why: the run never asks a gate-dropped member again after the gate list changed
+- file: fieldkit/method/batchwatch.py
+  swap:
+  - '            lines = lines[1:]'
+  - '            lines = lines[0:]'
+  why: the first piece of the log tail is a cut line and is dropped (G19.450)
+- file: fieldkit/method/batch.py
+  swap:
+  - '    return {pr: max(0, math.ceil((need - (now - t)) / 60)) for pr, t in first.items() if pr not in done and now - t < 86400}'
+  - '    return {pr: max(0, math.ceil((need - (now - t)) / 60)) for pr, t in first.items() if now - t < 86400}'
+  why: a pull request already merged or dropped is not shown as waiting (G19.450)
 - file: fieldkit/method/batch.py
   swap:
   - '    subjects = mp._git(repo, "log", "--first-parent", "--format=%s", head, "--not", ref).splitlines()'
   - '    subjects = mp._git(repo, "log", "--format=%s", head, "--not", ref).splitlines()'
   why: a closed batch of real merge commits is not called lost while its members are open or merged (2026-12-27, 3648)
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if tree == x["a_tree"] and'
+  - '    if True and'
+  why: a prepared batch is sent only when main is the tree the tested batch had (nothing merges untested)
+  tests: [tests/test_batch_prepared.py::test_main_that_is_not_the_tested_tree_discards_the_prepared_batch]
+- file: fieldkit/method/batch.py
+  swap:
+  - '        drop_prepared(repo, f"the tested batch is out: {why}", gh)'
+  - '        pass'
+  why: a red or conflicting tested batch throws the prepared one away
+  tests: [tests/test_batch_prepared.py::test_a_red_tested_batch_throws_the_prepared_one_away_and_it_is_built_again]

@@ -95,3 +95,56 @@ def test_a_row_whose_sentence_says_not_started_loses_no_try_and_is_not_closed_as
     assert (tries, done_no_pr) == (0, False)
     assert slotfill.ledger_look(led, "G18.10")[1] == 1
 
+
+# ---------------------------------------------------------------- G19.494: a job that said nothing about a row gave no answer
+
+SAID_NOTHING = "Nothing was finished in this session. The worktree is clean and I did not change any code or push."
+
+
+def test_g19_494_a_job_of_several_rows_that_names_none_answered_none():
+    """2026-12-28 04:10: rows G19.132, G19.229 and G19.246 shared one job that ended with these words and no pull
+    request; each was read as "nothing left to do" and waited for a change in its own text."""
+    led = {"J1": {"status": "done", "at": "2026-12-27 21:53:56", "brief": "row-F4-F5-F6.md", "note": SAID_NOTHING}}
+    live, tries, done_no_pr, ended = slotfill.ledger_look(led, "F4")
+    assert (tries, done_no_pr) == (1, False), "it used a try; it is no answer that main has the work"
+
+
+def test_g19_494_a_job_of_one_row_that_ends_done_with_no_request_answered_it():
+    led = {"J1": {"status": "done", "at": "2026-12-27 21:53:56", "brief": "row-F4.md",
+                  "note": "F4 is already on main, so this job needed no code and no pull request."}}
+    assert slotfill.ledger_look(led, "F4")[2] is True
+
+
+def test_g19_494_a_row_named_done_in_the_rows_line_is_answered():
+    led = {"J1": {"status": "done", "at": "2026-12-27 21:53:56", "brief": "row-F4-F5.md", "note": "ROWS: F4=done F5=partly:9"}}
+    assert slotfill.ledger_look(led, "F4")[2] is True
+
+
+def test_g19_494_an_answer_about_other_rows_never_labels_this_one():
+    class P:                                         # no plan text, no pull requests: only the ledger speaks
+        pass
+    led = {"J1": {"status": "done", "at": "2026-12-28 04:00:00", "brief": "row-F4-F5.md",
+                  "note": "Nothing was finished in this session."}}
+    row = {"row": "F4", "what": "w", "state": "open"}
+    rows = {"F4": {"verify": True}}
+    ended = slotfill.ledger_look(led, "F4")[3]
+    assert ended and ended[0] == "J1", "the case is there: a job of two rows ended done and said nothing of F4"
+    assert slotfill._last_job_says(P(), led, row, rows, False, False, ended, 100) == ("", False)
+    assert "answered_job" not in rows["F4"], "no answer was recorded for a row the job never named"
+
+
+def test_g19_494_a_row_waiting_for_the_release_is_counted_apart():
+    class P:
+        def plan_rows(self):
+            return [{"row": "A1", "state": "PARTLY", "what": "x. Left: waits for the release."},
+                    {"row": "A2", "state": "PARTLY", "what": "plain work"}]
+    assert slotfill.idle_reasons(P(), {}, {"led": {}, "now": 0}) == "1 other, 1 waits for the release" or \
+        slotfill.idle_reasons(P(), {}, {"led": {}, "now": 0}) == "1 waits for the release, 1 other"
+
+
+def test_g19_515_idle_line_counts_rows_marking_steps_open():
+    class P:
+        def plan_rows(self):
+            return [{"row": "F1", "state": "OPEN", "open": ["4. OPEN: x"]}, {"row": "F2", "state": "OPEN"}]
+    out = slotfill.idle_reasons(P(), {}, {"led": {}, "now": 0})
+    assert out.endswith("; 1 of the waiting rows mark steps open in their file")

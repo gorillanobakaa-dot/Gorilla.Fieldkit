@@ -1,0 +1,17 @@
+#   fieldkit mutate --plan tests/sitrep_rows_plain_mutations.yaml -- python -m pytest -q -x tests/test_sitrep_gather.py
+# G19.506: a named plan row is said in plain words on the status page
+- file: fieldkit/sitrep/gather.py
+  swap:
+  - '[fit(rows_plain(x)) for x in lines] for h, lines'
+  - '[fit(x) for x in lines] for h, lines'
+  why: a row code in a line another tool wrote fails the page and the person sees nothing
+- file: fieldkit/sitrep/gather.py
+  swap:
+  - '"a plan row" if m.group(1).lower() == "row" else "plan rows"'
+  - 'm.group(0)'
+  why: the named row keeps its code and the page fails its own check
+- file: fieldkit/sitrep/gather.py
+  swap:
+  - '(?:(?:,| and|) %s)*'
+  - '(?:(?:,|) %s)*'
+  why: the last row of a list joined by and keeps its code

@@ -14,8 +14,9 @@ costguard:
   fresh:                       # what a refused wake starts instead
     model: sonnet
     tokens: 30000              # what a fresh job reads before it works (for the logged saving)
-    price_as: claude-sonnet-5-5
+    price_as: claude-sonnet-5-6
     max_per_day: 6             # more than this in 24 h: the work is written down and waits, nothing is started
+                               # measured 2026-12-27 (G19.264 W19, ledger): fresh jobs on 2 days only, 3 on 12-12 and 6 on 12-18 (the cap was reached); the number stays
     wall_min: 0                # no clock stops a job that works (owner, 2026-12-22); a stuck one is still found
     plan: P59
   fallback_price_per_mtok: 20  # a model with no published price is estimated at this (dollars per million tokens); not measured (G19.330 W204: a later row sets it from the highest published price)

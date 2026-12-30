@@ -270,14 +270,24 @@ def test_infra_re_runs_are_bounded_and_never_a_strike():
     assert len(strikes.load()["strikes"]["feat/x"]["rounds"]) == 0
 
 
+def _clock():
+    """-> (sleep, clock) of one made-up clock that a sleep moves on: a wait in the code under test ends by its own
+    budget at once. 2026-12-28: with `sleep=lambda s: None` and the real clock, a broken re-run loop spun for minutes
+    of real time and the two proof rows on it were refused as hangs (proofs run 52201647587)."""
+    now = [0.0]
+    return (lambda s: now.__setitem__(0, now[0] + max(s, 1))), (lambda: now[0])
+
+
 def test_a_refused_infra_re_run_says_so_and_is_not_a_strike():
-    r = train.ci_wait(InfraGH(["red"], rerun_ok=False), 461, sleep=lambda s: None)
+    sleep, clock = _clock()
+    r = train.ci_wait(InfraGH(["red"], rerun_ok=False), 461, max_wait_s=3600, sleep=sleep, clock=clock)
     assert r["state"] == "infra" and "HTTP 403" in r["why"] and strikes.load()["strikes"]["feat/x"]["rounds"] == []
 
 
 def test_a_failed_test_next_to_a_dns_line_stays_a_strike():
     gh = InfraGH(["red"], log=APT_DNS + ["FAILED tests/test_x.py::test_y - Temporary failure resolving 'x'"])
-    r = train.ci_wait(gh, 461, sleep=lambda s: None)
+    sleep, clock = _clock()
+    r = train.ci_wait(gh, 461, max_wait_s=3600, sleep=sleep, clock=clock)
     assert gh.reruns == [] and r["state"] == "red" and len(strikes.load()["strikes"]["feat/x"]["rounds"]) == 1
 
 

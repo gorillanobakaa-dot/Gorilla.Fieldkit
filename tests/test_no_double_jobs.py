@@ -383,3 +383,18 @@ def test_g19_262_a_job_marked_for_the_owner_starts_when_its_inbox_item_is_done()
     assert "restart:T-1" not in st["done"] and "restart:T-1" not in st["owner_wait"]   # item 423 settled: the mark clears
     assert "restart:T-2" in st["done"] and st["owner_wait"] == {"restart:T-2": 424}    # item 424 still open: it stays
 
+
+
+def test_g19_262_a_parked_job_is_read_again_and_restarts_when_its_cause_is_over(monkeypatch):
+    from fieldkit.lifecycle import slotfill
+    monkeypatch.setattr(slotfill, "pr_state", lambda p, n: "MERGED" if n == 77 else "OPEN")
+
+    class P:
+        def work_left(self, t): return "left"
+    def w(why): return {"why": why, "key": "restart:T-1", "job": "T-1", "worktree": "x", "looked": 1000}
+    st = {"done": {"restart:T-1": "s"}, "restarts": {"R1": 1, "R2": 1}, "parked": {"R1": "s", "R2": "s"},
+          "parked_why": {"R1": w("waits for pull request 77"), "R2": w("waits for pull request 78")}}
+    assert st["restarts"]["R1"] == 1                                                # the case is there
+    keeper._reopen_parked(P(), st, 2000)
+    assert "R1" not in st["parked"] and "R1" not in st["restarts"] and "restart:T-1" not in st["done"]
+    assert "R2" in st["parked"] and "R2" in st["parked_why"]                        # PR 78 still open: stays parked

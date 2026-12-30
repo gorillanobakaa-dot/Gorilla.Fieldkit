@@ -134,6 +134,11 @@ The fourth part is cleaning. People who try AI tools end up with many of them. E
 - After:  "Acknowledged" no longer counts. The AI must name what it did. That buys 20 minutes; if the slow-down is still there, the computer says it aloud and writes you one request. Every alarm goes into a diary where a changed or removed line shows.
 - Affects: Everyone who lets an AI work unattended; think of a smoke alarm that rings in your room when the caretaker only presses "silence"
 
+**An alarm you cannot hear is shown on the screen**
+- Before: The alarm was only spoken.
+- After:  It also shows as a notice in three short lines, in five languages.
+- Affects: Deaf and hard-of-hearing people; think of a smoke alarm with a flashing light
+
 **A job that waits for nobody**
 - Before: A job marked "blocked" stayed blocked until somebody read the note about it. Nobody did. Six jobs stood still for a day while free work places sat empty.
 - After:  A blocked job gets a second look by itself: a fresh worker reads whether the reason still holds. A wait that only a reader could end is treated as a stop and repaired.
@@ -144,10 +149,45 @@ The fourth part is cleaning. People who try AI tools end up with many of them. E
 - After:  Heat or a full room ends that round only. The next round, a few minutes later, tries again. No job is marked.
 - Affects: Old and warm laptops most; the heat limit itself stays
 
+**A change to a hook now runs the checks that read the hook**
+- Before: A change that was green on GitHub broke the main line on a whole-system check it never ran. Every batch of finished changes behind it went red too, for forty minutes before anyone saw it.
+- After:  A change to a git hook, a workflow file, a rules page or a document now runs every whole-system check that names that file, before it merges. The keeper also says, with the check's name, when a batch is red on the same check as main.
+- Affects: Nobody has to do anything; the main line stays green
+
 **The whole code was read for ways an AI slows you down**
 - Before: Each slow-down was found by accident, one at a time, when the owner asked why nothing moved.
 - After:  On 27 December the whole of Fieldkit was read for brakes: waits nobody ends, limits nobody chose, alarms nobody acts on. 223 were written down, each with its file and line, each in one row of the plan. The first repairs are in this release; the rest are listed in the open, in docs/plan.
 - Affects: Everyone; what is not repaired yet is named, not hidden
+
+**The warning is on the screen too, in plain words**
+- Before: The warning that work is slowing down was only spoken. A person who cannot hear it never got it.
+- After:  The same warning is written on the screen in three short lines: what it means, and the one sentence to say to the AI. `fk voice say` speaks a text and writes it, both.
+- Affects: Everyone, most of all people who do not hear well
+
+**A repair works on your computer at once**
+- Before: A finished repair waited for GitHub before the computer it was made on could use it.
+- After:  A repair that passed its checks is put into the installed copy at once and said so in one line. Other people get it with the next version.
+- Affects: People who let an AI repair Fieldkit on their own computer
+
+**The roadmap says the same thing from every folder**
+- Before: `fk roadmap` typed in the home folder showed an empty page while the file on the Desktop showed real numbers. A zero stood there with no reason.
+- After:  The command and the file read one source. A zero says why it is zero and that it is one moment in time.
+- Affects: Everyone, also on a computer with no desktop
+
+**Fieldkit measures the computer before it loads it**
+- Before: Fieldkit judged load in per cent of whatever computer it ran on. A share that is small on a new laptop stops an old one.
+- After:  At the first start Fieldkit writes down the processor, the memory and the kind of disk. It uses at most 80 per cent of a modern computer and 50 per cent of an old one, and counts its own load in megabytes and programs.
+- Affects: People with an old laptop
+
+**Every test machine keeps what it printed**
+- Before: When a test failed at GitHub and GitHub would not hand out the log, nobody could read which test it was. Hours were spent running it again.
+- After:  Every test job on Linux, Windows and macOS saves its output to a file, also after a failure, and the tools that read a failure fetch that file first.
+- Affects: Nobody has to do anything; a failure is read once, not guessed
+
+**A mistake becomes a check, not a note**
+- Before: A mistake was written down and made again: a bundle of changes was built on a broken main line three times, and two AI workers built the same job.
+- After:  Each of these is now code with a test: no bundle is built while the main line fails, one job has one worker, and the list of mistakes is checked before every push.
+- Affects: Nobody has to do anything; the same hour is not lost twice
 
 ## The rule against tangled code: what the research says
 

@@ -1,5 +1,6 @@
 """e2e: the real `fieldkit firefox oneshot` entry point on this OS: a one-shot patch script captured as data (never
 run), then previewed, applied, verified and undone on a throwaway tree. No network, no Firefox source."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import subprocess
 import sys
 import tempfile

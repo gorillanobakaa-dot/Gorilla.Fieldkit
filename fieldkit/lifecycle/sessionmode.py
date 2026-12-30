@@ -66,6 +66,22 @@ def order_line(code):
     return f"mode {code}: at most {n} reader{'s' if n != 1 else ''} at once; ask for no more, or the rest start one by one"
 
 
+_ASKED = re.compile(r"\b(\d+)\s+(?:parallel\s+)?(?:readers?|workers?|sub-?agents?|helpers?)\b[^.\n]{0,40}?\b(?:at once|in parallel|at the same time|together)|"
+                    r"\b(?:at once|in parallel)\b[^.\n]{0,20}?\b(\d+)\s+(?:readers?|workers?|sub-?agents?|helpers?)\b", re.I)
+
+
+def order_refusal(text, code):
+    """G19.332: -> a refusal when an order's text asks for more readers/workers at once than mode `code` lets run, else
+    None. The guard stays as the owner set it; the writer is told the number that fits (readers_at_once)."""
+    n = readers_at_once(code)
+    for m in _ASKED.finditer(str(text or "")):
+        asked = int(m.group(1) or m.group(2))
+        if asked > n:
+            return (f"ORDER ASKS {asked} AT ONCE: {order_line(code)}. Write the order for {n} at once "
+                    f"(the guard is the owner's), then send it again.")
+    return None
+
+
 SAFE = re.compile(r"[^A-Za-z0-9._-]")
 
 

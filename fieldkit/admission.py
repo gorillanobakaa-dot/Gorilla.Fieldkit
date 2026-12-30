@@ -45,7 +45,7 @@ SILENT_S = 30 * POLL_S                        # a waiter that has not looked for
 NESTED = "FIELDKIT_ADMITTED"                  # set while a slot is held; children inherit it
 UNIT = "FIELDKIT_ADMITTED_UNIT"               # set while one test or proof run goes in a slot: nothing inside it takes turns
 TURN_KINDS = ("test", "mutate")               # runs that do not need each other; the stages of one build belong together
-GIVE_LOOKS = 5                                # looks for the holder to give the slot back; then the run goes on in it
+GIVE_LOOKS = 30                               # looks (about 60 s) for the holder to give the slot back; then the run goes on in it
 
 
 def home():
@@ -338,7 +338,7 @@ def _let_waiters_go(holder, root, say, sleep):
     free = Path(root or home()) / f"rest-{holder}.free"
     with resting("its next turn, one test or proof run per turn", root, say, sleep) as asked:
         for _ in range(GIVE_LOOKS if asked else 0):
-            if free.exists():
+            if free.exists() or not waiting(root):   # the slot came back, or nobody waits any more: the waiter's own look ends it
                 break
             sleep(POLL_S)
 
@@ -430,9 +430,20 @@ def take_in_turn(marker, n, kind="other", label="", root=None):
     return try_take(n, kind, label, root)
 
 
+def _number_reused(w, born):
+    """G19.499 step 5: the marker's number now belongs to a program born AFTER the marker was written. Unread: False."""
+    try:
+        b = born(int(w.get("pid")))
+        return b is not None and b > float(w["t"]) + 5
+    except (OSError, ValueError, TypeError, KeyError):
+        return False
+
+
 def waiting(root=None, alive=None):
     """-> the jobs queued now; a marker whose process is gone is not counted (and is removed)."""
     import psutil
+    from .core import proc as coreproc
+    born = coreproc.create_time if alive is None else (lambda pid: None)   # a caller's own `alive` brings no real table
     alive = alive or psutil.pid_exists
     out = []
     d = _waiting_path(root)
@@ -441,7 +452,7 @@ def waiting(root=None, alive=None):
             w = json.loads(p.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        if alive(int(w.get("pid") or 0)):
+        if alive(int(w.get("pid") or 0)) and not _number_reused(w, born):
             out.append(w)
         else:
             p.unlink(missing_ok=True)

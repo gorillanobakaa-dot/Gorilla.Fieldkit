@@ -1,0 +1,47 @@
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        sent, said = _joined_by_tool(p, pr, key, st, ctx)'
+  - '        sent, said = False, None'
+  why: G19.480 a conflicting finished change gets a paid job though two commands would have sent it (2 of 9 on 2026-12-27)
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '    st["done"]["join:" + key] = ctx["stamp"]'
+  - '    pass'
+  why: G19.480 the program is asked again every round for a head it could not join
+- file: fieldkit/lifecycle/conflictjoin.py
+  swap:
+  - '    if rc == 0 and local != head:'
+  - '    if False:'
+  why: G19.480 unsent commits of a job are built over by the program
+- file: fieldkit/lifecycle/conflictjoin.py
+  swap:
+  - '        if not d.get("ok") or d.get("state") != "merged":'
+  - '        if False:'
+  why: G19.480 a branch that did not join is sent all the same
+- file: fieldkit/lifecycle/conflictjoin.py
+  swap:
+  - '    return r.returncode == 0, (said[-1] if said else "")[:200]'
+  - '    return True, (said[-1] if said else "")[:200]'
+  why: G19.480 a refused send is written down as sent and no repair job follows
+- file: fieldkit/lifecycle/conflictjoin.py
+  swap:
+  - '    if rc != 0 or there != head:'
+  - '    if False:'
+  why: G19.480 a head the branch has left is joined and sent over the newer one
+- file: fieldkit/method/mergeproof.py
+  swap:
+  - '    return all(tag in ("equal", "insert") for tag, *_ in ops)'
+  - '    return True'
+  why: G19.480 a conflict where a side changed or removed a line is joined by keeping both
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if p.get("mergeable") != "CONFLICTING" or is_batch_pr(p):'
+  - '        if True:'
+  tests: [tests/test_g19_480_conflicting.py::test_counts_conflicting_and_oldest_age_and_alarms_over_an_hour]
+  why: G19.480 step 5 the status counts changes that do not conflict
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        if tries.get(key, 1 if key in st["done"] else 0) >= CONFLICT_TRIES or _no_job_needed(p, pr, ctx, conflict=True):'
+  - '        if key in st["done"] or _no_job_needed(p, pr, ctx, conflict=True):'
+  tests: [tests/test_conflict_join.py::test_g19_480_an_ended_job_with_the_same_head_is_offered_again_until_the_tries_are_used]
+  why: G19.480 step 3 a repair job that ended with the head unchanged is never offered again

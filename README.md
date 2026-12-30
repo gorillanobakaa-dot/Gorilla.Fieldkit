@@ -106,6 +106,10 @@ its own result, and answers in plain JSON. The model only has to choose the righ
 
 **Fieldkit is the harness your AI helpers work in: it runs, builds, ships and guards work on your own computers, unseen. One command line gives you control of all of it, when you want it.**
 
+### How it learns from a mistake
+
+A mistake is written down, fixed at the source with a test, turned into a rule and a checklist step, and shipped in the next release. It is a harness that keeps what was learned, not a model that trains itself: [docs/LEARNING-LOOP.md](docs/LEARNING-LOOP.md) (also in es, it, pt, ro).
+
 ### Why it exists
 
 - **One command builds a product, unattended.** You start it and walk away.
@@ -677,7 +681,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: gorillanobakaa-dot/Gorilla.Fieldkit@v0.12.4
+      - uses: gorillanobakaa-dot/Gorilla.Fieldkit@v0.12.5
 ```
 
 A finding makes the check red. It names the file and the line, and hides the secret itself:

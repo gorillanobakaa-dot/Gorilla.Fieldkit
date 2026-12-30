@@ -75,6 +75,15 @@ def hook_command(name="claude_hook", python=None):
     return f'"{python or sys.executable}" "{Path(__file__).resolve().parent / (name + ".py")}"'
 
 
+def hook_exec(name="claude_hook", python=None, *more):
+    """The same guard hook as a program and its argument list (Claude Code's exec form: `command` + `args`). Claude Code
+    then starts the program itself; a command STRING is handed to a shell first (Git Bash on Windows, sh elsewhere), one
+    more program on every tool call of every worker. 2026-12-30: a worker step started about 12 programs, 4 of them
+    shells that only carried a hook command. Proven on this computer with Claude Code 2.1.354 (the hook ran, argv kept)."""
+    return {"command": str(python or sys.executable),
+            "args": [str(Path(__file__).resolve().parent / (name + ".py")), *more]}
+
+
 def module_hook_command(module, args="", python=None):
     """The command of a hook MODULE started from this copy by hook_launch.py (G17.86), not by `-m` from the work folder."""
     launch = Path(__file__).resolve().parent / "hook_launch.py"
@@ -89,7 +98,6 @@ def settings(path=None):
     """The per-run Claude Code settings: bypass mode, the hard-line hook (blocking on failure), deny rules as a
     second copy of the worst lines. Written fresh each run; ~/.claude/settings.json is not touched."""
     path = Path(path or state_dir() / "claude-autopilot-settings.json")
-    hook = hook_command()
     data = {
         "permissions": {
             "defaultMode": "bypassPermissions",
@@ -97,11 +105,11 @@ def settings(path=None):
                      "PowerShell(git push:*)", "PowerShell(gh release:*)"],
         },
         "hooks": {"PreToolUse": [{"matcher": "*", "hooks": [
-            {"type": "command", "command": hook, "timeout": 30, "onFailure": "block",
+            {"type": "command", **hook_exec(), "timeout": 30, "onFailure": "block",
              "statusMessage": "guard check (" + TIMEOUT_FIX + ")"}]}],
                   # the budget messages at 50 / 80 / 95 % (budget.py); silent outside a job (no FIELDKIT_JOB_DIR)
                   "PostToolUse": [{"matcher": "*", "hooks": [
-                      {"type": "command", "command": hook + " --post", "timeout": 30}]}]},
+                      {"type": "command", **hook_exec("claude_hook", None, "--post"), "timeout": 30}]}]},
     }
     capture_hooks(data)
     path.write_text(json.dumps(data, indent=2), encoding="utf-8")
@@ -249,7 +257,7 @@ def kill_tree(pid):
     return [p.pid for p in procs]
 
 
-IDLE_MINUTES = 10                     # FM-9: no output and no CPU for this long = a silent stall, stopped
+IDLE_MINUTES = 10                     # FM-9: no output and no CPU for this long is SAID once (contain.run, 'left running, slow is not stuck'); nothing is stopped on silence alone, only the wall deadline or a spinning process (proof) ends a run
 
 
 def parse_result(text):

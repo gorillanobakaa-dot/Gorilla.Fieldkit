@@ -39,6 +39,7 @@ gates:
   # command the lock itself refused.
   - {id: rotate-stop, class: hardline, says: "past the session's money or rotation line: the handover is the way out; only the owner raises a line"}
   - {id: breaker, class: workflow, says: "the same call repeated too many times"}
+  - {id: answer-first, class: workflow, says: "a second tool call while a person's question waits for the AI's words"}
   - {id: session-choice, class: workflow, says: "a command that needs the session choice first"}
   - {id: missing-path, class: workflow, says: "a read of a path that does not exist"}
   - {id: search-route, class: workflow, says: "a broad Grep or Glob outside a project"}

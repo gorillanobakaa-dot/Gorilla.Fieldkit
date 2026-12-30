@@ -1290,6 +1290,19 @@ def _breaker(call):
         return None
 
 
+def _answer_first(call):
+    """G19.485: a person's question that arrived mid-work gets its words before a second tool call (answerfirst.py)."""
+    try:
+        loaded = sys.modules.get("fieldkit.autopilot.hardlines")      # already loaded: its STATE (a test may set it)
+        state = loaded.STATE if loaded else os.environ.get("FIELDKIT_AUTOPILOT_STATE") or os.path.join(os.path.expanduser("~"), ".fieldkit", "autopilot")
+        if not os.path.isdir(os.path.join(state, "answerfirst")) or not os.listdir(os.path.join(state, "answerfirst")):
+            return None                                  # no question is open: an allowed call imports nothing (hook.an-allowed-call-loads-no-module-it-does-not-need)
+        from . import answerfirst
+        return answerfirst.refusal(call) or None
+    except Exception:  # noqa: BLE001 - fails open
+        return None
+
+
 def _retire(call):
     """Zero retires only into a new Zero (fieldkit/zero/retire.py): archive_session on Zero's session is refused until
     the seat was handed over to an UP station and HANDOFF.md was written. Fails open."""
@@ -1736,7 +1749,7 @@ GATES = (("worker-ask", _worker_ask), ("screen-guard", _screen), ("no-card", _no
          ("proof-tamper", _proof_tamper), ("worktree-force", _worktree_force), ("hold", _hold), ("archive-nested", _nested),
          ("archive-permanence", _permanence), ("zero-retire", _retire), ("fanout", _fanout),
          ("cold-wake", _coldwake), ("archive-sitrep", _sitrep), ("stop-jobstate", _jobstate_stop), ("archive-unread", _unread),
-         ("rotate-stop", _rotate_stop), ("breaker", _breaker))
+         ("rotate-stop", _rotate_stop), ("breaker", _breaker), ("answer-first", _answer_first))
 #: teaching refusals: overridable, but the refusal does not advertise the override (a route is almost always right)
 QUIET_GATES = {"tool-router", "search-route", "missing-path"}
 HINT = "\nIf this gate is wrong here "          # hook() keeps this line when say.guard_line rewords the refusal
@@ -1973,6 +1986,18 @@ def dont_hint(call):
         return ""
 
 
+def _rule_line(call):
+    """G19.562: a refusal names the don't rule that fits the command or file at hand (id and its do line)."""
+    from ..method.mistakes import rule_at
+    ti = call.get("tool_input") or {}
+    r = rule_at(_shell_command(call) or ti.get("file_path") or ti.get("path") or "")
+    return "\n" + r if r else ""
+
+
+def _with_rule(reason, call):
+    return reason + _rule_line(call)
+
+
 def _room(call):
     """The shared room, the hog's registry, the net lease and the rotation line, for an allowed call, in this process
     (C6, 2026-10-28: they were a second Python start per tool call, PostToolUse). Fails open."""
@@ -2006,6 +2031,7 @@ def hook(stdin=None):
         if out.get("permissionDecisionReason"):
             head, sep, tail = out["permissionDecisionReason"].partition(HINT)    # the way out survives the rewording
             out["permissionDecisionReason"] = say.guard_line(head, call) + sep + tail
+            out["permissionDecisionReason"] = _with_rule(out["permissionDecisionReason"], call)
         print(json.dumps(deny))
         return 0
     ctx = "\n".join(x for x in (cable_ssh_warning(call), gh_state_hint(call), eol_hint(call), keyboard_hint(call),

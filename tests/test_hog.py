@@ -685,7 +685,7 @@ def test_observe_walks_the_child_tree_once_a_minute_unless_a_pid_is_printed(monk
     walks = []
 
     class Sess:
-        pid = 1
+        pid = 2_000_000_001
 
         def create_time(self):
             return 5.0
@@ -751,3 +751,24 @@ def test_the_search_for_the_session_stops_at_the_session():
     agent = P(sorted(registry.SESSION_NAMES)[0].upper(), lambda: pytest.fail("asked for a parent above the session"))
     assert registry.session_process(P("python.exe", P("bash.exe", agent))) is agent
     assert registry.session_process(P("python.exe", P("explorer.exe", None))) is None
+
+
+def test_g19_277_w94_unloaded_model_has_a_journaled_reload(monkeypatch):
+    """G19.277 (W94): an idle model is unloaded only with an undo that loads it again on demand."""
+    from fieldkit.method import undo
+
+    journal = []
+    monkeypatch.setattr(undo, "record_command", lambda kind, words, inverse: journal.append((words, inverse)))
+
+    class Done:
+        returncode, stdout, stderr = 0, "unloaded", ""
+
+    ok, _ = hog.unload_lms({"id": "m1"}, {"lms": {"exe": "lms.exe"}}, run=lambda *a, **k: Done())
+    assert ok is True
+    assert journal == [("you unloaded the model m1 (undo loads it again)", ["lms.exe", "load", "m1"])]
+
+
+def test_g19_518_a_round_row_says_its_starts_a_second():
+    assert registry.starts_a_second({"starts": 30, "procs": 120}, 60) == 2.0
+    assert registry.starts_a_second({"starts": 5}, 0) == 5.0      # a round younger than a second is not divided by zero
+    assert registry.starts_a_second({}, 10) == 0.0

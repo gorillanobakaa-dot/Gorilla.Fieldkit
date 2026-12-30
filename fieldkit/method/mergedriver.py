@@ -59,6 +59,9 @@ FILES = {
     # every repair adds a rule to this one file (2026-12-23 14:48: the train left PR 2707 out, "a real conflict in
     # fieldkit/method/dont.yaml"; that PR then waits a whole further batch)
     "fieldkit/method/dont.yaml": "dont",
+    # every repair also adds a mistake record at the END of this one file (2026-12-29: 16 times a bundle left a pull
+    # request out for "a real conflict in fieldkit/method/mistakes.yaml"; each then waited a further bundle or a repair job)
+    "fieldkit/method/mistakes.yaml": "mistakes",
     # two jobs each write the state of one plan row (2026-12-24: 5 of the 6 pull requests a batch would leave out)
     "docs/plan/rows/*.md": "planrow",
     "docs/plan/done/*.md": "planrow",                 # a finished row (G19.166)
@@ -70,16 +73,21 @@ FILES = {
     # every repair with a file-only test adds a line to this file's map of reasons, every new gate an entry to its list
     # (2026-12-27 17:28: the train left out 3563, 3577 and 3626; each had added one line at the same place)
     "fieldkit/method/preflight.yaml": "preflight",
+    # G19.457 step 3: the train's own journal (20,113 rows, read 2026-12-29) names these two add-only maps as "a real
+    # conflict" 33 and 18 times; each job adds one two-space entry under the one top-level key
+    "fieldkit/desk/goals.yaml": "goals",
+    "fieldkit/desk/undo_marks.yaml": "undo",
 }
 STARTS = {"trace": re.compile(r"^([A-Za-z0-9][\w.-]*):"),
           "cards": re.compile(r"^- id:\s*(\S+)"), "groups": re.compile(r"^  - name:\s*(\S+)"),
           "signatures": re.compile(r"^- id:\s*(\S+)"), "dont": re.compile(r"^  - id:\s*(\S+)"),
+          "mistakes": re.compile(r"^  - id:\s*(\S+)"),
           "cookbook": re.compile(r"^  - id:\s*(\S+)"),    # one procedure; its steps sit deeper and stay inside it
           "parity": re.compile(r"^(    - id: .+|  [a-z][\w-]*:)$")}      # a capability row, or the head of a command
 # one line per entry, keyed by the id the line starts with
 ROWS = {"plan": re.compile(r"^\|\s*([A-Z]{1,3}-?\d[\w.]*)\s*\|"), "plain": re.compile(r"^([a-z][a-z-]*:[^|]+)\|")}
 # the entries are the two-space keys under this top-level key
-SECTIONS = {"aliases": "aliases", "pages": "pages"}
+SECTIONS = {"aliases": "aliases", "pages": "pages", "goals": "goals", "undo": "cannot_undo"}
 ENTRY = re.compile(r"^  ([A-Za-z0-9_][\w.-]*):")
 # a file of several top-level sections (the push-check list): a section is one block, and a section both sides changed is
 # merged by its OWN entries; a section with no row here stays whole (two changes of it are a conflict)
@@ -94,6 +102,7 @@ SETS = {"testmap": re.compile(r"""^- \{?["']?glob["']?:\s*["']?([^"',}\s]+)"""),
 # the top-level key that holds a file's list of entries, and the field that names one entry
 LISTS = {"cards": ("tools", "id"), "groups": ("groups", "name"), "signatures": ("signatures", "id"),
          "dont": ("rules", "id"), "cookbook": ("procedures", "id")}
+LISTS["mistakes"] = ("entries", "id")     # G19.569: the mistake records, one `- id:` block each under `entries:`
 SCRIPT = "fieldkit/method/mergedriver.py"
 
 
@@ -247,12 +256,54 @@ def _head_and_notes(text):
     return dict(ln.split(":", 1) for ln in head.splitlines()[1:]), notes
 
 
+_STEP = re.compile(r"^(\d+)\. (OPEN|DONE|CUT):", re.M)
+
+
+def _step_blocks(text):
+    """-> [(key, text)]: each numbered step with its indented lines is one block, the lines between are text blocks."""
+    out = []
+    for ln in text.split("\n"):
+        m = _STEP.match(ln)
+        if m:
+            out.append([m.group(1), ln])
+        elif out and out[-1][0] != "" and ln.startswith((" ", "\t")):
+            out[-1][1] += "\n" + ln
+        elif out and out[-1][0] == "":
+            out[-1][1] += "\n" + ln
+        else:
+            out.append(["", ln])
+    return out
+
+
+def _pick_step(b, o, t):
+    """One step both sides changed: the side that marks it DONE wins; two different DONE texts keep ours."""
+    try:
+        return pick(b, o, t)
+    except Conflict:
+        done = [x for x in (o, t) if re.match(r"\d+\. DONE:", x)]
+        if done:
+            return done[0]
+        raise
+
+
+def _join_steps(base, ours, theirs):
+    """Steps of one row file merged step by step; the same steps in the same order on all three sides, else Conflict."""
+    bb, ob, tb = map(_step_blocks, (base, ours, theirs))
+    keys = [k for k, _ in ob]
+    if [k for k, _ in bb] != keys or [k for k, _ in tb] != keys:
+        raise Conflict
+    return "\n".join(_pick_step(b[1], o, t) for b, (_, o), (_, t) in zip(bb, ob, tb))
+
+
 def _pick_notes(base, ours, theirs):
     """Both sides added at the end, or both wrote their verdict over the empty one: both texts stay, ours first."""
     stem = re.sub(r"Verdict: not judged yet\s*\Z", "", base)
     if base not in (ours, theirs) and ours != theirs and ours.startswith(stem) and theirs.startswith(stem):
         return ours.rstrip("\n") + "\n\n" + theirs[len(stem):].lstrip("\n")
-    return pick(base, ours, theirs)
+    try:
+        return pick(base, ours, theirs)
+    except Conflict:
+        return _join_steps(base, ours, theirs)
 
 
 def _join_partly(ours, theirs):

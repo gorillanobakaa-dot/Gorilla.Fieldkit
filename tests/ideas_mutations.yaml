@@ -92,6 +92,6 @@
   why: a defect found by an agent shows in the owner's review
 - file: fieldkit/ideas.py
   swap:
-  - "    if defect and source == \"owner\":"
-  - "    if False:"
+  - "    if source == \"owner\":\n        raise Refused(\"--defect is for"
+  - "    if False:\n        raise Refused(\"--defect is for"
   why: an owner suggestion can be filed as a defect and hidden

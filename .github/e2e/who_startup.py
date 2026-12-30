@@ -2,6 +2,7 @@
 Startup folders, scheduled tasks and services on Windows; autostart files, systemd units and crontab on Linux) and
 writes only its own remembered list (state/who/startup-seen.json of this checkout). The first look remembers, the
 second compares; where Autoruns is not used the answer says so. Never a traceback."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import subprocess
 import sys

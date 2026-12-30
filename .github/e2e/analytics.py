@@ -1,5 +1,6 @@
 """e2e: `fieldkit analytics` on a runner, offline: the Rust engine (built just before) and the Python rules classify
 the same failed jobs into byte-identical clusters, and status needs no network."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import shutil

@@ -483,6 +483,24 @@ def sign_in(ask=asking.read, out=print, finder=None, run=fkproc.run):
         return 1
 
 
+def _probe(r, cmd, prompt, cap, run, ts, where):
+    """One agent's tiny run -> its PASS / FAIL / SLOW record (slow is not failed: G19.277 W52)."""
+    argv = [r["path"]] + [str(x).replace("{prompt}", prompt) for x in cmd]
+    try:
+        p = run(argv, capture_output=True, text=True, timeout=cap)
+        so, se = getattr(p, "stdout", "") or "", getattr(p, "stderr", "") or ""
+        text = (so + se).strip()
+        ok = getattr(p, "returncode", 1) == 0 and bool(re.search(r"\bOK\b", so.upper()))
+    except subprocess.TimeoutExpired:
+        return {"result": "SLOW", "at": ts, "where": where,
+                "why": f"no answer in {cap} s: slow, not failed. Run `fieldkit models menu --live-run` again, "
+                       "or raise live_run_seconds in choice.yaml"}
+    except Exception as e:  # a hung or missing agent is a FAIL with its reason, never a crash
+        ok, text = False, f"{type(e).__name__}: {e}"
+    return {"result": "PASS" if ok else "FAIL", "at": ts, "where": where,
+            "why": "" if ok else (text[-200:] or "no answer")}
+
+
 def live_run(rows=None, data=None, finder=None, run=fkproc.run, now=None, where="this computer"):
     """Run each installed agent once with a tiny prompt (choice.yaml run_cmd) and record PASS/FAIL per agent.
 
@@ -503,16 +521,7 @@ def live_run(rows=None, data=None, finder=None, run=fkproc.run, now=None, where=
         if not cmd or not r.get("path"):
             out[name] = {"result": "not run", "why": "no run_cmd in choice.yaml", "at": ts, "where": where}
             continue
-        argv = [r["path"]] + [str(x).replace("{prompt}", prompt) for x in cmd]
-        try:
-            p = run(argv, capture_output=True, text=True, timeout=cap)
-            text = ((getattr(p, "stdout", "") or "") + (getattr(p, "stderr", "") or "")).strip()
-            ok = getattr(p, "returncode", 1) == 0 and bool(
-                re.search(r"\bOK\b", (getattr(p, "stdout", "") or "").upper()))
-        except Exception as e:  # a hung or missing agent is a FAIL with its reason, never a crash
-            ok, text = False, f"{type(e).__name__}: {e}"
-        out[name] = {"result": "PASS" if ok else "FAIL", "at": ts, "where": where,
-                     "why": "" if ok else (text[-200:] or "no answer")}
+        out[name] = _probe(r, cmd, prompt, cap, run, ts, where)
     try:
         f = _state("choice-live.json")
         old = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}

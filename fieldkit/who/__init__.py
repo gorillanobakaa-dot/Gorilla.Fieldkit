@@ -50,6 +50,11 @@ def _gb(b):
     return f"{(b or 0) / 1e9:.1f} GB"
 
 
+def _lent_lines(r):
+    for x in r.get("lent_by") or []:
+        print(f"  lent name: {x['line']}")
+
+
 def _started_lines(r):
     if not r["live"]:
         print(f"{r['target']}: not running now")
@@ -63,6 +68,7 @@ def _started_lines(r):
         print(f"  (+{r['running'] - len(r['live'])} more running)")
     for a in r.get("autostart") or []:
         print(f"  starts with the computer: {a}")
+    _lent_lines(r)
     h = r.get("history")
     if h:
         for j in h["journal"][-5:]:
@@ -343,6 +349,13 @@ def main(argv=None) -> int:
                 print(f"  {_gb(g['bytes']):>8}  {g['name']} x{g['count']} (biggest pid {g['biggest_pid']})")
             for mo in r["models"]:
                 print(f"  model {mo['server']}: {mo['model']} {_gb(mo['bytes'])}")
+            print(r["fieldkit"]["line"])                      # G19.521: megabytes and programs, not a share of this computer
+            for g in r["fieldkit"]["rows"]:
+                print(f"  {g['mb']:>7.0f} MB  {g['count']:>3} program(s)  {g['group']}")
+            if r["fieldkit"]["budget_line"]:
+                print(r["fieldkit"]["budget_line"])
+            for g in r["fieldkit"]["largest"] if r["fieldkit"]["over_mb"] else []:
+                print(f"  {g['mb']:>7.0f} MB  pid {g['pid']}  {g['name']}  {g['cmd']}")
             print(f"NEXT: fieldkit who started {r['top'][0]['biggest_pid']}" if r["top"] else "NEXT: none")
         _print(r, a.json, human)
         return 0

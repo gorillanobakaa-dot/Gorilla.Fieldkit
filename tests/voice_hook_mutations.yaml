@@ -31,7 +31,7 @@
   swap: ['    if settings_path is None and not folder.is_dir():', '    if False:']
   why: an install would create folders for agents that are not there
 - file: fieldkit/voice/hook.py
-  swap: ["            had_ours = any(mark in (h.get(\"command\") or \"\") for h in kept)\n            if (had_bare or add) and not had_ours:\n                kept.append(", "            had_ours = any(mark in (h.get(\"command\") or \"\") for h in kept)\n            if add and not had_ours:\n                kept.append("]
+  swap: ["            had_ours = any(mark in hookline.line(h) for h in kept)\n            if (had_bare or add) and not had_ours:\n                kept.append(", "            had_ours = any(mark in hookline.line(h) for h in kept)\n            if add and not had_ours:\n                kept.append("]
   why: an update would leave a user with no voice where the faulty hook was
 - file: fieldkit/voice/hook.py
   swap: ['    title = scrub(title) or ("a background job " + folder).strip()', '    title = title or folder']

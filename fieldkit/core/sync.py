@@ -125,7 +125,7 @@ def _git(repo, *a, check=True, env=None):
 
 def _slug(repo):
     from ..lifecycle import slotfill                     # one keeper round asks once per repository (G19.132)
-    url = slotfill._once(("origin", str(repo)), lambda: _git(repo, "remote", "get-url", "origin"))
+    url = slotfill.origin_url(repo, lambda: _git(repo, "remote", "get-url", "origin"))
     url = url.split("@github.com")[-1] if "@github.com" in url else url.split("github.com")[-1]
     return url.lstrip(":/").removesuffix(".git")
 
@@ -223,23 +223,58 @@ def never_upstream(repo):
             "why": f"{branch} tracks no remote branch", "quick": True}
 
 
+def _upstream_read(repo):
+    """-> (upstream name or "", why git failed or ""). No upstream configured is an answer ("", "")."""
+    r = fkproc.run(["git", "-C", str(repo), "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"],
+                   capture_output=True, text=True)
+    err = (r.stderr or "").strip()
+    if not r.returncode:
+        return r.stdout.strip(), ""
+    known = any(w in err for w in ("no upstream", "does not point to a branch", "ambiguous argument",
+                                   "not stored as a remote-tracking branch"))    # G19.132: the fetch rule leaves it out
+    return "", "" if known else err[:160] or f"git exit {r.returncode}"
+
+
+def _upstream(repo, row):
+    """-> the upstream name, or "" with the row's verdict set: NO-UPSTREAM (git answered: none configured) or UNKNOWN
+    (git failed another way: never read as "nothing to sync"). The detached primary checkout follows origin/main."""
+    up, unread = _upstream_read(repo)
+    if unread:
+        row["verdict"], row["why"] = "UNKNOWN", f"could not read the upstream: {unread}"
+        return ""
+    if not up and row["branch"] == "HEAD" and primary(repo) and _git(repo, "rev-parse", "--verify", "-q", MAIN, check=False):
+        up, row["detached"] = MAIN, True
+    if not up:
+        row["verdict"], row["why"] = "NO-UPSTREAM", f"{row['branch']} tracks no remote branch"
+    return up
+
+
+def _branch(repo):
+    """-> the branch `repo` stands on, "HEAD" when detached."""
+    from .installed import branch_of
+    on = branch_of(repo)                                 # G19.132: read from git's files, no program; None: git is asked
+    return (on or "HEAD") if on is not None else _git(repo, "rev-parse", "--abbrev-ref", "HEAD")
+
+
+def _sha(repo, name="HEAD", ref="HEAD"):
+    """-> the commit `name` stands on: from git's files by its full name `ref`, else git is asked."""
+    from .installed import commit_of
+    return commit_of(repo, ref) or _git(repo, "rev-parse", name)
+
+
 def state(repo, fetch=True):
     repo = Path(repo)
     row = {"repo": str(repo), "ok": False}
     if fetch:
         _git(repo, "fetch", "--quiet", "origin")
-    row["branch"] = _git(repo, "rev-parse", "--abbrev-ref", "HEAD")
-    up = _git(repo, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}", check=False)
-    if (not up and row["branch"] == "HEAD" and primary(repo)
-            and _git(repo, "rev-parse", "--verify", "-q", MAIN, check=False)):
-        up, row["detached"] = MAIN, True
+    row["branch"] = _branch(repo)
+    up = _upstream(repo, row)
     if not up:
-        row["verdict"], row["why"] = "NO-UPSTREAM", f"{row['branch']} tracks no remote branch"
         return row
     row["upstream"] = up
     ahead, behind = (int(x) for x in _git(repo, "rev-list", "--left-right", "--count", f"HEAD...{up}").split())
     porc = _git(repo, "status", "--porcelain", "--untracked-files=no")
-    row.update(ahead=ahead, behind=behind, dirty=bool(porc), upstream_sha=_git(repo, "rev-parse", up),
+    row.update(ahead=ahead, behind=behind, dirty=bool(porc), upstream_sha=_sha(repo, up, f"refs/remotes/{up}"),
                dirty_files=[ln.split(None, 1)[1].strip().strip('"') for ln in porc.splitlines() if len(ln.split(None, 1)) == 2])
     if ahead and row.get("detached"):
         row["verdict"], row["why"] = "DIVERGED", f"detached HEAD has {ahead} commit(s) {MAIN} lacks: left alone"
@@ -406,7 +441,7 @@ def apply(row, ci=None):
     if held:
         row["why"] += f"; refused: {held}; the build reads it, sync again when it ends"
         return row
-    old = _git(row["repo"], "rev-parse", "HEAD")
+    old = _sha(row["repo"])
     # git's hook leaves the compiling and the generated files to warm_background below (351 s of the keeper, 2026-12-24)
     later = dict(os.environ, FIELDKIT_COMPILE_LATER="1", FIELDKIT_GENERATE_LATER="1")
     if row.get("detached"):
@@ -418,7 +453,7 @@ def apply(row, ci=None):
         _git(row["repo"], "checkout", "--detach", "--quiet", target, env=later)
     else:
         _git(row["repo"], "merge", "--ff-only", "--quiet", target, env=later)
-    _journal_take(row["repo"], old, target)
+    row["why"] += _journal_take(row["repo"], old, target)
     pip_ok, pip = reinstall(row["repo"], old, target)
     from ..pycache.core import warm_background
     warm_background(row["repo"])               # P9: new sources after a pull: compile them now, not in the next hook
@@ -438,15 +473,17 @@ def apply(row, ci=None):
 
 def _journal_take(repo, old, new):
     """A person's own sync is journaled (fk undo checks the earlier commit out again); the session hook's background
-    sync is the machine's upkeep and has no terminal, so it writes nothing to the journal."""
+    sync is the machine's upkeep and has no terminal, so it writes nothing to the journal.
+    -> "" or "; this sync cannot be undone: WHY" when the journal write failed."""
     try:
         if old == new or not sys.stdin.isatty():
-            return
+            return ""
         from ..method import undo
         undo.record_command("setting", f"you took {new[:10]} into {Path(repo).name}",
                             [sys.executable, "-m", "fieldkit.core.sync", "undo-to", str(repo), old, new])
-    except Exception:  # noqa: BLE001 - the journal never breaks the sync
-        pass
+        return ""
+    except Exception as e:  # noqa: BLE001 - the journal never breaks the sync, but says it did not write
+        return f"; this sync cannot be undone: {type(e).__name__}: {str(e)[:100]}"
 
 
 def undo_to(repo, old, new):
@@ -492,7 +529,10 @@ def reinstall(repo, old, new, run=fkproc.run, installed_from=None):
     from . import installed
     tree = installed_from if installed_from is not None else installed.locate()
     if not tree or Path(tree).resolve() != Path(repo).resolve():
-        return True, ""
+        # G19.505 step 2: packaging changed and the command runs from another folder: the copy it runs is still rebuilt
+        from . import installed as _inst
+        txt = _inst._wheel_level(run, tree=repo)
+        return ("FAILED" not in txt), txt.lstrip("; ")
     from . import editable
     if editable.install_mode()[0] == "wheel":          # a wheel stays a wheel: the sandboxed agent needs it
         if editable.wheel(repo, run=run):

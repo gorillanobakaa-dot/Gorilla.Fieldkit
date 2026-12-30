@@ -42,8 +42,8 @@
   "why": "a job of several rows that names no row holds every one of them with one pull request"
 - "file": "fieldkit/lifecycle/slotfill.py"
   "swap":
-  - "mine.get(\"looked\") != mark and _still_free(p, ctx, [r], rows, waits):"
-  - "mine.get(\"looked\") != mark:"
+  - "        elif _still_free(p, ctx, [r], rows, waits):"
+  - "        elif True:"
   "why": "a row whose pull request waits gets its tries back and the idle slot's fresh look"
 - "file": "fieldkit/lifecycle/slotfill.py"
   "swap":
@@ -117,7 +117,7 @@
   "why": "nobody asks which rows the open pull requests change"
 - "file": "fieldkit/lifecycle/slotfill.py"
   "swap":
-  - "    waits.update({r[\"row\"]: WAITS_MERGE for r in open_rows if r[\"row\"] in held})"
+  - "    waits.update({r[\"row\"]: f\"{WAITS_MERGE} (pull request {held[r['row']]})\" for r in open_rows if r[\"row\"] in held})"
   - "    pass"
   "why": "the idle line cannot say that the row waits for its merge"
 - "file": "fieldkit/lifecycle/keeper.py"
@@ -127,7 +127,7 @@
   "why": "a parked pull request holds its row for good"
 - "file": "fieldkit/lifecycle/keeper.py"
   "swap":
-  - " if f[\"path\"].startswith((\"docs/plan/rows/\", \"docs/plan/done/\"))}"
+  - " if _row_file_held(r, f[\"path\"])}"
   - "}"
   "why": "any changed file counts as a plan row"
 - file: fieldkit/lifecycle/slotfill.py
@@ -172,11 +172,46 @@
   why: G19.461 after the job's pull request merges, the rows it did not reach would wait for a mark that never comes
 - file: fieldkit/lifecycle/slotfill.py
   swap:
-  - '    return max(ltries, kept - spared)'
-  - '    return max(ltries, kept)'
+  - '    return max(ltries - moved, kept - spared - moved, 0)'
+  - '    return max(ltries - moved, kept - moved, 0)'
   why: G19.472 a start a job never used counted as a try; 27 open rows stood for a day as all tries used (2026-12-27)
 - file: fieldkit/lifecycle/slotfill.py
   swap:
-  - '        tries = real_tries(ctx["led"], r["row"], mine, ltries)'
+  - '        tries = real_tries(ctx["led"], r["row"], mine, ltries, lambda n: pr_state(p, n) == "MERGED")'
   - '        tries = max(ltries, mine.get("tries", 0))'
   why: G19.472 the slot filler itself must ask for the real tries, not only own the function
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    moved = parts_moved(mine_now, row, merged)'
+  - '    moved = 0'
+  why: G19.487 a row done step by step is locked for a day after four merged steps (22 rows on 2026-12-28)
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    return word in ("partly", "done") and (n or "").isdigit() and bool(merged(int(n)))'
+  - '    return (n or "").isdigit() and bool(merged(int(n)))'
+  why: G19.487 a job that was blocked and only names a pull request counts as progress
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '`fk gh log RUN` (why a run failed)'
+  - '`gh run view RUN`'
+  why: G19.492 a job is sent to plain gh, which has no sign-in in a job; five rows stood blocked on it (2026-12-28)
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '"gh is not signed in" is never a reason to call a row blocked.'
+  - '"gh is not signed in".'
+  why: G19.492 a job may again end a row as blocked for a sign-in it never needed
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "    if max(reached, real_tries(led, row, mine, 0)) >= MAX_TRIES:"
+  - "    if real_tries(led, row, mine, 0) >= MAX_TRIES:"
+  "why": "G19.500 the idle line said 20 rows start again while each had four jobs that worked on it (2026-12-28)"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "End your report note with one line naming every row: `ROWS: {first}=done:PR_NUMBER {second}=partly:PR_NUMBER` (done"
+  - "End your report note with one line naming every row: `ROWS: {first}=done {second}=partly:PR_NUMBER` (done"
+  "why": "G19.500 the order showed a bare done, the answer the keeper refuses; three merged rows used every try (2026-12-28)"
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    return len({_part_no(t, row) for t in jobs if merged_a_part(t, row, merged)})'
+  - '    return len([_part_no(t, row) for t in jobs if merged_a_part(t, row, merged)])'
+  why: G19.501 a row that only waits got four model jobs in 16 minutes, each naming the same merged part (2026-12-28)

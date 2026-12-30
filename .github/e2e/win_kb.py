@@ -1,4 +1,5 @@
 """e2e: the real `fieldkit win-kb` entry point on this OS: index a folder, find with an address, pack, prove. No network."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

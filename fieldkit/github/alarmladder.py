@@ -142,8 +142,23 @@ def _open(st, cause, text, now, d):
     c = st.setdefault(cause, {"told": 0})
     if c.get("open") is None:
         c.update(open=now, acted=None, escalated=None, spoke=None, told=0)      # a new episode counts its own notes
+        c["episodes"] = c.get("episodes", 0) + 1
         record("alarm", cause, now, d, text=text)
+        if c["episodes"] == 3:                      # 4b: the third alarm with one cause is a repair row, no model
+            _file_row(cause, text, d)
     return c
+
+
+def _file_row(cause, text, d):
+    """The keeper files the plan row itself (state/gaps/rows), once per cause; a failed write is said on stderr."""
+    try:
+        from ..lifecycle import keeper
+        name = "G19.229-alarm-" + re.sub(r"[^A-Za-z0-9]+", "-", str(cause)).strip("-")
+        keeper.write_gap_row(name, "OPEN (an alarm raised three times with one cause, NOT started)",
+                             f"{text}\n\nThis alarm opened a third time. Find the cause and repair it so it stops. "
+                             "Done when the cause is gone and a test holds it.")
+    except Exception as e:
+        print(f"alarmladder: could not file the row for {cause}: {e}", file=sys.stderr)
 
 
 def opened(cause, text, now, d=None):
@@ -255,7 +270,19 @@ def _settle(alarms, now, d, green):
             opened(cause, text, now, d)
 
 
-def tick(alarms, now, say, inbox_add, d=None, cfg=None, green=None):
+def _on_screen(show, cause, words, now, d):
+    """G19.470: the same alarm on the screen, for a person who cannot hear it. What happened goes on the diary line."""
+    if not show:
+        return
+    try:
+        seen = str(show(cause, words))
+    except Exception as e:  # noqa: BLE001 - the voice and the inbox already carry it
+        seen = f"not-shown: {type(e).__name__}: {str(e)[:80]}"
+    with _lock(d):
+        record("owner-shown" if seen == "shown" else "owner-not-shown", cause, now, d, text=words, screen=seen)
+
+
+def tick(alarms, now, say, inbox_add, d=None, cfg=None, green=None, show=None):
     """One keeper pass. `alarms` = {cause: text with the numbers} of the alarms standing now. `green` = the causes proven
     gone (None: every cause not in `alarms`); an unreadable measurement ends nothing. An open one past escalate_min with no
     action is said and filed; a standing alarm with no episode (installed late, a failed write) gets one.
@@ -267,7 +294,9 @@ def tick(alarms, now, say, inbox_add, d=None, cfg=None, green=None):
         c = _state(d).get(cause)
         age = _due(c, now, cfg)
         if age is not None:
-            done = _tell_owner(cause, c, sentence(text, age, c.get("told", 0), bool(c.get("acted"))), age, now, say, inbox_add, d)
+            words = sentence(text, age, c.get("told", 0), bool(c.get("acted")))
+            done = _tell_owner(cause, c, words, age, now, say, inbox_add, d)
+            _on_screen(show, cause, words, now, d)
             with _lock(d):                               # reread: an action named while we spoke must survive
                 st = _state(d)
                 st[cause].update(done)

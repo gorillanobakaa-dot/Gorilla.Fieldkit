@@ -27,7 +27,7 @@ def tree(tmp_path, monkeypatch):
 
 
 class _Started:
-    pid = 0
+    pid = 2_000_000_001
 
     def __init__(self, argv, **kw):
         self.seen.append((argv, kw))
@@ -101,7 +101,7 @@ def test_the_other_timers_follow_an_update_only_when_they_are_on(tree, tmp_path,
     monkeypatch.setattr(hog_install, "plan", lambda **kw: [("write", tmp_path / "hog.txt", str(kw["root"]))])
     monkeypatch.setattr(schedule, "plan", lambda **kw: [("write", tmp_path / ("card.txt" if kw.get("job") else "net.txt"),
                                                          str(kw["root"]))])
-    monkeypatch.setattr(schedule, "scheduled", lambda job=None: (on, ""))
+    monkeypatch.setattr(schedule, "scheduled", lambda job=None, listing=None: (on, ""))
     monkeypatch.setattr(hog_install, "scheduled", lambda: (on, ""))
     monkeypatch.setattr(schedule, "enabled", lambda job, **kw: False)     # capture and thermal: own test below
     for f in ("hog.txt", "net.txt", "card.txt"):        # the weekly scorecard too: its older task had a logon trigger
@@ -119,7 +119,7 @@ def test_the_capture_scan_and_the_thermal_keeper_follow_an_update_but_a_disabled
     from fieldkit.thermal import keeper
     monkeypatch.setattr("fieldkit.core.settings.state_root", lambda: tmp_path)
     monkeypatch.setattr(hog_install, "plan", lambda **kw: [])
-    monkeypatch.setattr(schedule, "scheduled", lambda job=None: (False, ""))
+    monkeypatch.setattr(schedule, "scheduled", lambda job=None, **kw: (False, ""))
     monkeypatch.setattr(hog_install, "scheduled", lambda: (False, ""))
     monkeypatch.setattr(schedule, "own_startup", lambda: [])
     monkeypatch.setattr(schedule, "plan", lambda **kw: [("write", tmp_path / f"{kw['job']['task']}.txt", "new")] if kw.get("job") else [])

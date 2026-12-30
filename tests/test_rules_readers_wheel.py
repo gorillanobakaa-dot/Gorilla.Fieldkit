@@ -27,7 +27,27 @@ EXEMPT = {
                                 "or rust/ beside their code (counted 2026-12-27)",
 }
 
-READERS = ["fieldkit.rules_song", "fieldkit.memory_trace", "fieldkit.rules_repos"]
+READERS = ["fieldkit.rules_song", "fieldkit.memory_trace", "fieldkit.rules_repos",
+           "fieldkit.masterplan", "fieldkit.planrows", "fieldkit.plan", "fieldkit.plan_progress"]
+
+#: the text names the master plan's rows or tables (G19.506: `fk master` typed in the home folder read site-packages and
+#: said "10 left, 11 rows" while the plan stood at 88 left of 223)
+NAMES_PLAN = re.compile(r"docs/plan|PLAN_FILES|planrows\.|masterplan\.")
+EXEMPT_PLAN = {
+    "fieldkit/core/sync.py": "the sync hands over to the folder the wheel was built from before it reads anything (from_source)",
+    "fieldkit/gaps/__init__.py": "names a plan file in a message only; its ROOT moves with the wider class of docs/ readers",
+    "fieldkit/ideas.py": "calls planrows, which asks the resolver itself; its own ROOT says where state/ is written",
+}
+
+
+def skips_resolver_for_the_plan(text):
+    """-> True when this source reads the master plan from the folder its code is in."""
+    return bool(NAMES_PLAN.search(text)) and bool(CODE_ROOT.search(text))
+
+
+def plan_offenders(root=ROOT):
+    files = sorted((Path(root) / "fieldkit").rglob("*.py"))
+    return [f.relative_to(root).as_posix() for f in files if skips_resolver_for_the_plan(f.read_text(encoding="utf-8", errors="replace"))]
 
 
 def skips_resolver(text):
@@ -88,3 +108,62 @@ def test_the_song_sheet_is_read_from_the_checkout_a_wheel_was_built_from(tmp_pat
     found = rulesroot.rules_root(site, env={}, stamp={"source": str(checkout)})
     assert found == checkout
     assert S.policy(found) == S.policy(ROOT) and S.hook_policy(found) == S.policy(ROOT)
+
+
+def test_g19_506_no_reader_of_the_plan_takes_the_folder_of_its_code():
+    bad = 'from pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\nROWS = "docs/plan/rows"\n'
+    assert skips_resolver_for_the_plan(bad)
+    assert not skips_resolver_for_the_plan(bad.replace("Path(__file__).resolve().parents[1]", "rules_root(Path(__file__).resolve().parents[1])"))
+    found = plan_offenders()
+    new = [f for f in found if f not in EXEMPT_PLAN]
+    assert not new, (f"{new}: reads the master plan beside its own code; from a wheel that is site-packages and the plan "
+                     "is not there. Write: ROOT = rules_root(Path(__file__).resolve().parents[1])")
+    stale = [f for f in EXEMPT_PLAN if f not in found]
+    assert not stale, f"{stale}: no longer needs its line in EXEMPT_PLAN, take it out"
+
+
+def test_g19_506_the_plan_counted_from_a_wheel_is_the_checkouts_plan(tmp_path, monkeypatch):
+    """The count `fk master` prints comes from the folder the resolver names, whatever folder the code is in."""
+    from fieldkit import masterplan, planrows
+    rows = tmp_path / "docs" / "plan" / "rows"
+    rows.mkdir(parents=True)
+    for i in (1, 2, 3):
+        (rows / f"T1.{i}.md").write_text(f"---\nstate: OPEN\nplan: T1\n---\nrow {i}\n", encoding="utf-8")
+    monkeypatch.setattr(rulesroot, "rules_root", lambda code_root=None, **k: tmp_path)
+    try:
+        importlib.reload(planrows)
+        importlib.reload(masterplan)
+        assert masterplan.ROOT == tmp_path and sorted(masterplan.entries()) == ["T1.1", "T1.2", "T1.3"]
+    finally:
+        monkeypatch.undo()
+        importlib.reload(planrows)
+        importlib.reload(masterplan)
+
+
+
+def test_g19_506_master_plan_prints_the_same_count_from_any_folder(tmp_path):
+    """Step 3: `fieldkit plan master` typed in an empty folder gives the checkout's own MASTER PLAN line."""
+    import os
+    import subprocess
+    import sys
+    env = dict(os.environ, PYTHONPATH=str(ROOT))
+
+    def plan_line(cwd):
+        out = subprocess.run([sys.executable, "-m", "fieldkit", "plan", "master"], cwd=cwd, env=env,
+                             capture_output=True, text=True, timeout=300).stdout
+        return [ln for ln in out.splitlines() if ln.startswith("MASTER PLAN:")]
+    here = plan_line(ROOT)
+    assert here, "the checkout printed no MASTER PLAN line"
+    assert plan_line(tmp_path) == here
+
+
+def test_g19_506_sitrep_shows_its_report_from_any_folder(tmp_path):
+    """Step 3: `fieldkit sitrep` typed in an empty folder shows the report, never "failed its own check"."""
+    import os
+    import subprocess
+    import sys
+    env = dict(os.environ, PYTHONPATH=str(ROOT))
+    out = subprocess.run([sys.executable, "-m", "fieldkit", "sitrep"], cwd=tmp_path, env=env,
+                         capture_output=True, text=True, timeout=300).stdout
+    assert "# One line" in out, "the report was not shown from an empty folder: " + out[:200]
+    assert "failed its own check" not in out

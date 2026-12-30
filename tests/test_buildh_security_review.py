@@ -65,7 +65,7 @@ def _track(monkeypatch):
 
 
 class FakeProc:
-    pid = 4242424
+    pid = 2_000_000_001
 
     def __init__(self, *a, **k):
         pass

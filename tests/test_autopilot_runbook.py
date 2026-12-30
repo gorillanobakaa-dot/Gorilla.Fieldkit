@@ -2,6 +2,7 @@
 """fieldkit runbook: the harness runs the steps; the report comes from exit codes and log lines, not from a model."""
 import json
 import sys
+import types
 
 import pytest
 
@@ -115,7 +116,7 @@ def test_a_brief_quoting_a_fenced_log_survives_the_runbook_round_trip(tmp_path):
 
 class _FakeProc:
     waited = []
-    pid = 0
+    pid = 2_000_000_001
 
     def __init__(self, *a, **k):
         pass
@@ -131,3 +132,16 @@ def test_an_agent_step_is_never_killed_by_the_clock_but_a_command_step_keeps_its
     runbook._run_step({"id": "a", "run": "x", "agent": "claude"}, log, lambda m: None, run=_FakeProc)
     runbook._run_step({"id": "b", "run": "x", "timeout": 77}, log, lambda m: None, run=_FakeProc)
     assert _FakeProc.waited == [None, 77]
+
+
+def test_g19_252_a_command_step_with_no_timeout_has_no_wall_deadline(tmp_path, monkeypatch):
+    from fieldkit.core import contain
+    seen = []
+
+    def fake(shell, label="", deadline_s=None, **kw):
+        seen.append(deadline_s)
+        return types.SimpleNamespace(rc=0, timed_out=False, leftovers=[], why="", killed=[])
+    monkeypatch.setattr(contain, "run", fake)
+    for step in ({"id": "a", "run": "x"}, {"id": "b", "run": "x", "timeout": 77}, {"id": "c", "run": "x", "agent": "claude"}):
+        runbook._run_step(step, tmp_path / "l.log", lambda m: None)
+    assert seen == [None, 77.0, None]

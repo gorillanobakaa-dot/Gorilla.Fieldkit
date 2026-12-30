@@ -1,4 +1,5 @@
 """End to end on the runner's own system: the five script-folder kits list their scripts and refuse an unknown one."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import subprocess
 import sys
 

@@ -1634,8 +1634,10 @@ def _one_request_command(it):
 
 
 def _answer_inbox(n=None, text=None):
-    from . import ideas, review
+    from . import ideas, review, typedyes
     try:
+        if n is not None and typedyes.answer(n) is not None:
+            return
         review.answer_inbox(n, text=text, index=n is None)
     except (review.Refused, ideas.Refused) as ex:
         review.say_error(f"fk inbox: {ex}")
@@ -2079,6 +2081,7 @@ METHODS = {
     "wait": ("wait", "wait on a condition, never on a clock (--until CMD --matches RE --timeout S)"),
     "mutate": ("mutate", "prove a test can fail: break a rule, run the test, restore the file (FILE --swap A B -- TEST)"),
     "regress": ("regress", "test failures by name before and after a change (record LABEL -- CMD; compare A B)"),
+    "funcs": ("funcdiff", "the functions of a file or folder before and after an edit: MOVED, CHANGED with the parts, LOST, ADDED (BEFORE AFTER)"),
     "drift": ("drift", "does a committed generated file still match its generator? reports, never rewrites"),
     "merge-driver": ("mergedriver", "cards and generated indexes merged entry by entry, so two branches adding cards "
                                     "never conflict (check | install)"),
@@ -2609,6 +2612,10 @@ def build_parser():
                          help="parked suggestions: written down while a job runs, never added to the running plan; "
                               "only the owner at a terminal accepts, keeps or forgets (fieldkit ideas list)")
     idp.add_argument("args", nargs=argparse.REMAINDER)
+    gop = sub.add_parser("goals", add_help=False,
+                         help="this project's own goal in three layers (vision, project, session), what was reached "
+                              "and stays as a floor (fieldkit goals show)")
+    gop.add_argument("args", nargs=argparse.REMAINDER)
     ovp = sub.add_parser("override", add_help=False,
                          help="pass a broken WORKFLOW gate once with a reason; logged, opens one repair per gate; "
                               "hard lines never (fieldkit override GATE --why TEXT)")
@@ -2948,6 +2955,7 @@ def build_parser():
                     "is needed, what it already tried, why a person must do it, links; name devices L15 Windows / VAIO Linux / "
                     "Mac Air (filled from the job when the job is known)"),
                    ("worst-case", "the worst thing that can happen if the owner presses a, and if nothing is done"),
+                   ("refuses", "for a rule, limit or check: how many of the owner's tools and files it refuses, counted, and what happens to them (or none: why)"),
                    ("undo", "can it be undone: yes or no, and how")):
         ib.add_argument("--" + _k, dest="x_" + _k.replace("-", "_"), default="", help="add/explain: " + _h)
     ib.set_defaults(fn=cmd_inbox_door)
@@ -4053,14 +4061,16 @@ def cmd_voice(a):
         _emit({"spoken": ok}, a.json, lambda x: print("spoken (did you hear it?)" if x["spoken"] else "silent: no speech program worked"))
         return 0 if ok else 3
     if a.action == "doctor":
-        d = voice.doctor()
-        _emit(d, a.json, lambda x: print("\n".join(voice.lines(x))))
-        return voice.exit_code(d)
+        d, text, code = voice.doctor_for_this_system()
+        _emit(d, a.json, lambda x: print(text))
+        return code
     if a.action == "say":
         if not a.args:
             raise SystemExit('fieldkit voice say "the sentence to speak"')
         r = voice.speak(" ".join(a.args))
-        _emit({"result": r}, a.json, lambda x: print(x["result"]))
+        note = voice.language_note_here()
+        _emit({"result": r, "text": " ".join(a.args), "note": note}, a.json,
+              lambda x: print(voice.written(x) + (("\n" + x["note"]) if x["note"] else "")))
         return 0 if r in ("spoken", "not-this-platform") else 3
     if a.action == "install":
         if a.apply:
@@ -4724,7 +4734,7 @@ def _main(argv=None):
         return honesty.main(args[1:])
     if args[:1] == ["rules"]:                         # the one core in every agent's rules file; every rules file small
         from . import rules
-        return rules.main(args[1:])
+        return rules.entry(args[1:])           # G19.257: one line, never a traceback
     if args[:1] == ["plan"]:                          # where the harness plan stands: phase, open items, merged ones
         from . import plan
         return plan.main(args[1:])
@@ -4749,9 +4759,10 @@ def _main(argv=None):
     if args[:1] == ["autoaccept"]:                  # I-04: what the harness accepted by itself, for the owner's review
         from .lifecycle import autoaccept
         return autoaccept.main(args[1:])
-    if args[:1] == ["ideas"]:                       # parked suggestions: never added to the plan that is running
+    if args[:1] in (["ideas"], ["goals"]):          # parked suggestions (never added to the running plan); the project's own goal
         from . import ideas
-        return ideas.main(args[1:])
+        from .method import projectgoal
+        return {"ideas": ideas.main, "goals": projectgoal.main}[args[0]](args[1:])
     if args[:1] == ["metrics"]:                       # long-horizon proof: how long and how much the harness ran
         from . import metrics
         return metrics.main(args[1:])

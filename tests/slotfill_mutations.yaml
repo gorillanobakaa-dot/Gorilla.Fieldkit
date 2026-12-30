@@ -12,9 +12,9 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["    if ((cfg.get(\"rules\") or {}).get(\"slot_fill\") or {}).get(\"enabled\"):\n        return None", "    if False:\n        return None"]
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["rows[i] = {**(rows.get(i) or {}), \"refused\": ctx[\"now\"]}   # the other rows get the slot", "rows[i] = {**(rows.get(i) or {}), \"tries\": MAX_TRIES}   # the other rows get the slot"]
+  swap: ["rows[i] = {**(rows.get(i) or {}), \"refused\": ctx[\"now\"], \"refused_why\": \" \".join(a[\"what\"].split())}   # the other rows get the slot", "rows[i] = {**(rows.get(i) or {}), \"tries\": MAX_TRIES}   # the other rows get the slot"]
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["    if last and ctx[\"now\"] - last < every:\n        return []", "    if last:\n        return []"]
+  swap: ["    return bool(last and ctx[\"now\"] - last < every) or _only_outside_now(p, st, ctx)", "    return bool(last) or _only_outside_now(p, st, ctx)"]
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["        st[\"slots_idle\"] = ctx[\"now\"]\n        _idle_ladder(msg, ctx[\"now\"])", "        _idle_ladder(msg, ctx[\"now\"])"]
 - file: fieldkit/lifecycle/slotfill.py
@@ -89,7 +89,7 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["            waits[r[\"row\"]] = waits_for", "            pass"]
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["        if said.get(r[\"row\"]):\n            k = said[r[\"row\"]]\n        elif m.get(\"closed\"):", "        if m.get(\"closed\"):"]
+  swap: ["        if said.get(r[\"row\"]):\n            k = _said_word(said[r[\"row\"]], m)\n        elif m.get(\"closed\"):", "        if m.get(\"closed\"):"]
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["    if known:\n        return known", "    if False:\n        return known"]
   why: G18.107 - a pass asks GitHub about every pull request alone again
@@ -123,10 +123,17 @@
   why: a row whose job says it is still open would never be worked on again
 - file: fieldkit/lifecycle/slotfill.py
   swap:
-  - "or _unmerged_request(p, led, r[\"row\"]):"
-  - "or False:"
+  - "or _unmerged_request(p, led, r[\"row\"]) or _once_more"
+  - "or False or _once_more"
   why: a row whose pull request is still open or was closed would be read as finished work
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["    return mine.get(\"answered_mark\") == mark and now - mine.get(\"answered_at\", now) < AGAIN_AFTER_TRIES_S", "    return mine.get(\"answered_mark\") == mark"]
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["ROWS: ID=done verified: merge commit HASH on main, or ROWS: ID=open:<what is missing>.", "Say what you found."]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    if rec.get(\"pr_closed\") == n:\n        return {}", "    if False:\n        return {}"]
+  tests: [tests/test_row_own_proof.py::test_g19_132_a_closed_unmerged_request_is_asked_once_not_every_round]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        st[\"slots_next\"] = HELD_FOR_QUEUE_START\n", "        pass\n"]
+  why: a place held for a queue start says nothing in the status line
+  tests: [tests/test_slotfill.py::test_g19_456_a_hold_inside_the_slot_fill_rule_says_its_reason]

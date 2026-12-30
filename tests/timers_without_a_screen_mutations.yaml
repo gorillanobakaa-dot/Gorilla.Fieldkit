@@ -16,8 +16,8 @@
   why: a crashed timer counts as healthy
 - file: fieldkit/zero/schedule.py
   swap:
-  - 'if n.lower().startswith("fieldkit")'
-  - 'if n'
+  - 'sorted(n for n in names if n.lower().startswith("fieldkit"))'
+  - 'sorted(n for n in names if n)'
   why: timers of other programs are blamed on Fieldkit
 - file: fieldkit/lifecycle/keeper.py
   swap:
@@ -58,7 +58,7 @@
   why: an order the scheduler refused is not called started
 - file: fieldkit/lifecycle/__init__.py
   swap:
-  - '            schedule.run_now(keeper.JOB)               # the scheduler'
+  - '            schedule.run_now(keeper.JOB, resting_ok=True)   # the scheduler'
   - '            pass                                       # the scheduler'
   why: a job's report starts the pass that fills its place
 - file: fieldkit/lifecycle/__init__.py

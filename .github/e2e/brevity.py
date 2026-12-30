@@ -1,5 +1,6 @@
 """e2e: the real `fieldkit brevity` entry point on this OS against a fake desktop app folder and home: SITREP reads a
 session from disk, ENDEX proves a clean one and says ARCHIVE, HOLD sets the flag and RESUME lifts it."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

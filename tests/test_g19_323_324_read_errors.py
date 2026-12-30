@@ -44,3 +44,33 @@ def test_g19_324_unread_commits_are_counted_and_said(monkeypatch, capsys):
         raise GhError("no route")
     assert engine.unreported_required(st, ["lint"], reader=dead) == {}
     assert "could not be read" in capsys.readouterr().err
+
+
+def test_g19_324_a_failed_status_read_proposes_no_change_to_the_required_checks(capsys):
+    st = {"repo": "o/r", "pr_sampled": 0}
+
+    def reader(method, path):
+        if "check-runs" in path:
+            return {"check_runs": [{"name": "other"}]}
+        if "/status" in path:
+            raise GhError("status down")
+        return [{"sha": "aaa"}]
+    assert engine._status_names("o/r", "aaa", reader) is None        # the case is there: the read fails
+    assert engine.unreported_required(st, ["outside-ci"], reader=reader) == {}
+    assert "status could not be read" in capsys.readouterr().err
+
+
+def test_g19_324_a_name_on_an_older_commit_is_found_by_reading_further():
+    st = {"repo": "o/r", "pr_sampled": 0}
+    asked = []
+
+    def reader(method, path):
+        if "check-runs" in path:
+            sha = path.split("/commits/")[1].split("/")[0]
+            return {"check_runs": [{"name": "old" if sha == "c30" else "other"}]}
+        if "/status" in path:
+            return {"statuses": []}
+        asked.append(path)
+        return [{"sha": f"c{i}"} for i in range(100 if "per_page=100" in path else 20)]
+    assert engine.unreported_required(st, ["old"], reader=reader) == {}
+    assert any("per_page=100" in a for a in asked)

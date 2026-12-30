@@ -1,5 +1,5 @@
 # G19.469 a keeper alarm starts a stopped Zero: each rule broken once, all must be CAUGHT.
-#   fieldkit mutate --plan tests/zero_listen_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_zero_listen.py
+#   fieldkit mutate --plan tests/zero_listen_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_zero_listen.py tests/test_zero_listen_chat_lines.py
 - file: fieldkit/zero/listen.py
   swap:
   - '            if said:'
@@ -17,6 +17,16 @@
   why: the mark of a listener that died would let Zero stop with nothing listening
 - file: fieldkit/tokens/rotate.py
   swap:
-  - '        why = " ".join(x for x in (owed.refusal(tp), listen.refusal()) if x)   # G19.469: and no stop without a listener'
+  - '        why = " ".join(x for x in (owed.refusal(tp), listen.refusal(), listen.unshown(tp)) if x)   # G19.469: and no stop without a listener'
   - '        why = owed.refusal(tp)'
   why: Zero could stop with no listener and hear no alarm until the owner writes
+- file: fieldkit/zero/listen.py
+  swap:
+  - '        if not st.get("asked"):'
+  - '        if False:'
+  why: G19.477 a woken turn whose reply lacks the first of the three lines is never sent back, so the chat stays empty
+- file: fieldkit/zero/listen.py
+  swap:
+  - '        if _replied(tp, st["first"]):'
+  - '        if True:'
+  why: G19.477 a reply that holds the line is sent back anyway, or one that lacks it passes

@@ -1,0 +1,27 @@
+#   fieldkit mutate --plan tests/batch_main_red_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_batch_main_red.py
+# G19.530: no batch on a main that fails a check every batch must pass
+- file: fieldkit/method/batch.py
+  swap:
+  - '    return main_red_stop(gh, rep, take, base) or _early_stop(repo, gh, rep, take, rows, pol, base, sig)'
+  - '    return _early_stop(repo, gh, rep, take, rows, pol, base, sig)'
+  why: a batch is built and tested on a main that is already red
+- file: fieldkit/method/batch.py
+  swap:
+  - set(gh.required_checks(base)) & set(gh.failed_checks(gh.base_head(base)))
+  - set(gh.failed_checks(gh.base_head(base)))
+  why: a red check that no batch runs (the proofs run) stops every merge
+- file: fieldkit/method/batch.py
+  swap:
+  - 'if not red or any(str(m.get("branch", "")).startswith(MAIN_FIX) for m in take):'
+  - 'if not red:'
+  why: the repair of a red main is itself kept out, so main never turns green
+- file: fieldkit/method/batch.py
+  swap:
+  - 'MAIN_FIX = "fix/main-" '
+  - 'MAIN_FIX = "fix/main" '
+  why: any branch that starts like fix/maintenance passes as a repair of main
+- file: fieldkit/method/batch.py
+  swap:
+  - early := _first_stop(repo, gh, rep, take, rows, pol, base, sig)
+  - early := _early_stop(repo, gh, rep, take, rows, pol, base, sig)
+  why: the run no longer asks main before it builds

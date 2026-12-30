@@ -1,0 +1,17 @@
+#   fieldkit mutate --plan tests/slotfill_stepcut_mutations.yaml -- python -m pytest -q -x tests/test_slotfill_stepcut.py
+# G19.539: an open step in a job order is never cut inside a command
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - 'if cut.count("`") % 2:                           # the cut fell inside a command'
+  - 'if False:                                        # the cut fell inside a command'
+  why: a step cut inside a command makes a job order that is refused and the row never starts
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - 'return [short_step(ln.strip()) for ln in body.splitlines()'
+  - 'return [ln.strip()[:200] for ln in body.splitlines()'
+  why: the plain cut at 200 characters is back and splits a command again
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - 'cut = line[:limit].rsplit(" ", 1)[0]'
+  - 'cut = line[:limit]'
+  why: a step is cut in the middle of a word and the job reads half a name

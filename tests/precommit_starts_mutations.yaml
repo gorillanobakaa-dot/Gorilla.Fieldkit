@@ -1,0 +1,9 @@
+# Proof for hooks/pre-commit (plan row G19.519 steps 3-4): each swap must be CAUGHT by tests/test_hook_starts.py.
+# Run: fieldkit mutate --plan tests/precommit_starts_mutations.yaml -- python -m pytest tests/test_hook_starts.py
+- file: hooks/pre-commit
+  swap:
+  - '  CI_TESTS="$STAGED"'
+  - '  CI_TESTS="$STAGED"; for i in 1 2 3 4 5 6 7 8 9 10 11; do "$PY" -c pass; done'
+  why: a commit that starts more than MAX_STARTS Python programs is refused by the count test
+  tests:
+  - tests/test_hook_starts.py

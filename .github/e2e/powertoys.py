@@ -1,5 +1,6 @@
 """e2e: fieldkit powertoys profiles on a real runner, with a fake PowerToys settings folder: preview writes nothing,
 apply changes only `enabled`, undo puts the file back byte for byte. Linux and Windows run the same steps."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

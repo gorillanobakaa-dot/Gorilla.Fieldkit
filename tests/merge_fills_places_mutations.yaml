@@ -1,0 +1,22 @@
+# G19.556 a merge fills the free places at once: each mutation must make tests/test_merge_fills_places.py fail
+#   python -m fieldkit mutate --plan tests/merge_fills_places_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_merge_fills_places.py
+- file: fieldkit/method/batch.py
+  swap: ["    if kind == \"merged\":                    # the rows", "    if kind == \"never\":                    # the rows"]
+  why: a merge asks nobody and the finished rows wait for the timer
+  tests: tests/test_merge_fills_places.py
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        return bool((ask or schedule.run_now)(JOB, resting_ok=True))", "        return bool((ask or schedule.run_now)(JOB))"]
+  why: the ask is refused while the round rests
+  tests: tests/test_merge_fills_places.py
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["rests=not merge_asked())", "rests=True)"]
+  why: the row pass keeps its rest after a merge
+  tests: tests/test_merge_fills_places.py
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["    with contextlib.suppress(OSError):\n        mark.unlink()\n    return True", "    return True"]
+  why: one merge switches the rest of the row pass off for ever
+  tests: tests/test_merge_fills_places.py
+- file: fieldkit/method/train.py
+  swap: ["    keeper.merge_done()                                  # G19.556 step 4", "    pass                                                 # G19.556 step 4"]
+  why: a lone merge by ci-wait asks nobody and the places wait for the timer
+  tests: tests/test_merge_fills_places.py

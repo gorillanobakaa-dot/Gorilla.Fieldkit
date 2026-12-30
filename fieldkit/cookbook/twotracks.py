@@ -11,9 +11,10 @@ def procedure(systems=("linux", "windows")):
          "fieldkit project check", "D2", "a person or a model writes the text"),
         ("D2", f"Write: fill {LAYMAN} (short plain sentences) and {DEV}; remove the line `STATUS: starting text` from each when done.",
          "fieldkit project fix", "fieldkit project check --written", "D3", "gap:G19.203"),
-        ("D3", "Page: write docs/opening.md (what it is, should you get it, why it matters), then compose the page from the two documents.",
-         f"fieldkit release-page compose --opening docs/opening.md --layman {LAYMAN} --developer {DEV} --out docs/page.md",
-         "fieldkit release-page check docs/page.md", "D4", "gate:release-gate"),
+        ("D3", "Release: the release page is never composed from these two documents (its check needs the three per-version notes "
+         "of the project's own release procedure); read the guide again and confirm the project's release procedure names "
+         "`fieldkit release-page compose` and `fieldkit release-page check`.",
+         "fieldkit docs guide", "fieldkit project check --written", "D4", "gate:release-gate"),
         ("D4", "Check: both documents read plainly and every number comes from the project's own sources (README.md).",
          f"fieldkit docs release --source README.md --layman-doc {LAYMAN} --developer-doc {DEV}",
          f"fieldkit docs release --source README.md --layman-doc {LAYMAN} --developer-doc {DEV}", None, "gate:release-gate"),

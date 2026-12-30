@@ -1,5 +1,6 @@
 """e2e: the real `fieldkit lessons` entry point on this OS: a planted red log is counted once per commit against the
 CI signatures; `lessons check` passes when every signature seen twice has a gate; `lessons rate` reports the repeat."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess
@@ -37,4 +38,6 @@ with tempfile.TemporaryDirectory() as d:
     assert rc == 3 and json.loads(out.splitlines()[0])["repeats"] == 2, out
 rc, out = fk("lessons", "learned", "--days", "2", "--json")
 assert rc == 0 and set(json.loads(out)["kinds"]) == {"rules", "steps", "tests", "gates", "signatures"}, out
+rc, out = fk("funcs", __file__, __file__)
+assert rc == 0 and "0 not" in out, out
 print("E2E OK: lessons on", sys.platform)

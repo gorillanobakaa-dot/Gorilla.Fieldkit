@@ -1,0 +1,18 @@
+- file: fieldkit/method/batch.py
+  swap:
+  - 'if not (queue and queue[0][1]) or _key(queue[0][0]) in ahead:'
+  - 'if True:'
+  why: the waiting half is never opened ahead and a red batch is searched one round after the other
+  tests: [tests/test_batch.py::test_both_halves_of_a_red_batch_are_open_at_once_and_the_green_half_merges_first]
+- file: fieldkit/method/batch.py
+  swap:
+  - 'return int(bool(queue and ahead.get(_key(queue[0][0]))))'
+  - 'return 0'
+  why: the half that is green already waits behind the whole search of the red half
+  tests: [tests/test_batch.py::test_both_halves_of_a_red_batch_are_open_at_once_and_the_green_half_merges_first]
+- file: fieldkit/method/batch.py
+  swap:
+  - 'if hit and now and hit["base_was"] == now:'
+  - 'if hit:'
+  why: a batch built ahead is merged over a main that moved under it and conflicts stop the train
+  tests: [tests/test_batch.py::test_a_batch_built_ahead_is_built_again_when_main_moved_under_it]

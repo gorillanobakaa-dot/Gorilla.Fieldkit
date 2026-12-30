@@ -7,6 +7,7 @@
    passphrase and the guarded store's password, which no runner has): `sweep` approves the covered item, keeps the
    hard-line item, files a mandate-job for Zero, the review lists the approval, and `revoke` closes the door.
 """
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess
@@ -41,7 +42,8 @@ p.parent.mkdir(parents=True, exist_ok=True)
 p.write_text(json.dumps({"project": "owner-wide", "goal": "g", "expires": "2099-01-01", "never": [],
                          "repos": {"Gorilla.Fieldkit": {}},
                          "inbox": {"covers": ["add-protection", "parked-row"], "rows": ["G11.*"]}}), encoding="utf-8")
-LABELS = dict(project="Fieldkit", plain="A step needs your yes.", approve_effect="It goes ahead.", leave_effect="It waits.")
+LABELS = dict(project="Fieldkit", plain="A step needs your yes.", approve_effect="It goes ahead.", leave_effect="It waits.",
+              refuses="0 of the owner's tools: a test home holds none.")
 hard = inbox.add("Disable the pre-push hook", "it is slow", kind="hardline", covers="add-protection", explain=LABELS)
 assert hard["n"] > 0, hard                       # filed: a refused item (n 0) would pass the checks below unseen
 approved, kept = A.sweep()
@@ -80,7 +82,8 @@ with tempfile.TemporaryDirectory() as d:
                "--approve-effect", "It goes ahead.", "--drop-effect", "It is dropped.", "--leave-effect", "It waits.", "--ties-to", "Nothing.",
                "--recommend", "Approve: it is safe.", "--owner-only-because", "Only you hold the key.",
                "--story", "A pull request could merge without the check.", "--worst-case", "A broken change reaches main.",
-               "--undo", "Turn the check off again in the branch settings."], env)
+               "--undo", "Turn the check off again in the branch settings.",
+               "--refuses", "0 of the owner's tools: a fresh home holds none yet."], env)
     assert "APPROVED BY MANDATE" not in out and '"covers": "add-protection"' in out, out
     st = json.loads(run([fieldkit, "mandate", "inbox", "status", "--json"], env))
     assert st["doors"] == [] and st["open_items"] == 1, st

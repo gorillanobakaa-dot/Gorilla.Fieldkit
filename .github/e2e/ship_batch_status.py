@@ -1,5 +1,6 @@
 """e2e: the real `fieldkit ship batch status` entry point on this OS: a repository with no batch yet says so (exit 0,
 an empty journal); a folder that is no repository is refused (exit 3, nothing forced)."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

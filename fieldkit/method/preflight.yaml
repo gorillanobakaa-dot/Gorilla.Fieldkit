@@ -22,7 +22,7 @@ gates:
 - id: hold
   what: no HOLD is set (fk hold stops every push until fk resume)
   fn: fieldkit.lifecycle.brevity:hold_gate
-  fix: "wait: Zero lifts it with `fk resume`; carry on with local work"
+  fix: "only Zero or the owner lifts it: `fieldkit brevity resume` (short `fk resume`); a model carries on with local work"
   source: "G11.34 (owner, 2026-12-10): stop pushes without waking any session"
   timeout: 10
 
@@ -49,6 +49,14 @@ gates:
   source: "G18.87, owner 2026-12-23: 3,021 of 15,897 functions hold more than 10 branches; the gate looks only at what a change touches"
   timeout: 20
   reads: ["fieldkit/**/*.py", "hooks/*.py"]
+
+- id: proven-funcs
+  what: "a change to a proven tool's file changes only the functions it means to (SAME or MOVED), or cites Funcs-changed"
+  fn: fieldkit.method.funcdiff:gate
+  when: ["fieldkit/aiclean/*.py", "fieldkit/aiclean/*/*.py", "fieldkit/psua/*.py", "fieldkit/psua/*/*.py"]
+  fix: "run `fieldkit funcs origin/main:FOLDER FOLDER`; undo what is not meant, or add the commit line `Funcs-changed: WHY` (second commit, never amend)"
+  source: "G19.204, owner 2026-12-26: two jobs rewrote 98 functions of the AI cleaner to pass a limit; 830 parts changed unseen"
+  timeout: 20
 
 - id: owner-files
   what: the branch changes no file that only the owner changes (the guards that stop an agent), or cites the owner's yes
@@ -128,6 +136,16 @@ gates:
   source: "PR 3324 (2026-12-25): tests saying `2 == 1` and `34 > 14 + 30` were sent three times by repair jobs; CI needed half an hour each time. Owner's yes the same day (plan G19.159 part 4)"
   timeout: 75
 
+- id: printed-commands
+  what: every `fieldkit ...` or `fk ...` command a changed fieldkit/*.py file prints (NEXT:, hint, warning) names a real command
+  fn: fieldkit.core.cmdtree:printed_gate
+  at: push
+  when: ["fieldkit/*.py", "fieldkit/*/*.py", "fieldkit/*/*/*.py"]
+  reads: ["fieldkit/**/*.py"]
+  fix: "type the printed line yourself; use the real verb (`fieldkit cmd check TEXT` names the closest one), then push again"
+  source: "G19.464, 2026-12-27: the code printed an ack command under `net`, a command that does not exist; Zero typed it and was refused. The count ran in CI only (tests/test_command_strings.py)"
+  timeout: 20
+
 - id: short-waits
   what: a test file the change adds or edits has no more fixed waits of 10 seconds or less than tests/test_slow_first_sign.py allows it
   fn: fieldkit.method.shortwaits:gate
@@ -159,10 +177,19 @@ gates:
 - id: dont-list
   what: the don't list is sound (every rule in an area that exists, with its cost, what works and a proof file; every project links it)
   fn: fieldkit.method.mistakes:dont_gate
-  when: ["fieldkit/method/dont.yaml", "fieldkit/method/mistakes.py", "projects/*/project.yaml"]
-  reads: ["fieldkit/method/dont.yaml", "fieldkit/method/mistakes.py", "projects/*/project.yaml"]
+  when: ["fieldkit/method/dont.yaml", "fieldkit/method/mistakes.py", "projects/*/project.yaml", "tests/*", "docs/*"]
+  reads: ["fieldkit/method/dont.yaml", "fieldkit/method/mistakes.py", "projects/*/project.yaml", "tests/*", "docs/*"]
   fix: "repair the rule the finding names in fieldkit/method/dont.yaml (the areas are AREAS in fieldkit/method/mistakes.py)"
   source: "PR 2689 and PR 2723 (2026-12-23): an edit of the don't list went red in CI, each time a whole run for one line"
+  timeout: 20
+
+- id: new-rule-proof
+  what: a don't rule new on the branch names a proof file that exists (never `open:`), so no new rule is words only
+  fn: fieldkit.method.ruleproofs:new_rules_gate
+  when: ["fieldkit/method/dont.yaml", "fieldkit/method/ruleproofs.py"]
+  reads: ["fieldkit/method/dont.yaml", "fieldkit/method/ruleproofs.py"]
+  fix: "in fieldkit/method/dont.yaml set the new rule's `proof` to a test or gate file that exists; count with `fieldkit lessons proofs`"
+  source: "row G19.544 (2026-12-29): 60 of 594 rules had no check that runs"
   timeout: 20
 
 - id: row-sets
@@ -172,6 +199,15 @@ gates:
   reads: ["tests/testmap.yaml", "tests/*mutations*.yaml", "fieldkit/method/mergedriver.py"]
   fix: "start every row of the named file with `- file:` (proof rows) or `- glob:` (test map), and make it load as YAML"
   source: "PR 2711 (2026-12-23): a proof file green alone made a batch of 35 red twice; 2026-12-22: cmdtree_mutations.yaml"
+  timeout: 20
+
+- id: proof-list-test
+  what: every changed proof list names a test that exists (the comment line with its command, or the test of its name)
+  fn: fieldkit.method.proofcmd:proof_list_gate
+  when: ["tests/*mutations*.yaml", "*/*mutations*.yaml", "fieldkit/method/proofcmd.py"]
+  reads: ["tests/*mutations*.yaml", "*/*mutations*.yaml", "fieldkit/method/proofcmd.py"]
+  fix: "add the command line of the list as its first comment: # fieldkit mutate --plan LIST -- python -m pytest tests/test_X.py"
+  source: "G19.520, 2026-12-28: PR 4008 added a list with no command; its tests were green, batch PR 4077 went red"
   timeout: 20
 
 - id: registry
@@ -346,6 +382,15 @@ gates:
   source: "G19.166 (owner 2026-12-25 23:50): the folder a person opens holds only unfinished rows"
   timeout: 30
 
+- id: row-marked-in-its-pr
+  what: a commit that names a plan row also changes the row's file (one merge, no second pull request to mark it)
+  fn: fieldkit.planrows:mark_gate
+  when: ["**"]
+  at: push
+  fix: "write the row's state line in docs/plan/rows/ID.md in the same branch (a partly done row says what merged and what is left), commit"
+  source: "G19.458 step 4: 963 row-naming commits since 2026-12-26, 353 (37 %) changed their row file"
+  timeout: 30
+
 - id: pages-check
   what: the site pages and llms.txt match what the generator writes
   cmd: [python, -m, fieldkit, pages, check]
@@ -379,6 +424,13 @@ gates:
   source: "PR 2592 and PR 2588, 2026-12-23: two plan rows; and 8 of 250 red runs of 2026-12-17..24 (tests/test_cmdtree.py): a check of two seconds"
   reads: *naming
 
+- id: swap-left
+  what: no changed file still holds the swapped (second) half of a proof row where the first half belongs
+  fn: fieldkit.method.swapleft:swap_left_gate
+  timeout: 60
+  fix: "`git diff -- FILE` shows the swapped line; put the original text back (git checkout -- FILE if the diff is only that line), then push again"
+  source: "G19.489, 2026-12-28: a time limit ended fieldkit mutate inside a swap and the swapped line stayed in the work folder"
+
 - id: proof-rows
   what: no proof plan row (tests/*mutations*.yaml) this branch touches was killed by it - the text a row swaps is still in its file exactly once
   fn: fieldkit.method.mutate:plans_gate
@@ -394,6 +446,51 @@ gates:
   timeout: 20
   fix: "write the full commit SHA of the action the finding names and keep the tag as a comment: uses: OWNER/NAME@SHA # v4 (copy the line another workflow already uses)"
   source: "main run 50907954789, 2026-12-21: two e2e jobs used moving tags. The gate of tests/test_actions_pinned.py and tests/test_workflow_actions_pinned.py (G19.159)"
+
+- id: fast-yaml
+  what: no module under fieldkit/ reads YAML with the slow reader (yaml.safe_load); load_yaml is 9 times faster
+  fn: fieldkit.core.settings:slow_reader_gate
+  when: ["fieldkit/*.py"]
+  reads: ["fieldkit/**/*.py"]
+  timeout: 30
+  fix: "in the module the finding names: from fieldkit.core.settings import load_yaml, and read the text with load_yaml(TEXT)"
+  source: "pull request 4164, 2026-12-28: a new function read YAML the slow way; every shard went red a minute after the push on tests/test_cmdtree.py (G18.19), a check that only reads files"
+
+- id: pass-holders
+  what: every workflow job that holds GitHub's job pass (github.token) is listed with its reason
+  fn: fieldkit.method.workflowgates:pass_gate
+  when: [".github/workflows/*.yml", ".github/token_jobs.yaml", "fieldkit/method/workflowgates.py"]
+  reads: [".github/workflows/*.yml", ".github/token_jobs.yaml", "fieldkit/method/workflowgates.py"]
+  timeout: 20
+  fix: "add the job to .github/token_jobs.yaml with its reason (file, job, why); a job that only reads the open pull requests uses the snapshot instead"
+  source: "pull request 4156, 2026-12-28: the pack job got the pass by the owner's yes; five shards went red a minute after the push on tests/test_ci_gh_budget.py, a check of files that takes under a second here"
+
+- id: report-kept
+  what: every test job keeps its report and its own log also when a test failed
+  fn: fieldkit.method.workflowgates:report_gate
+  when: [".github/workflows/tests.yml", "fieldkit/method/workflowgates.py"]
+  reads: [".github/workflows/tests.yml", "fieldkit/method/workflowgates.py"]
+  timeout: 20
+  fix: "give the step that saves .ci-proof/junit.xml `always()` in its `if:`, and keep the step `keep the shard log` with `if: always()` in every test job"
+  source: "2026-12-29 00:55: main went red, GitHub refused the run log and the failed machine had saved no report, because the saving step ran only when every test passed (owner yes, inbox 759); the CI test tests/test_ci_report_kept.py calls the same function"
+
+- id: mistakes-list
+  what: every entry of the mistakes library has a dotted id, a known reason and its barriers
+  fn: fieldkit.method.mistakes:entries_gate
+  when: ["fieldkit/method/mistakes.yaml", "fieldkit/method/mistakes.py"]
+  reads: ["fieldkit/method/mistakes.yaml", "fieldkit/method/mistakes.py"]
+  timeout: 20
+  fix: "repair the entry the finding names in fieldkit/method/mistakes.yaml (id AREA.words, why_it_was_skipped one of WHY in fieldkit/method/mistakes.py)"
+  source: "2026-12-29 02:48, pull request 4253: an entry with an id without area passed the push and failed e2e lessons on Linux and Windows; tests/test_ci_output_kept.py calls the same function"
+
+- id: output-kept
+  what: every job that runs tests saves what it printed as a file, also after a failure, on every system
+  fn: fieldkit.method.workflowgates:output_gate
+  when: &kept [".github/workflows/*.yml", ".github/kept_logs.yaml", ".github/e2e/*.py", "fieldkit/method/workflowgates.py"]
+  reads: *kept
+  timeout: 20
+  fix: "give the job this last step: `- if: always()` / `uses: ./.github/actions/keep-output` / `with: {tag: \"WORKFLOW-JOB-${{ strategy.job-index }}\"}`, and start the e2e script with `import keep_output  # noqa: F401`"
+  source: "2026-12-29: about 240 test jobs kept nothing after a failure and GitHub refused the run log three times (owner order 02:13, inbox 761); the CI test tests/test_ci_output_kept.py calls the same function"
 
 - id: workflow-slots
   what: the runner budget fits the account, and every workflow has the shared concurrency block
@@ -482,6 +579,8 @@ ci_steps:
 - {run: fieldkit.method.codelimits size, exempt: "reads the size of the release binary the CI job has just built; no built binary exists at the push (tests/test_codelimits.py proves the cap)"}
 - {run: fieldkit free README.md, exempt: "asks Windows, Linux and macOS in turn who holds a file; one computer is one system (tests/test_heldfile.py proves the answer here)"}
 - {run: fieldkit.method.planonly, exempt: "decides which CI steps are skipped for a plan-only diff; it checks nothing itself"}
+- {run: fieldkit goals show, exempt: "prints the goal of the checkout it runs in; the end-to-end job proves the verb starts on each system, tests/test_g19_551_goals.py proves the answer"}
+- {run: fieldkit goals check, exempt: "reads the live numbers of the project it runs in and writes state/goals; the end-to-end job proves it starts on each system, tests/test_g19_551_goals.py proves the answer"}
 - {run: fieldkit ci generated check, gate: generated-untracked}
 - {run: fieldkit ci generated build, gate: cmdtree}
 - {run: fieldkit plan rows --check, gate: plan-rows}
@@ -539,12 +638,17 @@ ci_steps:
 # file_only_reasons: a CI test file that only reads repository files and has no push gate says here why none exists
 # (G19.159 part 2); `fk preflight-audit` fails (exit 3) on a file with neither a gate nor a reason here.
 file_only_reasons:
+  test_learning_group.py: "reads docs/groups.yaml and tools.yaml for the learning group and the learning-harness card: a missing line misleads and stops nothing, and the test runs in under a second in CI"
+  test_g19_288_brakes_reasons.py: "reads four source files for the comment beside each brake number; a missing note misleads and stops nothing, and the test runs in under a second in CI"
   test_g19_267_degrade_not_park.py: "reads one skill page and tasks.py for the words of the degrade rule; a wrong sentence misleads and stops nothing, and the test runs in under a second in CI"
   test_g19_328_lookup_backoff.py: "reads release.yml for the retry words; a missing backoff only costs machines and stops nothing, and the test runs in under a second in CI"
+  test_g19_304_snapshot.py: "reads one workflow file for the snapshot step: a red or green word, no run; it takes under a second in CI and a gate would repeat it"
+  test_g19_304_job_limits.py: "reads e2e.yml and one data file for the source of each job limit; a missing source misleads and stops nothing, and the test runs in under a second in CI"
   test_wakes.py: "reads two lifecycle sources and wakes.yaml, one second in CI; a new wake kind is added in the same change as its line in wakes.yaml, a gate would repeat the test"
   test_g19_327_pip_cache.py: "reads two workflow files for a cache line; a missing line only slows CI and the test runs in under a second in CI"
   test_g19_330_cost_numbers.py: "reads three source files for the words beside each cost number; a missing note misleads and stops nothing, and the test runs in under a second in CI"
   test_g19_279_fallbacks.py: "reads four workflow and script files for the warning line text; the workflow-files gate already reads those files and the test runs in under a second in CI"
+  test_g19_281_nightly.py: "reads tests.yml for the nightly skip words; a wrong line only costs machines or one missed night and the test runs in under a second in CI"
   test_g19_329_cost_refusals.py: "reads three source files for the words of a refusal; a missing sentence misleads and stops nothing, and the test runs in under a second in CI"
   test_wakes_named.py: "reads keeper and wakes.yaml source files only; a new wake kind is added in the same change as the rule that sends it, and the test runs in under a second in CI"
   test_one_catalog_of_ai_folders.py: "compares the cleaner profiles with the AI catalog; both are edited rarely and the test runs in under a second in CI, a gate would repeat it"

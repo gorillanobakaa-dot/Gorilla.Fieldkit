@@ -15,7 +15,7 @@ import time
 
 from fieldkit.hookd import client as C
 
-IDLE_S = 7200
+IDLE_S = 600           # G19.521: was 7200 (2 h resident after the last hook); a cold start costs about 120 ms
 PROTO = 2            # the set of hooks this server answers (hookd.switch retires an older one)
 KEEP = ("fieldkit", "fieldkit.proc", "fieldkit.core", "fieldkit.core.nowindow", "fieldkit.core.filecache", "fieldkit.hookd", "fieldkit.hookd.client")
 SETTLED = ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA")     # and FIELDKIT_*: read when a module is imported
@@ -55,7 +55,7 @@ def drop():
     return names
 
 
-CEILING_MB = 50      # = fieldkit/hog/budget.yaml, listener hookd (tests/test_hookd.py keeps the two equal)
+CEILING_MB = 80      # = fieldkit/hog/budget.yaml, item hookd (owner yes inbox 735: it needs 51-59 MB) (tests/test_hookd.py keeps the two equal)
 
 
 def resident_mb():

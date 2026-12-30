@@ -62,14 +62,35 @@ def _parts(line):
     return [x for x in content if isinstance(x, dict)] if isinstance(content, list) else []
 
 
+def _codex_call(line):
+    """-> the input of a Codex `update_plan` call on one rollout line (its steps are `plan`: step/status), or None."""
+    try:
+        pay = json.loads(line).get("payload") or {}
+        args = json.loads(pay.get("arguments") or "{}") if pay.get("name") == "update_plan" else {}
+    except (ValueError, AttributeError):
+        return None
+    steps = args.get("plan") if isinstance(args, dict) else None
+    if not isinstance(steps, list):
+        return None
+    return {"items": [{"content": x.get("step"), "status": str(x.get("status") or "pending")}
+                      for x in steps if isinstance(x, dict)]}
+
+
+def _inputs(line):
+    """The list-tool inputs one record line carries: a Codex `update_plan` call, or Claude tool_use parts."""
+    if b'"function_call"' in line and b'"update_plan"' in line:
+        call = _codex_call(line)
+        return [] if call is None else [call]
+    if b'"tool_use"' not in line:
+        return []
+    return [p.get("input") or {} for p in _parts(line)
+            if p.get("type") == "tool_use" and str(p.get("name") or "").endswith(PLAN_TOOLS)]
+
+
 def _calls(lines):
     """The list-tool calls of a session record, oldest first."""
     for line in lines:
-        if b'"tool_use"' not in line:
-            continue
-        for part in _parts(line):
-            if part.get("type") == "tool_use" and str(part.get("name") or "").endswith(PLAN_TOOLS):
-                yield part.get("input") or {}
+        yield from _inputs(line)
 
 
 def steps_left(transcript, tail=TAIL_BYTES):

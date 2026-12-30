@@ -82,12 +82,22 @@ def desktop_exec(ctx):
     return out
 
 
+def _publishable(root):
+    """What a folder would publish: the tracked files of a git tree (never nested work folders or untracked
+    folders), else every file under it (a downloaded release folder is no repository)."""
+    from fieldkit.emerge import cleanfolder
+    names = cleanfolder.tracked(root) if root.is_dir() else None
+    if names is not None:
+        return [root / n for n in sorted(names)]
+    return sorted(root.rglob("*")) if root.is_dir() else []
+
+
 def rolling_url(ctx):
     if not ctx.get("root"):
         return []           # no tree named: never fall back to the process cwd (it is not the product's tree)
     root = Path(ctx["root"])
     out = []
-    for p in sorted(root.rglob("*")) if root.is_dir() else []:
+    for p in _publishable(root):
         if ".git" in p.parts or not p.is_file() or p.suffix.lower() not in TEXT_EXT or p.stat().st_size > 1 << 20:
             continue
         for n, line in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1):

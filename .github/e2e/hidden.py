@@ -3,6 +3,7 @@ app folder (FIELDKIT_CLAUDE_APP_DIRS) and a fake home. A Remote Control session 
 listed with its reasons and next step, a plain session is not, --stop names the app's stop action and kills nothing,
 --sitrep writes a report that passes `fieldkit sitrep check`, and nothing in the app's records changes.
 `python .github/e2e/hidden.py --bench` prints the scan time at 10, 1000 and 10000 synthetic records."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import hashlib
 import json
 import os

@@ -53,7 +53,7 @@ from ..core import ghhidden
 from ..github import replaced
 from . import emit
 from . import mergeproof as mp
-from . import planonly, strikes
+from . import planonly, slowpart, strikes
 
 LABEL = "fieldkit-ready"
 MARK = re.compile(r"<!-- fieldkit-(ready|not-ready) (\{.*?\}) -->")
@@ -66,6 +66,42 @@ STALE_H = 24
 RATE_LIMITED = re.compile(r"secondary rate limit|API rate limit exceeded|abuse detection|scraping GitHub|HTTP 429",
                           re.I)
 RATE_WAITS = (30, 90)
+# G19.517 (28 Dec 2026): one dropped connection ("wsarecv: An existing connection was forcibly closed by the remote
+# host") ended a background wait on a pull request with exit 3; nobody was woken at the merge. The network's own words:
+NET_DOWN = re.compile(r"forcibly closed|connection reset|wsarecv|wsasend|i/o timeout|TLS handshake timeout|"
+                      r"no such host|unexpected EOF|connection refused|HTTP 50[234]|connectex|connection attempt failed|"
+                      r"failed to respond|dial tcp|network is unreachable", re.I)
+TIMED_OUT = re.compile(r"ran out of its \d+ s time limit")
+READS = {("pr", "view"), ("pr", "list"), ("pr", "checks"), ("run", "view"), ("run", "list")}
+WRITES = ("-X", "--method", "-f", "-F", "--field", "--raw-field", "--input")
+
+
+def is_read(args):
+    """A gh call that changes nothing at GitHub: asking it twice does no harm. A write is never asked again blind."""
+    a = [str(x) for x in args]
+    return tuple(a[:2]) in READS or (a[:1] == ["api"] and not any(x in WRITES for x in a))
+
+
+def again_why(args, err):
+    """-> why this failed gh call is asked again after a pause ("" = it is not): GitHub's rate limit, or a dropped
+    connection on a call that only reads."""
+    if RATE_LIMITED.search(err):
+        return "rate limit"
+    if TIMED_OUT.search(err):
+        return "read ran out of its time" if is_read(args) else ""
+    return "dropped connection" if NET_DOWN.search(err) and is_read(args) else ""
+
+
+def read_pr(gh, n):
+    """A wait's look at PR `n`: {} when GitHub could not be reached, so the wait looks again at its next interval and
+    only its own time limit ends it. Every other error is raised as before."""
+    try:
+        return gh.pr(n) or {}
+    except RuntimeError as e:
+        if not NET_DOWN.search(str(e)):
+            raise
+        print(f"GitHub could not be reached, the wait goes on and looks again: {str(e)[-120:]}", file=sys.stderr)
+        return {}
 
 FAILURE_MODES = [
     {"name": "merged-before-final", "happened": "#126 merged on green CI at 18:51 while its session still had a commit "
@@ -212,22 +248,30 @@ class GH:
         cached = _snapshot_read(args)
         if cached is not None:
             return 0, cached, ""
-        from .ship import ship_env                    # inside an autopilot run: ship's own credential (inbox #145)
         # 2026-12-14: main red (e2e-ship-batch-collect): the CI token was drained (remaining=0) and every call of one
         # run waited out the back-off again (30 + 90 s each), so the command outran its 300 s limit. Once a call has
         # waited the whole back-off and GitHub still says no, the rest of this run asks once and fails at once.
         for wait in ((None,) if getattr(self, "rate_spent", False) else (*RATE_WAITS, None)):
-            r = self.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
-                         cwd=self.repo, timeout=timeout, env=ship_env())
+            r = self._call(args, timeout)
             rc, out, err = r.returncode, (r.stdout or ""), (r.stderr or "")
             if rc == 0:
                 _snapshot_write(args, out)
-            if not rc or wait is None or not RATE_LIMITED.search(err):
+            if not rc or wait is None or not again_why(args, err):
                 if rc and wait is None and RATE_LIMITED.search(err):
                     self.rate_spent = True
                 return rc, out, err
-            print(f"gh rate limit: backing off {wait} s before asking again (RATE_WAITS)", file=sys.stderr)   # G19.299: seen, not silent
+            print(f"gh {again_why(args, err)}: backing off {wait} s before asking again (RATE_WAITS)", file=sys.stderr)   # G19.299: seen, not silent
             self.sleep(wait)                          # GitHub asked us to slow down: back off, then ask again
+
+    def _call(self, args, timeout):
+        """One gh run. G19.517 step 4: a run that ran out of its time comes back as a failed call, so again_why asks a
+        read again and a write is never asked blind."""
+        from .ship import ship_env                    # the same credential as every gh call of ship
+        try:
+            return self.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                            cwd=self.repo, timeout=timeout, env=ship_env())
+        except subprocess.TimeoutExpired:
+            return subprocess.CompletedProcess(args, 1, "", f"gh ran out of its {timeout} s time limit")
 
     def _json(self, *args):
         rc, out, err = self._gh(*args)
@@ -317,6 +361,27 @@ class GH:
                        if c.get("completed_at"))
         except (RuntimeError, ValueError):
             return None
+
+    def slow_parts(self, sha, now_ts):
+        """G19.484: the unfinished parts of `sha` that run past 3 x the middle of their finished sisters. Unreadable -> []."""
+        from fieldkit.method import slowpart
+        try:
+            return slowpart.slow_parts(self._check_times(sha), now_ts)
+        except (RuntimeError, ValueError):
+            return []
+
+    def start_copy(self, branch, spec):
+        """G19.484 step 2: a run of tests.yml for the one part `spec` ('windows:2') on a fresh machine. The first copy is
+        never cancelled. -> True when GitHub took it."""
+        rc, _, _ = self._gh("workflow", "run", "tests.yml", "--ref", branch, "-f", f"only_part={spec}")
+        return rc == 0
+
+    def _check_times(self, sha):
+        rc, out, err = self._gh("api", "--paginate", f"repos/{self.slug}/commits/{sha}/check-runs?per_page=100", "--jq",
+                                ".check_runs[] | {name,started_at,completed_at}")
+        if rc:
+            raise RuntimeError(err.strip())
+        return [json.loads(line) for line in out.splitlines() if line]
 
     def ci_started_after(self, sha, since):
         """True when a CI run for exactly `sha` started after ISO time `since` (main's head commit date): that run
@@ -522,6 +587,7 @@ def red_word(runs):
 def ci_verdict(runs, sha, need=NEED_OS, workflows=(), slug=""):
     if not runs:
         return "none", f"no CI run for {sha[:10]} yet"
+    runs, workflows = slowpart.settle(runs, workflows)
     rerun = [w["name"] for w in workflows or () if w.get("status") != "completed"]
     if rerun:
         return "pending", f"workflow run(s) not finished for {sha[:10]} (a re-run?): {', '.join(rerun[:3])}"
@@ -685,6 +751,16 @@ def ready(repo, n, gh, pending=None, withdraw=False, remote=False):
     if problems:
         return dict(rep, ok=False, state="not-final", error="; ".join(problems), next="nothing was declared")
     return declare(repo, n, gh, head, rep)
+
+
+def ready_known(n, gh, pr):
+    """G19.508: the keeper's declaration from the round's list row of PR n: no `gh pr view` per pull request.
+    The comment names the head of that row, so a head that moved since is never declared."""
+    rep = {"pr": n, "branch": pr["headRefName"], "head": pr["headRefOid"]}
+    ok, err = gh.comment(n, marker("ready", sha=pr["headRefOid"], by=_who()))
+    if not ok:
+        return dict(rep, ok=False, state="refused", error=err, next="the declaration was not written")
+    return _final(n, gh, rep, f"the train merges exactly {pr['headRefOid'][:10]}")
 
 
 def _who():
@@ -1138,6 +1214,32 @@ def _say_held(gh, said, head="", run_id=None):
         pass
 
 
+def _stuck(pr, n, state, head, since, clock):
+    """The verdict of a wait that can never go green: 'conflict' (GitHub starts no CI on it) or 'no-ci' (no run after
+    the grace). None while the wait may still go on."""
+    if pr.get("mergeable") == "CONFLICTING":
+        return "conflict", f"PR #{n} conflicts with its base: GitHub starts no CI on it"
+    if state == "none" and clock() - since >= NO_CI_GRACE_S:
+        return "no-ci", f"no CI run for {head[:10]} after {NO_CI_GRACE_S // 60} minutes"
+    return None
+
+
+def _pr_now(gh, n):
+    """A read of PR n for a wait: the look that asks again on a dropped connection, else the plain read."""
+    return read_pr(gh, n) or gh.pr(n)
+
+
+def _look(gh, n, end, clock, sleep):
+    """The wait's read of PR n: looked at again each pause while GitHub is not reached; None at the wait's own limit."""
+    while True:
+        pr = read_pr(gh, n)
+        if pr:
+            return pr
+        if end - clock() <= 0:
+            return None
+        sleep(max(0, min(30, end - clock())))
+
+
 def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
     """-> (state, why). Besides green/red/pending/pr-changed it stops AT ONCE with "conflict" when GitHub reads the PR
     as CONFLICTING (no CI ever starts on it), and with "no-ci" when no run exists for the head after NO_CI_GRACE_S.
@@ -1158,15 +1260,17 @@ def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
                 sleep(max(0, min(ciwatch.TTL_S, end - clock())))
                 continue
         state, why = gh.ci_state(head)
-        pr = gh.pr(n)
+        pr = _look(gh, n, end, clock, sleep)            # G19.517: GitHub not reached: looked at again, until the limit
+        if pr is None:
+            return "pending", "GitHub could not be reached until the wait's time limit"
         if pr.get("state", "OPEN") != "OPEN" or pr["headRefOid"] != head:
             return "pr-changed", f"PR now reads {pr.get('state')} at {pr['headRefOid'][:10]}"
-        if state in ("green", "red"):
+        state, why = _shared_or(gh, head, pr, state, why)
+        if state in ("green", "red", "main-red"):
             return state, why
-        if pr.get("mergeable") == "CONFLICTING":
-            return "conflict", f"PR #{n} conflicts with its base: GitHub starts no CI on it"
-        if state == "none" and clock() - start >= NO_CI_GRACE_S:
-            return "no-ci", f"no CI run for {head[:10]} after {NO_CI_GRACE_S // 60} minutes"
+        stuck = _stuck(pr, n, state, head, start, clock)
+        if stuck:
+            return stuck
         if waited:
             sleep(max(0, min(30, end - clock())))
         remaining = end - clock()
@@ -1177,6 +1281,31 @@ def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
         else:
             sleep(max(0, min(30, remaining)))
         waited = True
+
+
+def _shared_or(gh, head, pr, state, why):
+    """G19.530 step 3: a pending wait that main's own failing check already decides -> ("main-red", why), else unchanged."""
+    if state != "pending":
+        return state, why
+    shared = _shared_main_red(gh, head, pr.get("baseRefName") or "main")
+    return ("main-red", shared) if shared else (state, why)
+
+
+def _shared_main_red(gh, head, base):
+    """G19.530 step 3: the required checks that fail on BOTH the change's head and main's head, as a why-line, else "".
+    A check that cannot be read is no proof: "" (the wait goes on as before)."""
+    if not all(hasattr(gh, x) for x in ("required_checks", "failed_checks", "base_head")):
+        return ""
+    try:
+        base_sha = gh.base_head(base)
+        if not base_sha or base_sha == head:
+            return ""
+        both = sorted(set(gh.required_checks(base)) & set(gh.failed_checks(head)) & set(gh.failed_checks(base_sha)))
+    except Exception:  # noqa: BLE001 - an unreadable answer is no proof of main's fault
+        return ""
+    if not both:
+        return ""
+    return f"{base} fails the same check ({', '.join(both)}) as this change: ended at once, not after the whole run"
 
 
 def _mains_failure(gh, head, log, base):
@@ -1403,6 +1532,39 @@ def merge_when_registered(gh, n, head, base, max_wait_s, record=None, sleep=time
     return ok, msg
 
 
+def kept_hint(head):
+    """G19.535 step 5: the line that sends a reader of a red PR to the kept output of the failed jobs before the run log."""
+    return (f"read the kept output FIRST, the run log second: fk gh runs (the run of {head[:9]}), then gh run download RUN "
+            "--pattern 'output-*' --pattern 'fieldkit-pytest-*' -D FOLDER; ")
+
+
+PLAN_GREEN = "plan-only PR: test shards and a red main do not block plan text"
+
+
+def _plan_only_state(gh, head, pr):
+    """G19.547 -> {state, why[, log]} for a plan-only change whose only red is a test check. "green" as W8 says, but
+    not when the base branch REQUIRES one of the red checks: GitHub then refuses the merge whatever this tool calls
+    it. 2026-12-29 10:51: batch PR 4381 (three plan rows) was called green on a red `test (ubuntu-latest)`, GitHub
+    refused the merge, the batch was closed and built again: 17 minutes of tests thrown away. Text cannot break a
+    test, so that red is nobody's ("unproven"): the train re-runs the failed jobs once and merges on their green."""
+    try:
+        need = sorted(set(gh.failed_checks(head)) & set(gh.required_checks(pr.get("baseRefName") or "main")))
+    except Exception:  # noqa: BLE001 - a fake or partial GH, or GitHub unread: W8 as before, GitHub still guards the merge
+        need = []
+    if not need:
+        return {"state": "green", "why": PLAN_GREEN}
+    return {"state": "unproven", "log": gh.failed_log(head),
+            "why": f"plan text cannot break a test, but GitHub requires the red check {', '.join(need)} before a merge: "
+                   "not green, and nobody's red"}
+
+
+NOT_GREEN_NEXT = {
+    "unproven": "re-run the failed jobs once (the merge train does it by itself), then ci-wait {n} again",   # what the next step is, by the state a wait ended in (G19.530 step 3: main-red is not this change's fault)
+    "main-red": "main is red on the same check: fix main first (fieldkit ci mainred), then ci-wait {n} again",
+    "timeout": "CI did not finish in time; run ci-wait again in the background",
+}
+
+
 def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.monotonic, inbox=None, runner=None):
     """O4: wait once for the PR head's CI verdict; on red the failed log tail, on green (with merge) the merge proven by
     the PR's state, not gh's exit code. STRIKES (limit 3, 2026-11-16): only the branch's OWN red is a round; LIMIT rounds
@@ -1421,7 +1583,7 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
         state, why = wait_green(gh, n, head, max(0, deadline - clock()), sleep, clock)
         if state != "pr-changed":
             break
-        pr = gh.pr(n)
+        pr = _pr_now(gh, n)
         head = pr["headRefOid"]
         r.update(head=head, branch=pr["headRefName"])
         if pr.get("state") != "OPEN":
@@ -1443,7 +1605,7 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
                         next=f"the runner is still down: the same CI locally counts (owner 2026-11-11): "
                              f"fieldkit ship ci-local {n}")
         sleep(strikes.infra_backoff(k))
-        current = gh.pr(n)
+        current = _pr_now(gh, n)
         if current.get("state") != "OPEN" or current["headRefOid"] != head:
             return dict(r, ok=False, state="pr-changed", why="the PR changed before the failed jobs could be retried")
         ok, runs, msg = gh.rerun_failed(head)
@@ -1460,8 +1622,8 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
     if reruns:
         r["reruns"] = reruns
     if state == "red" and _plan_only_red(gh, n, head):   # W8: text cannot break a test; main's red does not block it
-        state = "green"
-        r.update(state=state, why="plan-only PR: test shards and a red main do not block plan text")
+        r.update(_plan_only_state(gh, head, pr))
+        state, why = r["state"], r["why"]
     if state == "red":
         log = log if log is not None else gh.failed_log(head)
         base = pr.get("baseRefName") or "main"
@@ -1497,7 +1659,7 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
                         next=f"ESCALATE (ladder on): fix it with {s['escalate_to']}, push it, then run ci-wait again")
         return dict(r, ok=False, log=log, why=f"own failure ({s['rounds']} own round(s) of {strikes.LIMIT} on this model): "
                                               f"{s['evidence']}",
-                    next=f"fix it on the branch, push it, then run ci-wait again "
+                    next=kept_hint(head) + f"fix it on the branch, push it, then run ci-wait again "
                          f"({max(0, strikes.LIMIT - s['rounds'])} own strike(s) left on this model)")
     if state == "conflict":
         return dict(r, ok=False, state="conflict", why=why,
@@ -1506,8 +1668,8 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
         return dict(r, ok=False, state="no-ci", why=why,
                     next=f"read why no workflow started (fk gh pr {n}); waiting longer will not start one")
     if state != "green":
-        return dict(r, ok=False, state="timeout" if state == "pending" else state,
-                    next="CI did not finish in time; run ci-wait again in the background")
+        return dict(r, ok=False, state="timeout" if state == "pending" else state, why=why,
+                    next=NOT_GREEN_NEXT.get(state, NOT_GREEN_NEXT["timeout"]).format(n=n))
     if not merge:
         return dict(r, ok=True, next=f"merge: fieldkit ship ci-wait {n} --merge")
     base = pr.get("baseRefName") or "main"
@@ -1526,6 +1688,8 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
         return dict(r, ok=False, state="not-merged", why=msg or f"the PR reads {after.get('state')}",
                     next="read the PR; nothing was forced")
     merged_head = after["headRefOid"]
+    from ..lifecycle import keeper
+    keeper.merge_done()                                  # G19.556 step 4: a lone merge fills the free places at once
     return dict(r, ok=True, state="merged", head=merged_head, next=f"#{n} is merged at {merged_head[:10]}")
 
 
@@ -1592,6 +1756,40 @@ def main_cover_all(runs, sha):
         if hit:
             return hit
     return max(seen, key=lambda x: x[1].get("databaseId") or 0)       # the newest one decided; any other was only quick
+
+
+def covering_run(order, runs):
+    """Pure (G19.304 W132). `order`: main's first-parent commit shas, oldest first; `runs`: finished tests runs as
+    main_cover_all reads them. -> {sha: run id of the first finished, non-cancelled run at or after it, or None}.
+    A merge replaced in the queue has no run of its own; the newer run holds it. None = nothing covers it yet."""
+    done = [r for r in runs if r.get("status") == "completed" and r.get("conclusion") not in (None, "cancelled")]
+    out = {}
+    for i, sha in enumerate(order):
+        later = {x for x in order[i:]}
+        hit = [r for r in done if any(_same_commit(r.get("headSha"), x) for x in later)]
+        out[sha] = max((r.get("databaseId") or 0 for r in hit), default=None) if hit else None
+    return out
+
+
+def covered_merges(gh, run_head, sha):
+    """-> the merge shas between `sha` and the run that holds it (oldest first), [] when GitHub cannot say."""
+    try:
+        d = gh._json("api", f"repos/{gh.slug}/compare/{sha}...{run_head}") or {}
+    except (AttributeError, OSError, RuntimeError, ValueError):
+        return []
+    return [sha] + [c.get("sha", "") for c in d.get("commits") or [] if c.get("sha")]
+
+
+def main_answer(gh, sha=None, **kw):
+    """wait_main plus what the run covers (G19.304 W132): `covered` and `uncovered` merge shas when its own run was replaced."""
+    out = wait_main(gh, sha, **kw)
+    head = out.get("run_head")
+    if head and out.get("head") and not _same_commit(head, out["head"]):
+        order = covered_merges(gh, head, out["head"])
+        got = covering_run(order, [{"status": "completed", "conclusion": "success", "headSha": head, "databaseId": out.get("run") or 1}])
+        out["covered"] = [c for c, r in got.items() if r]
+        out["uncovered"] = [c for c, r in got.items() if not r]
+    return out
 
 
 def wait_main(gh, sha=None, max_wait_s=3600, base="main", sleep=time.sleep, clock=time.monotonic):
@@ -1673,7 +1871,7 @@ def wait_merged(gh, n, max_wait_s=3600, sleep=time.sleep, clock=time.monotonic):
     train merges it, nobody else wakes the session). ok only on MERGED. Only the waiter gives up (state pending)."""
     end = clock() + max_wait_s
     while True:
-        pr = gh.pr(n) or {}
+        pr = read_pr(gh, n)
         state = str(pr.get("state") or "")
         if state in ("MERGED", "CLOSED") or clock() >= end:
             break
@@ -1900,7 +2098,7 @@ def holder(repo, alive=None):
     if not (alive or ci_wake.pid_alive)(pid):
         return {}
     now = _started(pid)
-    if alive is None and now and abs(now - at) > 2:       # same number, another process: the holder is gone
+    if now and abs(now - at) > 2:                          # same number, another process: the holder is gone (G19.499 step 5)
         return {}
     return {"pid": pid, "at": at, "who": who}
 
@@ -2364,7 +2562,7 @@ def main(argv=None, prog="fieldkit ship"):
                 return 2
             on_main = a.sha or ("" if not a.pr or a.pr < RUN_ID_FROM else run_on_main(gh_, a.pr, a.base))
             if a.main or on_main:                     # G15.15: a main run belongs to a merged PR; wait on main itself
-                r = wait_main(gh_, on_main or None, a.max_wait * 60, base=a.base)
+                r = main_answer(gh_, on_main or None, max_wait_s=a.max_wait * 60, base=a.base)
                 emit(r, a.json, _ci_wait_lines)
                 return 0 if r["ok"] else 3
             if a.pr >= RUN_ID_FROM:

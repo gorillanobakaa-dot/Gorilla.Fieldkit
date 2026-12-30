@@ -17,8 +17,6 @@ fieldkit/autopilot/budget.py:MTIME_SLACK_S
 fieldkit/autopilot/checkpoint.py:CONTEXT_LIMIT
 fieldkit/autopilot/goal.py:HEARTBEAT_EVERY
 fieldkit/autopilot/goal.py:IO_WAIT
-fieldkit/autopilot/goal.py:MAX_ROUNDS
-fieldkit/autopilot/goal.py:MAX_WORKERS
 fieldkit/autopilot/goal_fresh.py:FETCH_EVERY
 fieldkit/autopilot/goal_peer.py:BUNDLE_MAX
 fieldkit/autopilot/goal_peer.py:IDLE_LIMIT
@@ -37,6 +35,7 @@ fieldkit/brain/lessons.py:HARD_LIMIT
 fieldkit/brain/lessons.py:WORD_LIMIT
 fieldkit/build/kernel.py:UNAME_LIMIT
 fieldkit/build/repro.py:MAX_DEPTH
+fieldkit/buildh/autoport.py:OFFER_AGAIN_S
 fieldkit/buildh/buildrun.py:BUSY_MAX
 fieldkit/buildh/buildrun.py:COOL_STEP_S
 fieldkit/buildh/buildrun.py:COOL_WAIT_S
@@ -105,8 +104,10 @@ fieldkit/github/claimdate.py:MAX_MONTHS
 fieldkit/github/findings.py:OVERDUE_H
 fieldkit/github/ghcore.py:LEDGER_MAX
 fieldkit/github/ghcore.py:PACE_S
+fieldkit/github/ghcore.py:RESET_NEAR_S
 fieldkit/github/ghnow.py:PEAK_WINDOW_S
 fieldkit/github/ghnow.py:STALL_MIN
+fieldkit/github/why.py:FLOOR_S
 fieldkit/hog/consoles.py:FLOOD_MIN_AGE_S
 fieldkit/hog/consoles.py:HANDOVER_AFTER_S
 fieldkit/hog/consoles.py:ORPHAN_SHELL_MIN_AGE_S
@@ -118,7 +119,6 @@ fieldkit/hog/registry.py:RECENT_S
 fieldkit/hog/registry.py:WALK_EVERY_S
 fieldkit/hookd/client.py:CONNECT_S
 fieldkit/hookd/client.py:REPLY_S
-fieldkit/hookd/server.py:IDLE_S
 fieldkit/hookd/server.py:SLOW_CALL_S
 fieldkit/hookd/server.py:STATS_EVERY_S
 fieldkit/hookd/switch.py:HOT_CPU_S_PER_H
@@ -149,13 +149,12 @@ fieldkit/lifecycle/jobadapters.py:SAME_START_S
 fieldkit/lifecycle/jobcard.py:TITLE_MAX
 fieldkit/lifecycle/joblease.py:KEEP_DAYS
 fieldkit/lifecycle/joblease.py:SLACK_MIN
-fieldkit/lifecycle/joblease.py:STALE_MIN
 fieldkit/lifecycle/keeper.py:ALARM_ACT_S
-fieldkit/lifecycle/keeper.py:ALARM_AFTER_S
+fieldkit/lifecycle/keeper.py:BETWEEN_LIST_S
 fieldkit/lifecycle/keeper.py:CUT_SEEN_S
 fieldkit/lifecycle/keeper.py:DEAD_S
 fieldkit/lifecycle/keeper.py:DUE_S
-fieldkit/lifecycle/keeper.py:MODEL_JOBS_PER_DAY
+fieldkit/lifecycle/keeper.py:RED_HOUR_S
 fieldkit/lifecycle/keeper.py:REFILL_EVERY_S
 fieldkit/lifecycle/keeper.py:SLOW_RULE_CPU_S
 fieldkit/lifecycle/keeper.py:SLOW_RULE_WALL_S
@@ -186,7 +185,10 @@ fieldkit/many.py:PARENT_SLACK_S
 fieldkit/many.py:ROOM_WAIT_S
 fieldkit/many.py:TICK_S
 fieldkit/many.py:TIMEOUT_S
+fieldkit/method/batch.py:CONFLICT_ALARM_MIN
+fieldkit/method/batchwatch.py:BORN_SLACK_S
 fieldkit/method/batchwatch.py:INFLIGHT_H
+fieldkit/method/ci_wake.py:BORN_SLACK_S
 fieldkit/method/cilocal.py:FETCH_WAIT_S
 fieldkit/method/cilocal.py:STEP_TIMEOUT_MIN
 fieldkit/method/ciplan.py:MAX_AGE_DAYS
@@ -196,7 +198,9 @@ fieldkit/method/flaky.py:TTL_DAYS
 fieldkit/method/mistakes.py:VERIFY_DAYS
 fieldkit/method/mutate.py:TICK_S
 fieldkit/method/newtests.py:LIMIT_S
-fieldkit/method/shiprefs.py:BULK_LIMIT
+fieldkit/method/projectgoal.py:MAX_WORDS
+fieldkit/method/releasecandidate.py:LONG_WAIT_S
+fieldkit/method/ship.py:RETRY_AFTER_S
 fieldkit/method/shiprelease.py:MAX_COMMITS
 fieldkit/method/shiprelease.py:MAX_DAYS
 fieldkit/method/skillroom.py:LEFT_MIN
@@ -208,6 +212,8 @@ fieldkit/method/train.py:MAIN_POLL_S
 fieldkit/method/train.py:NO_CI_GRACE_S
 fieldkit/method/train.py:OLD_MARK_S
 fieldkit/method/train.py:REQUIRED_POLL_S
+fieldkit/method/train.py:RERUN_POLL_S
+fieldkit/method/train.py:RERUN_SETTLE_S
 fieldkit/method/train.py:RUN_POLL_S
 fieldkit/method/train.py:STALE_H
 fieldkit/office/convert.py:MAX_ZIP_FILES
@@ -242,6 +248,7 @@ fieldkit/peers/peers.py:MAX_FOLDER
 fieldkit/peers/peers.py:MAX_NAME
 fieldkit/peers/peers.py:MAX_PER_MINUTE
 fieldkit/peers/unread_ledger.py:OWNER_AFTER_MIN
+fieldkit/peers/unread_ledger.py:REWAKE_S
 fieldkit/peers/unread_ledger.py:SYNC_EVERY_S
 fieldkit/peers/unread_ledger.py:ZERO_AFTER_MIN
 fieldkit/plan_progress.py:STALE_S
@@ -307,6 +314,7 @@ fieldkit/zero/command.py:GH_RECHECK_S
 fieldkit/zero/command.py:IDLE_MIN
 fieldkit/zero/command.py:ORPHAN_MIN
 fieldkit/zero/failover.py:MAX_SKEW_S
+fieldkit/zero/listen.py:EVERY_S
 fieldkit/zero/net.py:CABLE_HOOK_TIMEOUT_S
 fieldkit/zero/net.py:LOCK_WAIT_S
 fieldkit/zero/net.py:RENEW_EVERY_S

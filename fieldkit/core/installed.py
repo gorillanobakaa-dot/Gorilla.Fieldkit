@@ -33,6 +33,7 @@ import argparse
 import json
 import contextlib
 import os
+import re
 import subprocess
 from fieldkit import proc as fkproc
 from fieldkit.core import nowindow
@@ -42,6 +43,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BRANCH = "main"
+_SHA = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
+_FULL_REF = re.compile(r"refs/(?:heads|remotes)/(?!.*\.\.)[\w./+@-]+")     # a plain branch name; anything else (^{tree}, ~1) is git's
 
 
 # a fetch ends itself when nothing at all arrives for two minutes; a slow line that still moves is never cut off
@@ -174,6 +177,48 @@ def _gitdirs(tree):
         return None, None
 
 
+def _place(tree):
+    """-> (gitdir, common dir) of the work tree whose top folder is `tree`, or (None, None) when only git can say: no
+    `.git` here, a caller that points git elsewhere by environment, or refs kept in a table and not in files."""
+    if any(os.environ.get(k) for k in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR")):
+        return None, None
+    gd, cd = _gitdirs(tree)
+    return (gd, cd) if gd and not (cd / "reftable").exists() else (None, None)
+
+
+def common_of(tree):
+    """-> the git folder every work folder of this repository shares, read from files; None: ask git (G19.132)."""
+    cd = _place(tree)[1]
+    return cd.resolve() if cd else None
+
+
+def branch_of(tree):
+    """-> the branch `tree` stands on, "" when detached, None when git must be asked. Read from HEAD each time, so it is
+    never an old answer and starts no program (G19.132: `git rev-parse` was the most started program of a round)."""
+    gd = _place(tree)[0]
+    try:
+        top = (gd / "HEAD").read_text(encoding="utf-8").strip() if gd else ""
+    except OSError:
+        return None
+    if top.startswith("ref: refs/heads/"):
+        return top.removeprefix("ref: refs/heads/")
+    return "" if _SHA.fullmatch(top) else None
+
+
+def commit_of(tree, ref="HEAD"):
+    """-> the commit HEAD or a full `refs/...` name stands on now, read from git's files; None: git must be asked."""
+    gd, cd = _place(tree)
+    if not gd or not (ref == "HEAD" or _FULL_REF.fullmatch(ref)):
+        return None
+    sha = _ref(gd, cd, ref)
+    return sha if sha and _SHA.fullmatch(sha) else None
+
+
+def sha_of(tree, ref="HEAD"):
+    """-> the commit `ref` stands on now: from git's files, else git is asked."""
+    return commit_of(tree, ref) or _git(tree, "rev-parse", ref)[1]
+
+
 def _ref(gitdir, commondir, ref):
     """-> the sha a ref names (loose file in the gitdir or common dir, else packed-refs), or None."""
     for d in (gitdir, commondir):
@@ -226,8 +271,8 @@ def running_behind(root=None):
             return ""
         return (f"WARNING: this fieldkit runs OLD code: {root} is {behind} commit(s) behind {BRANCH}. "
                 "Fix: fieldkit installed sync")
-    except Exception:  # noqa: BLE001
-        return ""
+    except Exception as e:  # noqa: BLE001 - a broken git call is "cannot tell", never "level"
+        return f"cannot tell whether this fieldkit runs old code: {type(e).__name__}: {str(e)[:100]}"
 
 
 def inspect_cached(tree, env=None, now=None):
@@ -461,7 +506,32 @@ def _precompile(root):
         return f"; pyc error: {str(exc)[:80]}"
 
 
+@contextlib.contextmanager
+def _compile_after():
+    """Git's checkout hook leaves the bytecode to `_precompile`, which runs right after the move in this process. Without
+    it the hook started a second Python that compiled the same files (G19.132; `sync.apply` already said so)."""
+    had = os.environ.get("FIELDKIT_COMPILE_LATER")
+    os.environ["FIELDKIT_COMPILE_LATER"] = "1"
+    try:
+        yield
+    finally:
+        if had is None:
+            os.environ.pop("FIELDKIT_COMPILE_LATER", None)
+        else:
+            os.environ["FIELDKIT_COMPILE_LATER"] = had
+
+
+def _checkout(tree, new):
+    """Move `tree` to the commit `new`. -> (git's exit code, its error text)."""
+    with _compile_after():
+        code, _, err = _git(tree, "checkout", "--detach", "--quiet", new)
+    return code, err
+
+
 def _same_common_dir(a, b):
+    here, there = common_of(a), common_of(b)
+    if here and there:
+        return os.path.normcase(str(here)) == os.path.normcase(str(there))
     ca, cb = _git(a, "rev-parse", "--git-common-dir")[1], _git(b, "rev-parse", "--git-common-dir")[1]
     if not ca or not cb:
         return False
@@ -481,7 +551,8 @@ def _sync_sibling_installed(tree, target_sha):
     if srow.get("head") == target_sha:
         return ""
     _new_files_aside(sib, target_sha)
-    code, _, err = _git(sib, "checkout", "--detach", "--quiet", target_sha)
+    with _compile_after():
+        code, _, err = _git(sib, "checkout", "--detach", "--quiet", target_sha)
     if code:
         return f"; Fieldkit-installed checkout failed ({err[:80]})"
     pyc = _precompile(sib)
@@ -544,6 +615,20 @@ def _load_the_rest():
     from . import sync as loaded             # noqa: F401
 
 
+def _one_writer(fn):
+    """G19.496: one writer of the installed copy at a time; a live change in progress is waited for, never raced."""
+    def wrapped(tree=None, *a, **k):
+        tree = tree if tree is not None else locate()
+        if not tree or not Path(tree).is_dir():          # nothing to lock: inspect says NOT-FOUND
+            return fn(tree, *a, **k)
+        from . import livehere
+        with livehere.alone(tree):
+            return fn(tree, *a, **k)
+    wrapped.__name__, wrapped.__doc__ = fn.__name__, fn.__doc__
+    return wrapped
+
+
+@_one_writer
 def sync(tree=None, fetch=True, run=fkproc.run):
     """Fetch, fast-forward the installed tree to origin/main, verify. Never resets, never deletes."""
     tree = tree if tree is not None else locate()
@@ -590,12 +675,15 @@ def sync(tree=None, fetch=True, run=fkproc.run):
     old, new = row["head"], row["main"]
     _load_the_rest()
     moved = _new_files_aside(tree, new)
-    code, _, err = _git(tree, "checkout", "--detach", "--quiet", new)
+    code, err = _checkout(tree, new)
     if code:
         return _fail(row, f"refused: checkout of {new[:10]} failed: {err[:160]}")
     row["action"] = "moved"
+    pyc = _precompile(tree)                    # before anything below can end this early
+    from . import livehere                     # G19.490: a repair that runs here and is not merged goes on again
+    sib_again = livehere.again_line(tree)
     from . import sync as _sync
-    _sync._journal_take(str(tree), old, new)
+    row["why"] = row.get("why", "") + _sync._journal_take(str(tree), old, new)
     _, changed, _ = _git(tree, "diff", "--name-only", old, new, "--", "pyproject.toml")
     pip = ""
     if changed:
@@ -613,9 +701,8 @@ def sync(tree=None, fetch=True, run=fkproc.run):
             return _fail(row, f"moved {old[:10]} -> {new[:10]}{pip}")
     if not changed:
         pip = _wheel_level(run, tree=tree)             # any moved commit: a wheel copy is rebuilt, not only on pyproject
-    _, head, _ = _git(tree, "rev-parse", "HEAD")
-    pyc = _precompile(tree)
-    sib = _sync_sibling_installed(tree, head) + moved
+    head = sha_of(tree)
+    sib = _sync_sibling_installed(tree, head) + moved + sib_again
     ok, ver = _smoke(tree, run)
     if head != new:
         return _fail(row, f"HEAD {head[:10]} != origin/{BRANCH} {new[:10]} after the move")
@@ -714,7 +801,7 @@ def hook_line(call, event):
             return ""
         row = inspect_cached(locate_cached())
         if row["verdict"] == "NOT-FOUND":
-            return ""
+            return ""   # normal on a machine that runs from a checkout (module docstring): never a line per session
         if row["verdict"] == "OK":
             from ..github import standing
             return standing.hook_line()
@@ -740,6 +827,14 @@ def after_merge(repo, base=BRANCH):
         return f"installed copy sync: FAIL: {str(e)[:120]}"
 
 
+def _parsed(p, a):
+    """`live --list`: argparse refuses an option that comes first in a rest list, so live's own words go past it."""
+    args = p.parse_args(a[:1] if a[:1] == ["live"] else a)
+    if a[:1] == ["live"]:
+        args.rest = a[1:]
+    return args
+
+
 def _where_or_live(args):
     if args.cmd == "live":
         from . import livehere
@@ -759,7 +854,7 @@ def main(argv=None):
     sub.add_parser("where", help="show which installed folder this command uses")
     sub.add_parser("live", help="run a repair on this computer now, ahead of main: live WORK-FOLDER, live --list, live --off NAME",
                    add_help=False).add_argument("rest", nargs=argparse.REMAINDER)
-    args = p.parse_args(sys.argv[1:] if argv is None else argv)
+    args = _parsed(p, sys.argv[1:] if argv is None else list(argv))
     if args.cmd in ("where", "live"):
         return _where_or_live(args)
     if args.cmd == "sync":

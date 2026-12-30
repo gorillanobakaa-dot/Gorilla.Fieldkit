@@ -1,6 +1,7 @@
 """e2e (owner order 2026-12-11): fieldkit override on this OS, through the real entry points. A broken workflow gate is
 passed once with a reason (Claude Code hook and the OpenCode/Kiro shell hook), the use is a ledger row and a repair,
 the pass is spent after one call, and a hard line is never passed."""
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

@@ -419,3 +419,16 @@ def test_g19_282_no_wait_means_queued_and_a_drop_names_the_next_step(tmp_path, m
 def test_g19_282_a_slots_setting_above_the_limit_is_said(capsys):
     assert A.base_slots({"admission": {"slots": 99}}, cores=4, ram_gb=16) == 2
     assert "slots 99 is above the limit 16" in capsys.readouterr().err
+
+
+def test_g19_499_waiting_marker_whose_number_was_reused_is_not_counted(tmp_path, monkeypatch):
+    import json
+    from fieldkit import admission
+    from fieldkit.core import proc as coreproc
+    d = tmp_path / "waiting"
+    d.mkdir()
+    (d / "me.json").write_text(json.dumps({"pid": 2_000_000_001, "t": 1000.0}), encoding="utf-8")
+    monkeypatch.setattr("psutil.pid_exists", lambda pid: True)
+    monkeypatch.setattr(coreproc, "create_time", lambda pid, how=None: 5000.0)
+    assert admission.waiting(tmp_path) == []
+    assert not (d / "me.json").exists()

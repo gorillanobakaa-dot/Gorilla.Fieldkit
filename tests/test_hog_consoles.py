@@ -80,7 +80,7 @@ def test_a_storm_in_progress_or_a_huge_flood_is_stopped_even_with_a_program_in_i
 
 
 class _P:
-    pid = 5
+    pid = 2_000_000_005
 
     def __init__(self, name, cmd=(), tty="/dev/pts/1"):
         self._n, self._c, self._t = name, list(cmd), tty

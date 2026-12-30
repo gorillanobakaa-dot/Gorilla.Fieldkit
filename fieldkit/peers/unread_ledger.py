@@ -39,6 +39,7 @@ to the owner through `fieldkit inbox add`. Windows and Linux alike.
 import argparse
 import json
 import os
+import re
 import time
 
 from ..core import heldfile, oslock
@@ -163,19 +164,42 @@ def known(note_id, d=None):
     return any(r["id"] in forms for r in (d or load())["notes"].values())
 
 
-def _mark(d, note_id, state, by, now):
+ASKS = re.compile(r"\b(?:please|need(?:s|ed)?|needs-you|roadblock|fetch|run|fix|check|send|add)\b|\?", re.I)
+
+
+def asks(text):
+    """G19.555 step 5: True when a note asks for something (a request word or a question mark)."""
+    return bool(ASKS.search(str(text or "")))
+
+
+def _close(r, state, by, now, did):
+    r.update(state=state, closed_at=now, closed_by=by or "cli")
+    if state == "acked" and not did and asks(r.get("text")):
+        r["asks_open"] = True                      # read is not done: a request stays tracked until an action names it
+    elif did or state == "answered":
+        r.pop("asks_open", None)
+        if did:
+            r["did"] = did
+
+
+def _takes(r, state, did):
+    return (r["state"] == OPEN or (state == "answered" and r["state"] == "acked")
+            or bool(did and r.get("asks_open")))
+
+
+def _mark(d, note_id, state, by, now, did=""):
     n = 0
     forms = id_forms(note_id)
     for r in d["notes"].values():
         if r["id"] not in forms or (by and r["owner"] != by and not _same(r["owner"], by)):
             continue
-        if r["state"] == OPEN or (state == "answered" and r["state"] == "acked"):
-            r.update(state=state, closed_at=now, closed_by=by or "cli")
+        if _takes(r, state, did):
+            _close(r, state, by, now, did)
             n += 1
     return n
 
 
-def mark(note_id, state="acked", by=None, now=None):
+def mark(note_id, state="acked", by=None, now=None, did=""):
     """The note (or each note of a list, in one write) is read: `acked` or `answered`, for owner `by` (every owner when
     None). -> rows changed."""
     if state not in STATES:
@@ -183,10 +207,18 @@ def mark(note_id, state="acked", by=None, now=None):
     now = time.time() if now is None else now
     with _Lock(store_path()):
         d = load()
-        n = sum(_mark(d, i, state, by, now) for i in ([note_id] if isinstance(note_id, str) else note_id))
+        n = sum(_mark(d, i, state, by, now, did) for i in ([note_id] if isinstance(note_id, str) else note_id))
         if n:
             save(d)
     return n
+
+
+def asks_open(d=None, now=None):
+    """-> the acked notes that ask for something and have no action named yet, oldest first, each with age_minutes."""
+    now = time.time() if now is None else now
+    rows = [dict(r, age_minutes=int((now - r["ts"]) // 60)) for r in (d or load())["notes"].values()
+            if r.get("asks_open") and r.get("state") == "acked"]
+    return sorted(rows, key=lambda r: r["ts"])
 
 
 def _same(owner, station):
@@ -510,6 +542,47 @@ def _stamp(sent):
         save(d)
 
 
+REWAKE_S = 3600
+
+
+def _rewake_stage(now):
+    return f"wake-{int(now // REWAKE_S)}"
+
+
+def _rewake_rows(now):
+    zero, stage = current_zero(), _rewake_stage(now)
+    return [r for r in open_rows() if "owner" in r["escalated"] and stage not in r["escalated"] and to_the_seat(r, zero)]
+
+
+def _stamp_rewake(rows, stage):
+    with _Lock(store_path()):
+        d = load()
+        for r in rows:
+            n = d["notes"].get(_key(r["channel"], r["id"], r["owner"]))
+            if n:
+                n["escalated"] = [e for e in n["escalated"] if not e.startswith("wake-")] + [stage]
+        save(d)
+
+
+def rewake_seat(now=None, notify_zero=None):
+    """G19.266 W13: a note to Zero already raised to the owner keeps waking Zero, once per hour, until it is acked or
+    answered. The one owner item is never written again. -> the rows woken."""
+    now = time.time() if now is None else now
+    rows = _rewake_rows(now)
+    if not rows:
+        return []
+    text = (f"STILL UNREAD {len(rows)} note(s) to Zero, raised to the owner already (oldest {age_min(rows[0], now)} min, "
+            f"first: {rows[0]['id']}). Read and ack them: fieldkit peers unread list")
+    try:
+        sent = (notify_zero or _send_zero)(text)
+    except Exception:  # noqa: BLE001 - tried again next round
+        return []
+    if not sent:
+        return []
+    _stamp_rewake(rows, _rewake_stage(now))
+    return rows
+
+
 def escalate_seat(now=None, inbox_add=None):
     """The notes to Zero unread past ZERO_AFTER_MIN -> ONE line for the owner that covers them all, each note once.
     -> the rows told. Nothing is moved: silence alone never takes the seat."""
@@ -524,11 +597,28 @@ def escalate_seat(now=None, inbox_add=None):
            "Zero knows. Read them: fieldkit peers unread list. Who holds the seat: fieldkit zero.")
     try:
         if (inbox_add or _owner_line)(SEAT_TITLE, why, "") is False:
+            _seat_failed(rows, now, "inbox refused the line")
             return []
-    except Exception:  # noqa: BLE001 - not marked, so tried again next round
+    except Exception as e:  # noqa: BLE001 - not marked, so tried again next round
+        _seat_failed(rows, now, f"{type(e).__name__}: {e}")
         return []
     _stamp({"owner": rows})
     return rows
+
+
+def _seat_failed(rows, now, error):
+    """G19.266 W79: a failed owner write is one event line with the age of the oldest unwritten note and a count,
+    so a lost wake is seen, and the next round tries again."""
+    import json
+    path = store_path().parent / "seat-events.jsonl"
+    line = {"ts": int(now), "event": "seat-owner-write-failed", "notes": len(rows),
+            "oldest_min": age_min(rows[0], now), "error": error}
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(line) + "\n")
+    except OSError:
+        pass
 
 
 def escalate(now=None, notify_zero=None, inbox_add=None):
@@ -538,6 +628,7 @@ def escalate(now=None, notify_zero=None, inbox_add=None):
     now = time.time() if now is None else now
     seat, zero = escalate_seat(now, inbox_add), current_zero()
     notify_zero = notify_zero or _send_zero
+    rewake_seat(now, notify_zero)
     inbox_add = inbox_add or _owner_inbox
     za, oa = zero_after_s(), owner_after_s()
     with _Lock(store_path()):
@@ -704,11 +795,18 @@ def _mark_cmd(ap, a, out):
     """ack, answer: mark the notes read; -> the exit code."""
     if not a.ids:
         ap.error(f"{a.action} needs at least one note id")
-    n = sum(mark(i, "acked" if a.action == "ack" else "answered", by=a.as_name) for i in a.ids)
+    n = sum(mark(i, "acked" if a.action == "ack" else "answered", by=a.as_name, did=a.did) for i in a.ids)
     d = load()
     unknown = [i for i in a.ids if not known(i, d)]          # never silent: every id that named nothing is said
     _marked_said(a, n, unknown, out)
     return 3 if unknown else (0 if n else 1)
+
+
+def _asks_lines(d, out):
+    pend = asks_open(d)
+    if pend:
+        out(_w("asks_open", n=len(pend), age=pend[0]["age_minutes"], ids=", ".join(r["id"] for r in pend[:4]))
+            + f"\nNEXT: fieldkit peers unread ack {pend[0]['id']} --did ROW-OR-COMMIT")
 
 
 def main(argv=None, out=print):
@@ -760,6 +858,7 @@ def main(argv=None, out=print):
             if rows else _w("all_read"))
         if rows:
             out(f"NEXT: {ACK_HOW}")
+        _asks_lines(d, out)
     if a.action == "check":
         return 3 if any(r["state"] == OPEN for r in rows) else 0
     return 0

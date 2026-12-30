@@ -50,9 +50,10 @@ class Waiter:
         d.mkdir(parents=True, exist_ok=True)
         self.marker = d / f"{os.getppid()}.json"                   # a live process that is not this one
         import psutil
-        who = f"{os.getppid()} {psutil.Process(os.getppid()).create_time():.3f}"
+        born = psutil.Process(os.getppid()).create_time()
+        who = f"{os.getppid()} {born:.3f}"
         self.marker.write_text(json.dumps({"pid": os.getppid(), "kind": "test", "label": "short", "who": who,
-                                           "t": time.time() - 60}), encoding="utf-8")
+                                           "t": max(born, time.time() - 60)}), encoding="utf-8")
         self.thread = threading.Thread(target=self.run, daemon=True)
         self.thread.start()
 
@@ -219,3 +220,16 @@ def test_three_programs_in_one_guarded_script_take_turns(tmp_path, monkeypatch, 
         return 0
     assert A.run(["script"], label="script", root=tmp_path, call=script) == 0
     assert out.read_text().split("\n")[:2] == ["1 script", "2 script"] and order == ["waiter"]
+
+
+def test_g19_282_a_holder_stops_looking_when_no_waiter_is_left(tmp_path, monkeypatch):
+    monkeypatch.setenv(A.NESTED, f"{os.getpid()}:0")
+    (tmp_path / f"turn-{os.getpid()}.done").write_text("", encoding="utf-8")
+    slot = A.try_take(1, "build", "old", tmp_path)
+    looks = []
+    try:
+        monkeypatch.setattr(A, "waiting", lambda root=None: bool(looks == [] or len(looks) < 2))
+        A._let_waiters_go(str(os.getpid()), tmp_path, lambda s: None, lambda s: looks.append(s))
+        assert len(looks) == 2 < A.GIVE_LOOKS
+    finally:
+        slot.release()

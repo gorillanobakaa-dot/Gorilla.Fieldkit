@@ -17,22 +17,22 @@ def _cfg(**slots):
 def test_the_shipped_budget_fits_the_account_and_the_runner_budget():
     cfg = ciplan.load_config(ROOT / ".github" / "ci.yaml")
     assert ciplan.slot_problems(cfg) == []
-    assert cfg["slots"]["projects"]["fieldkit"] == {"windows": 16, "linux": 16}
+    from fieldkit.github import limits
+    w = limits.working()
+    assert cfg["budget"] == {"windows": w["windows"], "linux": w["linux"]}      # one shared pool, nothing typed
+    raw = yaml.safe_load((ROOT / ".github" / "ci.yaml").read_text(encoding="utf-8"))
+    assert "budget" not in raw and "budget" not in raw["pull_request"] and "projects" not in raw["slots"]
 
 
 def test_budgets_over_the_account_limit_fail():
-    problems = ciplan.slot_problems(_cfg(account_limit=30))
-    assert any("exceed the account limit" in p for p in problems)
+    problems = ciplan.slot_problems(_cfg(account_limit=20))
+    assert any("account limit 20" in p for p in problems)
 
 
-def test_a_runner_budget_over_the_projects_slots_fails():
+def test_a_runner_budget_over_the_working_limit_fails():
     cfg = ciplan.load_config(ROOT / ".github" / "ci.yaml")
-    cfg["budget"] = {"windows": 20, "linux": 16}
-    assert any("windows 20" in p for p in ciplan.slot_problems(cfg))
-
-
-def test_a_missing_project_budget_fails():
-    assert any("no budget" in p for p in ciplan.slot_problems(ciplan.load_config(ROOT / ".github" / "ci.yaml"), project="ghost"))
+    cfg["budget"] = {"windows": 99, "linux": 16}
+    assert any("windows 99" in p for p in ciplan.slot_problems(cfg))
 
 
 def test_check_reports_a_slot_problem():

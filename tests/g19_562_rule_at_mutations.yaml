@@ -1,0 +1,13 @@
+# fieldkit guard -- python -m fieldkit mutate --plan tests/g19_562_rule_at_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19_562_rule_at_action.py
+- file: fieldkit/method/shippreflight.py
+  swap: ["+ _rule(f))", ")"]
+  why: a refused push no longer names the don't rule that applies
+- file: fieldkit/method/mistakes.py
+  swap: ["for t in toks if t in hay]", "for t in toks if False]"]
+  why: no rule is ever found for a file or command
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ["    return reason + _rule_line(call)", "    return reason"]
+  why: a refused tool call no longer names the don't rule that applies
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ["    return \"\\n\" + r if r else \"\"", "    return \"\""]
+  why: the rule line of a refusal is empty

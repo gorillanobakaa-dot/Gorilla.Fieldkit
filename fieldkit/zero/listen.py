@@ -9,11 +9,14 @@ reads the keeper's diary and ends when the keeper writes a line that wakes Zero.
 while no listener runs. It watches a file's size (one stat every 20 seconds) and reads only what was added."""
 import json
 import os
+import sys
 import time
 
 WOKE = "woke Zero"
 EVERY_S = 20
 MARK = "zero-listener.json"
+SHOWN = "alarm-shown.json"          # G19.477 step 2: the first line the woken turn must show, and whether it was asked once
+MISSES = "alarm-misses.log"
 
 
 def _dir():
@@ -64,8 +67,78 @@ def refusal():
     if listening():
         return ""
     return ("NO ALARM LISTENER: no `fieldkit zero listen` runs, so a keeper alarm cannot start your turn while you are "
-            "stopped. Start `python -m fieldkit zero listen` in the background now (it ends when the keeper wakes Zero), "
+            "stopped. Start `python -m fieldkit.zero.listen` in the background now (it ends when the keeper wakes Zero), "
             "then stop again.")
+
+
+def _replied(tp, first):
+    """True when an assistant text in the last 200 KB of the transcript holds `first`."""
+    size = os.path.getsize(tp)
+    with open(tp, "rb") as f:
+        f.seek(max(0, size - 200_000))
+        data = f.read().decode("utf-8", "replace")
+    for line in data.splitlines():
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        c = (e.get("message") or {}).get("content")
+        text = c if isinstance(c, str) else " ".join(str(x.get("text", "")) for x in c or [] if isinstance(x, dict))
+        if e.get("type") == "assistant" and first in text:
+            return True
+    return False
+
+
+def unshown(tp):
+    """-> the words that send back a turn an alarm started when its reply lacks the first of the three lines. One refusal,
+    then the turn passes and the miss is written to alarm-misses.log. Never raises."""
+    try:
+        mark = _dir() / SHOWN
+        st = json.loads(mark.read_text(encoding="utf-8"))
+        if _replied(tp, st["first"]):
+            mark.unlink()
+            return ""
+        if not st.get("asked"):
+            st["asked"] = True
+            mark.write_text(json.dumps(st), encoding="utf-8")
+            return "ALARM NOT SHOWN: write these three lines to the person first, as they are: " + st["first"]
+        with open(_dir() / MISSES, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"at": time.time(), "first": st["first"]}) + "\n")
+        mark.unlink()
+    except (OSError, ValueError, KeyError):
+        pass
+    return ""
+
+
+def hook_order():
+    """G19.477 step 3: an agent with hooks (Codex, Gemini CLI, Antigravity, Gorilla OpenCode) gets the three lines at its
+    next turn start, once, even when it never ran the listener. '' when nothing is waiting."""
+    from . import switch
+    if not switch.enabled():
+        return ""
+    try:
+        f = _dir() / SHOWN
+        st = json.loads(f.read_text(encoding="utf-8"))
+        if st.get("told") or not st.get("lines"):
+            return ""
+        st["told"] = True
+        f.write_text(json.dumps(st), encoding="utf-8")
+        return "ORDER: show these three lines to the person first, as they are:\n" + "\n".join("   " + x for x in st["lines"])
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
+def alarm_lines(said):
+    """-> the lines the listener prints: the order to show the three plain lines of the alarm (what, the numbers, what to
+    say; the person's language) in the chat first, then the lines. G19.477: the person looks in the chat window."""
+    from ..github import alarmscreen
+    title, three = alarmscreen.three_lines("default", " | ".join(said[-3:]))
+    try:
+        (_dir() / SHOWN).write_text(json.dumps({"first": three[0], "lines": [title] + [x for x in three if x], "asked": False, "told": False, "pid": os.getpid()}), encoding="utf-8")
+    except OSError:
+        pass                                       # the order is still printed; only the stop check is lost
+    return ["ORDER: show these three lines to the person in your first reply, as they are, before anything else.",
+            "!! " + title] + ["   " + x for x in three if x]
 
 
 def listen(every=EVERY_S, out=print, sleep=time.sleep, rounds=None):
@@ -81,7 +154,8 @@ def listen(every=EVERY_S, out=print, sleep=time.sleep, rounds=None):
             lines, at = added(diary, at)
             said = woke(lines)
             if said:
-                out("KEEPER ALARM FOR ZERO: " + " | ".join(said[-3:]))
+                for line in alarm_lines(said):
+                    out(line)
                 out("NEXT: act on it (fieldkit keeper status), then start `fieldkit zero listen` again in the background")
                 return 0
             n += 1
@@ -103,3 +177,7 @@ def main(argv=None):
         print("zero listen: a listener runs" if listening() else "zero listen: NO listener runs. NEXT: fieldkit zero listen (in the background)")
         return 0 if listening() else 3
     return listen()
+
+
+if __name__ == "__main__":      # G19.521: `python -m fieldkit.zero.listen` skips the CLI (181 modules, +18 MB) a waiting listener never needs
+    raise SystemExit(main(sys.argv[1:]))

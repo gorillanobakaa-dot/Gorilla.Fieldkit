@@ -1,0 +1,41 @@
+# fieldkit mutate --plan tests/answerfirst_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_answerfirst.py
+- file: fieldkit/autopilot/answerfirst.py
+  swap:
+  - '        if m["calls"] < LOOKUPS:'
+  - '        if True:'
+  why: the second call after the question is refused
+- file: fieldkit/autopilot/answerfirst.py
+  swap:
+  - '        if any(_kind(e) == "text" for e in _entries_from(call["transcript_path"], m["at"])):'
+  - '        if False:'
+  why: words written to the person free the next call
+- file: fieldkit/autopilot/answerfirst.py
+  swap:
+  - '        if owner_turn(call) and _mid_work(path):'
+  - '        if owner_turn(call):'
+  why: a message after the AI's words marks nothing
+- file: fieldkit/autopilot/room.py
+  swap:
+  - '    answerfirst.mark(call, event)'
+  - '    pass'
+  why: the prompt hook marks a mid-work question
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '    return answerfirst.refusal(call) or None'
+  - '    return None'
+  why: the tool router never refuses the second call (the gate is not live)
+- file: fieldkit/autopilot/gates.yaml
+  swap:
+  - '{id: answer-first, class: workflow'
+  - '{id: answer-first-x, class: workflow'
+  why: the gate has no row in gates.yaml
+- file: fieldkit/autopilot/answerfirst.py
+  swap:
+  - '        if OVERRIDE in str((call.get("tool_input") or {}).get("command", "")):'
+  - '        if False:'
+  why: the override command is never refused by the gate it lifts
+- file: fieldkit/autopilot/answerfirst.py
+  swap:
+  - '    return last, pending or (at if last == "tool" else None), None'
+  - '    return last, pending or at, None'
+  why: only a message that arrives mid-work is measured

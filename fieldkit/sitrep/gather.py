@@ -329,6 +329,23 @@ def slots():
     return watch.slots_line_safe() or None
 
 
+def roadmap_line():
+    """G19.504 step 2: where the owner's roadmap and plan copy are, from state/roadmaps.yaml (one line, read-only)."""
+    from ..roadmap import cli
+    outs = [cli.job_out(n, j) for n, j in cli.load_jobs().items()]
+    outs = [o for o in outs if o.is_absolute()]
+    return f"Roadmap and plan copy: {outs[0].parent}" if outs else None
+
+
+def _roadmap_lines(f):
+    x = f.get("roadmap")
+    return [x] if isinstance(x, str) and x else []
+
+
+def _roadmap_fact(kw, real):
+    return kw.get("roadmap", _try(roadmap_line) if real else None)
+
+
 def collect(now=None, hours=24, **kw):
     now = now or time.time()
     real = bool(kw.get("github"))              # only the real sitrep reads GitHub; injected facts never do
@@ -349,7 +366,8 @@ def collect(now=None, hours=24, **kw):
                 "inbox": _try(inbox), "ideas": _try(ideas), "defects": _try(defects),
                 "progress": _try(progress, kw.get("progress_root")), "watchers": _try(watchers), "net": _try(net, now),
                 "tidy": _try(tidy, kw.get("tidy_repo")),
-                "slots": kw["slots"] if "slots" in kw else (_try(slots) if real else None)})
+                "slots": kw["slots"] if "slots" in kw else (_try(slots) if real else None),
+                "roadmap": _roadmap_fact(kw, real)})
     step_done()
     return out
 
@@ -441,6 +459,15 @@ def _cut(sentence, most):
     return [x.rstrip(";:,") + "." for x in row[:-1]] + row[-1:]
 
 
+ROWS_NAMED = re.compile(r"\b([Rr]ows?) %s(?:(?:,| and|) %s)*" % (ROW_CODE.pattern, ROW_CODE.pattern))
+
+
+def rows_plain(line):
+    """The line with a named plan row said in plain words: "row G19.250" -> "a plan row". 2026-12-28: the job-places
+    line named the next row by its code, the page failed its own check and `fk sitrep` showed the person nothing."""
+    return ROWS_NAMED.sub(lambda m: "a plan row" if m.group(1).lower() == "row" else "plan rows", str(line))
+
+
 def fit(line, most=ASK_WORDS):
     """The line in sentences of at most `most` words. Other tools write some lines of this page (job slots, GitHub, the
     tidy check). 2026-12-24: two of them were 30 and 46 words long, the page failed its own check, and `fk status`
@@ -451,7 +478,7 @@ def fit(line, most=ASK_WORDS):
 
 def fitted(sec):
     """Every section with its lines in short sentences. An ask keeps its one sentence: ask_line already counts its words."""
-    return {h: lines if h == "What I need from you" else [fit(x) for x in lines] for h, lines in sec.items()}
+    return {h: lines if h == "What I need from you" else [fit(rows_plain(x)) for x in lines] for h, lines in sec.items()}
 
 
 def running_jobs(f):
@@ -477,6 +504,11 @@ def one_line(s, f, t, bad, prs_, inbox_):
         if len(line.split()) <= 25:
             return line
     return s("one_line", **kw)
+
+
+def zero_reason(res, s):
+    """G19.512: the reason sentence for a zero merges count, or nothing. `s` is the phrase filler."""
+    return [s("kpi_zero")] if res.get("merged_today") == 0 else []
 
 
 def build_text(f, lang="en", order="ask-first"):
@@ -531,6 +563,7 @@ def build_text(f, lang="en", order="ask-first"):
                       or "0"))
     if isinstance(f.get("slots"), str) and f["slots"]:
         now_.append(f["slots"])
+    now_ += _roadmap_lines(f)
     now_ += not_read(f, s)
     if isinstance(f["watchers"], list) and f["watchers"]:
         now_.append(s("watchers", n=len(f["watchers"])))
@@ -543,6 +576,7 @@ def build_text(f, lang="en", order="ask-first"):
     if res:                                           # short sentences, never one 44-word line (owner test 2, finding 8)
         q = lambda v: s("not_read") if v is None else v     # noqa: E731
         now_.append(s("kpi_goal", n=q(res.get("merged_today")), goal=res.get("goal")))
+        now_.extend(zero_reason(res, s))              # G19.512: a zero says why and that it is one moment in time
         now_.append(s("kpi_machines", n=q(res.get("busy")), limit=res.get("limit")))
         now_.append(s("kpi_red", n=q(res.get("main_red_min"))))
         if res.get("top_blocker"):

@@ -1,0 +1,7 @@
+- file: fieldkit/autopilot/room.py
+  swap: ['        note_failure("hog watch / leak line (room._hog)", e)', '        pass']
+  why: A failed hog watch leaves a line in the hook log (G19.333).
+- file: fieldkit/autopilot/room.py
+  swap: ['        note_failure("room._rotate", e)', '        pass']
+  why: A failed rotate helper leaves a line in the hook log (G19.570 item 709).
+  tests: [tests/test_g19_570_quiet_checks.py::test_a_broken_rotate_helper_leaves_one_line_and_does_not_raise]

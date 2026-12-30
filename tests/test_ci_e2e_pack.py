@@ -86,7 +86,7 @@ def test_a_packed_job_gets_its_own_system_install_line_checkout_depth_and_comman
             shape = e2e.packable(name, job)
             assert shape and name in packed[wf]
             assert (shape["os"], shape["install"], shape["depth"]) == (row["os"], row["install"], row["depth"])
-            assert shape["run"] == str(job["steps"][-1]["run"]).strip()
+            assert shape["run"] == str([s for s in job["steps"] if "run" in s][-1]["run"]).strip()   # G19.535: the saving step comes last
             assert row["os"] == job["runs-on"] and ("linux" in row["id"]) == (row["os"] == "ubuntu-latest")
 
 
@@ -337,3 +337,18 @@ def test_scripts_that_read_no_git_history_check_out_one_commit():
             assert str((out.get("with") or {}).get("fetch-depth", 1)) != "0", name
             assert (e2e.packable(name, job) or {"depth": 1})["depth"] == 1, name      # packed: in a shallow pack
     assert seen == 2 * len(SHALLOW)
+
+
+def test_g19_530_only_the_fetch_check_sees_the_job_pass(tmp_path, monkeypatch):
+    """Owner, inbox 751: the pack step holds GH_TOKEN so the fetch check can read the release list after GitHub
+    refused a read without a pass (main red 2026-12-28 21:20). No other script of the pack may see it."""
+    have = {"PATH": "p", "HOME": "/old", "GH_TOKEN": "made-up"}
+    assert runner.pack_env(tmp_path / "01", "python .github/e2e/auditbin_fetch.py", have)["GH_TOKEN"] == "made-up"
+    other = runner.pack_env(tmp_path / "02", "python .github/e2e/lessons.py", have)
+    assert "GH_TOKEN" not in other and other["PATH"] == "p"
+    assert runner.PASS_FOR == ("auditbin_fetch.py",)
+    monkeypatch.setenv("GH_TOKEN", "made-up")        # the step holds the pass: the pack must still keep it from this script
+    seen = {}
+    runner.run_pack([("a", "python .github/e2e/lessons.py", "e2e / a")], tmp_path,
+                    call=lambda argv, env: seen.update(env) or 0, tidy=lambda: [], out=lambda s: None)
+    assert seen and "GH_TOKEN" not in seen

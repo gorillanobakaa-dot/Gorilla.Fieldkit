@@ -12,6 +12,7 @@ readers:
   fieldkit/github/wherecheck.py: {needs: both, why: "rows that say DONE with no proof live in docs/plan/done"}
   fieldkit/ideas.py: {needs: both, why: "an accepted idea becomes a new open row; its number is above every row in rows, done and the closed plans"}
   fieldkit/lifecycle/__init__.py: {needs: open, why: "help text only: the plan item of a brief"}
+  fieldkit/lifecycle/approvedgap.py: {needs: open, why: "which approved inbox items no open row names"}
   fieldkit/lifecycle/brieflint.py: {needs: both, why: "is the brief's plan id a row of the plan"}
   fieldkit/lifecycle/donegate.py: {needs: open, why: "old open rows only"}
   fieldkit/lifecycle/jobcard.py: {needs: both, why: "the title of one row by id (planrows.path_of)"}
@@ -24,6 +25,8 @@ readers:
   fieldkit/masterplan.py: {needs: both, why: "the one count and the owner's copy; the copy lists closed plans as one line each"}
   fieldkit/memory_trace.py: {needs: both, why: "a lesson kept in a plan row is found in done or in a closed plan too"}
   fieldkit/method/mergedriver.py: {needs: both, why: "a row file merges field by field in either folder"}
+  fieldkit/method/mistakes.py: {needs: both, why: "a rule whose proof is a plan row: the row is the same proof after it moved to done"}
+  fieldkit/method/notice.py: {needs: open, why: "open rows only: a row still OWNER while its inbox item is approved"}
   fieldkit/method/orderrows.py: {needs: both, why: "does an owner order name a row that exists"}
   fieldkit/method/takesback.py: {needs: both, why: "a row's state moves on; it is not an undo"}
   fieldkit/one_list_check.py: {needs: both, why: "row files are not a second list"}

@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 
 from .. import proc
+from ..core import installed
 from . import tasks
 
 SINCE = "2026-12-19 10:00"
@@ -40,12 +41,19 @@ def repos_of(t):
         found += [m.group(1) for m in _REPO.finditer(text)] + [m.group(1) for m in _PR.finditer(text)]
     wt = t.get("worktree")
     if wt and Path(wt).is_dir():
-        try:
-            r = proc.run(["git", "-C", str(wt), "remote", "get-url", "origin"], capture_output=True, text=True, timeout=15)
-            found += [m.group(1) for m in _REPO.finditer(r.stdout or "")]
-        except (OSError, subprocess.SubprocessError):
-            pass
+        found += [m.group(1) for m in _REPO.finditer(_origin(wt))]
     return list(dict.fromkeys(found))
+
+def _origin(wt):
+    from . import slotfill
+
+    def ask():
+        try:
+            return proc.run(["git", "-C", str(wt), "remote", "get-url", "origin"], capture_output=True, text=True,
+                            timeout=15, moving=True).stdout or ""
+        except (OSError, subprocess.SubprocessError):
+            return ""
+    return slotfill.origin_url(wt, ask)
 
 def _gh(argv):
     try:
@@ -106,6 +114,9 @@ def _worktree_branch(wt):
     """The branch a job's worktree is on ('' when gone, detached or unreadable): a job that never said its branch."""
     if not wt or not Path(wt).is_dir():
         return ""
+    on = installed.branch_of(wt)                 # G19.132: read from the folder's HEAD, no program per job
+    if on is not None:
+        return "" if on in ("main", "master") else on
     try:
         r = proc.run(["git", "-C", str(wt), "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True, timeout=15)
     except (OSError, subprocess.SubprocessError):
@@ -131,8 +142,15 @@ def repaired(t):
 def _of_branch(known, repo, branch):
     """-> the requests of `branch` in `repo`, from the list or, when it has none, from GitHub; None: not readable."""
     home = f"https://github.com/{repo}/pull/"
-    return [r for u, r in known.items() if r.get("headRefName") == branch and u.startswith(home)] or _gh(
-        ["pr", "list", "--repo", repo, "--head", branch, "--state", "all", "--json", LOOK])
+    return [r for u, r in known.items() if r.get("headRefName") == branch and u.startswith(home)] or _ask_branch(
+        known, repo, branch)
+
+
+def _ask_branch(known, repo, branch):
+    """A list that holds the repository whole answers "none" by itself (lifecycle/prmirror.py); else GitHub is asked."""
+    if (known.get("whole:") or {}).get("repo") == repo:
+        return []
+    return _gh(["pr", "list", "--repo", repo, "--head", branch, "--state", "all", "--json", LOOK])
 
 
 def lookup(t, known=None):
@@ -152,7 +170,8 @@ def _the_repaired(n, homes, known):
     """-> (repo, row) of the request a repair job was started for; its worktree gone and no text names a repository: not known."""
     if not homes:
         return None, None
-    return homes[0], known.get(f"https://github.com/{homes[0]}/pull/{n}") or _gh(["pr", "view", str(n), "--repo", homes[0], "--json", LOOK])
+    url = f"https://github.com/{homes[0]}/pull/{n}"             # _view keeps a MERGED answer: asked once, not every round
+    return homes[0], known.get(url) or _view(url)
 
 
 def _found(t, known):

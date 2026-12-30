@@ -1,0 +1,36 @@
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    if head and mine.get(\"look_head\") and head != mine[\"look_head\"]:", "    if False:"]
+  why: main moving no longer restarts a used-up row
+  tests: tests/test_again_after_tries.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        held = _held_outside(p, r, mine, mark)", "        held = \"\""]
+  why: a row waiting for the release would be restarted
+  tests: tests/test_again_after_tries.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["**_seen_at_start(p, r, old, head), ", ""]
+  why: the head of the last restart is kept instead of the head of the last try, so a row nothing changed for gets four more tries
+  tests: tests/test_again_after_tries.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    if mine.get(\"blocked_mark\") != mark or _reason_over(p, r, mine):", "    if False:"]
+  why: a row its own reader has freed is held by the old reason
+  tests: tests/test_again_after_tries.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["                out += _again_lines(i, before[i] or {}, main_now)", "                pass"]
+  why: a restart of a used-up row is not in the journal
+  tests: tests/test_again_after_tries.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    return head == mine[\"look_head\"] and not _what_changed(p, r, mine, row_mark(p, r), head)", "    return False"]
+  why: after a day an unchanged row burns a try though its reason says it waits for main
+  tests: tests/test_again_after_tries.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["{\"tries\": MAX_TRIES - 1, \"moved_n\": n + 1, \"moved_day\": day}", "{\"tries\": 0, \"moved_n\": n + 1, \"moved_day\": day}"]
+  why: a moved main gives a hopeless row four jobs again instead of one
+  tests: tests/test_again_after_tries.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    return None if n >= MOVED_A_DAY else", "    return None if False else"]
+  why: a row is started after every move of main with no bound for the day
+  tests: tests/test_again_after_tries.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    n = mine.get(\"moved_n\", 0) if mine.get(\"moved_day\") == day else 0", "    n = mine.get(\"moved_n\", 0)"]
+  why: the count of yesterday holds the row today
+  tests: tests/test_again_after_tries.py

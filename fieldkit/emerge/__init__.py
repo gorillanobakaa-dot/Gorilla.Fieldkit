@@ -64,6 +64,34 @@ def plan_lines(pl):
     return out
 
 
+def _last_ok(p):
+    """False when the last report says a stage failed (G19.543): a status that exits 0 lets `cookbook done` pass."""
+    try:
+        return bool(json.loads(Path(p).read_text(encoding="utf-8")).get("ok", True))
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
+def _status(state_dir):
+    for name in ("last-report.json", "overhead.json"):
+        p = state_dir / name
+        print(p.read_text(encoding="utf-8") if p.is_file() else f"{name}: none yet")
+    return 0 if _last_ok(state_dir / "last-report.json") else 3
+
+
+def _from_clean_folder(r, a):
+    """--mode release from a folder with nested work folders or untracked folders: stage 1 runs in a clean work
+    folder at the same commit instead (G19.544). Other modes, and a recipe with no `src`, stay as they are."""
+    src = (r.vars or {}).get("src")
+    if a.mode != "release" or not src:
+        return r
+    from . import cleanfolder
+    if not cleanfolder.clutter(src):
+        return r
+    work = cleanfolder.clean_folder(src)
+    return Recipe.load(a.recipe, overrides=dict(_vars(a.var), src=work), strict=True)
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
     ap = argparse.ArgumentParser(prog="fieldkit emerge", description=__doc__,
@@ -119,6 +147,7 @@ def main(argv=None):
     if a.action == "run":
         from ..lifecycle import onestart
         onestart.at_start("emerge", job=a.recipe)
+        r = _from_clean_folder(r, a)
         from ..core import prepare                     # prepare first, execute second (P9): the recipe's tools, before stage 1
         if not prepare.gate(a.recipe):
             return 3
@@ -130,10 +159,7 @@ def main(argv=None):
             print(json.dumps(rep, indent=1, default=str))
         return 0 if rep["ok"] else (2 if rep.get("refused") else 3)
     if a.action == "status":
-        for name in ("last-report.json", "overhead.json"):
-            p = r.state_dir / name
-            print(p.read_text(encoding="utf-8") if p.is_file() else f"{name}: none yet")
-        return 0
+        return _status(r.state_dir)
     if a.action == "manifest":
         man, bad = {}, 0
         for s in r.sources:

@@ -6210,6 +6210,44 @@ tools:
     twice: "the second run prints the same answer; it only reads git"
   notes: "Born 2026-12-26: the owner could not see whether experience reaches the harness. One git log per file class, never per commit; a test that was only moved is not counted. Mutation plan tests/learned_mutations.yaml. NOT verified: the count on Linux outside CI."
 
+- id: funcs
+  title: "The functions of a file or a folder before and after an edit: SAME, MOVED, CHANGED (with the constants, names, calls, attributes, operators and statements that differ), LOST, ADDED (fk funcs BEFORE AFTER)"
+  harness: fieldkit
+  doors: {tui: null, tui_why: "it prints one short list"}
+  entry: [python, -m, fieldkit, funcs]
+  path: ${FIELDKIT}/fieldkit/method/funcdiff.py
+  inputs: [{name: before, type: string, required: true, help: "a file or a folder, or REF:PATH read from git"}, {name: after, type: string, required: true, help: "a file or a folder, or REF:PATH read from git"}, {name: json, flag: --json, type: flag, required: false, help: "JSON"}]
+  effects: []
+  safety: read-only
+  output: own
+  platforms: [linux, windows]
+  exits: {2: "usage", 3: "a function CHANGED or was LOST, or a file could not be read (NOT CHECKED)"}
+  e2e: {linux: e2e-lessons-linux, windows: e2e-lessons-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_funcdiff.py"]
+  skill: skills/fieldkit-tools/SKILL.md
+  person:
+    holds: ["the file or folder before", "the file or folder after"]
+    twice: "the second run prints the same answer; it only reads"
+  notes: "G19.204 (owner 2026-12-26): a proven tool is edited only where a fault or a need touches it; a pure move shows no changed part. Mutation plan tests/funcdiff_mutations.yaml."
+
+- id: learning-harness
+  title: "The recursive self-learning harness: which lessons each harness has taken from the others, and which it has not, and why (fk lessons wire)"
+  harness: fieldkit
+  doors: {tui: null, tui_why: "it prints one table of harnesses and lessons; no question is asked"}
+  entry: [python, -m, fieldkit, lessons, wire]
+  path: ${FIELDKIT}/fieldkit/method/lessonwire.py
+  inputs: [{name: json, flag: --json, type: flag, required: false, help: "JSON"}]
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  platforms: [linux, windows]
+  e2e: {linux: e2e-lessons-linux, windows: e2e-lessons-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_learning_group.py"]
+  person:
+    holds: ["whether the harness learns from its other harnesses"]
+    twice: "the second run prints the same table; it only reads the mistake registry"
+  notes: "G19.557 (owner 2026-12-29): one harness card and one group for the learning harness. Its tools are the group `learning` in docs/groups.yaml; tests/test_learning_group.py holds that the group lists them and that the card names the group's wiring tool."
+
 - id: lessons-add
   title: "Write a lesson down from any folder: one line (what failed, what fixed it) into state/coordination/lessons/<session>.md of the main checkout, also from a linked worktree whose agent app refuses editor writes outside it"
   harness: fieldkit
@@ -7967,3 +8005,23 @@ tools:
     twice: the second run finds nothing more to move and says so; nothing is moved twice
   modes:
     undo: [python, -m, fieldkit, aiclean, menu]
+
+- id: goals
+  title: "Project goal (fk goals) - the project's own goal in three layers (vision, project, session) from its project.yaml; a reached goal is filed done and kept as a floor the keeper alarms on; one 30-word GOAL line reaches the model at a start and every 10 turns"
+  harness: fieldkit
+  doors: {tui: null, tui_why: "it prints a few lines and writes one small file; the hook and the keeper call it"}
+  entry: [python, -m, fieldkit, goals]
+  path: ${FIELDKIT}/fieldkit/method/projectgoal.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, help: "show | check | reached | lift ID | session WORDS"}
+  effects: [writes-files]
+  safety: reversible
+  output: own
+  exits: {0: "done", 2: "bad arguments"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-goals-linux, windows: e2e-goals-windows}
+  person:
+    holds: ["what this project is for", "the number it should reach", "what was reached and must stay"]
+    twice: "a second run reads the same numbers again and changes nothing"
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_g19_551_goals.py"]
+  notes: "Owner 2026-12-29 (G19.551): the goal is the project's own, said by code. State in state/goals/."

@@ -8,6 +8,7 @@ collector reads it.
 4. a lesson left in a side-session notes folder (the fallback when a write was refused) is read by
    `fieldkit lessons collect` through the shipped globs in fieldkit/method/lessons.yaml (LOCALAPPDATA points there).
 """
+import keep_output  # noqa: F401  (G19.535: what this script prints is kept as a file)
 import json
 import os
 import subprocess

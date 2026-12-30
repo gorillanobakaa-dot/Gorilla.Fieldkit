@@ -404,3 +404,40 @@ def test_g19_245_a_bare_ack_leaves_a_slot_alarm_open(tmp_path, monkeypatch):
     lines.clear()
     ul._ladder(["M-0001"], "G12.3", lines.append)
     assert not lines
+
+
+def test_g19_266_a_failed_owner_write_leaves_one_event_line_with_the_age(tmp_path, monkeypatch):
+    monkeypatch.setattr(ul, "store_path", lambda: tmp_path / "unread" / "notes.json")
+    seat_notes(20)
+    assert ul.escalate_seat(NOW, lambda *a: (_ for _ in ()).throw(OSError("disk full"))) == []
+    import json
+    lines = (tmp_path / "unread" / "seat-events.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 1, "the lost wake is one event line, never silent"
+    ev = json.loads(lines[0])
+    assert ev["event"] == "seat-owner-write-failed" and ev["notes"] >= 1 and "disk full" in ev["error"]
+    assert ev["oldest_min"] >= 0
+
+
+def test_g19_266_a_note_raised_to_the_owner_keeps_waking_and_a_second_is_named(tmp_path, monkeypatch):
+    monkeypatch.setattr(ul, "store_path", lambda: tmp_path / "unread" / "notes.json")
+    seat_notes(20)
+    added = []
+    assert ul.escalate_seat(NOW, lambda *a: added.append(a) or True)
+    woken = []
+    assert ul.rewake_seat(NOW, lambda t: woken.append(t) or True), "an owner-marked note wakes Zero again"
+    assert woken and "STILL UNREAD" in woken[0]
+    assert ul.rewake_seat(NOW, lambda t: woken.append(t) or True) == [], "once per hour"
+    assert ul.rewake_seat(NOW + 7200, lambda t: woken.append(t) or True), "and again the next hour"
+    assert ul.escalate_seat(NOW + 7200, lambda *a: added.append(a) or True) == []
+    assert len(added) == 1, "the one owner item is never repeated"
+
+
+def test_an_acked_request_stays_tracked_until_an_action_names_it():
+    """G19.555 step 5: ack of a note that asks marks it asks_open; --did (or answer) ends it; a plain note never counts."""
+    ul.register("net", "M-ask", ME, ZERO, "please fetch run 5", ts=NOW - 600, now=NOW)
+    ul.register("net", "M-fyi", ME, ZERO, "all quiet here", ts=NOW - 600, now=NOW)
+    assert ul.mark(["M-ask", "M-fyi"], "acked") == 2
+    pend = ul.asks_open(now=NOW)
+    assert [(r["id"], r["age_minutes"]) for r in pend] == [("M-ask", 10)]
+    assert ul.mark("M-ask", "acked") == 0 and ul.asks_open(now=NOW)      # a second bare ack changes nothing
+    assert ul.mark("M-ask", "acked", did="G19.555") == 1 and ul.asks_open(now=NOW) == []

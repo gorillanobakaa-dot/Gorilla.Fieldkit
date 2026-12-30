@@ -214,6 +214,7 @@ def scrub(text):
     return re.sub(r"\s{2,}", " ", "".join(parts)).strip(" ,;:-")
 
 from .speakable import name_for_speech as speakable   # ONE rule for every spoken name, every agent (finding 4)
+from fieldkit.hookd import hookline
 
 GENERIC = {"session", "sessions", "conversation", "chat", "job", "task", "the"}
 
@@ -587,11 +588,11 @@ def _rewrite(conf, w, wanted, bare, add):
         if w["format"] == "events":
             hooks = conf.get("hooks") if isinstance(conf.get("hooks"), dict) else {}
             old = hooks.get(native, [])
-            groups = [dict(g, hooks=[h for h in g.get("hooks", []) if not is_bare(h.get("command") or "")])
+            groups = [dict(g, hooks=[h for h in g.get("hooks", []) if not is_bare(hookline.line(h))])
                       for g in old]
             had_bare = groups != old
             groups = [g for g in groups if g["hooks"]]
-            had_ours = any(mark in (h.get("command") or "") for g in groups for h in g["hooks"])
+            had_ours = any(mark in hookline.line(h) for g in groups for h in g["hooks"])
             if (had_bare or add) and not had_ours:
                 if w.get("async"):
                     entry["async"] = True
@@ -604,9 +605,9 @@ def _rewrite(conf, w, wanted, bare, add):
             for name, g in list(conf.items()):
                 if not isinstance(g, dict) or not isinstance(g.get(native), list):
                     continue
-                kept = [h for h in g[native] if not is_bare(h.get("command") or "")]
+                kept = [h for h in g[native] if not is_bare(hookline.line(h))]
                 had_bare = had_bare or kept != g[native]
-                had_ours = had_ours or any(mark in (h.get("command") or "") for h in kept)
+                had_ours = had_ours or any(mark in hookline.line(h) for h in kept)
                 conf[name] = dict(g, **{native: kept})
             if (had_bare or add) and not had_ours:
                 conf.setdefault("fieldkit-voice", {}).setdefault(native, []).append(entry)
@@ -614,9 +615,9 @@ def _rewrite(conf, w, wanted, bare, add):
                 continue
         elif w["format"] == "list":
             old = conf.get("hooks") if isinstance(conf.get("hooks"), list) else []
-            kept = [h for h in old if not (h.get("event") == native and is_bare(h.get("command") or ""))]
+            kept = [h for h in old if not (h.get("event") == native and is_bare(hookline.line(h)))]
             had_bare = kept != old
-            had_ours = any(mark in (h.get("command") or "") for h in kept)
+            had_ours = any(mark in hookline.line(h) for h in kept)
             if (had_bare or add) and not had_ours:
                 kept.append({"event": native, "command": cmd, "timeout_seconds": w["timeout"]})
             elif not had_bare:

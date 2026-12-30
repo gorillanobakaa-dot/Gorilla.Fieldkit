@@ -193,10 +193,46 @@ def windows_timers(run=fkproc.run):
     return sorted(n for n in names if n.lower().startswith("fieldkit"))
 
 
-def move_timers(old, new, platform=None, run=fkproc.run, home=None, scratch=None):
+_ONE_TASK = re.compile(r"<!--\s*\\(.+?)\s*-->\s*(<Task\b.*?</Task>)", re.S)
+
+
+def timer_texts(run=fkproc.run):
+    """{name: its task text} of every timer of ours, from ONE `schtasks /Query /XML ONE`; {} when it cannot be read.
+    G19.132, measured 2026-12-29 on the owner's laptop: this call took 0.8 s and 0.2 CPU-seconds, the list of names 3 s
+    and 0.65, the full table (`/V` for every task of the computer) 10 s and 3.7. So the text comes from here and `/V`
+    is asked for our own timers only."""
+    if run is fkproc.run and sys.platform != "win32":          # Linux and macOS have no schtasks
+        return {}
+    try:
+        out = run(["schtasks", "/Query", "/XML", "ONE"], capture_output=True, text=True, errors="replace").stdout or ""
+    except OSError:
+        return {}
+    return {n: xml for n, xml in _ONE_TASK.findall(out) if n.lower().startswith("fieldkit")}
+
+
+def _text_of(name, run, texts=None):
+    """The task text of one timer: from the one listing, else asked alone (a Windows reader: its callers ask
+    `platform == "win32"` first, and a test hands in its own runner)."""
+    if texts and name in texts:
+        return texts[name]
+    if run is fkproc.run and sys.platform != "win32":
+        return ""
+    try:
+        return run(["schtasks", "/Query", "/TN", name, "/XML"], capture_output=True, text=True, errors="replace").stdout or ""
+    except OSError:
+        return ""
+
+
+def _standing(here, texts, run):
+    """-> the names of the timers to look at: those whose listed text matches `here`; with no listing, all of ours."""
+    return [t for t in sorted(texts) if here.search(texts[t])] if texts else windows_timers(run)
+
+
+def move_timers(old, new, platform=None, run=fkproc.run, home=None, scratch=None, texts=None):
     """Every timer of ours that stands in the working folder `old` is moved to the updated copy `new` -> [names].
     Each tool writes its own timer (thermal, link, capture, scorecard), and all of them ran the older code
-    (2026-12-22). Only the folder changes: when it runs, as whom and what it starts stay as they were."""
+    (2026-12-22). Only the folder changes: when it runs, as whom and what it starts stay as they were.
+    `texts`: what `timer_texts` just read (Windows), so a timer that stands right starts no program."""
     platform = platform or sys.platform
     if not new or Path(old) == Path(new):
         return []
@@ -204,10 +240,10 @@ def move_timers(old, new, platform=None, run=fkproc.run, home=None, scratch=None
     done = []
     if platform == "win32":
         keep = Path(scratch)
-        for n in windows_timers(run):
-            xml = run(["schtasks", "/Query", "/TN", n, "/XML"], capture_output=True, text=True, errors="replace").stdout or ""
-            # found in the text itself: a place counted in the lowered text is wrong when lowering changes a length
-            here = re.compile(re.escape(f"<WorkingDirectory>{was}</WorkingDirectory>"), re.IGNORECASE)
+        # found in the text itself: a place counted in the lowered text is wrong when lowering changes a length
+        here = re.compile(re.escape(f"<WorkingDirectory>{was}</WorkingDirectory>"), re.IGNORECASE)
+        for n in _standing(here, texts, run):
+            xml = _text_of(n, run)                   # what is written back is this timer's own text, asked alone
             if not here.search(xml):
                 continue
             keep.mkdir(parents=True, exist_ok=True)
@@ -237,11 +273,18 @@ def move_timers(old, new, platform=None, run=fkproc.run, home=None, scratch=None
 BUSY = (0x800710E0, 0x800710E0 - 2**32)
 
 
-def failing(platform=None, run=fkproc.run):
+def _windows_results(lines, texts, run):
+    """-> [(name, last result)] of our timers. The last result stands only in the `/V` table: one short question per
+    timer of ours costs a quarter of the processor time of the one table of every task on the computer (G19.132)."""
+    return [(n, r[6]) for n in (sorted(texts) if texts else windows_timers(run))
+            for r in csv.reader(lines("schtasks", "/Query", "/TN", n, "/FO", "CSV", "/V", "/NH")) if len(r) > 6]
+
+
+def failing(platform=None, run=fkproc.run, texts=None):
     """The Fieldkit timers whose last start failed -> [(name, code)]. 2026-12-18 to 22 every Windows timer ended with
     code 1 in its first second and nobody was told. Running, not started yet and findings (3) are not failures,
     nor is a timer somebody switched off: it keeps the code of its last run for months.
-    Columns are read by position: Windows translates their names."""
+    Columns are read by position: Windows translates their names. `texts`: as in `move_timers`."""
     platform = platform or sys.platform
 
     def lines(*args):
@@ -250,8 +293,7 @@ def failing(platform=None, run=fkproc.run):
         except OSError:
             return []
     if platform == "win32":
-        rows = [(n, r[6]) for n in windows_timers(run)
-                for r in csv.reader(lines("schtasks", "/Query", "/TN", n, "/FO", "CSV", "/V", "/NH")) if len(r) > 6]
+        rows = _windows_results(lines, texts, run)
     elif platform == "darwin":
         rows = [(r[2], r[1]) for r in map(str.split, lines("launchctl", "list")) if len(r) == 3 and r[2].startswith("com.fieldkit.")]
     else:
@@ -261,7 +303,7 @@ def failing(platform=None, run=fkproc.run):
            and int(c) not in BUSY}
     if platform == "win32":
         off = re.compile(r"<Settings>(?:(?!</Settings>).)*<Enabled>false</Enabled>", re.S)
-        bad = {(n, c) for n, c in bad if not off.search("\n".join(lines("schtasks", "/Query", "/TN", n, "/XML")))}
+        bad = {(n, c) for n, c in bad if not off.search(_text_of(n, run, texts))}
     return sorted(bad)
 
 
@@ -297,10 +339,26 @@ def differs(steps):
     return False
 
 
-def enabled(job, platform=None, run=fkproc.run, home=None):
+def task_listing(run=fkproc.run):
+    """ONE `schtasks /Query` for every task -> {name: status lower-cased}, or None when it cannot be read (G19.511)."""
+    import csv
+    if sys.platform != "win32":
+        return None   # Linux and macOS ask systemd and launchd, one unit at a time (scheduled)
+    try:
+        r = run(["schtasks", "/Query", "/FO", "CSV", "/NH"], capture_output=True, text=True, errors="replace")
+    except OSError:
+        return None
+    if r.returncode != 0:
+        return None
+    return {row[0].lstrip("\\"): row[-1].lower() for row in csv.reader((r.stdout or "").splitlines()) if len(row) >= 3}
+
+
+def enabled(job, platform=None, run=fkproc.run, home=None, listing=None):
     """True when the timer exists AND is switched on. `scheduled` reads a disabled Windows task as installed (`capture
     off` disables the task and leaves it); writing that task again would switch it on (G19.130)."""
     platform = platform or sys.platform
+    if platform == "win32" and listing is not None:
+        return job["task"] in listing and "disabled" not in listing[job["task"]]
     if platform == "win32":
         try:
             r = run(["schtasks", "/Query", "/TN", job["task"], "/FO", "CSV", "/NH"], capture_output=True, text=True, errors="replace")
@@ -310,7 +368,7 @@ def enabled(job, platform=None, run=fkproc.run, home=None):
     return scheduled(platform, run, home, job)[0]
 
 
-def follow_update(apply_fn=None):
+def follow_update(apply_fn=None, listing=None):
     """The comms check, the resource watch, the scorecard, the capture scan and the thermal keeper follow an update as the
     keeper's own timer does: a timer that is on and was written by an older version is written again (2026-12-22: both
     still stood in the older working folder). One that the person never switched on, switched off (disabled) or removed
@@ -323,12 +381,18 @@ def follow_update(apply_fn=None):
     py, root = python_exe(), settings.state_root()
     state = Path(root) / "state" / "coordination"
     out = []
+    memo = {} if listing is None else {"v": listing}   # a caller that already read the listing hands it in (G19.511)
+
+    def ls():   # one ask for all five timers, and only when a timer may need writing (a quiet round starts nothing)
+        if "v" not in memo:
+            memo["v"] = task_listing() if sys.platform == "win32" else None
+        return memo["v"]
     for name, steps, on in (
-            (NET["task"], plan(python=py, root=root, state=state), lambda: scheduled()[0]),
+            (NET["task"], plan(python=py, root=root, state=state), lambda: scheduled(listing=ls())[0]),
             (hog.TASK, hog.plan(python=py, root=root), lambda: hog.scheduled()[0]),
-            (card["task"], plan(python=py, root=root, state=state, job=card), lambda: scheduled(job=card)[0]),
-            (CAPTURE_JOB["task"], plan(python=py, root=root, state=state, job=CAPTURE_JOB), lambda: enabled(CAPTURE_JOB)),
-            (thermal.TASK, thermal.steps(py, root), lambda: enabled(thermal.JOB))):
+            (card["task"], plan(python=py, root=root, state=state, job=card), lambda: scheduled(job=card, listing=ls())[0]),
+            (CAPTURE_JOB["task"], plan(python=py, root=root, state=state, job=CAPTURE_JOB), lambda: enabled(CAPTURE_JOB, listing=ls())),
+            (thermal.TASK, thermal.steps(py, root), lambda: enabled(thermal.JOB, listing=ls()))):
         if differs(steps) and on():
             rc = (apply_fn or (lambda s: apply(s, say=lambda *_: None)))(steps)
             out.append(name + ("" if rc == 0 else " NOT written"))
@@ -346,13 +410,15 @@ def own_startup(read=None):
         return []
 
 
-def run_now(job, platform=None, run=fkproc.run):
+def run_now(job, platform=None, run=fkproc.run, resting_ok=False):
     """Ask the scheduler to start `job` now, the way its timer starts it: the same program, folder, user and priority.
     One start, not waited for; while a round still runs it changes nothing (IgnoreNew, a unit already active, and the
-    round's own lock). A job naming its `loop` is not started while that loop rests (hog rest_left).
+    round's own lock). A job naming its `loop` is not started while that loop rests (hog rest_left), unless the
+    caller says `resting_ok`: the keeper's pass at a job's end still fills the free place while its round rests
+    (2026-12-29: the ask was refused and the place waited for the timer; gaps of 33 minutes between refills).
     -> True when the scheduler took the order."""
     platform = platform or sys.platform
-    if job.get("loop"):                     # G19.465: a loop that still rests is not started: its round would be skipped in silence
+    if job.get("loop") and not resting_ok:  # G19.465: a loop that still rests is not started: its round would be skipped in silence
         from ..hog import registry
         line = registry.rest_line(job["loop"])
         if line:
@@ -367,13 +433,20 @@ def run_now(job, platform=None, run=fkproc.run):
         return False
 
 
-def scheduled(platform=None, run=fkproc.run, home=None, job=NET):
-    """-> (installed?, detail)."""
+def _win_task(job, run, listing):
+    if sys.platform != "win32" and listing is None:   # a Windows reader: nothing to ask elsewhere
+        return False, "not a Windows computer"
+    ok = job["task"] in listing if listing is not None else run(
+        ["schtasks", "/Query", "/TN", job["task"]], capture_output=True, text=True).returncode == 0
+    return ok, f"task {job['task']!r} " + ("installed" if ok else "not installed")
+
+
+def scheduled(platform=None, run=fkproc.run, home=None, job=NET, listing=None):
+    """-> (installed?, detail). `listing` (task_listing) answers a Windows ask with no program started."""
     platform = platform or sys.platform
     try:
         if platform == "win32":
-            r = run(["schtasks", "/Query", "/TN", job["task"]], capture_output=True, text=True)
-            return r.returncode == 0, f"task {job['task']!r} " + ("installed" if r.returncode == 0 else "not installed")
+            return _win_task(job, run, listing)
         if platform.startswith("linux"):
             r = run(["systemctl", "--user", "is-enabled", f"{job['unit']}.timer"], capture_output=True, text=True)
             return r.returncode == 0, f"{job['unit']}.timer {(r.stdout or '').strip() or 'not installed'}"

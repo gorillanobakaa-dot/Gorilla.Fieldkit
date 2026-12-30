@@ -38,3 +38,8 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ['r.get("judged") and r["state"] == "OPEN"]', 'r.get("judged")]']
   why: a row somebody marked PARTLY on purpose is closed
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    return own_request(t, row)[0] or pr_number(t.get("pr"))'
+  - '    return pr_number(t.get("pr"))'
+  why: G19.486 a row whose own pull request merged waits for the last pull request of its job (five rows, three hours, 2026-12-28; G19.497, the row stood in a list whose test never reaches the line)

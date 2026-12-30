@@ -259,3 +259,14 @@ def test_release_accepts_detached_origin_main_and_skipped_or_neutral_ci(tmp_path
     rows = {x["check"]: x for x in r["rows"]}
     assert rows["checkout"]["state"] == "OK" and "(detached)" in rows["checkout"]["say"]
     assert rows["ci"]["state"] == "OK"
+
+
+def test_audit_pulls_row_never_judges_a_check_list_cut_at_100(tmp_path, monkeypatch):
+    """G19.479 step 4: a list answer of exactly 100 checks is cut, so it is neither green nor red."""
+    w = _origin_and_clone(tmp_path)
+    monkeypatch.setattr(sr, "repo_slug", lambda repo: "someone/repo")
+    cut = [{"conclusion": "SUCCESS"}] * 100
+    prs = json.dumps([{"number": 7, "statusCheckRollup": cut}, {"number": 8, "statusCheckRollup": cut[:3]}])
+    gh = lambda args, timeout=60: (prs, "") if args[:2] == ["pr", "list"] and "open" in args else ("[]", "")
+    say = {x["check"]: x for x in sr.audit(w, gh=gh)["rows"]}["pulls"]["say"]
+    assert "#7 not known" in say and "#8 green" in say

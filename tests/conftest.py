@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 # The runner's mark: without it a loaded test file cannot reach the state folder (fieldkit/core/settings.py
 # ran_outside_runner). Set before any test file is imported; children inherit it and load no test file anyway.
 os.environ["FIELDKIT_TEST_ISOLATED"] = "1"
+os.environ["FIELDKIT_ALARM_SCREEN"] = "off"     # no test puts a real notice on a screen (G19.470: a Windows runner kept a powershell)
 
 # Every child `python -m fieldkit` a test starts imports the Fieldkit UNDER TEST too, not whichever checkout pip
 # installed (2026-10-19: in a second working tree the installed main checkout answered, and a test failed for a
@@ -258,7 +259,7 @@ def loop_parts_empty():
     patch these tables itself with the shared monkeypatch: that one is undone AFTER this fixture and would leave its own value."""
     from fieldkit.hog import registry
     mp = pytest.MonkeyPatch()
-    for name in ("_PARTS", "_PART_KIDS", "_PART_STARTS"):
+    for name in ("_PARTS", "_PART_KIDS", "_PART_STARTS", "_BILLED", "_WHAT_SEEN", "_PART_WHAT"):
         mp.setattr(registry, name, {})
     mp.setattr(registry, "_KIDS", {"job": None})   # Windows count_children() keeps its job handle here
     try:

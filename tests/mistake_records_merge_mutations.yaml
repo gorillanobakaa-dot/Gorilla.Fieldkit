@@ -1,0 +1,14 @@
+# G19.569 two repairs' mistake records merge entry by entry: each mutation must make tests/test_mergedriver.py fail
+#   python -m fieldkit mutate --plan tests/mistake_records_merge_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_mergedriver.py
+- file: fieldkit/method/mergedriver.py
+  swap: ['    "fieldkit/method/mistakes.yaml": "mistakes",', '    "fieldkit/method/mistakes.yml": "mistakes",']
+  why: the mistake records are no longer given to the merge tool and two repairs conflict at the end of the file
+  tests: tests/test_mergedriver.py
+- file: fieldkit/method/mergedriver.py
+  swap: ['LISTS["mistakes"] = ("entries", "id")', 'LISTS["mistakes"] = ("records", "id")']
+  why: the tool looks for the records under a key the file does not have
+  tests: tests/test_mergedriver.py
+- file: .gitattributes
+  swap: ["fieldkit/method/mistakes.yaml merge=fieldkit-generated", "fieldkit/method/mistakes.yaml text"]
+  why: git never calls the merge tool for the mistake records
+  tests: tests/test_mergedriver.py

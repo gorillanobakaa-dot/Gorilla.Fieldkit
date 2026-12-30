@@ -61,7 +61,7 @@
   swap: ["    ok = now - float(r.get(\"last\") or 0) >= window", "    ok = True"]
   why: "one wake per session per window"
 - file: fieldkit/peers/ear_wake.py
-  swap: ["        if len(sent) >= MAX_WAKES_PER_RUN or not allow(target, now, len(ws), rate):", "        if not allow(target, now, len(ws), rate):"]
+  swap: ["        if len(sent) >= MAX_WAKES_PER_RUN or not allow(target, now, len(ws), rate, ids=[x[\"id\"] for x in ws]):", "        if not allow(target, now, len(ws), rate, ids=[x[\"id\"] for x in ws]):"]
   why: "at most a few sessions woken per pass"
 - file: fieldkit/peers/ear_wake.py
   swap: ["        out.setdefault(w[\"host_session\"] or w[\"station\"], []).append(w)", "        out.setdefault(w[\"id\"], []).append(w)"]
@@ -78,6 +78,8 @@
 - file: fieldkit/zero/net.py
   swap: ['            save_net({**cur, "former_zeros": sorted(out)})', '            pass']
   why: "a net older than the list reads 4 MB of log at every note, for ever"
+  tests: [tests/test_zero_net.py::test_a_note_to_a_former_zero_is_forwarded_without_reading_the_log]
 - file: fieldkit/zero/net.py
   swap: ["        fz.add(old)", "        pass"]
   why: "the Zero that just left the seat is not on the list"
+  tests: [tests/test_zero_net.py::test_a_note_to_a_former_zero_is_forwarded_without_reading_the_log]

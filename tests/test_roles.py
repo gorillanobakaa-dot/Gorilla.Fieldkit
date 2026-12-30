@@ -202,6 +202,19 @@ def test_fix_itself_passes_only_when_acceptance_passes_afterwards(tmp_path):
     assert f["kind"] == "pass" and f["usd"] == 1.0
 
 
+def test_g19_183_a_push_refusal_is_repaired_by_the_reviewer_in_the_same_round(tmp_path):
+    seen, answers = [], iter([("", "commit abc123456 is committed but not pushed: code gate (the push check refused it)"),
+                              ("abc1234567", "")])
+    claude = fake_claude("POINT 1: REPAIRED split", seen=seen)
+    v = roles.fix_itself("t", "r", "why", f"{PY} -c \"print(1)\"", cwd=str(tmp_path), claude=claude,
+                         commit=lambda *a: next(answers))
+    assert len(seen) == 2 and "refused it" in seen[1][0] and v["kind"] == "pass" and v["commit"] == "abc1234567"
+    refused = iter([("", "commit abc123456 is committed but not pushed: code gate")] * 2)
+    v = roles.fix_itself("t", "r", "why", f"{PY} -c \"print(1)\"", cwd=str(tmp_path), claude=claude,
+                         commit=lambda *a: next(refused))
+    assert v["kind"] != "pass" and "second round" in v["why"] and "not pushed" in v["why"]
+
+
 # ---- C3b: a task is done on a passing verdict only ----------------------------------------------------------------
 
 def start_gated(tmp_path, accept, folder=None):

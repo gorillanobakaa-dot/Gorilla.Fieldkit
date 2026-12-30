@@ -413,3 +413,17 @@ def test_the_train_says_what_merges_a_guard_change_it_leaves_out(monkeypatch):
     monkeypatch.setattr(batch.mp, "_git", lambda *a: GUARD + "\n")
     why = batch._refused_here("w", "before", [], lambda *a: [], "main")["why"]
     assert GUARD in why and "ci-wait PR --merge" in why and "approved inbox item" in why
+
+
+def test_g19_528_a_guard_change_with_the_owner_yes_rides_the_train(monkeypatch):
+    said = {7: f"Let the refusal name the way back. File: {GUARD}"}
+    text_of = lambda numbers: "\n".join(said[n] for n in numbers if n in said)      # noqa: E731
+    assert batch.owner_yes([GUARD], "A change\n\nOwner-approved: inbox 7\n", text_of) is True
+    assert batch.owner_yes([GUARD], "A change with no cited yes\n", text_of) is False
+    assert batch.owner_yes([GUARD], "A change\n\nOwner-approved: inbox 8\n", text_of) is False, "an item that is not approved"
+    assert batch.owner_yes([GUARD, "fieldkit/autopilot/other.py"], "x\n\nOwner-approved: inbox 7\n", text_of) is False, \
+        "every guarded file must be named by the yes"
+    assert batch.owner_yes([], "x\n\nOwner-approved: inbox 7\n", text_of) is False
+    monkeypatch.setattr(batch.mp, "_git", lambda work, verb, *a: GUARD + "\n" if verb == "diff" else "x\n\nOwner-approved: inbox 7\n")
+    monkeypatch.setattr(batch, "owner_yes", lambda owners, messages, text_of=None: "inbox 7" in messages)
+    assert batch._refused_here("w", "before", [], lambda *a: [], "main") == {}, "the approved change rides"

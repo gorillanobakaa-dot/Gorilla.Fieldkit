@@ -169,9 +169,7 @@ def audit(repo=".", base="main", offline=False, max_commits=MAX_COMMITS, max_day
             desc = []
             for p in prs:
                 checks = p.get("statusCheckRollup") or []
-                ci = ("green" if checks and all(c.get("conclusion") == "SUCCESS" for c in checks) else
-                      "red" if any(c.get("conclusion") in ("FAILURE", "CANCELLED", "TIMED_OUT") for c in checks) else
-                      "running" if checks else "no CI")
+                ci = _ci_word(p["number"], checks)
                 desc.append(f"#{p['number']} {ci}")
             row("pulls", not prs, "no open pull request" if not prs else "open: " + ", ".join(desc),
                 "" if not prs else "green ones: on their branch, fieldkit ship push --auto (GitHub merges on green CI); "
@@ -184,6 +182,17 @@ def audit(repo=".", base="main", offline=False, max_commits=MAX_COMMITS, max_day
          f"no v* release tag yet; {gap['commits']} commit(s) on {base}") + (": a release is DUE" if due else ""),
         "" if not due else "fieldkit ship release vX.Y.Z --scaffold, write the notes, then fieldkit ship release vX.Y.Z")
     return {"ok": all(r["state"] == "OK" for r in rows), "rows": rows, "gap": gap}
+
+
+def _ci_word(number, checks):
+    """One word for a pull request's checks; a list of 100 is one GitHub cut, so it is not judged (G19.479)."""
+    if len(checks) >= 100:
+        return "not known (GitHub cut the list at 100; fk gh pr %s)" % number
+    if checks and all(c.get("conclusion") == "SUCCESS" for c in checks):
+        return "green"
+    if any(c.get("conclusion") in ("FAILURE", "CANCELLED", "TIMED_OUT") for c in checks):
+        return "red"
+    return "running" if checks else "no CI"
 
 
 def _worktrees(repo):
