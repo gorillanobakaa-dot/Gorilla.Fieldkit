@@ -10,10 +10,57 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_post_merge_calls_compileonce_and_never_fails_git():
-    text = (ROOT / "hooks" / "post-merge").read_text()
-    assert "compileonce build" in text
-    assert "exit 1" not in text
+def test_post_merge_calls_compileonce_and_never_fails_git(monkeypatch, capsys):
+    from fieldkit import compileonce
+    from fieldkit.core import aftermerge, generated
+    assert "exit 1" not in (ROOT / "hooks" / "post-merge").read_text()
+    asked = []
+
+    def breaks(argv):
+        raise SystemExit(2)
+
+    monkeypatch.delenv(aftermerge.LATER, raising=False)
+    monkeypatch.setattr(generated, "main", breaks)
+    monkeypatch.setattr(compileonce, "main", lambda argv: asked.append(argv) or 1)
+    assert aftermerge.main() == 0 and asked == [["build", "--root", "."]]     # the second step runs after a broken first
+    said = capsys.readouterr().out
+    assert "generated files not built" in said and "compileonce failed" in said
+
+
+def _stub(path, log, code=0, says=""):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f'#!/bin/sh\necho "{says or path.name} $*" >> "{log.as_posix()}"\nexit {code}\n', newline="\n")
+    path.chmod(0o755)
+
+
+@pytest.mark.skipif(shutil.which("sh") is None, reason="no POSIX sh")
+@pytest.mark.parametrize("linked", [False, True])
+def test_post_merge_starts_one_program(tmp_path, linked):
+    """2026-12-30, inbox 781: six programs after every pull and branch switch; git, dirname and a trial import among them."""
+    main, log = tmp_path / "main dir", tmp_path / "started.txt"
+    here = tmp_path / "linked" if linked else main
+    _stub(main / ".venv" / "bin" / "python", log, says="its-own")
+    for name in ("git", "dirname", "python3", "python"):
+        _stub(tmp_path / "bin" / name, log)
+    if linked:
+        here.mkdir()
+        (here / ".git").write_text(f"gitdir: {main.as_posix()}/.git/worktrees/linked\n", newline="\n")
+    else:
+        (main / ".git").mkdir()
+    env = dict(os.environ, PATH=os.pathsep.join([str(tmp_path / "bin"), os.environ.get("PATH", "")]))
+
+    def started():
+        log.unlink(missing_ok=True)
+        r = subprocess.run(["sh", str(ROOT / "hooks" / "post-merge")], cwd=here, env=env, capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+        return log.read_text().splitlines()
+
+    assert started() == ["its-own -m fieldkit.core.aftermerge"]
+    _stub(main / ".venv" / "bin" / "python", log, code=1, says="its-own")     # a Python without Fieldkit: the next is asked
+    assert started()[-1] in ("python -m fieldkit.core.aftermerge", "python3 -m fieldkit.core.aftermerge")
+    _stub(tmp_path / "bin" / "python", log, code=1)
+    _stub(tmp_path / "bin" / "python3", log, code=1)
+    assert {x.split()[0] for x in started()} == {"its-own", "python", "python3"}         # every one was asked; git is not failed
 
 
 def test_post_checkout_runs_only_on_a_branch_switch():
