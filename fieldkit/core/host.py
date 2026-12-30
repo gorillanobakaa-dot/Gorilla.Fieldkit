@@ -33,17 +33,31 @@ def _os_release():
     return data
 
 
+SYSTEMS = {"win32": "Windows", "linux": "Linux", "darwin": "Darwin"}
+
+
+def _windows():
+    """-> (release, machine) of a home Windows 10 or 11 from what the process already knows, else None. 2026-12-30:
+    `platform.system()` asks the WMI service for them: 3.5 MB and 40 ms at the start of EVERY fieldkit command."""
+    v = sys.getwindowsversion()
+    machine = os.environ.get("PROCESSOR_ARCHITEW6432") or os.environ.get("PROCESSOR_ARCHITECTURE")
+    if v.major != 10 or v.product_type != 1 or not machine:
+        return None                                  # an older Windows or a server has names of its own: ask as before
+    return ("11" if v.build >= 22000 else "10"), machine
+
+
 @lru_cache(maxsize=1)
 def host():
     """Facts about this machine, as a plain dict (JSON-safe)."""
-    system = platform.system()
+    system = SYSTEMS.get(sys.platform) or platform.system()
+    known = _windows() if sys.platform == "win32" else None
     info = {
         "system": system,                     # Windows | Linux | Darwin
         "is_windows": system == "Windows",
         "is_linux": system == "Linux",
         "is_mac": system == "Darwin",         # 2026-10-23: the first Mac (a 2011 Air, 10.13) met the harness
-        "release": platform.release(),
-        "machine": platform.machine(),
+        "release": known[0] if known else platform.release(),
+        "machine": known[1] if known else platform.machine(),
         "python": sys.version.split()[0],
         "distro": None,
         "distro_like": [],
