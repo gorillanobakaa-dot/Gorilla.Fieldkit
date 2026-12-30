@@ -1,8 +1,8 @@
 # The cable's other end is probed at an address that exists: each fault must make tests/test_peers_link_find.py fail
 #   fieldkit mutate --plan tests/cable_address_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_peers_link_find.py
 - file: fieldkit/peers/link_find.py
-  swap: ['if ":" in host and raw.get("scope") else host)', 'if raw.get("scope") else host)']
+  swap: ['if ":" in host and scope else host', 'if scope else host']
   why: an IPv4 peer gets the number of the card glued on and no door is ever tried
 - file: fieldkit/peers/link_find.py
-  swap: ['if ":" in host and raw.get("scope") else host)', 'if False else host)']
+  swap: ['if ":" in host and scope else host', 'if False else host']
   why: a link-local IPv6 peer loses the number of its card and cannot be reached

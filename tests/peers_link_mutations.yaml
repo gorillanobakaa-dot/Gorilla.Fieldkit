@@ -85,7 +85,7 @@
   swap: ['    return "randomized MAC (a phone or a privacy setting)" if randomized(m) else "unknown maker"', '    return "unknown maker"']
   why: a made-up MAC is said to be made up
 - file: fieldkit/peers/link_find.py
-  swap: ['    if f["cable_peer"] and raw.get("scope"):', '    if False:']
+  swap: ['    if f["cable_peer"]:', '    if False:']
   why: the cable peer is probed by itself, on its link-local address with its scope
 - file: fieldkit/peers/link_find.py
   swap: ['    if kind == "ConnectionRefusedError":', '    if False:']
