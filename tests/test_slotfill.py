@@ -1745,6 +1745,27 @@ def test_g19_527_step3_rows_waiting_only_outside_raise_no_idle_alarm():
     assert not slotfill.only_outside({})
 
 
+def test_the_idle_alarm_is_quiet_when_every_row_waits_behind_a_door_of_its_own():
+    """2026-12-30 08:02 and 09:07: it rang while each row waited for the release, a day, a merge or its running job, and
+    called seven finished rows that wait for the release "all tries used"."""
+    rows = [{"row": "A1", "state": "PARTLY", "what": "x", "waits": "release"},
+            {"row": "A2", "state": "PARTLY", "what": "x"}, {"row": "A3", "state": "PARTLY", "what": "x"},
+            {"row": "A4", "state": "PARTLY", "what": "x", "waits": "2099-12-31"}]
+
+    class P:
+        def plan_rows(self):
+            return rows
+    st = {"slot_waits": {"A2": f"{slotfill.WAITS_MERGE} (pull request 4719)", "A3": f"{slotfill.WAITS_RUNNING}: T-1"},
+          "rows": {"A1": {"tries": slotfill.MAX_TRIES}, "A4": {"tries": slotfill.MAX_TRIES}}}
+    msg = slotfill.idle_reasons(P(), st, {"led": {}, "now": NOW})
+    assert "tries" not in msg and "public release" in msg and "2099-12-31" in msg, msg
+    assert f"1 {slotfill.WAITS_MERGE}" in msg and "4719" not in msg
+    assert slotfill.only_outside(st["idle_counts"])
+    rows.append({"row": "A5", "state": "PARTLY", "what": "x"})     # one row nobody can explain: the alarm rings
+    slotfill.idle_reasons(P(), st, {"led": {}, "now": NOW})
+    assert not slotfill.only_outside(st["idle_counts"])
+
+
 def test_g19_553_a_published_release_or_a_closed_request_frees_the_row(env):
     env.published_releases = lambda: ["v0.12.4", "v0.12.3"]
     env.merged = {90: {"merged": False, "state": "CLOSED", "sha": ""}}
