@@ -83,6 +83,6 @@
   why: a design question points at a rule that is gone, and nobody can read what to do
 - file: fieldkit/cookbook/skeleton.py
   swap:
-  - '            {"id": "C1b", "uses": "github/design", "systems": plats, "next": "C2"},\n'
-  - ''
+  - '"uses": "github/design"'
+  - '"uses": "github/privacy"'
   why: a new project starts without the design list

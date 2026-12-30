@@ -131,8 +131,7 @@ def dont_check(rules=None, root=None, projects=None):
     """-> findings [{"id", "why"}]: a rule with a blank field, an area nobody knows, a proof file that is not there,
     and every project record that does not link the list (the experience must reach every harness)."""
     root = Path(root or Path(__file__).resolve().parent.parent.parent)
-    own = rules is None
-    rules = dont_load() if own else rules
+    rules = dont_load() if rules is None else rules
     out, seen = [], set()
     for r in rules:
         i = str(r.get("id") or "")
@@ -147,8 +146,6 @@ def dont_check(rules=None, root=None, projects=None):
         proof = str(r.get("proof") or "").strip()
         if proof and not proof.lower().startswith("open:") and not proof_there(root, proof):
             out.append({"id": i, "why": f"proof {proof} is not a file here (write 'open: WHAT IS MISSING' until it is)"})
-    if own:
-        out += design_check()
     if projects is None:
         projects = sorted((root / "projects").glob("*/project.yaml"))
         for d in DONT_LINKED:
@@ -257,6 +254,11 @@ def dont_brief(text, path=None):
              or any(x.lower() in low for x in (head.get("when_editing") or {}).get(a) or [])]
     block = _dont_block(areas, dont_load(path), "DON'T / DO for this job (" + ", ".join(areas) + "; measured roadblocks of "
                         "this harness; a change that does one of these is sent back):") if areas else ""
+    return _with_design(block, low, head, path)
+
+
+def _with_design(block, low, head, path):
+    """A job that designs something new gets the design list below its rules."""
     new = any(w in low for w in head.get("design_words") or [])
     return "\n".join([*filter(None, [block]), *design_lines(path, short=True)]) if new else block
 
@@ -289,6 +291,10 @@ def rule_at(text, rules=None):
         return ""
 
 
+def _holding(rules, words):
+    return [r for r in rules if all(w in " ".join(str(v) for v in r.values()).lower() for w in words)]
+
+
 def dont_lines(words=(), rules=None):
     """The list as a person or a small model reads it: one line per rule, or the whole rule when WORDS pick a few."""
     from fieldkit.ui import layout
@@ -296,7 +302,7 @@ def dont_lines(words=(), rules=None):
     words = [w.lower() for w in words]
     if words == ["design"]:
         return design_lines()
-    hit = [r for r in rules if all(w in " ".join(str(v) for v in r.values()).lower() for w in words)]
+    hit = _holding(rules, words)
     if not hit:
         return [f"no rule holds: {' '.join(words)}", "NEXT: fk dont"]
     if not words:
