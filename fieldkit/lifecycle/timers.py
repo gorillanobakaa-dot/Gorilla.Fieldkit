@@ -76,15 +76,21 @@ def scan(root=None, only=None):
     return out
 
 
+def _stops(fn):
+    """-> (it says a stopping VERB, it stops something at all)"""
+    calls = [n for n in ast.walk(fn) if isinstance(n, ast.Call)]
+    verb = any(_verb(n) for n in calls)
+    return verb, verb or any(STOP_CALLS.match(_name(n) or "-") for n in calls)
+
+
 def _in_file(src):
     """-> (function, its clock words) for each function of one file that stops something."""
     lines = src.splitlines()
     for fn in ast.walk(_tree(src)):
         if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
-        calls = [n for n in ast.walk(fn) if isinstance(n, ast.Call)]
-        verb = any(_verb(n) for n in calls)
-        if not verb and not any(STOP_CALLS.match(_name(n) or "-") for n in calls):
+        verb, stops = _stops(fn)
+        if not stops:
             continue
         body = "\n".join(lines[fn.lineno - 1:fn.end_lineno])
         words = sorted({m.group(0).strip() for m in CLOCK.finditer(body)})
