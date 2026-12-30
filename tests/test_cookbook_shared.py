@@ -55,9 +55,10 @@ def test_every_product_reaches_the_merge_through_the_shared_step(project):
 def test_a_product_walks_through_the_shared_steps_to_the_end(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_COOKBOOK_STATE", str(tmp_path))
     ran = []
-    for _ in range(4):
+    for _ in range(5):
         v = steps.done("firefox", "change", given={"name": "x", "message": "m.txt"}, runner=lambda cmd, **k: ran.append(cmd) or (0, ""))
-    assert v["finished"] and len(ran) == 4 and ran[0].endswith("feat/x") and ran[-1] == "fieldkit ship status"
+    assert v["finished"] and len(ran) == 5 and ran[0].endswith("feat/x") and ran[-1] == "fieldkit ship status"
+    assert ran[1] == "fieldkit lessons dont design"
 
 
 def test_a_red_shared_step_stops_the_product_there(tmp_path, monkeypatch):
@@ -68,7 +69,7 @@ def test_a_red_shared_step_stops_the_product_there(tmp_path, monkeypatch):
 
 def test_a_new_project_starts_with_the_shared_steps():
     d = shared.expand(load_yaml(skeleton.files("newone", "New", "p", "o/r", "newone")["cookbook.yaml"]))
-    assert [s.get("shared") for s in d["procedures"][0]["steps"]] == ["github/start", None, "github/merge"]
+    assert [s.get("shared") for s in d["procedures"][0]["steps"]] == ["github/start", "github/design", None, "github/merge"]
 
 
 def test_who_calls_what_is_read_from_the_books():
