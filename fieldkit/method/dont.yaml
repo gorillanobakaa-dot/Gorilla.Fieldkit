@@ -3231,3 +3231,8 @@ rules:
     cost: "2026-12-29: seven jobs stood blocked on counts only (G19.483, G19.486, G19.500, G19.507, G19.511, G19.545, G19.567); workers found no code to write and ended in about two minutes each; the owner asked why 57 jobs stayed on the list while workers stood free."
     do: "Move each count to the records row G19.567 and write it there as `MOVED to row G19.567`. slotfill.records_step (COUNT_STEP) leaves such a step out of open_steps, so no job is started for it. Proof: tests/test_slotfill_stepcut.py::test_g19_567_a_count_over_time_is_no_open_step_of_a_job."
     proof: "tests/test_slotfill_stepcut.py"
+  - id: data.a-lesson-is-counted-by-its-check-not-by-its-name
+    dont: "Count a lesson as learned, or as missing, by looking for its name in a text."
+    cost: "2026-12-30 07:32: the keeper alarmed Zero with 109 lessons nobody had taken; 55 of them had a running test and a proof list, and the 12 real gaps stood hidden among them."
+    do: "Read what enforces it: the test and the proof list the record names must stand in the tree (fieldkit/method/lessonwire.py enforced); a cookbook step that names the record counts for the projects whose checks live elsewhere."
+    proof: tests/test_g19_551_lesson_wire.py
