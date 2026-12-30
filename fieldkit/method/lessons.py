@@ -454,6 +454,14 @@ def _cmd_learned(a):
     return 3 if res["not_checked"] else 0
 
 
+def _cmd_brakes(a):
+    from . import brakes
+    rows, known = brakes.scan(), brakes.baseline()
+    fresh = brakes.new_bare(rows, known)
+    print(json.dumps({"brakes": rows, "new_without_reason": fresh}) if a.json else "\n".join(brakes.lines(rows, known)))
+    return 3 if fresh else 0
+
+
 def _cmd_wire(a):
     from . import lessonwire
     entries = lessonwire.all_entries()
@@ -484,7 +492,7 @@ def main(argv=None, prog="fieldkit lessons"):
     import argparse
     ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n\n")[0])
     ap.add_argument("action", choices=["record", "check", "rate", "add", "collect", "causes", "fixcheck", "slip", "mistake",
-                                           "dont", "learned", "proofs", "wire", "notice"])
+                                           "dont", "learned", "proofs", "wire", "notice", "brakes"])
     ap.add_argument("text", nargs="*", help="add: the lesson, what failed and what fixed it ('-' reads stdin)")
     ap.add_argument("--session", help="add: the file name (default: the agent's session id, else this folder)")
     ap.add_argument("--log", help="record: the red log file ('-' for stdin)")
@@ -530,8 +538,9 @@ def main(argv=None, prog="fieldkit lessons"):
             from fieldkit.ui import layout
             layout.say(mistakes.dont_lines(words, rules))
         return 0
-    if a.action in ("learned", "proofs", "wire", "notice"):
-        return {"learned": _cmd_learned, "proofs": _cmd_proofs, "wire": _cmd_wire, "notice": _cmd_notice}[a.action](a)
+    if a.action in ("learned", "proofs", "wire", "notice", "brakes"):
+        return {"learned": _cmd_learned, "proofs": _cmd_proofs, "wire": _cmd_wire, "notice": _cmd_notice,
+                "brakes": _cmd_brakes}[a.action](a)
     if a.action == "mistake":
         from . import mistakes
         if len(a.text) != 1:
