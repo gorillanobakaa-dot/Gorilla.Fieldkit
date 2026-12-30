@@ -16,7 +16,7 @@
   why: each page of a round reads the whole plan again
   tests: [tests/test_roadmap.py::test_the_pages_of_one_keeper_round_read_the_plan_once]
 - file: fieldkit/lifecycle/tasks.py
-  swap: ['if not any(t.get("status") == "started" and t.get("job") for t in tasks.values()):', 'if False:']
+  swap: ["    if not waits:\n        return []", "    if False:\n        return []"]
   why: every round loads modules nobody needs
   tests: [tests/test_cut_check_list.py::test_the_module_for_run_jobs_is_loaded_only_when_one_waits]
 - file: fieldkit/lifecycle/keeper.py

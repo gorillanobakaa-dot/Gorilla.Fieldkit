@@ -885,11 +885,16 @@ def start_run(argv, on, tree, project="Gorilla.Fieldkit", artefacts=(), wall=60,
     return rec
 
 
+def _run_jobs(tasks):
+    return [t for t in tasks.values() if t.get("status") == "started" and t.get("job")]
+
+
 def collect_jobs(tasks, result_of=None, check=None):
     """Each started run task whose job has a result here -> a done or failed report, once. done needs a result
     signed by a pinned worker key, status pass, and every artefact here with the sha256 the worker signed (the boss
     checks the artefact, not the exit code). -> [report records]."""
-    if not any(t.get("status") == "started" and t.get("job") for t in tasks.values()):
+    waits = _run_jobs(tasks)
+    if not waits:
         return []                          # nothing waits for a result: the worker's modules (4.5 MB) are not loaded
     from .. import orchestrate_work as ow
     from ..mandate import jobs
@@ -897,9 +902,7 @@ def collect_jobs(tasks, result_of=None, check=None):
     check = check or ow.artefacts_check
     led = None
     out = []
-    for t in tasks.values():
-        if t.get("status") != "started" or not t.get("job"):
-            continue
+    for t in waits:
         led = jobs._ledger() if led is None else led
         e = led.get(t["job"]) or {}
         if e.get("status") in (None, "sent"):
