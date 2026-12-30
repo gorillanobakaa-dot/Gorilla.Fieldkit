@@ -539,3 +539,45 @@ def test_the_first_status_word_after_the_number_is_the_claim():
     from fieldkit.roadmap import core
     assert core.pr_numbers("PR 7 merged, its checks were green", unfinished=True) == []
     assert core.pr_numbers("PR 7 green, not merged", unfinished=True) == [7]
+
+
+class Hub:
+    """GitHub that notes each question: `fields` answers the short one, `whole` the pages of full records."""
+
+    def __init__(self, fields=None, whole=()):
+        self.fields, self.whole, self.asked = fields, list(whole), []
+
+    def json(self, *args):
+        self.asked.append(args)
+        if args[1] == "graphql":
+            return (self.fields(args), "") if self.fields else (None, "HTTP 401")
+        return (self.whole.pop(0), "") if self.whole else (None, "HTTP 500")
+
+
+def ask_hub(monkeypatch, hub):
+    from fieldkit.github import ghcore
+    monkeypatch.setattr(core, "_run", lambda *a, **k: "https://github.com/some/toy.git\n")
+    monkeypatch.setattr(ghcore, "reader", lambda: hub)
+    return core._prs_by_api("toy")
+
+
+def five(n, state="OPEN"):
+    return {"number": n, "title": f"work {n}", "headRefName": "b", "url": "u", "state": state}
+
+
+def page_of(nodes, more):
+    return {"data": {"repository": {"pullRequests": {"nodes": nodes, "pageInfo": {"hasNextPage": more, "endCursor": "C1"}}}}}
+
+
+def test_the_list_is_asked_for_with_the_five_fields_only(monkeypatch):
+    """2026-12-30: 200 whole records were read for five things each: 18 to 26 MB more at the peak of a round."""
+    hub = Hub(lambda a: page_of([five(1, "MERGED")], False) if "after=C1" in a else page_of([five(2)], True))
+    assert ask_hub(monkeypatch, hub) == [five(2), five(1, "MERGED")]
+    assert [a[1] for a in hub.asked] == ["graphql", "graphql"], "no whole record is read"
+
+
+@pytest.mark.parametrize("answer", [None, lambda a: {"errors": [{"message": "no"}], "data": {"repository": None}},
+                                    lambda a: dict(page_of([five(9)], False), errors=[{"message": "cut"}])])
+def test_without_a_whole_short_answer_the_open_door_is_used(monkeypatch, answer):
+    record = {"number": 3, "title": "work 3", "head": {"ref": "b"}, "html_url": "u", "state": "closed", "merged_at": "2026"}
+    assert ask_hub(monkeypatch, Hub(answer, [[record]])) == [five(3, "MERGED")]
