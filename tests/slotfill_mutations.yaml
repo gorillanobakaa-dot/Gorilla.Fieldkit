@@ -137,3 +137,9 @@
   swap: ["        st[\"slots_next\"] = HELD_FOR_QUEUE_START\n", "        pass\n"]
   why: a place held for a queue start says nothing in the status line
   tests: [tests/test_slotfill.py::test_g19_456_a_hold_inside_the_slot_fill_rule_says_its_reason]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['all(k in OUTSIDE_DOORS or k.startswith(DATED) for k in c)', 'all(k in OUTSIDE_DOORS for k in c)']
+  why: the idle alarm rings while every row waits for the release or a day
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['    word = said.get(r["row"]) or waits_date(r, now)', '    word = said.get(r["row"])']
+  why: a finished row that waits for the release is counted as one that failed every try

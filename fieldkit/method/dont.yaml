@@ -2876,6 +2876,11 @@ rules:
     cost: "2026-12-28 05:41: the proofs run on main was red a fourth time in a row on three such rows (one named a line its test never reached, one stood in the wrong list, one lost its test when the next batch began to be built early); release 0.12.4 cannot be called ready while it is red."
     do: "Run the row's own list before sending (fieldkit mutate --plan LIST -- the command in the list's first line); a row that survives moves to the list of the test that reaches it, or gets that test."
     proof: "tests/row_own_proof_mutations.yaml"
+  - id: message.an-alarm-rings-only-for-what-somebody-can-do
+    dont: "Compare a reason with a list of older wordings: a new reason (`waits: release`, a day, a waiting merge) is then unknown and the alarm rings with nothing to repair."
+    cost: "2026-12-30: three false idle alarms in 65 minutes (08:02, 08:05, 09:07), each waking the most expensive model; seven finished rows that wait for the release were called `all tries used`."
+    do: "A new reason a row may wait for goes into slotfill.OUTSIDE_DOORS (or starts with DATED) in the same change; the row's own `waits:` line is read before its tries. A merge or a job that stands has its own alarm. Proof: tests/test_slotfill.py::test_the_idle_alarm_is_quiet_when_every_row_waits_behind_a_door_of_its_own."
+    proof: "tests/test_slotfill.py"
   - id: message.the-idle-line-says-starts-again-only-when-the-row-can-start
     dont: "Say a row 'starts again' in the idle alarm when the rule that starts rows will not start it."
     cost: "2026-12-28 08:26: the alarm said 20 rows start again while 0 of 8 job places were busy. All 20 had four or more jobs that worked on the row; the line took the unused starts off a count that was already without them. Zero looked for a fault in the starter that was not there."
