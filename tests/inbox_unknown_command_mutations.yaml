@@ -1,0 +1,7 @@
+# G19.544: an unknown fieldkit command must never reach the owner.
+#   fieldkit mutate --plan tests/inbox_unknown_command_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_p37_streamline_guard.py
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '        return "; ".join(cmdtree.describe(f) for f in cmdtree.check(command or ""))'
+  - '        return ""'
+  why: a command that does not exist is refused before the owner sees it
