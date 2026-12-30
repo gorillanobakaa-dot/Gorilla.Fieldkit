@@ -294,6 +294,11 @@ rules:
     cost: "A cold router call took 0.55 s on the L15 (2026-12-27), about 5 s on an old 2-core laptop, on every tool call."
     do: "The resident hook server answers each call (hookd); the cold path keeps room.ROUTER_TIMEOUT_S with its measurement and date beside it."
     proof: tests/test_g19_335_router_timeout.py
+  - id: hook.a-hook-command-string-starts-a-shell
+    dont: "Write a Claude Code hook as one command string when its program and arguments are known."
+    cost: "Claude Code hands a command string to a shell: two shell programs per hook on every tool call. A three-step session started 130 programs with strings and 118 with two hooks in the exec form (owner's laptop, 2026-12-30)."
+    do: "Store the hook as a program and its argument list (command + args; fieldkit hookd noshell, hookd/hookline.py). Read a hook back with hookline.line, never with its command field alone."
+    proof: tests/test_hookline.py
   - id: hook.no-question-in-a-loop
     dont: "Ask a person from inside a hook, loop or recorder (a prompt at every window end)."
     cost: "An unattended run stops at the first prompt and waits for hours."
