@@ -1,5 +1,5 @@
 # The checks before a push fit in a 2 GB laptop: every guard must be CAUGHT.
-#   fieldkit mutate --plan tests/checks_memory_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_hog_churn.py tests/test_takes_back.py tests/test_preflight_audit.py tests/test_smoke.py
+#   fieldkit mutate --plan tests/checks_memory_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_hog_churn.py tests/test_takes_back.py tests/test_preflight_audit.py tests/test_smoke.py tests/test_cmdtree.py
 - file: fieldkit/hog/churn.py
   swap: ['        m.top = _Facts(', '        m.path = (p, tree); m.top = _Facts(']
   why: the syntax tree of a file is dropped once its facts are taken
@@ -15,6 +15,9 @@
 - file: fieldkit/method/e2esmoke.py
   swap: [', workers=worker_limit())', ')']
   why: the smoke runs as wide as the checks around it
+- file: fieldkit/core/cmdtree.py
+  swap: ['return pattern.finditer(line) if word in line else ()', 'return ()']
+  why: a line with the word is still read by the pattern
 - file: fieldkit/desk/smoke.py
   swap: ['not compileonce.pyc_is_fresh(f)[0]', 'not compileonce.pyc_is_fresh(f)[1].is_file()']
   why: only a compiled file that belongs to this very source stands for the compile

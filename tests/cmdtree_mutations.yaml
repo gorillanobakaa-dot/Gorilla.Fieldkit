@@ -17,7 +17,7 @@
   why: a line that says the command does not exist is still judged
 - file: fieldkit/core/cmdtree.py
   swap:
-  - '        for m in _FK.finditer(line) if fk else ():'
+  - '        for m in _hits(_FK, "fk", line) if fk else ():'
   - '        for m in ():'
   why: an fk line is not read, so nothing in it is judged
 - file: fieldkit/core/cmdtree.py
