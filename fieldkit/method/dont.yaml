@@ -3322,3 +3322,8 @@ rules:
     cost: "2026-12-30: the keeper remembered 500 of 1,454 finished jobs. The other 950 were new again at every round and were written into the draft review each time: a file of 3 MB, read whole every round, 9 MB more memory."
     do: "Keep an entry for as long as the thing it names still exists in the source, and drop it when it leaves. Cap only entries that are made once. A note names a few and counts the rest."
     proof: "tests/test_report_templates.py"
+  - id: loop.a-round-is-one-of-thousands
+    dont: "Test a background loop with one round, or answer growing memory by stopping programs that run long."
+    cost: "2026-12-30: each round of the keeper passed its test, while a list and a draft grew at every one of about 200 rounds a day until a round held 94 MB. The draft of one day was 3 MB."
+    do: "Run forty rounds in a test and compare round 40 with round 10: the peak memory and the bytes on disk. The limit is for ONE round, never for how long a program lives: age, silence, a full core or growing memory is reported and stops nothing (long builds run for hours and days)."
+    proof: "tests/test_rounds_do_not_grow.py"
