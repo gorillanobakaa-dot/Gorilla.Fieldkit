@@ -1,4 +1,6 @@
 """G19.479 step 3: a list answer of exactly 100 checks is a cut answer; the pull request is read whole, never judged cut."""
+import memhelp
+
 from fieldkit.lifecycle import keeper
 
 
@@ -93,17 +95,13 @@ def test_the_kept_answers_are_read_only_for_a_cut_list_and_hold_only_open_heads(
 
 def test_the_end_of_the_diary_is_read_without_the_rest(tmp_path, monkeypatch):
     """2026-12-30: the whole diary, 7.3 MB, was held in memory for its last 400 lines at every round."""
-    import tracemalloc
-
     from fieldkit.cookbook import watch
     monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
     diary = keeper.state_dir() / "keeper.jsonl"
     diary.write_text("".join('{"rule": "a", "what": "%06d %s"}\n' % (i, "x" * 200) for i in range(20000)), encoding="utf-8")
     for read in (lambda: watch.tail(diary, 5), lambda: keeper.last_actions(5)):
-        tracemalloc.start()
         got = read()
-        peak = tracemalloc.get_traced_memory()[1]
-        tracemalloc.stop()
         assert len(got) == 5 and "019999" in str(got[-1])
-        assert peak < diary.stat().st_size / 4, f"{peak} bytes held for five lines"
+        limit = diary.stat().st_size / 4
+        assert memhelp.peak(read, limit) < limit, "the whole diary is held for five lines"
     assert watch.tail(tmp_path / "none.jsonl") == []

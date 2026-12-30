@@ -9,6 +9,8 @@ import time
 from pathlib import Path
 
 DAY_S = 24 * 3600
+OTHER_KEYS = 100                      # main_green and batch keys: each is made once, the last ones are enough
+NAMED = 5                             # a note names this many milestones and counts the rest
 
 
 def _dir(p):
@@ -52,13 +54,28 @@ def _open_draft(a, now):
     finished review, so a second one beside it says the same again: 587 were written in nine days, each read the whole
     plan history (300 MB), and none was ever filled (2026-12-24)."""
     path, at = a.get("draft") or ("", 0)
+    if not path or now - at >= DAY_S:
+        return None
     try:
-        return Path(path) if path and now - at < DAY_S and "[WRITE]" in Path(path).read_text(encoding="utf-8") else None
+        with open(path, encoding="utf-8") as f:                    # line by line: a draft had grown to 3 MB
+            return Path(path) if any("[WRITE]" in line for line in f) else None
     except OSError:
         return None
 
 
-def _noted(a, keys, now):
+def _remember(a, keys, led):
+    """Record `keys` as said. A job is remembered for as long as the ledger holds it: with the last 500 of 1,454 kept,
+    950 old jobs were new again at every round and were written into the draft each time (2026-12-30)."""
+    have = list(dict.fromkeys(a["done"] + keys))
+    jobs = [k for k in have if k.startswith("job_done:") and k.partition(":")[2] in led]
+    a["done"] = [k for k in have if not k.startswith("job_done:")][-OTHER_KEYS:] + jobs
+
+
+def _names(keys):
+    return ", ".join(keys[:NAMED]) + (f" and {len(keys) - NAMED} more" if len(keys) > NAMED else "")
+
+
+def _noted(a, keys, now, led):
     """True when no new draft is due: no milestone, or an unfilled draft waits (noted in it, nobody is woken again)."""
     if not keys:
         return True
@@ -66,8 +83,9 @@ def _noted(a, keys, now):
     if not draft:
         return False
     with open(draft, "a", encoding="utf-8") as f:
-        f.write(f"<!-- milestone {time.strftime('%H:%M', time.localtime(now))}: {', '.join(keys)} -->\n")
-    a["done"], a["at"] = (a["done"] + keys)[-500:], now
+        f.write(f"<!-- milestone {time.strftime('%H:%M', time.localtime(now))}: {_names(keys)} -->\n")
+    _remember(a, keys, led)
+    a["at"] = now
     return True
 
 
@@ -84,7 +102,7 @@ def rule_milestone_aar(p, cfg, st, ctx, merges_since=None, write=None):
         a["at"] = ctx["now"]
         a["done"] = [f"job_done:{t}" for t, v in (ctx.get("led") or {}).items() if v.get("status") == "done"]
         return []
-    if ctx.get("dry") or _noted(a, keys, ctx["now"]):
+    if ctx.get("dry") or _noted(a, keys, ctx["now"], ctx.get("led") or {}):
         return []
     stamp = time.strftime("%Y%m%d-%H%M", time.localtime(ctx["now"]))
     path = _dir(p) / f"aar-draft-{stamp}.md"
@@ -92,7 +110,7 @@ def rule_milestone_aar(p, cfg, st, ctx, merges_since=None, write=None):
         text = (write or _write)(path, fill)
     except Exception as e:  # noqa: BLE001 - a failed draft is said, and tried again next pass (keys not recorded)
         return [keeper._act("milestone_aar", keys[0], f"draft AAR not written: {type(e).__name__}", False)]
-    a["done"] = (a["done"] + keys)[-500:]
+    _remember(a, keys, ctx.get("led") or {})
     a["at"], a["draft"] = ctx["now"], [str(path), ctx["now"]]
     ctx["wake"].append({"key": f"aar:{keys[0]}", "state": "AAR",
                         "line": f"draft after-action review written ({', '.join(keys)[:80]}): {path}",

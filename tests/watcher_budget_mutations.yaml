@@ -73,3 +73,9 @@
 - file: fieldkit/hog/registry.py
   swap: ["    row[\"cpu_s\"] = round(row[\"own_cpu_s\"] + row[\"kids_cpu_s\"], 2)", "    pass"]
   why: "G19.491 the rest rule reads cpu_s: it would still hold the whole process"
+- file: fieldkit/hog/registry.py
+  swap: ["    grown = {k: v for k, v in _PART_MB.items() if k and v >= 1}", "    grown = {}"]
+  why: "a round over its memory budget names no part, so the cause is looked for by hand"
+- file: fieldkit/hog/registry.py
+  swap: ["max(0, top - _PART_MB.get(\"\", 0))", "top"]
+  why: "every part is billed the whole memory of the process"

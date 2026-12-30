@@ -4,11 +4,17 @@
   swap: ['    if not draft:', '    if True:']
   why: every finished job writes one more draft nobody fills, and reads the whole plan history for it
 - file: fieldkit/lifecycle/aarwake.py
-  swap: ['now - at < DAY_S and', 'True and']
+  swap: ['if not path or now - at >= DAY_S:', 'if not path:']
   why: the facts of an old draft stand for every later day
 - file: fieldkit/lifecycle/aarwake.py
-  swap: ['if path and now - at < DAY_S and "[WRITE]" in', 'if path and now - at < DAY_S and "" in']
+  swap: ['any("[WRITE]" in line for line in f)', 'any("" in line for line in f)']
   why: a finished review swallows the next milestone
 - file: fieldkit/lifecycle/aarwake.py
-  swap: ['    a["done"], a["at"] = (a["done"] + keys)[-500:], now', '    pass']
+  swap: ["    _remember(a, keys, led)\n", ""]
   why: the same milestone is noted again at every round
+- file: fieldkit/lifecycle/aarwake.py
+  swap: ['for k in have if k.startswith("job_done:") and k.partition(":")[2] in led]', 'for k in have if k.startswith("job_done:") and k.partition(":")[2] in led][-500:]']
+  why: a list shorter than the ledger makes old jobs new again at every round
+- file: fieldkit/lifecycle/aarwake.py
+  swap: ['and k.partition(":")[2] in led]', 'and True]']
+  why: jobs that left the ledger stay in the list for ever
