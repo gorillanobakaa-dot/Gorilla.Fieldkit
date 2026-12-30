@@ -218,16 +218,31 @@
   why: a folder kept for a local reason is not asked about again while its files are as they were
 - file: fieldkit/lifecycle/worktrees.py
   swap:
-  - '    old, sig = memo.get(path.name), _sign(path)'
-  - '    old, sig = memo.get(path.name), (memo.get(path.name) or {}).get("sig")'
+  - '        sig = _sign(path, first=was[3][0] if was[3] else None)'
+  - '        sig = was'
   why: the files a remembered answer rests on are read again in every pass
 - file: fieldkit/lifecycle/worktrees.py
   swap:
-  - '    if isinstance(old, dict) and sig is not None and old.get("sig") == sig and old.get("why") in LOCAL_WHY:'
-  - '    if isinstance(old, dict) and sig is not None and old.get("sig") == sig:'
+  - '    if isinstance(old, dict) and old.get("why") in LOCAL_WHY and len(old.get("sig") or ()) == 4:'
+  - '    if isinstance(old, dict) and len(old.get("sig") or ()) == 4:'
   why: a remembered answer is trusted only for a reason that keeps the folder
 - file: fieldkit/lifecycle/worktrees.py
   swap:
   - '    if why in LOCAL_WHY and sig is not None and (sig[3] is not None or why != LOCAL_WHY[0]):'
   - '    if sig is not None:'
   why: a reason that origin can change is never remembered
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '        sig = _sign(path, first=was[3][0] if was[3] else None)'
+  - '        sig = _sign(path)'
+  why: G19.132 a newer stash of another job makes every kept folder be asked about again
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - 'if old["why"] == LOCAL_WHY[0] else sig[:3] == was[:3]'
+  - 'if True else sig[:3] == was[:3]'
+  why: G19.132 a folder with an unfinished merge is asked about again because a stash was dropped
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '(sig == was if old["why"] == LOCAL_WHY[0] else'
+  - '(sig[:3] == was[:3] if old["why"] == LOCAL_WHY[0] else'
+  why: G19.132 a folder whose stash is gone is kept for good

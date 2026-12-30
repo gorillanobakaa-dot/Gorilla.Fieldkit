@@ -136,8 +136,8 @@ rules:
     proof: "tests/test_watcher_budget.py"
   - id: loop.ask-again-only-what-can-have-changed
     dont: "Ask git, the disk or a service the same question in every round when nothing the answer rests on has changed."
-    cost: "2026-12-25: the job-folder pass asked git about 42 kept folders in every pass (a stash, an unfinished rebase), 9 calls each: 403 program starts and 35 CPU-seconds a pass, every ten minutes, for answers that could not have changed."
-    do: "Write the answer down with the files it rests on (`worktrees._sign`: name, time, size), ask again only when one of them differs, and use a remembered answer only on the safe side: to keep, never to delete."
+    cost: "2026-12-25: the job-folder pass asked git about 42 kept folders in every pass (a stash, an unfinished rebase), 9 calls each: 403 program starts and 35 CPU-seconds a pass, every ten minutes, for answers that could not have changed. 2026-12-30: the answer rested on the time of one file every job writes; a stash and its pop threw 60 answers away, 183 CPU-seconds."
+    do: "Write the answer down with the files it rests on (`worktrees._sign`: name, time, size; for a file many jobs write, the words it was read from), ask again only when one of them differs, and use a remembered answer only on the safe side: to keep, never to delete."
     proof: "tests/lessons_to_tools_mutations.yaml"
   - id: loop.a-weekly-job-is-not-a-logon-job
     dont: "Give a job that runs once a day or less often a trigger at logon, at boot or at load, or give two timers the same start second."

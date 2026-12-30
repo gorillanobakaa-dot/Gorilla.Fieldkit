@@ -2,6 +2,7 @@
 """2026-10-28's lessons made checks (HARNESS-PLAN I8, docs/LESSONS.yaml): each job in its own worktree, no second
 start of the same brief, a sync exit code a waiter can trust, and the plan line counting lessons with no tool."""
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -272,6 +273,33 @@ def test_a_folder_kept_for_a_local_reason_is_not_asked_about_again_until_its_fil
     r, looks, _n = one_pass()
     assert looks == 1 and [Path(p).name for p in r["removed"]] == [wts[0].name] and len(r["kept"]) == 2
     assert sorted(json.loads(seen.read_text(encoding="utf-8"))) == sorted(w.name for w in wts[1:])   # the gone one left
+
+
+def test_a_stash_of_another_job_asks_about_no_kept_folder_again(tmp_path):
+    """2026-12-30: `git stash` and `pop` of any job wrote the one shared stash log again; all 60 remembered answers were
+    thrown away and the next two passes cost 183 and 55 CPU-seconds, against 1 to 7."""
+    co, root = _repo(tmp_path), tmp_path / "scratch"
+    wt, half = (real_make(co, f"T-{i}-x", root=root)[0] for i in (1, 2))
+    log = _gitdir(wt).parent.parent / "logs" / "refs" / "stash"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text("0 1 one\n1 2 two\n", encoding="utf-8")
+    memo = {}
+    worktrees._remember(memo, wt, worktrees.LOCAL_WHY[0])
+    worktrees._remember(memo, half, worktrees.LOCAL_WHY[1])
+    memo = json.loads(json.dumps(memo))                                   # as the next pass reads it from the disk
+
+    def known(path):
+        return worktrees._known(dict(memo), path, {"kept": []})
+    assert known(wt) and known(half)
+    log.write_text("0 1 one\n1 2 two\n2 3 three\n", encoding="utf-8")     # another job's stash
+    assert known(wt) and known(half)
+    log.write_text("0 1 one\n1 2 two\n", encoding="utf-8")                # and its pop
+    os.utime(log, (1, 1))
+    assert known(wt) and known(half)
+    log.write_text("0 2 two\n", encoding="utf-8")                         # an entry the answer was read from is gone
+    assert not known(wt) and known(half)
+    log.unlink()
+    assert not known(wt) and known(half)
 
 
 def test_a_remembered_answer_is_only_ever_a_reason_to_keep(tmp_path):
