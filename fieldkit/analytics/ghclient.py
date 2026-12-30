@@ -85,6 +85,29 @@ def cache_dir():
     return Path(os.environ.get("FIELDKIT_GH_CACHE") or Path.home() / ".fieldkit" / "gh-cache")
 
 
+_RUN = None                              # what one merge queue run keeps (inbox 783): memory only, None outside a run
+
+
+@contextlib.contextmanager
+def one_sign_in():
+    """The sign-in is read once from here to the end of the block and forgotten there, also after an error. For one run of
+    the merge queue: `gh auth token` was 19 to 25 of its 71 to 191 programs (2026-12-30). A sign-in that changes meanwhile
+    fails this run; the next run reads the new one."""
+    global _RUN
+    _RUN = {}
+    try:
+        yield
+    finally:
+        _RUN = None
+
+
+def _keep(token):
+    from fieldkit.lifecycle import slotfill
+    if _RUN is not None and token:
+        _RUN["login"] = token
+    return slotfill.round_keep(("gh-login",), token)
+
+
 def _token():
     for name in ("GH_ANALYTICS_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"):
         if os.environ.get(name):
@@ -93,7 +116,7 @@ def _token():
     # the churn scan (tests/test_hog_churn.py) follows the calls it can read, and a start handed over as a value
     # left its sight (2026-12-26: 16 reachable, 0 new, 1 stale).
     from fieldkit.lifecycle import slotfill
-    kept = slotfill.round_kept(("gh-login",))
+    kept = slotfill.round_kept(("gh-login",)) or (_RUN or {}).get("login")
     if kept:
         return kept
     from fieldkit import proc as fkproc
@@ -105,7 +128,7 @@ def _token():
         return ""
     if r.returncode != 0:
         _no_token("the token command failed")
-    return slotfill.round_keep(("gh-login",), (r.stdout or "").strip() if r.returncode == 0 else "")
+    return _keep((r.stdout or "").strip() if r.returncode == 0 else "")
 
 
 def _no_token(why):

@@ -69,3 +69,40 @@ def test_the_login_is_in_no_file_env_or_state_after_the_round(monkeypatch, tmp_p
     finally:
         slotfill.round_end()
     assert SECRET not in repr(slotfill._ROUND)
+
+
+def test_one_run_of_the_merge_queue_reads_the_login_once_and_forgets_it(monkeypatch, tmp_path):
+    """Inbox 783: kept in memory for one run, dropped when it ends, also when it breaks."""
+    from types import SimpleNamespace
+
+    from fieldkit.hog import registry
+    from fieldkit.method import batch, train
+    starts, seen = _count(monkeypatch), []
+    monkeypatch.setattr(train, "_take_lock", lambda *a, **k: True)
+    monkeypatch.setattr(train, "_drop_lock", lambda *a: None)
+    monkeypatch.setattr(registry, "count_children", lambda: None)
+    monkeypatch.setattr(registry, "note_loop", lambda *a: None)
+
+    def queue(*a, **k):
+        seen.extend(ghclient.Client()._tok() for _ in range(5))
+        assert not any(SECRET in str(v) for v in os.environ.values())
+        raise RuntimeError("the run broke")
+    monkeypatch.setattr(batch, "run", queue)
+    for n in (1, 2):
+        try:
+            batch._run_alone(SimpleNamespace(repo=str(tmp_path), base="main", max_n=None, only=None, json=True), object())
+        except RuntimeError:
+            pass
+        assert len(starts) == n and seen == [SECRET] * 5 * n
+        assert ghclient._RUN is None, "nothing is kept after the run"
+    ghclient._token()
+    assert len(starts) == 3
+
+
+def test_a_failed_read_of_the_login_is_not_kept_for_the_run(monkeypatch):
+    starts = _count(monkeypatch, _Fail)
+    with ghclient.one_sign_in():
+        ghclient._token()
+        ghclient._token()
+        assert not ghclient._RUN
+    assert len(starts) == 2
