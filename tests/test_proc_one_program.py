@@ -5,7 +5,7 @@ from fieldkit import proc
 
 
 def _layout(tmp_path, arch="mingw64"):
-    (tmp_path / "cmd").mkdir()
+    (tmp_path / "cmd").mkdir(parents=True)
     (tmp_path / "cmd" / "git.exe").write_bytes(b"")
     real = tmp_path / arch / "bin" / "git.exe"
     real.parent.mkdir(parents=True)
@@ -23,6 +23,9 @@ def test_another_layout_or_no_git_leaves_the_name_alone(tmp_path):
     assert proc.real_git(lambda name: starter) is None, "no real program beside the starter"
     assert proc.real_git(lambda name: real) is None, "git on PATH is not the starter"
     assert proc.real_git(lambda name: None) is None
+    _, beside = _layout(tmp_path / "b")
+    other = tmp_path / "b" / "mine" / "git.exe"
+    assert proc.real_git(lambda name: str(other)) is None, f"not in cmd: somebody's own git, never swapped for {beside}"
 
 
 def test_a_git_child_is_started_as_one_program_and_keeps_its_name(monkeypatch):
@@ -32,7 +35,7 @@ def test_a_git_child_is_started_as_one_program_and_keeps_its_name(monkeypatch):
 
 
 def test_what_is_not_a_plain_git_command_is_left_alone(monkeypatch):
-    monkeypatch.setattr(proc, "_REAL", {"git": "X:/real/git.exe", "gh": "X:/real/gh.exe"})
+    monkeypatch.setattr(proc, "_REAL", {"git": "X:/real/git.exe", "gh": "X:/real/gh.exe", "python": "X:/real/python.exe"})
     for kw, args in (({}, (["python", "-m", "x"],)), ({}, ("git status",)), ({"shell": True}, (["git", "status"],)),
                      ({"executable": "mine"}, (["git", "status"],)), ({}, (["C:/x/git.exe", "status"],)), ({}, ())):
         assert proc._one_program(kw, args) == kw, (kw, args)
