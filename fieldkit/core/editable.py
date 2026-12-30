@@ -349,12 +349,32 @@ def _pip_in_place(argv, run, moved):
         _unpark(moved)                                 # any launcher pip did not write again is put back, pass or fail
 
 
+#: what a wheel is made of, and the scripts the generated command tree is made from
+WHEEL_INPUTS = ("fieldkit", "kits", "pyproject.toml", "LICENSE", "setup.py", "setup.cfg", "MANIFEST.in")
+
+
+def _untouched(src, run):
+    """True when nothing a wheel is made of is changed or new in `src` beside its commit; False when git cannot say."""
+    r = run(["git", "-C", str(src), "status", "--porcelain", "--", *WHEEL_INPUTS], capture_output=True, text=True)
+    return r.returncode == 0 and not (r.stdout or "").strip()
+
+
+def _same_inputs(src, have, run):
+    """The wheel in use came from a clean `src`, `src` is clean now, and no commit since changed what a wheel is made of.
+    G19.132: a keeper round with a rebuild cost 107 CPU-seconds in this part, a round with an update and no rebuild 11;
+    29 of the last 150 updates of the owner's laptop brought only plan rows, tests or documents."""
+    if have.get("clean") is not True or not _untouched(src, run):
+        return False
+    return run(["git", "-C", str(src), "diff", "--quiet", have["commit"], "HEAD", "--", *WHEEL_INPUTS],
+               capture_output=True, text=True).returncode == 0
+
+
 def _runs_already(src, stamp, run):
     """The copy in use was built from what `src` holds now, by this Python, and it starts."""
     have = read_stamp(stamp)
     if (have.get("source"), have.get("python")) != (str(src), sys.executable) or not have.get("commit"):
         return False
-    if have["commit"] != _commit(src, "HEAD", run):
+    if have["commit"] != _commit(src, "HEAD", run) and not _same_inputs(src, have, run):
         return False
     r = run([sys.executable, "-I", "-c", "import fieldkit.cli; print(fieldkit.__file__)"], capture_output=True, text=True)
     return r.returncode == 0 and "-packages" in (r.stdout or "")
@@ -390,6 +410,8 @@ def wheel(src=None, run=fkproc.run, stamp=None, scripts=None, force=False):
         # asked here and not before the wait: 2026-12-24 21:16 one merge was installed three times in 80 seconds, by a
         # session that had waited its turn and by the voice step of every update; `fk` was gone each time
         if not force and _runs_already(src, stamp, run):
+            if read_stamp(stamp).get("commit") != _commit(src, "HEAD", run):
+                _write_stamp(src, stamp, run)          # the same files under a newer commit: only the note moves
             return 0
         r = _put(argv, src, run, scripts)
     if r.returncode:
@@ -398,6 +420,16 @@ def wheel(src=None, run=fkproc.run, stamp=None, scripts=None, force=False):
               f"Copy this:\n  {wheel_command(src)}")
         return 1
     return _stamp(src, stamp, run)
+
+
+def _write_stamp(src, stamp, run):
+    """-> what was written: folder, commit, Python, and whether the folder was clean (else the next update rebuilds)."""
+    data = {"source": str(src), "commit": _commit(src, "HEAD", run), "python": sys.executable, "clean": _untouched(src, run)}
+    try:
+        Path(stamp or stamp_path()).write_text(json.dumps(data, indent=1), encoding="utf-8")
+    except OSError as e:
+        print(f"fk wheel: installed, but the stamp was not written ({e}); doctor will call its commit unknown")
+    return data
 
 
 def _stamp(src, stamp, run):
@@ -409,11 +441,7 @@ def _stamp(src, stamp, run):
         # update no longer rebuilt the wheel (installed._wheel_level compares the stamp's folder). A run that
         # installed nothing writes nothing down; a test of the stamp names its own file.
         return 0
-    data = {"source": str(src), "commit": _commit(src, "HEAD", run), "python": sys.executable}
-    try:
-        Path(stamp or stamp_path()).write_text(json.dumps(data, indent=1), encoding="utf-8")
-    except OSError as e:
-        print(f"fk wheel: installed, but the stamp was not written ({e}); doctor will call its commit unknown")
+    data = _write_stamp(src, stamp, run)
     print(f"fk wheel: installed from {src} at {data['commit'] or 'no git commit'}; a sandboxed agent can import it. "
           "After an update run `fieldkit doctor --wheel` again")
     return 0

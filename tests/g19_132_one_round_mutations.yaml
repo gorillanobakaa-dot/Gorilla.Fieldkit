@@ -1,0 +1,98 @@
+# G19.132: every row puts an old, repeated start back (or an unsafe short cut in); each must be CAUGHT:
+#   fieldkit mutate --plan tests/g19_132_one_round_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19_132_one_round_asks_once.py
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        self._timer_texts = schedule.timer_texts()'
+  - '        self._timer_texts = None'
+  why: the timer rule asks for each timer alone again, 21 programs for nine timers where 10 do
+  tests: [tests/test_g19_132_one_round_asks_once.py]
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        return schedule.failing(texts=texts)'
+  - '        return schedule.failing()'
+  why: the second half of the timer rule reads again what the first half just read
+  tests: [tests/test_g19_132_one_round_asks_once.py]
+- file: fieldkit/zero/schedule.py
+  swap:
+  - 'for n, xml in _ONE_TASK.findall(out) if n.lower().startswith("fieldkit")}'
+  - 'for n, xml in _ONE_TASK.findall(out)}'
+  why: every task of the computer is read as one of ours and gets a program of its own
+  tests: [tests/test_g19_132_one_round_asks_once.py]
+- file: fieldkit/method/mergeproof.py
+  swap:
+  - 'if known := installed.commit_of(repo, ref):'
+  - 'if known := None:'
+  why: every commit the queue looks up is a git program again
+  tests: [tests/test_g19_132_one_round_asks_once.py]
+- file: fieldkit/method/mergeproof.py
+  swap:
+  - 'if known := installed.common_of(repo):'
+  - 'if known := None:'
+  why: every line of the journal asks git for the same folder again
+  tests: [tests/test_g19_132_one_round_asks_once.py]
+- file: fieldkit/core/sync.py
+  swap:
+  - '    on = branch_of(repo) '
+  - '    on = None '
+  why: the branch of every checkout is a git program again
+  tests: [tests/test_g19_132_one_round_asks_once.py]
+- file: fieldkit/lifecycle/jobtruth.py
+  swap:
+  - '    return slotfill.origin_url(wt, ask)'
+  - '    return ask()'
+  why: the address of one repository is asked once per job folder again
+  tests: [tests/test_g19_132_one_round_asks_once.py]
+- file: fieldkit/lifecycle/jobtruth.py
+  swap:
+  - '    on = installed.branch_of(wt) '
+  - '    on = None '
+  why: the branch of every job folder is a git program again
+  tests: [tests/test_g19_132_one_round_asks_once.py]
+- file: fieldkit/hookd/hookprogram.py
+  swap:
+  - '    if key[0] and key in _SOURCE_IDS:'
+  - '    if False:'
+  why: every folder on the same commit asks for the same id again
+  tests: [tests/test_g19_132_one_round_asks_once.py]
+- file: fieldkit/core/livehere.py
+  swap:
+  - '    if code:'
+  - '    if True:'
+  why: every file of a live repair is a git program again
+  tests: [tests/test_g19_132_one_round_asks_once.py]
+- file: fieldkit/core/editable.py
+  swap:
+  - ' and not _same_inputs(src, have, run):'
+  - ':'
+  why: an update that brings only plan rows rebuilds the whole copy again
+  tests: [tests/test_g19_132_one_round_asks_once.py]
+- file: fieldkit/core/editable.py
+  swap:
+  - '    if have.get("clean") is not True or not _untouched(src, run):'
+  - '    if False:'
+  why: a copy built from changed files is called level with the next commit
+  tests: [tests/test_g19_132_one_round_asks_once.py]
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if not ask or len(numbers) < 2:'
+  - '    if True:'
+  why: the queue asks GitHub about every request alone again
+  tests: [tests/test_g19_132_one_round_asks_once.py]
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if (ended.get(m["pr"]) or {}).get("state") in ("MERGED", "CLOSED"):'
+  - '        if ended.get(m["pr"]):'
+  why: a member that stayed open after the merge is never closed
+  tests: [tests/test_g19_132_one_round_asks_once.py]
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'moving=True, env=env)'
+  - 'moving=True)'
+  why: the folder of a plan shipment is compiled whole and thrown away again
+  tests: [tests/test_g19_132_one_round_asks_once.py]
+- file: fieldkit/core/installed.py
+  swap:
+  - '    os.environ["FIELDKIT_COMPILE_LATER"] = "1"'
+  - '    pass'
+  why: the checkout hook starts a second Python that compiles what the update compiles next
+  tests: [tests/test_installed.py]

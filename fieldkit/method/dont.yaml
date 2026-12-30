@@ -3141,3 +3141,13 @@ rules:
     cost: "2026-12-29 20:07: alarm SLOTS IDLE, 4 of 8 places free, 17 of 56 open rows had all tries used and waited a day; Zero gave the tries back by hand."
     do: "slotfill._fresh_looks starts a used-up row again at once when a place is free and main's head differs from the head recorded at its last try (or its text changed), oldest first; every start records both (slotfill._seen_at_start), never only the restart; unchanged it waits and says so in plain words; rows waiting for the owner, the release or a records count are left to their own readers until those say the wait is over; each restart is journaled again-after-tries once its job has started."
     proof: tests/test_again_after_tries.py
+  - id: ci.a-timing-flake-is-a-measurement-to-read-never-a-run-to-repeat
+    dont: "Re-run a bundle again and again because a timing test failed and then passed, and write 'flake' in the journal for nobody to read."
+    cost: "2026-12-29: tests/test_zero_command.py::test_the_whole_hook_process_measured_and_loads_no_yaml failed in four bundles (01:39, 04:06, 12:40, 13:53); each pass hid the slower hook decision (106 to 150 ms against a 100 ms bar; 34 modules loaded against 29)."
+    do: "A test that failed and passed in two bundles of one day is said to Zero once, by name, with the bundles (batch.flake_seen, journal flake-told). Read the measurement: run the decision at main and at the last release and lay the modules loaded side by side; pin the module list, never raise the bar."
+    proof: "tests/test_g19_566_flake.py"
+  - id: loop.one-question-per-timer-is-one-table
+    dont: "Start one program per timer, per pull request or per client for an answer one call returns for all."
+    cost: "2026-12-29 21:54 to 21:59: 5174 programs in 5 minutes (1530 in the worst), one keeper tick 501 programs and 222 CPU-seconds, one merge queue run 260 to 450 programs; the owner could not take a screenshot."
+    do: "Take the cheapest listing that holds the answer and hand it to every part of the rule: one `schtasks /Query /XML ONE` (0.2 CPU-seconds) for the texts of all timers, then `/TN NAME /V` for our own only; the `/V` table of every task of the computer is ONE program and costs 3.7 CPU-seconds, so count programs AND CPU-seconds over the whole rule, never one function. What git keeps in a plain file (branch, commit, git folder) is read there: installed.branch_of, commit_of, common_of. GitHub is asked about many requests in one question: batch.now_of. Count with `fieldkit who storm --minutes 15` before and after. Cookbook: computer-slow-after-start, step W2b."
+    proof: "tests/test_g19_132_one_round_asks_once.py"
