@@ -1440,7 +1440,7 @@ def open_half(repo, gh, ahead, queue, splits, mk, base, pol, rep):
     at the same time. 2026-12-28: a red batch of 12 was searched in four rounds of 20 minutes, one after the other, on
     14 of 40 machines, while 17 green changes and every job place waited. A half that cannot be built ahead is asked
     once and goes in turn, as before. -> the pull request number, else 0."""
-    if not (splits and queue and queue[0][1] == splits) or _key(queue[0][0]) in ahead:
+    if not (queue and queue[0][1]) or _key(queue[0][0]) in ahead:     # its OWN level: a search group, never a level-0 rebuild
         return 0
     group = queue[0][0]
     b, why = _half_built(repo, gh, mk, group, pol)
@@ -1472,10 +1472,13 @@ def _apart(repo, gh, pol, max_n, only, rep, groups, level):
     if not level:                                      # the first level already took them (newly_green in the rebuilt rest)
         return groups
     few = sum(len(g) for g, _ in groups) <= 2
-    new = newly_green(repo, gh, pol, max_n, only, rep, groups[0][0] if few else [])
+    new = newly_green(repo, gh, pol, max_n, only, rep, [m for g, _ in groups for m in g] if few else [])
     if not new:
         return groups
-    return [(groups[0][0] + new, level)] + groups[1:] if few else [(new, level)] + groups
+    if not few:
+        return [(new, level)] + groups
+    k = len(groups)                                    # 1 or 2 left: no one-member bundle, each group takes a share
+    return [(g + new[i::k], level) for i, (g, _) in enumerate(groups)]
 
 
 def _rest_groups(repo, gh, pol, max_n, only, rep, rest, splits):
