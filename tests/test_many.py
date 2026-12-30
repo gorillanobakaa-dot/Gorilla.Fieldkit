@@ -24,6 +24,17 @@ def test_two_output_folders_in_one_second_never_collide(monkeypatch):
     assert len(set(names)) == 2, names
 
 
+def test_a_caller_that_read_the_answers_leaves_no_folder(tmp_path, monkeypatch):
+    """2026-12-30: two checks of every push left a folder each: 7,509 of them in a week."""
+    from fieldkit import scratch
+    monkeypatch.setattr(scratch, "root", lambda: tmp_path)
+    monkeypatch.setattr(scratch, "state_dir", lambda: tmp_path.parent)
+    rep, other = many.run([[PY, "-c", "print(1)"]]), many.new_out()
+    assert not rep["failed"] and len(list(tmp_path.iterdir())) == 2
+    many.read_out(rep)
+    assert [p.name for p in tmp_path.iterdir()] == [other.name]
+
+
 # ---- the list
 def test_windows_path_keeps_its_backslashes():
     assert many.parse_line(r'C:\t\a.exe "C:\my files\x.txt"', "win32") == [r"C:\t\a.exe", r"C:\my files\x.txt"]

@@ -64,6 +64,9 @@ parallel:
   old_absolute:
     free_mb_floor: 700
     programs_max: 120
+    disk_percent: 80          # G19.518 1d: a slow disk already busy this much of the time: a new job only makes both wait
+  heat_falls_from_c: 80       # G19.518 1d: the line above falls from here to half at the pause line (90 C); the owner's
+                              # builds run at 70 to 80 C and are not touched
   solo_allows_peer: false     # solo sends nothing --on another device
 # Risk score of a brief: each distinct high word +2, each distinct low word -1, +1 per 3000 characters, +1 per 8
 # distinct paths. Rung by score: <= haiku_max haiku, <= sonnet_max sonnet, <= opus_max opus, above that fable.

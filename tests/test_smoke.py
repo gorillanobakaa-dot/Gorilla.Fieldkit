@@ -39,7 +39,9 @@ def test_only_read_only_probe_safe_files_are_started(tmp_path):
     assert row["status"] == smoke.PASS and row["check"] == "parse" and not (tmp_path / "made").exists()
 
 
-def test_help_that_dies_fails(tmp_path):
+def test_help_that_dies_fails(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_SCRATCH_ROOT", str(tmp_path / "scratch"))
+    monkeypatch.setenv("FIELDKIT_SCRATCH_STATE", str(tmp_path / "state"))
     dies = tmp_path / "dies.py"
     dies.write_text(GUARDED.replace("    argparse", "    raise SystemExit(7)\n    argparse"), encoding="utf-8")
     good = tmp_path / "good.py"
@@ -47,6 +49,7 @@ def test_help_that_dies_fails(tmp_path):
     rows = [smoke.plan_card(_tool(p), CARD) for p in (dies, good)]
     smoke._start(rows)
     assert [r["status"] for r in rows] == [smoke.FAIL, smoke.PASS]
+    assert not list((tmp_path / "scratch").iterdir()), "its folder goes once the answers are read"
 
 
 def test_record_and_trust(tmp_path, monkeypatch):

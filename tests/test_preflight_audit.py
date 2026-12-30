@@ -109,12 +109,17 @@ def test_the_push_gate_does_not_judge_this_computers_compiled_files():
     assert len(row) == 1 and row[0].get("exempt") and "gate" not in row[0]
 
 
-def test_e2e_smoke_gate_names_the_command_that_fails(tmp_path):
+def test_e2e_smoke_gate_names_the_command_that_fails(tmp_path, monkeypatch):
+    from fieldkit import many
     from fieldkit.method import e2esmoke
+    read = []
+    monkeypatch.setattr(many, "read_out", lambda rep: read.append(len(rep["failed"])))
     r = repo(tmp_path, spec=SPEC + "e2e_smoke:\n- no-such-verb-xyz\n")
     found = e2esmoke.gate(r)
     assert found and "no-such-verb-xyz" in found
+    assert not read, "the output of a failure stays, to be read"
     assert e2esmoke.gate(repo(tmp_path / "ok", spec=SPEC)) is None
+    assert e2esmoke.gate(repo(tmp_path / "fine", spec=SPEC + "e2e_smoke:\n- --version\n")) is None and read == [0]
 
 
 def test_a_gate_module_only_the_branch_has_runs_from_the_branch_code(tmp_path):
