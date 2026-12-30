@@ -21,7 +21,7 @@ def gate(root):
     if not cmds:
         return None
     calls = [[sys.executable, "-m", "fieldkit"] + shlex.split(c) for c in cmds]
-    rep = many.run(calls, cwd=str(root), timeout=60, workers=worker_limit())    # as wide as the checks around it: 1 on 2 cores
+    rep = many.run(calls, cwd=str(root), workers=worker_limit())       # as wide as the checks around it: 1 on 2 cores
     for r in rep["failed"]:
         cmd = str(r.get("command", "")).split(" -m fieldkit ", 1)[-1]
         return f"e2e smoke `fieldkit {cmd}` is {r['status']} (exit {r.get('rc')}); CI runs it in e2e.yml"

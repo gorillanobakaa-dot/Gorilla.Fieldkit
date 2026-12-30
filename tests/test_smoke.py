@@ -23,6 +23,17 @@ def test_broken_cards_fail(tmp_path):
     assert smoke.check_cli(["cards", "smoke"])[0] == smoke.PASS
 
 
+def test_a_file_broken_after_it_was_compiled_fails(tmp_path):
+    """The current compiled file stands for the compile (458 of them, half the check's time); an older one does not."""
+    import py_compile
+    p = tmp_path / "tool.py"
+    p.write_text(GUARDED, encoding="utf-8")
+    py_compile.compile(str(p), doraise=True)
+    assert smoke.plan_card(_tool(p), {"safety": "irreversible"})["status"] == smoke.PASS
+    p.write_text(GUARDED + "def (:\n", encoding="utf-8")
+    assert smoke.plan_card(_tool(p), CARD)["status"] == smoke.FAIL
+
+
 def test_a_tool_not_gathered_here_is_skipped_never_passed(tmp_path):
     gone = tmp_path / "toolbox" / "x" / "x.py"
     assert smoke.plan_card(_tool(gone, repo="owner/x"), CARD)["status"] == smoke.SKIP

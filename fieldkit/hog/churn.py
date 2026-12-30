@@ -282,25 +282,31 @@ class _Facts:
         self.seen = []
         for node, in_args in _walk(body, prune_defs=prune_defs):
             if isinstance(node, ast.Call):
-                called, handed = _ref(node.func), [r for r in map(_ref, _callbacks(node)) if r]
-                if called or handed:
-                    self.seen.append(("call", called, handed, node.lineno))
-            elif in_args and isinstance(node, ast.Constant) and isinstance(node.value, str):
-                w = SINK_WORDS.search(node.value)          # a program name handed to a call, not a name list
-                if w and not _docstring(body, node):
-                    self.seen.append(("str", w.group(1).lower(), node.lineno))
+                self._call(node)
+            elif in_args and isinstance(node, ast.Constant):
+                self._word(node, body)
             elif not prune_defs and isinstance(node, _IMPORTS):
                 self.imports.append(node)
         self.imports.sort(key=lambda n: n.lineno)          # of two imports of one name the later line counts
 
+    def _call(self, node):
+        called, handed = _ref(node.func), [r for r in map(_ref, _callbacks(node)) if r]
+        if called or handed:
+            self.seen.append(("call", called, handed, node.lineno))
+
+    def _word(self, node, body):
+        w = isinstance(node.value, str) and SINK_WORDS.search(node.value)    # a program name handed to a call, not a name list
+        if w and not _docstring(body, node):
+            self.seen.append(("str", w.group(1).lower(), node.lineno))
+
 
 def _ref(node):
-    """`name` -> (name,), `a.b` -> (a, b), anything else -> None: the only two shapes the scan can follow."""
+    """`name` -> (name,), `a.b` -> (a, b), anything else -> (): the only two shapes the scan can follow."""
     if isinstance(node, ast.Name):
         return (sys.intern(node.id),)
     if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
         return sys.intern(node.value.id), sys.intern(node.attr)
-    return None
+    return ()
 
 
 def _resolve_from(mod, node):
@@ -402,7 +408,7 @@ class Graph:
     def _targets(self, m, ref, aliases):
         """A called/referenced name -> [(modname, qualname)] of functions in this package."""
         out = []
-        if ref and len(ref) == 1:
+        if len(ref) == 1:
             n = ref[0]
             if n in m.funcs:
                 out.append((m.name, n))
@@ -440,13 +446,13 @@ class Graph:
 
     @staticmethod
     def _sink(ref, aliases):
-        if ref and len(ref) == 2:
+        if len(ref) == 2:
             a = aliases.get(ref[0])
             mod = a[1] if a and a[0] == "mod" else ref[0]
             mod = "subprocess" if mod == PROC_MODULE else mod      # fieldkit.proc wraps subprocess: same sink, same keys
             if ref[1] in SINK_CALLS.get(mod, ()):
                 return f"{mod}.{ref[1]}"
-        if ref and len(ref) == 1:
+        if len(ref) == 1:
             a = aliases.get(ref[0])
             if a and a[0] == "attr":
                 mod = "subprocess" if a[1] == PROC_MODULE else a[1]

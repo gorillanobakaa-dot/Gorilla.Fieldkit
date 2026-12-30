@@ -22,6 +22,7 @@ import shutil
 import sys
 from pathlib import Path
 
+from .. import compileonce
 from ..core import settings
 from ..core.host import platform_ok
 from . import cards as cardmod
@@ -98,7 +99,7 @@ def plan_card(tool, card, cli=None):
     if path is not None:
         files = sorted(path.rglob("*.py")) if path.is_dir() else [path]
     for f in files:
-        if f.suffix == ".py":
+        if f.suffix == ".py" and not compileonce.pyc_is_fresh(f)[0]:      # its compiled file is current: it compiles
             try:
                 compile(f.read_bytes(), str(f), "exec", dont_inherit=True)
             except (SyntaxError, ValueError) as e:

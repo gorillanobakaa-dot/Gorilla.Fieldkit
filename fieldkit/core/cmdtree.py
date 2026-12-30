@@ -269,7 +269,7 @@ def find(text, strict=False, fk=False):
     "no_name" (the launcher would refuse it)."""
     found = []
     for n, line in enumerate((text or "").splitlines(), 1):
-        for m in _FK.finditer(line) if fk else ():
+        for m in _FK.finditer(line) if fk and "fk" in line else ():
             if not _BARE_OK.search(line[:m.start()]):
                 continue
             words, _quoted = _split(m.group("rest"))
@@ -280,7 +280,7 @@ def find(text, strict=False, fk=False):
                 found.append({"line": n, "prog": "fk", "argv": full, "typed": "fk " + " ".join(words)})
             elif not fk_page(words[0]):
                 found.append({"line": n, "prog": "fk", "argv": words, "typed": "fk " + " ".join(words), "no_name": True})
-        for m in _INV.finditer(line):
+        for m in _INV.finditer(line) if "fieldkit" in line else ():      # the plain search is 20 times cheaper
             prog = m.group("prog")
             bare = prog in ("fieldkit", "fieldkit.exe")
             if bare and (strict == "module" or not (_BARE_STRICT if strict else _BARE_OK).search(line[:m.start()])):
