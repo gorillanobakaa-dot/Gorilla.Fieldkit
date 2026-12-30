@@ -145,3 +145,36 @@ def test_a_refused_shipment_is_decided_and_shipped_again_next_pass(tmp_path):
 def test_the_title_says_done_only_for_a_row_that_reads_done():
     files = {"docs/plan/done/G1.md": "state: DONE: PR 7\n", "docs/plan/rows/G2.md": "state: PARTLY (x)\n"}
     assert keeper.flip_title(files, ["G1", "G2"]) == "Plan: G1 DONE by their merged PRs; G2 noted, still open"
+
+
+class Shelf:
+    """A stand-in for the folders made ahead: it lends one and, when it has room, takes it back."""
+    def __init__(self, has=True, room=True):
+        self.has, self.room, self.said = has, room, []
+
+    def take(self, wt):
+        self.said.append("take")
+        if self.has:
+            (Path(wt) / "docs").mkdir(parents=True)
+            (Path(wt) / "docs" / "ROW.md").write_text("state: OPEN\n", encoding="utf-8")
+        return self.has
+
+    def back(self, wt):
+        self.said.append("back")
+        if self.room:
+            shutil.rmtree(wt)
+        return self.room
+
+
+def test_a_plan_change_borrows_a_ready_folder_and_gives_it_back(tmp_path):
+    calls, shelf = [], Shelf()
+    assert keeper.flip_pr(runner(calls), FILES, ["G1"], STAMP, root=tmp_path, shelf=shelf)[0]
+    assert ("git", "switch", "--quiet", "-c", "plan/flip-" + STAMP) in calls and shelf.said == ["take", "back"]
+    assert not [c for c in calls if c[:2] == ("git", "worktree")]            # 6,619 files neither written nor deleted
+
+
+def test_with_no_ready_folder_or_no_room_the_folder_is_made_and_removed_as_before(tmp_path):
+    calls = []
+    assert keeper.flip_pr(runner(calls), FILES, ["G1"], STAMP, root=tmp_path, shelf=Shelf(has=False, room=False))[0]
+    assert [c[2] for c in calls if c[:2] == ("git", "worktree")] == ["add", "remove"]
+    assert not (tmp_path / ("plan-flip-" + STAMP)).exists()

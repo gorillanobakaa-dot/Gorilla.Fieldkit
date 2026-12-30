@@ -382,13 +382,29 @@ def flip_title(files, rows):
     return "Plan: " + "; ".join(parts)
 
 
-def flip_pr(run, files, rows, stamp, root=None):
+def _flip_folder(run, wt, branch, shelf):
+    """-> git's answer after the folder of a plan change stands on its new branch: one made ahead, else all files written."""
+    if shelf and shelf.take(wt):
+        return run("git", "switch", "--quiet", "-c", branch, cwd=wt)
+    return run("git", "worktree", "add", "-b", branch, wt, "origin/main")
+
+
+def _flip_folder_ends(run, wt, base, shelf, root):
+    """The folder goes back to the spares, or git forgets it and it is removed; its scratch place always goes."""
+    from .. import scratch
+    if not (shelf and shelf.back(wt)):
+        run("git", "worktree", "remove", "--force", wt)
+    with contextlib.suppress(Exception):
+        scratch.clean([str(base)], claim=True, r=root)
+
+
+def flip_pr(run, files, rows, stamp, root=None, shelf=None):
     """G15.19: the plan-file changes {repo-relative path: text} become ONE pull request ("Plan: ROWS DONE by their merged
     PRs") from a scratch worktree of origin/main; the main checkout is never written. -> (ok, plain line).
     G17.113: the folder carries this run's name and is removed when the run ends, pushed or not. From 2026-12-15 to
     2026-12-23 the folder the first run left refused all 44 later runs ("job plan-flip already exists", printed on the
     output nobody read), and no row the keeper judged done was ticked on main. A failed run loses nothing: the next
-    pass works the same flips out again."""
+    pass works the same flips out again. `shelf` (spares.Shelf): the folder is a spare one and goes back there."""
     from .. import planrows
     from .. import scratch
 
@@ -401,7 +417,7 @@ def flip_pr(run, files, rows, stamp, root=None):
     wt = str(base / "wt")
     try:
         run("git", "fetch", "origin", "main")
-        r = run("git", "worktree", "add", "-b", "plan/flip-" + stamp, wt, "origin/main")
+        r = _flip_folder(run, wt, "plan/flip-" + stamp, shelf)
         if r.returncode:
             return False, "worktree: " + said(r)
         for rel, text in files.items():
@@ -419,9 +435,7 @@ def flip_pr(run, files, rows, stamp, root=None):
         r = run(sys.executable, "-m", "fieldkit", "ship", "push", "--auto", cwd=wt)
         return r.returncode == 0, ("PR opened: " + title) if r.returncode == 0 else "ship push: " + said(r)
     finally:
-        run("git", "worktree", "remove", "--force", wt)
-        with contextlib.suppress(Exception):
-            scratch.clean([str(base)], claim=True, r=root)
+        _flip_folder_ends(run, wt, base, shelf, root)
 
 
 
@@ -1083,7 +1097,8 @@ class Ports(HookPorts):
         rows = [r for r in rows if not re.search(rf"(?<![\w.]){re.escape(r)}(?![\w.])", blob)]
         if not rows:
             return True, "an open Plan PR already names these rows"
-        return flip_pr(run, files, rows, time.strftime("%Y%m%d-%H%M%S"))
+        from . import spares
+        return flip_pr(run, files, rows, time.strftime("%Y%m%d-%H%M%S"), shelf=spares.Shelf(repo))
 
     def plan_rows(self):
         """Open rows straight from the one master plan (anchor, plan 1) and docs/plan/rows; no status file."""

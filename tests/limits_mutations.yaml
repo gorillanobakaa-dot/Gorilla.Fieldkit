@@ -3,7 +3,7 @@
 - file: fieldkit/lifecycle/worktrees.py
   swap: ["run=fkproc.run, timeout=None):", "run=fkproc.run, timeout=120):"]
 - file: fieldkit/integration/core.py
-  swap: ["        base = fork.strip()", "        pass"]
+  swap: ["        return out.strip() if rc == 0 and out.strip() else base", "        return base"]
 - file: fieldkit/lifecycle/watch.py
   swap: ["    if t.get(\"on\") == \"here\" and t.get(\"pid\"):           # settle()", "    if False:           # settle()"]
 - file: fieldkit/lifecycle/watch.py
