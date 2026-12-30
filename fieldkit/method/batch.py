@@ -650,7 +650,7 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
     parts["push"] = round(time.monotonic() - t0, 1)
     refusals_over(repo)
     journal(repo, "built", branch=branch, head=head, members=[m["pr"] for m in joined], left=[x["pr"] for x in left],
-            parts_s=parts)
+            parts_s=parts, preparer_busy=preparer_busy(repo))
     return dict(rep, ok=True, state="built", head=head, next=f"fieldkit ship batch run (opens one PR from {branch})")
 
 
@@ -1711,6 +1711,20 @@ def preparer_ended(repo, sleep=time.sleep, lock=None):
         sleep(2)
     lock.release()                                       # only looked: the preparer's lock is never kept
     return waits
+
+
+def preparer_busy(repo, lock=None):
+    """G19.571 step 3: is another process preparing a batch right now? Written on each `built` row, so a night with
+    `built` after `merged` says whether a preparer was running. True = the lock is held; None = could not look."""
+    from ..core import oslock
+    try:
+        lock = lock or oslock.FileLock(mp.state_dir(repo) / PREPARE_LOCK)
+        if lock.take():
+            lock.release()
+            return False
+        return True
+    except OSError:
+        return None
 
 
 def _waited_prepared(repo, gh, take, base, sleep, pol=None, push=None):

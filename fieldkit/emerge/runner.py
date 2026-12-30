@@ -35,6 +35,7 @@ from pathlib import Path
 
 from ..core.host import host, platform_ok
 from . import trustci
+from .cleanfolder import outside_tree
 from .recipe import MODES, files_of, sha256_file
 
 OK, WARN, STOP = "ok", "warn", "stop"
@@ -971,7 +972,7 @@ class Emerge:
                     report["advisories"].append({"stage": sid, "why": tail[-500:]})
                     self.say("    advisory stage: reported, the run goes on")
                     continue
-                failed = (sid, x["key"], tail, s.get("fix", True))
+                failed = (sid, x["key"], tail, self._fixable(s, tail))
                 break
             if not failed:
                 self._green()
@@ -1056,6 +1057,13 @@ class Emerge:
                 return False
             self.sleep(60)
         return True
+
+    def _fixable(self, s, tail):
+        """May a model repair this failed stage? Not when every finding lies outside the tracked tree: clutter."""
+        clutter = outside_tree(self._source_root(), tail) if s.get("fix", True) else []
+        if clutter:
+            self.say(f"    clutter, not the release: {', '.join(clutter)} (no model fix run)")
+        return s.get("fix", True) and not clutter
 
     def _spent_rerun(self, sid, fixable, n_fix, max_fix):
         """G19.292: the fix budget is spent: the stage runs once more on a fresh read of the recipe before the owner is
