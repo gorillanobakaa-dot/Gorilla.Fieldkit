@@ -30,7 +30,8 @@ both from the windows side and from the linux side"). Never walk a person throug
 - First computer: `fieldkit peers link setup --first --usb <stick>`. It finds the cable port (never the internet
   one), sets 10.77.0.1 and the firewall rule (one UAC click, only if missing), pairs, writes the kit to the stick,
   and listens.
-- Second computer: `sh <stick>/fieldkit-link/setup-linux.sh`. It checks SHA256SUMS, installs the code as a worktree,
+- Second computer, no typing: the person opens the folder `fieldkit-link` on the stick and double-clicks
+  `START-WINDOWS.cmd` or `START-LINUX.desktop`; both start `setup-linux.sh`. It checks SHA256SUMS, installs the code as a worktree,
   then runs `setup --join`: sets 10.77.0.2 (pkexec if needed), imports the key, opens ufw/firewalld if active,
   listens, and says hello. The VERDICT shows the fingerprint, and the owner compares it with the first screen.
 - Run it again any time: it checks each step first and only does what is missing.

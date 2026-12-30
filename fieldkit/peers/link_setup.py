@@ -2,7 +2,8 @@
 password once and "yes" once; the tool does the rest.
 
     Windows (or the first computer):  fieldkit peers link setup --first [--usb E:\\]
-    Linux (or the second computer):   sh <stick>/fieldkit-link/setup-linux.sh       (runs: setup --join <stick dir>)
+    The second computer, no typing:   open the stick's folder fieldkit-link and double-click START-WINDOWS.cmd or
+                                      START-LINUX.desktop       (both run setup-linux.sh: setup --join <stick dir>)
 
 Owner, 2026-10-22: "what happens if the other side, the user has no idea how to do that. the fieldkit was supposed
 to be able to set up the whole shebang both from the windows side and from the linux side."
@@ -14,7 +15,7 @@ Steps, each checked first and skipped when already true (run it again any time; 
   3 key          first: a new key + pairing file; join: the pairing file from the stick (fingerprint printed)
   4 firewall     Windows: an inbound rule for TCP 47077 from the peer on that card only (same UAC click as step 2);
                  Linux: ufw or firewalld when one is active, the same narrow rule; none active: nothing to open
-  5 usb kit      first + --usb: the code (git bundle), the pairing file, setup-linux.sh, SHA256SUMS
+  5 usb kit      first + --usb: the code (git bundle), the pairing file, setup-linux.sh, the two START files, SHA256SUMS
   6 listen       `peers link serve` in the background, if it is not already listening
   7 check        doctor; join: hello to the first computer, which proves the whole path
 Starting sessions on this computer stays off until its owner runs `fieldkit peers link approve` (typed yes).
@@ -199,15 +200,43 @@ cd "$HERE"
 sha256sum -c SHA256SUMS || { echo "LINKSETUP: REFUSED - a file on the stick does not match SHA256SUMS"; exit 3; }
 FK="${FIELDKIT_HOME:-$HOME/Documents/Scripts/Fieldkit}"
 if [ -d "$FK/.git" ]; then
-  git -C "$FK" fetch "$HERE/fieldkit-agent-link.bundle" "+feat/agent-link:refs/remotes/usb/agent-link"
+  git -C "$FK" fetch "$HERE/fieldkit-agent-link.bundle" "+HEAD:refs/remotes/usb/agent-link"
   WT="$FK-agent-link"
-  if [ -d "$WT" ]; then git -C "$WT" merge --ff-only usb/agent-link; else git -C "$FK" worktree add -b agent-link-usb "$WT" usb/agent-link; fi
+  if [ -d "$WT" ]; then git -C "$WT" merge --ff-only usb/agent-link; else git -C "$FK" worktree add --detach "$WT" usb/agent-link; fi
 else
-  git clone -b feat/agent-link "$HERE/fieldkit-agent-link.bundle" "$FK"
+  git -c advice.detachedHead=false clone "$HERE/fieldkit-agent-link.bundle" "$FK"
   WT="$FK"
 fi
 cd "$WT"
-exec python3 -m fieldkit peers link setup --join "$HERE"
+for PY in python3 python py; do                      # Windows may hold only an empty stand-in under one of the names
+  if "$PY" -c "" 2>/dev/null; then exec "$PY" -m fieldkit peers link setup --join "$HERE"; fi
+done
+echo "LINKSETUP: STOPPED - Python is missing on this computer. Install it from python.org, then start again."
+exit 4
+"""
+
+# The person double-clicks one of these two; both only start setup-linux.sh, so every check stays in one place.
+START_WINDOWS = r"""@echo off
+rem Fieldkit: connects this computer to the first one. Nothing to type. Written by fieldkit peers link setup.
+set "SH=%ProgramFiles%\Git\bin\bash.exe"
+if not exist "%SH%" set "SH=%LocalAppData%\Programs\Git\bin\bash.exe"
+if not exist "%SH%" (
+  echo Git is missing on this computer. Install it from git-scm.com, then double-click this file again.
+  pause
+  exit /b 4
+)
+cd /d "%~dp0"
+"%SH%" setup-linux.sh
+echo.
+echo You can close this window.
+pause
+"""
+START_LINUX = """[Desktop Entry]
+Type=Application
+Name=Connect this computer (Fieldkit)
+Comment=Connects this computer to the first one. Nothing to type.
+Exec=sh -c 'sh "$(dirname "$1")/setup-linux.sh"; echo; echo "You can close this window. Press Enter."; read x' start %k
+Terminal=true
 """
 
 
@@ -217,11 +246,13 @@ def write_usb_kit(dest, bundle_from, pair_file, run=fkproc.run):
     d = Path(dest) / "fieldkit-link"
     d.mkdir(parents=True, exist_ok=True)
     b = d / "fieldkit-agent-link.bundle"
-    r = run(["git", "-C", str(bundle_from), "bundle", "create", str(b), "feat/agent-link"], capture_output=True, text=True)
+    r = run(["git", "-C", str(bundle_from), "bundle", "create", str(b), "HEAD"], capture_output=True, text=True)
     if r.returncode != 0 or not b.is_file():
         raise RuntimeError(f"git bundle failed: {(r.stderr or '').strip()[:200]}")
     shutil.copy2(pair_file, d / Path(pair_file).name)
     (d / "setup-linux.sh").write_bytes(SETUP_SH.encode("utf-8"))           # LF, as sh needs
+    (d / "START-WINDOWS.cmd").write_bytes(START_WINDOWS.replace("\n", "\r\n").encode("utf-8"))      # CRLF, as cmd needs
+    (d / "START-LINUX.desktop").write_bytes(START_LINUX.encode("utf-8"))
     sums = []
     for f in sorted(p for p in d.iterdir() if p.is_file() and p.name != "SHA256SUMS"):
         sums.append(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}")
@@ -326,7 +357,8 @@ def setup(first=False, join=None, usb=None, iface=None, run=fkproc.run, popen=fk
         say(f"STEP 3  key already here: fingerprint {fp}")
     if first and usb:
         pf = next(iter(sorted(link.home().glob("link-pair-*.json"))), None)
-        files = write_usb_kit(usb, Path(__file__).resolve().parents[2], pf, run=run)
+        from ..core.rulesroot import rules_root          # an installed copy holds no git folder: the checkout it came from
+        files = write_usb_kit(usb, rules_root(), pf, run=run)
         say(f"STEP 5  USB kit written to {Path(usb) / 'fieldkit-link'}: {', '.join(files)}")
     if listening(me):
         say(f"STEP 6  already listening on {me}:{link.PORT}")
@@ -346,27 +378,26 @@ def setup(first=False, join=None, usb=None, iface=None, run=fkproc.run, popen=fk
         say(f"STEP 7  hello from {r['host']}: " + ", ".join(a["agent"] for a in r["agents"] if a.get("installed") or a.get("running")))
         return 0, f"LINKED: {socket.gethostname()} ({me}) <-> {r['host']} ({peer}), fingerprint {fp}", \
             "to let the other computer start a Claude session here: fieldkit peers link approve (the owner types yes)"
-    nxt = (f"carry the stick to the other computer and run there: sh <stick>/fieldkit-link/setup-linux.sh"
+    nxt = ("carry the stick to the other computer, open its folder fieldkit-link and double-click START-WINDOWS.cmd or "
+           "START-LINUX.desktop"
            if usb else "run again with --usb <stick folder> to write the kit for the other computer")
     return 0, f"READY: {socket.gethostname()} listens on {me} for {peer}, fingerprint {fp}", nxt
 
 
 def _elevate(script):
-    import importlib.util
-    root = Path(__file__).resolve().parents[2]
-    for kit in (root / "local" / "kits" / "Elevate" / "elevate.py",
-                Path.home() / "Documents" / "Scripts" / "Fieldkit" / "local" / "kits" / "Elevate" / "elevate.py"):
-        if kit.is_file():
-            res = link.home() / "admin"
-            res.mkdir(parents=True, exist_ok=True)
-            stamp = time.strftime("%Y%m%d-%H%M%S")
-            sp, log = res / f"setup-{stamp}.ps1", res / f"setup-{stamp}.log"
-            sp.write_text(script, encoding="utf-8-sig")
-            fkproc.run([sys.executable, str(kit), "run", str(sp), "--log", str(log), "--close"], capture_output=True)
-            w = fkproc.run([sys.executable, str(kit), "wait", str(log), "--marker", "ELEVATE: script finished",
-                                "--timeout", "10"], capture_output=True, text=True)
-            return w.returncode, log.read_text(encoding="utf-8", errors="replace") if log.is_file() else w.stdout
-    return 3, "the elevate kit is not on this computer (local/kits/Elevate)"
+    """The administrator step through the helper Fieldkit ships, in this process: a child whose output is read has no
+    terminal, so the helper would refuse the very person who started the setup."""
+    from fieldkit.kits import elevate
+    res = link.home() / "admin"
+    res.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    sp, log = res / f"setup-{stamp}.ps1", res / f"setup-{stamp}.log"
+    sp.write_text(script, encoding="utf-8-sig")
+    rc = elevate.main(["run", str(sp), "--log", str(log), "--close"])
+    if rc:                                             # nobody was asked, or the answer was No: no log will ever come
+        return rc, "administrator rights were not given, so nothing was changed"
+    ok, text = elevate.wait(log, "ELEVATE: script finished", 10, poll=2.0)
+    return (0, text) if ok else (3, "no answer to the administrator question in 10 minutes")
 
 
 def main(argv):
