@@ -1,0 +1,17 @@
+# The checks before a push fit in a 2 GB laptop: every guard must be CAUGHT.
+#   fieldkit mutate --plan tests/checks_memory_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_hog_churn.py tests/test_takes_back.py tests/test_preflight_audit.py
+- file: fieldkit/hog/churn.py
+  swap: ['        m.top = _Facts(', '        m.path = (p, tree); m.top = _Facts(']
+  why: the syntax tree of a file is dropped once its facts are taken
+- file: fieldkit/hog/churn.py
+  swap: ['            elif not prune_defs and isinstance(node, _IMPORTS):', '            elif False:']
+  why: an import inside a function is still followed
+- file: fieldkit/method/takesback.py
+  swap: ["        yield lines\n", "        import functools\n        yield functools.lru_cache(None)(lines)\n"]
+  why: only the versions of one file are in memory
+- file: fieldkit/method/takesback.py
+  swap: ['            if not head: ', '            if not head and False: ']
+  why: a git that ended is an error, not an empty file
+- file: fieldkit/method/e2esmoke.py
+  swap: [', workers=worker_limit())', ')']
+  why: the smoke runs as wide as the checks around it
