@@ -66,11 +66,14 @@ design:
     - ["Does it load only the modules this run uses?", tool.a-standing-program-loads-its-own-module-only]
     - ["Is its start alone measured, with no system service asked for what the process already knows?", code.the-start-of-a-command-asks-no-service]
     - ["Does it let go of what has ended?", loop.a-list-lets-go-of-the-dead]
+    - ["Is a list of thousands kept as one text, with one line read at a time?", data.a-long-list-is-kept-as-text-not-as-tables]
+    - ["Does each mark leave the file together with the thing it is about?", data.a-mark-goes-with-the-thing-it-is-about]
   processor:
     - ["Is one question asked once for all, never once per folder, row or job?", loop.many-folders-are-asked-about-in-one-question]
     - ["Are the answers kept until the end of the look and shared by its parts?", loop.a-look-keeps-its-answers-like-a-round]
     - ["Does it start nothing when nothing changed?", loop.a-part-with-the-same-input-starts-nothing]
     - ["Is a program started directly, with no shell and no starter in front of it?", hook.a-hook-command-string-starts-a-shell]
+    - ["Does work nobody waits for run quietly, on the slow clock?", loop.work-nobody-waits-for-is-not-heard]
   disk:
     - ["Does it write only what changed?", loop.an-update-writes-only-what-changed]
     - ["Does it borrow a work folder for a short job and leave none behind?", loop.a-short-job-borrows-its-folder]
@@ -3390,6 +3393,11 @@ rules:
     cost: "2026-12-30, found two days before the change of the month: a job that had just ended would be unknown, its row would start again for money, and a change that was sent back would be free to merge. The list grows by about 500 jobs a day."
     do: "Take along what still counts: what runs, what ended in the last two days, and a verdict that still holds something back (tasks._carried). Prove with forty changes in a test that the start does not grow."
     proof: "tests/test_report_files.py"
+  - id: loop.work-nobody-waits-for-is-not-heard
+    dont: "Run background checks side by side at full clock, or lower only their priority and call them polite."
+    cost: "2026-12-30: the checks before each push took 65 to 105 % in Task Manager for 9 seconds, many times an hour; the owner heard the fan. Averages over an hour (2 %) hid it. A low priority changed nothing: 0.41 s against 0.42 s for the same work."
+    do: "Put the work inside `with lowprio.quietly():` (core/lowprio.py). It sets the slow clock and hands the word to each Fieldkit program started inside, because Windows does not pass the slow clock to a child. Let a time limit end only a program that stands still. Read Task Manager's own number each second (`typeperf` on `% Processor Utility`), never an average alone."
+    proof: "tests/test_quiet_checks_before_a_push.py"
   - id: data.a-mark-goes-with-the-thing-it-is-about
     dont: "Write a done mark, a seen mark or a job note into a state file with nothing that ever takes it out."
     cost: "2026-12-30: the keeper's state held 6,611 marks and 2,953 job notes from three weeks, 1.6 MB; every round read, held and wrote all of them, about 8 MB of memory. One field alone repeated the same sentence for 87,000 characters."

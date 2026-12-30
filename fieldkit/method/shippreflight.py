@@ -5,7 +5,7 @@
 
 The gates are data: fieldkit/method/preflight.yaml (a command or a function each, the files that wake it, the exact
 fix). Only the gates whose files changed against origin/BASE run (--all: every gate), in parallel, each with its own
-timeout. `fieldkit ship push` runs this first and refuses the push, naming the gate and its fix (exit 3).
+timeout, on the slow clock of the processor so nobody hears them (FIELDKIT_LOWPRIO=0: full speed, for a person who waits). `fieldkit ship push` runs this first and refuses the push, naming the gate and its fix (exit 3).
 Not the test suite: tests run once, in CI. A gate that cannot start (a missing module) is reported as a failure of
 that gate, never skipped silently.
 """
@@ -21,6 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from fieldkit import proc as fkproc
+from fieldkit.core.lowprio import quietly
 
 SPEC = Path(__file__).resolve().parent / "preflight.yaml"
 WORKERS = 4
@@ -88,6 +89,15 @@ def read_changed(path, whole=()):
     return None if names & set(whole) else names
 
 
+def product_files(root, only=None):
+    """-> Fieldkit's own Python files under root that a gate reads: every one, or (only: what read_changed gave) those
+    of the change that still exist."""
+    root = Path(root)
+    if only is None:
+        return [p for p in sorted((root / "fieldkit").rglob("*.py")) if "__pycache__" not in p.parts]
+    return [root / r for r in sorted(only) if r.startswith("fieldkit/") and r.endswith(".py") and (root / r).is_file()]
+
+
 def _run_cmd(gate, repo, run, changed=None):
     t0 = time.monotonic()
     try:
@@ -96,10 +106,11 @@ def _run_cmd(gate, repo, run, changed=None):
             argv += [gate["changed_arg"], changed]
         t = gate.get("timeout", 60)
         try:
-            r = run(argv, cwd=str(repo), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=t)
+            r = run(argv, cwd=str(repo), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=t,
+                    moving=True)                      # on the slow clock a check takes longer: only one that stands still ends
         except subprocess.TimeoutExpired:             # G19.300: slow is not failed; refuse only on a second timeout
             r = run(argv, cwd=str(repo), capture_output=True, text=True, encoding="utf-8", errors="replace",
-                    timeout=min(2 * t, 600))
+                    timeout=min(2 * t, 600), moving=True)
         ok, said = r.returncode == 0, ((r.stdout or "") + (r.stderr or "")).strip()
     except Exception as e:  # noqa: BLE001 - a gate that cannot run is a failed gate
         ok, said = False, f"{type(e).__name__}: {e}"
@@ -127,7 +138,7 @@ def _run_fn(gate, repo, run=fkproc.run):
         mod, _, name = gate["fn"].partition(":")
         if mod.startswith("fieldkit.") and not _own_tree(repo):     # judge the branch's code, not the install's
             r = run([sys.executable, "-c", _CHILD, gate["fn"]], cwd=str(repo), capture_output=True, text=True,
-                    encoding="utf-8", errors="replace", timeout=gate.get("timeout", 60) * 4)
+                    encoding="utf-8", errors="replace", timeout=gate.get("timeout", 60) * 4, moving=True)
             ok, said = r.returncode == 0, ((r.stdout or "") + (r.stderr or "")).strip()
         else:
             finding = getattr(importlib.import_module(mod), name)(Path(repo))
@@ -188,7 +199,7 @@ def preflight(repo=".", base="main", everything=False, gates=None, files=None, r
         ok = ok or bool(g.get("advisory"))               # G18.130: a gate that only warns cannot refuse by being slow
         return {"id": g["id"], "what": g.get("what", ""), "ok": ok, "secs": secs, "said": said, "fix": g["fix"]}
     try:
-        with ThreadPoolExecutor(max_workers=worker_limit()) as ex:
+        with quietly(), ThreadPoolExecutor(max_workers=worker_limit()) as ex:
             ran = list(ex.map(one, todo))
     finally:
         if listed:

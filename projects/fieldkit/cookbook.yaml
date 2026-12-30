@@ -203,7 +203,9 @@ procedures:
       - {id: W2p, does: "When a list starts a new file each month, check what the new file takes along: what runs, what has just ended, and what a verdict still holds back.",
          run: "fieldkit lessons dont month", check: "fieldkit task status", systems: [linux, windows, macos], next: W2k, enforced_by: [ci:test_report_files.py]}
       - {id: W2k, does: "When one git question is asked a hundred times, find the loop that asks it of each folder and ask the repository once for all folders, then compare the number of programs and the findings before and after.",
-         run: "fieldkit who storm --minutes 15", check: "fieldkit who storm --minutes 15", systems: [linux, windows, macos], next: W2r, enforced_by: [ci:test_permanence.py]}
+         run: "fieldkit who storm --minutes 15", check: "fieldkit who storm --minutes 15", systems: [linux, windows, macos], next: W2t, enforced_by: [ci:test_permanence.py]}
+      - {id: W2t, does: "When the fan is heard but the average is low, read the processor each second during one push, and run the work that peaks and that nobody waits for on the slow clock.",
+         run: "fieldkit lessons dont loop", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: W2r, enforced_by: [ci:test_quiet_checks_before_a_push.py]}
       - {id: W2r, does: "When a kept list has thousands of finished things, keep it as one text with a line for each and let a question find its line, and write the file only when a line changed.",
          run: "fieldkit lessons dont list", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W2l, enforced_by: [ci:test_prmirror.py]}
       - {id: W2l, does: "When the memory rises at a question to GitHub, compare the fields the program reads with the fields it downloads and ask only for the ones it reads, then check that both answers are the same.",

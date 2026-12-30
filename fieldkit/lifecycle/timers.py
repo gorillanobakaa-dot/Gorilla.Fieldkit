@@ -63,12 +63,14 @@ def _tree(src):
         return ast.parse("")
 
 
-def scan(root=None):
+def scan(root=None, only=None):
     """-> {"path:function": [clock words]} for each function that stops something and (for a plain kill call) reads a
-    clock; a stopping VERB is listed whether or not it reads one (pure)."""
+    clock; a stopping VERB is listed whether or not it reads one (pure).
+    only: the files a push changed (shippreflight.read_changed); None reads every file."""
+    from ..method.shippreflight import product_files
     root = Path(root or ROOT / "fieldkit")
     out = {}
-    for f in sorted(root.rglob("*.py")):
+    for f in (sorted(root.rglob("*.py")) if only is None else product_files(root.parent, only)):
         src = f.read_text(encoding="utf-8", errors="ignore")
         tree = _tree(src)
         lines = src.splitlines()
@@ -92,8 +94,8 @@ def load(path=None):
     return data.get("timers") or []
 
 
-def check(root=None, inventory=None):
-    """-> [finding text]. Empty = pass."""
+def check(root=None, inventory=None, only=None):
+    """-> [finding text]. Empty = pass. only: read these files' code; the inventory is always read whole."""
     rows = load(inventory)
     where = {}
     for r in rows:
@@ -112,7 +114,7 @@ def check(root=None, inventory=None):
         for k in ("acts_on", "trigger"):
             if not str(r.get(k) or "").strip():
                 out.append(f"{w}: {k} is empty")
-    for w in scan(root):
+    for w in scan(root, only):
         if w not in where:
             out.append(f"{w}: stops, cancels or ends something AND reads a clock, but is not in "
                        "fieldkit/lifecycle/timers.yaml. Act on PROOF (process gone, failure recorded), or add a row "
@@ -164,13 +166,21 @@ def stale_doc(doc=None):
     return [f"docs/{p.name} is not what the inventory writes: run `fieldkit timers write`"]
 
 
+#: a change to one of these judges every file again: the gate's own program and its inventory
+WHOLE = ("fieldkit/lifecycle/timers.py", "fieldkit/lifecycle/timers.yaml")
+
+
 def main(argv=None):
     a = list(sys.argv[1:] if argv is None else argv)
     as_json = "--json" in a
     a = [x for x in a if x != "--json"]
     verb = a[0] if a else "show"
     if verb == "check":
-        f = check() + stale_doc()
+        only = None
+        if "--changed" in a[:-1]:                          # the push gate: read the files this push changed
+            from ..method.shippreflight import read_changed
+            only = read_changed(a[a.index("--changed") + 1], WHOLE)
+        f = check(only=only) + stale_doc()
         print(json.dumps({"findings": f}) if as_json else "\n".join(f) or "PASS: every stop that reads a clock acts on proof, a run-time limit, a symptom or only reports")
         if f:
             print("NEXT: fieldkit timers   (the inventory); fix the code to act on proof, then add the row")
@@ -189,7 +199,7 @@ def main(argv=None):
             print(", ".join(f"{b} {c}" for b, c in n.items() if c), f"({len(rows)} places)")
             print(table(rows))
         return 0
-    usage = "usage: fieldkit timers [show|check|write] [--json]"
+    usage = "usage: fieldkit timers [show|check [--changed LIST]|write] [--json]"
     if verb in ("-h", "--help", "help"):
         print(usage)
         return 0
