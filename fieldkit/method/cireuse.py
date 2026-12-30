@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import tempfile
 import time
@@ -24,6 +25,7 @@ NORMAL = ("sources changed", "every passed file changed since that head")     # 
 STREAK = 3                          # runs in a row
 WINDOW = 10                         # newest runs read
 SIGNATURE = "ci-reuse-stays-zero"
+REASONS = 5        # not measured: the most common ones name the cause
 
 
 def _gh(args, runner=None):
@@ -45,15 +47,28 @@ def slug_of(path="."):
     return m.group(1) if m else ""
 
 
+def _reasons(recs):
+    """Each reason once with its files summed. The shards of one run said the same sentence with other numbers, 46 times
+    over: one run kept 87,000 characters in the keeper's state (2026-12-30)."""
+    n = {}
+    for r in recs:
+        for part in filter(None, str(r.get("reason") or "").split("; ")):
+            text, _, count = part.rpartition(": ")
+            text, count = (text, int(count)) if text and count.isdigit() else (part, 0)
+            text = re.sub(r" \(\d+ of \d+ covered by the change map\)", "", text)
+            n[text] = n.get(text, 0) + count
+    first = sorted(n.items(), key=lambda x: (not x[0].startswith(NORMAL), -x[1], x[0]))    # a normal one is never cut away
+    return "; ".join(f"{t}: {c}" if c else t for t, c in first[:REASONS])
+
+
 def summarize(records):
     """-> one dict for a run from its shards' reuse.json records (a record that is not a dict is ignored)."""
     recs = [r for r in records if isinstance(r, dict)]
-    reasons = sorted({str(r.get("reason")) for r in recs if r.get("reason")})
     return {"shards": len(recs), "ran": sum(int(r.get("ran") or 0) for r in recs),
             "reused": sum(int(r.get("reused") or 0) for r in recs),
             "files_reused": sum(int(r.get("files_reused") or 0) for r in recs),
             "files_run": sum(int(r.get("files_run") or 0) for r in recs),
-            "saved_s": sum(int(r.get("saved_s") or 0) for r in recs), "reason": "; ".join(reasons)}
+            "saved_s": sum(int(r.get("saved_s") or 0) for r in recs), "reason": _reasons(recs)}
 
 
 def line(s):

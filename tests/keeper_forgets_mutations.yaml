@@ -1,0 +1,13 @@
+# fieldkit mutate --plan tests/keeper_forgets_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_keeper_forgets.py
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        forget.ended(st, led, prs, now, unread=(gh_err, cut))", "        pass"]
+  why: the state file keeps a mark for each thing that ever ended and every round reads all of them
+- file: fieldkit/lifecycle/forget.py
+  swap: ["heads = None if any(unread) else", "heads ="]
+  why: one failed look at GitHub drops every mark and each red commit is judged and repaired again, for money
+- file: fieldkit/lifecycle/forget.py
+  swap: ["return bool(led) and job[0] not in led", "return job[0] not in led"]
+  why: an unreadable job list drops every mark and each dead job starts again, for money
+- file: fieldkit/lifecycle/forget.py
+  swap: ["and _older(value, HEAD_DAYS, now)", ""]
+  why: a commit GitHub left out of one answer is judged a second time
