@@ -178,3 +178,24 @@ def test_with_no_ready_folder_or_no_room_the_folder_is_made_and_removed_as_befor
     assert keeper.flip_pr(runner(calls), FILES, ["G1"], STAMP, root=tmp_path, shelf=Shelf(has=False, room=False))[0]
     assert [c[2] for c in calls if c[:2] == ("git", "worktree")] == ["add", "remove"]
     assert not (tmp_path / ("plan-flip-" + STAMP)).exists()
+
+
+def test_a_row_of_a_closed_plan_never_gets_a_job_from_an_old_table(tmp_path, monkeypatch):
+    """2026-12-30 14:18: 18 jobs in 7 minutes on rows closed weeks ago; an old plan stood first in the Zero anchor."""
+    from fieldkit.lifecycle import keeper, slotfill
+    rows, shut = tmp_path / "docs/plan/rows", tmp_path / "docs/plan/closed/2026-12/rows"
+    rows.mkdir(parents=True)
+    shut.mkdir(parents=True)
+    (shut / "G6.2.md").write_text("---\nstate: DONE\n---\nold\n", encoding="utf-8")
+    (shut / "G6.3.md").write_text("---\nstate: carried\n---\nold\n", encoding="utf-8")
+    (rows / "G6.3.md").write_text("---\nstate: OPEN\n---\nlives on\n", encoding="utf-8")
+    table = tmp_path / "old-plan.md"
+    table.write_text("| Row | What | Status |\n|---|---|---|\n| G6.2 | a | TODO |\n| G6.3 | b | TODO |\n| G6.4 | c | TODO |\n",
+                     encoding="utf-8")
+    monkeypatch.setattr(slotfill, "git_main_text", lambda *a: None)
+    monkeypatch.setattr(slotfill, "main_file_rows", lambda *a: None)
+    env = keeper.Ports.__new__(keeper.Ports)
+    env.repo = tmp_path
+    env.plan_files, env.fetch_main = lambda: (str(table), ""), lambda: None
+    got = {r["row"] for r in env.plan_rows()}
+    assert "G6.2" not in got and {"G6.3", "G6.4"} <= got

@@ -6,3 +6,9 @@
   - 'rec.update(closed=ctx["now"])     # a kept'
   why: the keeper closes the same row again in every round and calls it missing from the plan
   tests: [tests/test_plan_flip_ships.py::test_a_row_closed_by_its_merged_request_is_closed_once]
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - 'return [r for r in table if r["row"] not in held]'
+  - 'return list(table)'
+  why: an old plan table gives jobs for rows a closed plan holds
+  tests: [tests/test_plan_flip_ships.py::test_a_row_of_a_closed_plan_never_gets_a_job_from_an_old_table]
