@@ -119,6 +119,11 @@ rules:
     cost: "2026-12-30, owner's laptop: each automatic plan change wrote 6,619 files, changed one line and deleted them all: 4.0 processor-seconds and 13.4 s, ten times in two hours, and worse on an old spinning disk. Each of its three built-in checks read the 630 KB card list of main three times: 0.39 processor-seconds and 41 MB for a change that never touched it."
     do: "Take a folder with spares.Shelf(repo).take(path) and return it with .back(path): 1.1 processor-seconds and 2.6 s. In a check ask integration.core.Repo.untouched(ref, file) first: 0.02 processor-seconds and 20 MB."
     proof: tests/test_spares.py
+  - id: loop.a-check-removes-the-output-it-read
+    dont: "Take a new output folder in a check that runs by itself and end without removing it."
+    cost: "2026-12-30, owner's laptop: two checks of every push left one folder each: 7,509 folders with 60,000 files in a week. Their owner was a session that never ends, so no cleanup could call them old."
+    do: "Read the answers, then many.read_out(report); after a failure the output stays, to be read. Count what lies in the scratch folder by the first word of its name: a name with thousands is a check that never tidies."
+    proof: tests/test_many.py
   - id: loop.an-update-writes-only-what-changed
     dont: "Build and compile a whole package again because a few of its files changed."
     cost: "2026-12-30, owner's laptop: after each merge pip built, wrote and compiled all 2,289 files of the installed copy: about 90 of the 127 processor-seconds of such a keeper round, 5 to 29 times a day, and minutes each time on an old disk."
