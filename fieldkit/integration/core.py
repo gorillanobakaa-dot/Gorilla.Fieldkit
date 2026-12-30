@@ -4,6 +4,7 @@ calls (git is the only program it may start, and only for --changed)."""
 import json
 import re
 import subprocess
+import yaml
 from fieldkit import proc as fkproc
 from pathlib import Path
 

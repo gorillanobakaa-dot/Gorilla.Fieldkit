@@ -179,6 +179,7 @@ groups:
       - front.py
       - gaps/roadblock.py
       - ghpace.py
+      - ghrepo.py
       - hung.py
       - once.py
       - ideas.py

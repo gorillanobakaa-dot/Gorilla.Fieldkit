@@ -20,3 +20,18 @@
   - 'if not real:'
   - 'if real:'
   why: a dry or test push starts a real run at GitHub and a real push starts none
+- file: fieldkit/method/proofpush.py
+  swap:
+  - ', *touched_lists(repo, base, run)})'
+  - '})'
+  why: an edited function's old proof rows are not run and one that no test catches any more merges
+- file: fieldkit/method/proofpush.py
+  swap:
+  - 'and any(a <= d.end_lineno and b >= d.lineno for a, b in spans)]'
+  - ']'
+  why: every list of an edited file runs, not the lists of the edited function
+- file: fieldkit/method/proofpush.py
+  swap:
+  - '(a, a + max(int(m[2] or 1), 1) - 1)'
+  - '(a, a + int(m[2] or 1) - 1)'
+  why: a line taken out of a function is no edit and its rows are not run
