@@ -61,7 +61,7 @@ def test_eighty_rows_start_under_a_hundred_programs_with_the_real_ports(monkeypa
             return {}
 
     ports = keeper.Ports()
-    monkeypatch.setattr(ports, "newest_prs", lambda: [{"number": n, "state": "OPEN"} for n in range(1, 81)], raising=False)
+    monkeypatch.setattr(ports, "pr_states", lambda: {n: "OPEN" for n in range(1, 81)}, raising=False)
     monkeypatch.setattr(ports, "gh", lambda: G(), raising=False)
     slotfill.round_begin()
     try:

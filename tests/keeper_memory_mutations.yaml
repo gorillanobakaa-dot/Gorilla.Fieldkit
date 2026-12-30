@@ -20,7 +20,7 @@
   why: every round loads modules nobody needs
   tests: [tests/test_cut_check_list.py::test_the_module_for_run_jobs_is_loaded_only_when_one_waits]
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["if self._known_of != (id(rows), self._newest_whole):", "if True:"]
+  swap: ["return jobtruth.lookup(t, self.newest_prs())", "return jobtruth.lookup(t, {r['url']: r for r in self.newest_prs().rows()})"]
   why: each job of a round builds its own table of every pull request
   tests: [tests/test_keeper_round_cost.py::test_forty_jobs_are_answered_by_one_list]
 - file: fieldkit/core/sync.py

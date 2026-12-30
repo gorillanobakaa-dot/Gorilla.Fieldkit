@@ -7,13 +7,13 @@
   why: a cut page of changes is taken for all of them and a merged request stays open in the copy for ever
 - file: fieldkit/lifecycle/prmirror.py
   swap:
-  - 'old.get("since") if old.get("whole") else ""'
-  - 'old.get("since")'
+  - 'old.since() if old.whole else ""'
+  - 'old.since()'
   why: a copy that lost rows is brought up to date and counted on as if it held every request
 - file: fieldkit/lifecycle/prmirror.py
   swap:
-  - '    if whole:'
-  - '    if True:'
+  - 'return {"repo": self.slug} if self.whole else default'
+  - 'return {"repo": self.slug}'
   why: a branch whose request fell out of the copy is answered with none, and its job is read as unsent
 - file: fieldkit/lifecycle/jobtruth.py
   swap:
@@ -25,3 +25,23 @@
   - '    if (known.get("whole:") or {}).get("repo") == repo:'
   - '    if False:'
   why: every finished job with no request is asked about alone in every round again (18 questions a round)
+- file: fieldkit/lifecycle/prmirror.py
+  swap:
+  - '    if (new.text, new.whole) != (old.text, old.whole):'
+  - '    if True:'
+  why: the whole copy is written again in every round though nothing changed (1.4 MB, 2026-12-30)
+- file: fieldkit/lifecycle/prmirror.py
+  swap:
+  - 'out += [row] if row["headRefName"] == branch else []'
+  - 'out += [row]'
+  why: a request whose BASE has the name of the branch is taken for the request of that branch
+- file: fieldkit/lifecycle/prmirror.py
+  swap:
+  - 'if repo == self.slug else -1'
+  - 'if True else -1'
+  why: a branch of the same name in another repository is answered with this repository's request
+- file: fieldkit/lifecycle/prmirror.py
+  swap:
+  - '            if i >= 0:'
+  - '            if False:'
+  why: a merged request keeps its old line and is read as open for ever

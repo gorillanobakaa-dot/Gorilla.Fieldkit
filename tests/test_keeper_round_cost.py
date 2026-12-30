@@ -240,7 +240,8 @@ class _ListGh:
             return [r for r in self.runs if r["status"] == a[a.index("--status") + 1]]
         checks = [{"name": f"test ({x}-latest)", "status": "COMPLETED", "conclusion": "SUCCESS"} for x in ("ubuntu", "windows")]
         return [{"number": i, "state": "OPEN", "url": f"https://github.com/o/r/pull/{i}", "headRefName": f"b{i}",
-                 "headRefOid": f"h{i}", "statusCheckRollup": checks} for i in range(self.n)]
+                 "headRefOid": f"h{i}", "statusCheckRollup": checks, "updatedAt": "2026-12-28T10:00:00Z",
+                 "baseRefName": "main", "isCrossRepository": False} for i in range(self.n)]
 
     def ci_state(self, sha):
         self.asked.append(("alone", sha))
@@ -280,23 +281,23 @@ def test_a_list_that_fails_or_is_cut_proves_no_green_and_few_requests_are_asked_
 def test_forty_jobs_are_answered_by_one_list(monkeypatch, tmp_path):
     """2026-12-24: 61 programs of one round asked about jobs whose request had been closed days ago."""
     from fieldkit.lifecycle import jobtruth, prmirror
-    monkeypatch.setattr(prmirror, "path", lambda: tmp_path / "pr-mirror.json")
+    monkeypatch.setattr(prmirror, "path", lambda: tmp_path / "pr-lines.json")
     p, g = _list_ports(monkeypatch, 40)
-    alone, tables, real = [], [], prmirror.known
-    monkeypatch.setattr(prmirror, "known", lambda *a: tables.append(1) or real(*a))
+    alone, tables = [], []
+    monkeypatch.setattr(prmirror.Copy, "rows", lambda self: tables.append(1) or [])
     monkeypatch.setattr(jobtruth, "_gh", lambda argv: alone.append(argv) or [])
     brief = tmp_path / "b.md"
     brief.write_text("https://github.com/o/r\n", encoding="utf-8")
     jobs = [{"id": f"T{i}", "brief": str(brief), "branch": f"b{i}", "pr": f"https://github.com/o/r/pull/{i}"} for i in range(40)]
     assert [[x["number"] for x in p.truth_lookup(t)] for t in jobs] == [[i] for i in range(40)]
     assert len(g.asked) == 1 and alone == []
-    assert len(tables) == 1, "one table of 4,700 rows serves every job of the round (2026-12-30: one for each job)"
+    assert not tables, "a job finds its line in the text; no table of 4,700 rows is built for it (2026-12-30)"
     # 2026-12-28: the list is the whole repository, so a branch not in it has no request and nobody is asked
     assert p.truth_lookup({"id": "T", "brief": str(brief), "branch": "older"}) == [] and alone == []
     other = tmp_path / "c.md"
     other.write_text("https://github.com/o/other\n", encoding="utf-8")
     assert p.truth_lookup({"id": "T", "brief": str(other), "branch": "b1"}) == [] and len(alone) == 1      # another repository
-    p._newest_whole = False                                # a copy that lost its oldest rows: the branch is asked alone
+    p.newest_prs().whole = False                                # a copy that lost its oldest rows: the branch is asked alone
     assert p.truth_lookup({"id": "T", "brief": str(brief), "branch": "older"}) == [] and len(alone) == 2
 
 
@@ -328,6 +329,16 @@ def _opened(monkeypatch):
         return real(self, *a, **k)
     monkeypatch.setattr(Path, "read_text", read)
     return names
+
+
+def test_a_table_of_requests_answers_only_for_the_asked_repository(monkeypatch, tmp_path):
+    """A caller with a plain table (not the kept copy): the same branch name in another repository is another request."""
+    from fieldkit.lifecycle import jobtruth
+    monkeypatch.setattr(jobtruth, "_gh", lambda argv: [])
+    brief = tmp_path / "b.md"
+    brief.write_text("https://github.com/o/r\n", encoding="utf-8")
+    row = {"number": 7, "state": "OPEN", "url": "https://github.com/o/other/pull/7", "headRefName": "b1"}
+    assert jobtruth.lookup({"id": "T", "brief": str(brief), "branch": "b1"}, {row["url"]: row}) == []
 
 
 def test_a_row_file_is_read_again_only_when_it_changed(tmp_path, monkeypatch):
