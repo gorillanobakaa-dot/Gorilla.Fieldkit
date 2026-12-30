@@ -135,8 +135,9 @@ def _age_h(at, now):
 
 # ---- sources -------------------------------------------------------------------------------------------------------
 def log_tail(path, n=3):
+    from ..core import filecache
     try:
-        lines = [l.rstrip() for l in Path(path).read_text(encoding="utf-8", errors="replace").splitlines() if l.strip()]
+        lines = [l.rstrip() for l in filecache.tail_text(path, 1 << 16).splitlines() if l.strip()]      # a job log can be 100 MB
     except (OSError, TypeError, ValueError):
         return []
     return [l[:160] for l in lines[-n:]]
@@ -306,7 +307,8 @@ def tidy(repo=None):
 def progress(root=None):
     """The plan's own numbers, read by plan_progress (no new data source): % done overall and per kind of row."""
     from .. import plan_progress
-    return plan_progress.percent_lines(plan_progress.report(root))
+    return plan_progress.percent_lines(plan_progress.report(root, every=None))
+
 
 def github(now=None):
     """GitHub in one line from `fieldkit gh` (30 s cache, read-only): the verdict and the runner counts."""

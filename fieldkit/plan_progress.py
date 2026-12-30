@@ -329,17 +329,19 @@ def _one_list(root, last):
 
 
 def report(root=None, plan=PLAN, since=None, every="day", now=None, run=fkproc.run):
+    """every=None: the numbers without the table. Only the table needs each old version of the plan: 79 MB for the one
+    line of a status report, inside the keeper (2026-12-30)."""
     root = Path(root or ROOT)
     now = time.time() if now is None else now
-    samples = history(root, plan, run)
-    samples[-1] = _one_list(root, samples[-1])
     start = parse_since(since, now) if since else None
+    samples = history(root, plan, run, None if every else now - DAY if start is None else start)
+    samples[-1] = _one_list(root, samples[-1])
     original = len(samples[0][2])
     c = counts(samples[-1][2], samples[0][2])
     w = window(samples, now - DAY if start is None else start, now)
     return {"plan": plan, "started": _utc(samples[0][0]), "started_rows": original,
             "started_done": counts(samples[0][2], samples[0][2])["done"], "now": c, "window": w,
-            "stages": by_stage(samples[-1][2]), "table": table(samples, every, start),
+            "stages": by_stage(samples[-1][2]), "table": table(samples, every, start) if every else [],
             "commit": samples[-1][1][:8], "line": one_line(c, original, w)}
 
 
