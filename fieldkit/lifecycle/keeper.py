@@ -650,10 +650,16 @@ class Ports(HookPorts):
 
     def _whole_rollups(self, g, rows):
         """G19.479: a list answer of CUT checks is a cut answer; read that one pull request whole (`gh pr view`).
-        G19.508: a settled whole answer is kept by head (13 `gh pr view` a round came from here), the newest WHOLE_KEEP."""
+        G19.508: a settled whole answer is kept by head (13 `gh pr view` a round came from here), the newest WHOLE_KEEP.
+        2026-12-30: the file of 4.5 MB was read at every look, with no pull request open. It is read only for a cut answer,
+        and holds only heads that are still open."""
+        cut = [r for r in rows if len(r.get("statusCheckRollup") or ()) >= Ports.CUT]
+        if not cut:
+            return
         kept = Ports._kept_whole()
-        before = list(kept)
-        for r in (r for r in rows if len(r.get("statusCheckRollup") or ()) >= Ports.CUT):
+        before, still = list(kept), {str(r.get("headRefOid") or "") for r in rows}
+        kept = {oid: checks for oid, checks in kept.items() if oid in still}
+        for r in cut:
             oid = str(r.get("headRefOid") or "")
             r["statusCheckRollup"] = kept.pop(oid, None) or Ports._read_whole(None, g, r)
             if oid and Ports._settled(r["statusCheckRollup"]):
@@ -4313,8 +4319,9 @@ def journal(p, actions, now=None):
 
 
 def last_actions(n=10):
+    from ..core import filecache
     try:
-        lines = (state_dir() / "keeper.jsonl").read_text(encoding="utf-8").splitlines()[-n:]
+        lines = filecache.tail_lines(state_dir() / "keeper.jsonl", n)
     except OSError:
         return []
     return [json.loads(x) for x in lines if x.strip().startswith("{")]

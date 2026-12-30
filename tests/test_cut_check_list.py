@@ -70,3 +70,40 @@ def test_an_unsettled_cut_list_is_read_whole_once_a_round(tmp_path):
     finally:
         slotfill.round_end()
     assert len(g.asked) == 1
+
+
+def test_the_kept_answers_are_read_only_for_a_cut_list_and_hold_only_open_heads(tmp_path, monkeypatch):
+    """2026-12-30: 4.5 MB of answers about merged pull requests was read at every look, with none open."""
+    import json
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path / "k"))
+    done = [{"name": "x", "status": "COMPLETED", "conclusion": "SUCCESS"}] * 150
+
+    def rows(oid, n):
+        return [{"number": 1, "headRefOid": oid, "statusCheckRollup": [{"name": "x"}] * n}]
+    p, reads, real = keeper.Ports(tmp_path), [], keeper.Ports._kept_whole
+    monkeypatch.setattr(keeper.Ports, "_kept_whole", staticmethod(lambda: reads.append(1) or real()))
+    p._whole_rollups(FakeGH(done), rows("merged", keeper.Ports.CUT))
+    p._whole_rollups(FakeGH(done), rows("open", 3))
+    p._whole_rollups(FakeGH(done), [])
+    assert len(reads) == 1, "no cut list, no read"
+    p._whole_rollups(FakeGH(done), rows("open", keeper.Ports.CUT))
+    kept = json.loads((keeper.state_dir() / "rollups-whole.json").read_text(encoding="utf-8"))
+    assert list(kept) == ["open"], "a head that is no longer open is not kept"
+
+
+def test_the_end_of_the_diary_is_read_without_the_rest(tmp_path, monkeypatch):
+    """2026-12-30: the whole diary, 7.3 MB, was held in memory for its last 400 lines at every round."""
+    import tracemalloc
+
+    from fieldkit.cookbook import watch
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
+    diary = keeper.state_dir() / "keeper.jsonl"
+    diary.write_text("".join('{"rule": "a", "what": "%06d %s"}\n' % (i, "x" * 200) for i in range(20000)), encoding="utf-8")
+    for read in (lambda: watch.tail(diary, 5), lambda: keeper.last_actions(5)):
+        tracemalloc.start()
+        got = read()
+        peak = tracemalloc.get_traced_memory()[1]
+        tracemalloc.stop()
+        assert len(got) == 5 and "019999" in str(got[-1])
+        assert peak < diary.stat().st_size / 4, f"{peak} bytes held for five lines"
+    assert watch.tail(tmp_path / "none.jsonl") == []
