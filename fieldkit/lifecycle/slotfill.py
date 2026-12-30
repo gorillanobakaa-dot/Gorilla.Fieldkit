@@ -1314,9 +1314,9 @@ def only_outside(c):
 
 
 def _door(said, r, m, now):
-    """-> the reason the rule wrote down for a row, else the day or release its own file names, else ''. A file that says
+    """-> the day or release a row's own file names, else the reason the rule wrote down for it, else ''. A file that says
     `waits: release` is read before the tries: a finished row that waits is not one that failed (2026-12-30)."""
-    word = said.get(r["row"]) or waits_date(r, now)
+    word = waits_date(r, now) or said.get(r["row"])       # the file first: an old note hid it
     return _said_word(word, m) if word else ""
 
 

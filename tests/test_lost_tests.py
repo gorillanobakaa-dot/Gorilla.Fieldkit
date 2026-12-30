@@ -50,6 +50,13 @@ def test_a_test_main_added_and_the_merge_dropped_is_named(repo):
 def test_a_clean_merge_and_a_moved_test_pass(repo):
     merge(repo, A + B)
     assert losttests.gate(repo) is None
+    git(repo, "reset", "-q", "--hard", "HEAD^1")
+    git(repo, "merge", "-q", "--no-commit", "--no-ff", "main")
+    (repo / "tests" / "test_x.py").write_text(A, encoding="utf-8")
+    put(repo, C + B, "join main and move test_b", "tests/test_y.py")
+    assert losttests.gate(repo) is None, "moved in the merge itself"
+    git(repo, "reset", "-q", "--hard", "HEAD^1")
+    merge(repo, A + B)
     put(repo, A, "out")
     put(repo, C + B, "moved", "tests/test_y.py")
     assert losttests.gate(repo) is None

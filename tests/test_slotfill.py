@@ -1761,6 +1761,8 @@ def test_the_idle_alarm_is_quiet_when_every_row_waits_behind_a_door_of_its_own()
     assert "tries" not in msg and "public release" in msg and "2099-12-31" in msg, msg
     assert f"1 {slotfill.WAITS_MERGE}" in msg and "4719" not in msg
     assert slotfill.only_outside(st["idle_counts"])
+    st["slot_waits"]["A1"] = slotfill.WAITS_BLOCKED                 # 12:17: an old note hid the release its file names
+    assert "blocked" not in slotfill.idle_reasons(P(), st, {"led": {}, "now": NOW}) and slotfill.only_outside(st["idle_counts"])
     rows.append({"row": "A5", "state": "PARTLY", "what": "x"})     # one row nobody can explain: the alarm rings
     slotfill.idle_reasons(P(), st, {"led": {}, "now": NOW})
     assert not slotfill.only_outside(st["idle_counts"])

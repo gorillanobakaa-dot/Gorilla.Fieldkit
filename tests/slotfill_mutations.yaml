@@ -143,3 +143,6 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ['    word = said.get(r["row"]) or waits_date(r, now)', '    word = said.get(r["row"])']
   why: a finished row that waits for the release is counted as one that failed every try
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['word = waits_date(r, now) or said.get(r["row"])', 'word = said.get(r["row"]) or waits_date(r, now)']
+  why: an old "blocked" note hides the release a row's own file names, and the idle alarm rings for nothing
