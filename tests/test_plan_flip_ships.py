@@ -115,7 +115,7 @@ def test_a_row_closed_by_its_merged_request_is_closed_once(tmp_path):
     closed the row again in every round, 180 times, each with a false alarm that the row is in no plan."""
     slotfill, p, st, ctx, _ = flip_ports(tmp_path, "ROWS: X1=done")
     st["rows"]["X1"].update(closed=1, kind="nopr")
-    assert [a["key"] for a in slotfill.rule_plan_flip(p, {}, st, ctx)] == ["row:X1"]
+    assert [a["key"] for a in slotfill.rule_plan_flip(p, {}, st, ctx)] == ["row:X1", "ship:X1"]
     assert not slotfill.rule_plan_flip(p, {}, st, dict(ctx, now=2)), "the next round has nothing to say"
 
 
