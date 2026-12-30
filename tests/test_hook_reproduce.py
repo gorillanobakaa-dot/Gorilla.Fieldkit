@@ -162,10 +162,11 @@ def test_a_privacy_refusal_scans_once_and_prints_that_result(tmp_path):
     r, env = _repo(tmp_path, "def test_ok():\n    pass\n")
     import sys
     log = tmp_path / "scans.log"
-    w = tmp_path / "bin" / "python3"   # the hook tries python3 first
-    w.write_text(f'#!/bin/sh\ncase "$*" in *"hookrun tail"*|*"privacy scan"*) echo x >> "{log.as_posix()}";; esac\nexec "{sys.executable}" "$@"\n',
-                 encoding="utf-8")
-    w.chmod(0o755)
+    for name in ("python", "python3"):   # the hook tries python first on Windows, python3 elsewhere: both count
+        w = tmp_path / "bin" / name
+        w.write_text(f'#!/bin/sh\ncase "$*" in *"hookrun tail"*|*"privacy scan"*) echo x >> "{log.as_posix()}";; esac\nexec "{sys.executable}" "$@"\n',
+                     encoding="utf-8")
+        w.chmod(0o755)
     (r / "leak.txt").write_text("C:" + "/Users/" + "realperson/Documents/x\n", encoding="utf-8")
     subprocess.run(["git", "add", "-A"], cwd=r, check=True, env=env)
     rc, out = _run(r, env)
