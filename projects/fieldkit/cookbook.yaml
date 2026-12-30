@@ -408,7 +408,9 @@ procedures:
     title: "An empty-slots alarm line promises a start the starter refused"
     steps:
       - {id: U1, does: "Compare the alarm line with the starter's own words in `fieldkit keeper status`, so the line promises no start the starter refuses.", say: {es: "Ejecuta `fieldkit keeper status` y compara sus palabras 'cannot start' o 'no open row' con la línea de alarma. La línea debe repetir las palabras del arrancador y no prometer un inicio.", it: "Esegui `fieldkit keeper status` e confronta le parole 'cannot start' o 'no open row' con la riga di allarme. La riga deve ripetere le parole dello starter e non promettere un avvio.", pt: "Execute `fieldkit keeper status` e compare as palavras 'cannot start' ou 'no open row' com a linha de alarme. A linha deve repetir as palavras do iniciador e não prometer um início.", ro: "Rulează `fieldkit keeper status` și compară cuvintele 'cannot start' sau 'no open row' cu linia de alarmă. Linia trebuie să repete cuvintele starter-ului și să nu promită un start."},
-         uses: github/preflight, check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_keeper_refill_rows.py]}
+         uses: github/preflight, check: "fieldkit keeper status", systems: [linux, windows, macos], next: U2, enforced_by: [ci:test_keeper_refill_rows.py]}
+      - {id: U2, does: "When the starter says already done, compare the title of the job it names with the title of the new one, because two different repairs are never the same work, and repair the comparison in the source with a test.",
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_false_green_blocks.py]}
 
   - id: repair-round
     title: "A repair round runs the red test's body alone first"

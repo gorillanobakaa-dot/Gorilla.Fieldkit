@@ -1103,6 +1103,60 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.4'
     status: barrier-built
+  - id: loop.the-daily-look-asked-about-every-finished-request
+    seen:
+    - '2026-12-30 05:02 keeper tick: 448 programs and 105 CPU-seconds, 174 of them one gh pr view for each old record'
+    what_happened: 'once a day the keeper looks for CI results nobody read. It asked GitHub about each old record alone, and wrote 1,542 findings although eight requests were open: a finished request was never left out of the first half of the look.'
+    cost: '40 of the 52 CPU-seconds of its own that round, about five times that on a 2010 laptop, every day; the findings list too long to read'
+    rule_that_existed: 'loop.a-question-does-not-grow-with-the-queue'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'keeper.rule_ci_orphans answers from the one open list of the round; ci_wake.orphans leaves finished requests out'
+      hook: 'n/a: no hook is involved'
+      fail_fast: 'n/a: nothing is refused'
+      ci_test: 'tests/test_g19_271_rule_wired.py'
+      mutation: 'tests/daily_look_mutations.yaml'
+      signature: 'n/a: the loop row names the part and the command it repeated'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.5'
+    status: barrier-built
+  - id: loop.a-finished-red-fix-refused-every-later-one
+    seen:
+    - '2026-12-30 06:21 keeper red_fix: pull requests 4695 and 4696 not started, already done: T-20261224-083224 (the fix of pull request 3135)'
+    what_happened: 'the starter compares the titles of two jobs of one plan row and lets a repair pass. It knew a repair by the word repair, and the brief for a red request says Fix the red CI. The same fault was repaired on 2026-12-24 for one other title only.'
+    cost: '16 refused repairs in three days; each red request stood until a session repaired it by hand'
+    rule_that_existed: 'none for titles; the repair of 2026-12-24 had no test over the real brief makers'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'tasks._is_repair knows every title the keeper writes; keeper.fix_brief puts the head in the title'
+      hook: 'n/a: no hook is involved'
+      fail_fast: 'n/a: the refusal of a real repeat stays'
+      ci_test: 'tests/test_false_green_blocks.py'
+      mutation: 'tests/false_green_blocks_mutations.yaml'
+      signature: 'n/a: the keeper journal names the refused job'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.5'
+    status: barrier-built
+  - id: loop.a-closed-row-was-closed-again-each-round
+    seen:
+    - '2026-12-28 17:55 to 2026-12-30 06:28 keeper plan_flip: row G19.290: DONE (row not found in the master plan), 180 journal lines'
+    what_happened: 'a row closed as no request kept that label after its request merged, and the rule looks again at every row with that label. The journal said it each round; notes about it were acknowledged and the cause was not read.'
+    cost: 'one question to git and one false alarm each round for two days'
+    rule_that_existed: 'loop.known-news-is-not-written-again'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'slotfill.rule_plan_flip writes the kind done together with the closing time'
+      hook: 'n/a: no hook is involved'
+      fail_fast: 'n/a: nothing is refused'
+      ci_test: 'tests/test_plan_flip_ships.py'
+      mutation: 'tests/closed_once_mutations.yaml'
+      signature: 'n/a: the keeper journal repeats the line'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.5'
+    status: barrier-built
   - id: loop.every-git-call-on-windows-started-two-programs
     seen:
     - '2026-12-30 02:43 keeper plan flip shipment: 349 programs, 311 in its push step, each git command twice (cmd\git.exe, then git.exe)'
