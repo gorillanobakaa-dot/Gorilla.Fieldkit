@@ -1,6 +1,7 @@
 """G19.551 step 2 (first stage): which lessons of the other harnesses each harness has taken.
 A mistake record names `every_project` (a list, or `all`). A project has taken the lesson when its cookbook
-(projects/NAME/cookbook.yaml) names the record's id. No model, no network: two files read, one table printed."""
+(projects/NAME/cookbook.yaml) names the record's id; Fieldkit, where the checks live, has also taken it when the
+record's test and its proof list stand in the tree. No model, no network: a few files read, one table printed."""
 import json
 import re
 import time
@@ -23,6 +24,18 @@ def wanted(entry, names):
     return sorted({ALIAS.get(x, x) for x in each} & set(names))
 
 
+HOME = "fieldkit"                                        # the harness whose own tests the records name
+_TEST = re.compile(r"\btests/[\w./-]+?\.(?:py|ya?ml)\b")
+
+
+def enforced(entry, root):
+    """-> True when the record names a test AND a proof list and every file it names is in this tree. Words such as
+    "pending: a job builds it" name no file: not enforced."""
+    b = entry.get("barriers") or {}
+    test, proof = (_TEST.findall(str(b.get(k) or "")) for k in ("ci_test", "mutation"))
+    return bool(test and proof) and all((Path(root) / f).is_file() for f in test + proof)
+
+
 def table(entries, root):
     """-> {harness: {"taken": [ids], "not_taken": [ids]}} for every lesson offered to it."""
     names = projects(root)
@@ -30,7 +43,8 @@ def table(entries, root):
     out = {n: {"taken": [], "not_taken": []} for n in names}
     for e in entries:
         for n in wanted(e, names):
-            out[n]["taken" if str(e.get("id")) in texts[n] else "not_taken"].append(str(e.get("id")))
+            took = str(e.get("id")) in texts[n] or (n == HOME and enforced(e, root))
+            out[n]["taken" if took else "not_taken"].append(str(e.get("id")))
     return out
 
 

@@ -708,12 +708,12 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
             # Owner 2026-12-14: never parked for its size or risk; opus takes it when the owner allows opus
             # (`models allow` or a signed mandate), else sonnet. Fable stays the owner's pasted command.
             from . import slotfill as _sf
-            up = "opus" if _sf.opus_allowed() else "sonnet"
+            up = jobmodel.typed_model("opus") if _sf.opus_allowed() else "sonnet"
             routing.log({"id": tid, "action": "degrade", "model": up,
                          "why": f"{r['why']}; fable needs the owner's command: runs on {up}, never parked"})
             r = dict(r, action="degrade", model=up)
-            if up == "opus":
-                model, pin, allow_expensive = "opus", True, True
+            if up != "sonnet":
+                model, pin, allow_expensive = up, True, True
         if r["action"] == "park":                        # no model available now, or a floor above the owner's ceiling
             (park or routing.park)(plain, f"{r['why']}; start it with --model {model or 'fable'} "
                                    "--pin --allow-expensive if the owner agrees")
