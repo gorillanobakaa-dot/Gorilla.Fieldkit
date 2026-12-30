@@ -70,3 +70,9 @@
   - '        _sf.clear_retry_requests()'
   - '        pass'
   why: G19.491 the same request is applied again at every look and the row's tries never count
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        with _sf.one_round():                # 2026-12-30: 15 of the 19 programs of a look asked git the same thing again'
+  - '        with contextlib.nullcontext():'
+  why: the plan look asks git for the same folder and the same files again and again
+  tests: [tests/test_g19_503_slot_look_round.py::test_the_plan_look_asks_each_question_once_and_drops_the_answers_after]

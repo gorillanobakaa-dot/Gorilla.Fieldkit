@@ -1772,7 +1772,9 @@ def flip_look(p=None, cfg=None, now=None):
         if not held:
             return []
         st = load_state()
-        out = rule_plan_flip(p, rc, st, {"led": p.ledger(), "now": now}) or []
+        from . import slotfill as _sf
+        with _sf.one_round():                # 2026-12-30: 15 of the 19 programs of a look asked git the same thing again
+            out = rule_plan_flip(p, rc, st, {"led": p.ledger(), "now": now}) or []
         if out:
             save_state(st)                 # a ticked row is remembered: the free-place look after it starts its next step
             journal(p, out, now)
@@ -1816,11 +1818,8 @@ def slot_look(p=None, cfg=None, now=None):
         from . import slotfill as _sf
         from ..hog import registry as _hog
         ctx["cost_stop_s"] = _hog.spent_s() + _hog.look_allowance_s()   # G19.462 step 4: starts are limited by measured cost
-        _sf.round_begin()                    # G19.503: one list of pull request states, not one `gh pr view` per row
-        try:                                 # (2026-12-28: 98 of 312 programs of one slot look)
-            refill(p, cfg, st, ctx)
-        finally:
-            _sf.round_end()
+        with _sf.one_round():                # G19.503: one list of pull request states, not one `gh pr view` per row
+            refill(p, cfg, st, ctx)          # (2026-12-28: 98 of 312 programs of one slot look)
         if ctx["actions"]:
             save_state(st)
             journal(p, ctx["actions"], now)
