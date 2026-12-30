@@ -14,6 +14,7 @@ Only folders named wt-job-* directly in the scratch root that git lists as workt
 only when desk/saferemove.py approves (`git worktree remove`, no --force: a tree with changes is refused by git too).
 """
 import functools
+import hashlib
 import json
 import os
 import re
@@ -674,7 +675,18 @@ def _stat(p):
         return None
 
 
-def _sign(path):
+def _stash_log(file, first=None):
+    """-> [entries, hash] of the `first` oldest entries of the project's stash log (None: of all), or None without one.
+    Its words, not its time: every job's `git stash` and `pop` writes this one shared file again. 2026-12-30: a file
+    with the same 19 entries got a new time at 12:20 and all 60 kept folders were asked about again, 183 CPU-seconds."""
+    try:
+        lines = Path(file).read_bytes().splitlines()[:first]
+    except OSError:
+        return None
+    return [len(lines), hashlib.sha256(b"\n".join(lines)).hexdigest()[:16]] if lines else None
+
+
+def _sign(path, first=None):
     """-> what a local reason about the job folder `path` rests on, read from files with no git call: its HEAD, its
     index, the marks of an unfinished operation, the stash log of its project. None when its git files cannot be read."""
     from ..desk import saferemove
@@ -687,16 +699,21 @@ def _sign(path):
     except OSError:
         return None
     return [head, _stat(gitdir / "index"), [n for n in saferemove.HALF_DONE if (gitdir / n).exists()],
-            _stat(gitdir.parent.parent / "logs" / "refs" / "stash")]
+            _stash_log(gitdir.parent.parent / "logs" / "refs" / "stash", first)]
 
 
 def _known(memo, path, out):
     """Is the folder kept for a local reason, and are the files that reason rests on as they were? Then it is kept
-    again and git is not asked. The remembered answer is only ever a reason to KEEP: a removal always asks git."""
-    old, sig = memo.get(path.name), _sign(path)
-    if isinstance(old, dict) and sig is not None and old.get("sig") == sig and old.get("why") in LOCAL_WHY:
-        out["kept"].append((str(path), old["why"]))
-        return True
+    again and git is not asked. The remembered answer is only ever a reason to KEEP: a removal always asks git.
+    A stash reason holds while the entries it was read from are there: a newer one takes none of them away. An
+    unfinished operation does not rest on the stash log at all."""
+    old = memo.get(path.name)
+    if isinstance(old, dict) and old.get("why") in LOCAL_WHY and len(old.get("sig") or ()) == 4:
+        was = old["sig"]
+        sig = _sign(path, first=was[3][0] if was[3] else None)
+        if sig is not None and (sig == was if old["why"] == LOCAL_WHY[0] else sig[:3] == was[:3]):
+            out["kept"].append((str(path), old["why"]))
+            return True
     memo.pop(path.name, None)
     return False
 
