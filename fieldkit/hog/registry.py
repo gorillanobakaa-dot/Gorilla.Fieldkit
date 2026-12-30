@@ -228,6 +228,7 @@ LOOP_KEEP = 200
 _PARTS = {}
 _PART_KIDS = {}
 _PART_STARTS = {}
+_PART_MB = {}
 
 
 def mark(part, value=None):
@@ -245,7 +246,20 @@ def mark(part, value=None):
     _PART_STARTS[part] = _PART_STARTS.get(part, 0) + begun - _PART_STARTS.pop("", 0)
     _PART_STARTS[""] = begun
     _what_to(part, proc.started_what)
+    top = _peak_mb()                                # how far this part raised the peak memory (2026-12-30)
+    _PART_MB[part] = round(_PART_MB.get(part, 0) + max(0, top - _PART_MB.get("", 0)), 1)
+    _PART_MB[""] = max(top, _PART_MB.get("", 0))
     return value
+
+
+def _peak_mb():
+    """-> the most memory this process ever held, in MB (0 when the system does not say). Never raises."""
+    try:
+        import psutil
+        mi = psutil.Process().memory_info()
+        return round(getattr(mi, "peak_wset", mi.rss) / 2**20, 1)
+    except Exception:  # noqa: BLE001 - a count is a report
+        return 0
 
 
 _PART_WHAT = {}
@@ -352,15 +366,21 @@ def spent_s():
         return 0.0
 
 
+def _grown_parts():
+    grown = {k: v for k, v in _PART_MB.items() if k and v >= 1}
+    return {"mb_parts": grown} if grown else {}
+
+
 def _named_parts():
     """The parts of this run worth a line: `parts` = the loop's own CPU seconds per part, `kids_parts` = what the
     programs each part started cost (2026-12-25: 557 CPU-seconds of started programs and no part named), `starts_parts`
-    = how many each part started (2026-12-26: 47 to 116 per keeper round and no part named)."""
+    = how many each part started (2026-12-26: 47 to 116 per keeper round and no part named), `mb_parts` = by how many
+    MB each part raised the peak memory (2026-12-30: 94 MB a round and no part named; the first one holds the start)."""
     own = {k: v for k, v in _PARTS.items() if k and v >= 0.1}
     kids = {k: v for k, v in _PART_KIDS.items() if k and v >= 1}
     begun = {k: v for k, v in _PART_STARTS.items() if k and v}
     return {**({"parts": own} if _PARTS else {}), **({"kids_parts": kids} if kids else {}),
-            **({"starts_parts": begun} if begun else {}), **starts_what(), **what_parts()}
+            **({"starts_parts": begun} if begun else {}), **_grown_parts(), **starts_what(), **what_parts()}
 
 
 _WHAT_SEEN = {}
@@ -384,6 +404,12 @@ def most_started(row, top=3):
     """-> ", most often NAME N, NAME N" for the cost line of a round, '' when the round's line names no program."""
     what = sorted((row.get("starts_what") or {}).items(), key=lambda kv: (-kv[1], kv[0]))[:top]
     return ", most often " + ", ".join(f"{k} {v}" for k, v in what) if what else ""
+
+
+def most_memory(row, top=3):
+    """-> ". Memory raised most by NAME N MB, ..." for the line of a resting loop, '' when its round names no part."""
+    what = sorted((row.get("mb_parts") or {}).items(), key=lambda kv: (-kv[1], kv[0]))[:top]
+    return ". Memory raised most by " + ", ".join(f"{k} {v:.0f} MB" for k, v in what) if what else ""
 
 
 _BILLED = {}
@@ -416,11 +442,10 @@ def note_loop(name, started=None, part=False):
         import psutil
         p = psutil.Process()
         t = p.cpu_times()
-        mi = p.memory_info()
         own = round(t.user + t.system, 2)
         kids = children_cost(own)
         row = {"t": time.time(), "name": name, "cpu_s": round(own + kids["kids_cpu_s"], 2), "own_cpu_s": own, **kids,
-               "mb": round(getattr(mi, "peak_wset", mi.rss) / 2**20, 1), **_named_parts()}
+               "mb": _peak_mb(), **_named_parts()}
         row["starts_per_s"] = starts_a_second(row, time.time() - p.create_time())   # G19.518 step 4: the round's own rate
         if part:
             _only_new(row)
@@ -462,7 +487,7 @@ def rest_line(name, now=None, cores=None):
         return ""
     return (f"{name}: resting {left // 60} min {left % 60} s more: the last round cost {float(last.get('cpu_s') or 0):.0f} "
             f"CPU-seconds ({float(last.get('kids_cpu_s') or 0):.0f} of them by {int(last.get('procs') or last.get('starts') or 0)} "
-            f"programs it started{most_started(last)}); a round costs its share, never more than {LOOP_REST_MAX_S // 60} min of rest")
+            f"programs it started{most_started(last)}); a round costs its share, never more than {LOOP_REST_MAX_S // 60} min of rest{most_memory(last)}")
 
 
 def loops():

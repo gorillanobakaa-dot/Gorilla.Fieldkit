@@ -1,13 +1,15 @@
 # Engineering: what clean code and pruning mean here
 
-> The short form reaches every model by itself: `fk dont code` (ten rules, each with what it cost here), shown
+> The short form reaches every model by itself: `fk dont code` (the rules, each with what it cost here), shown
 > before the first edit of a file under `fieldkit/`, `rust/` or `hooks/`, and added to every job brief that names
 > one. This page is the long form: the owner's directive of 2026-12-23, checked against this code and this CI.
 
 ## 1. Why
 
 Fieldkit and every harness under it (GitHub, Firefox, OpenCode, kernel, their workflows, loops and hooks) must
-carry 1,000 merges a day on a 2010 laptop: 2 cores, 4 GB, a slow disk, no AVX2, no network. Every wasted
+carry 1,000 merges a day on a 2010 laptop: a processor below an i5 with 2 slow cores, 4 GB of DDR2 or DDR3 memory,
+old PCIe lanes, a 5400 rpm disk, no AVX2, no network, all at once. Every program, hook and loop is calculated for
+that laptop before it is written, never for the computer it is written on. Every wasted
 megabyte, dependency, layer and CI minute is paid on that laptop or in that queue.
 
 What holds merges back, in this order (measured 2026-12-23):
@@ -43,6 +45,7 @@ words. Read them with `fk dont code`. By name:
 | `code.standard-library-first` | no dependency under 50 lines |
 | `code.memory-has-a-stated-bound` | stream or cap, never whole |
 | `code.switched-off-code-leaves` | off means removed; rewrite deletes |
+| `code.every-program-fits-the-old-laptop` | calculate for 4 GB first |
 | `code.a-function-fits-one-head` | 10 branches, judged by diff |
 | `code.tests-are-code-too` | no doubled or dead tests |
 | `code.a-gate-counts-it-does-not-time` | exact counts, never a timing |
@@ -91,7 +94,7 @@ checks, type conversions or re-serialization between internal functions.
 - Every new step states its machine-minutes per run, measured, in the pull request that adds it.
 
 ### JavaScript and TypeScript (OpenCode), C and C++ (Firefox, kernel)
-- The same ten rules. No new npm package for a ten-line function; no framework layer over the platform API.
+- The same rules. No new npm package for a ten-line function; no framework layer over the platform API.
 - C and C++: sizes and lengths travel with their buffers; no allocation in a loop that can reuse; follow the
   upstream project's own style and lints, since our patches must rebase onto it.
 

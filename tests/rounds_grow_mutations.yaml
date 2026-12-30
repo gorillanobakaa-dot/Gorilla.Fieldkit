@@ -1,0 +1,8 @@
+# Endurance of the background rounds (owner, 2026-12-30); every row must be CAUGHT:
+#   fieldkit mutate --plan tests/rounds_grow_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_rounds_do_not_grow.py
+- file: fieldkit/lifecycle/aarwake.py
+  swap: ["[-OTHER_KEYS:] + jobs", "[-OTHER_KEYS:] + jobs[-500:]"]
+  why: old jobs are new again at every round and fill the draft
+- file: fieldkit/hog/rules.py
+  swap: ["        if not gone and cap is not None and age > cap:", "        gone = gone or (cap is not None and age > cap)\n        if not gone and cap is not None and age > cap:"]
+  why: a program that works for weeks is stopped for its age
