@@ -64,7 +64,7 @@ def runs(*items):
 def test_update_refused_for_a_member_of_an_open_batch(monkeypatch):
     """G19.468: a member of a batch still in its tests gets no update; a request outside any batch does."""
     from fieldkit.method import batch
-    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0: [{"kind": "opened", "pr": 50, "members": [5]}])
+    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0, kinds=(): [{"kind": "opened", "pr": 50, "members": [5]}])
     a = Actor()
     r = ghact.update(5, "acme/App", gh=Reader({"repos/acme/App/pulls/5": pr(5, ms="behind", head="h5"),
                                                "repos/acme/App/compare/": {"behind_by": 2}}), act=a)

@@ -186,6 +186,28 @@ def test_g19_569_a_new_head_of_a_member_ends_the_batch_in_tests():
     assert not batch._prepared_holds(dict(have, pr=None), a, [{"pr": 9, "head": "c"}]), "not in tests yet: built again"
 
 
+def test_g19_569_with_every_test_place_taken_the_ready_batch_waits_and_takes_late_changes(world, monkeypatch):
+    """2026-12-30 09:37 to 09:51: the third batch was built four times and thrown away three times; it could not open."""
+    w, gh, repo = world, world["gh"], world["repo"]
+    monkeypatch.setattr(batch, "_in_tests", lambda gh: batch.BUNDLES_IN_TESTS)
+    n, b = _tested_batch(w)
+    first = batch.prepare_next(repo, gh, POL, push=w["push"])
+    assert first["state"] == "prepared" and not first["pr"], first
+    w["pr"](5, "feat/e", card="e.txt")
+    assert batch.prepare_next(repo, gh, POL, push=w["push"]) == {"state": "already-prepared", "branch": first["branch"]}
+    gh.merge(n, b["head"])
+    out = batch.run(repo, gh, pol=RUN, push=w["push"], builder=_no_build, waiter=lambda m: {"ok": True})
+    assert out["ok"] and sorted(out["merged"]) == [3, 4, 5], out
+
+
+def test_g19_569_a_full_door_still_ends_the_batch_for_a_new_head_of_its_member():
+    have = {"a_head": "A", "members": [{"pr": 3, "head": "a"}], "tried": [[3, "a"]]}
+    a, full = {"headRefOid": "A"}, lambda: True
+    assert batch._prepared_holds(have, a, [{"pr": 3, "head": "a"}, {"pr": 9, "head": "c"}], full)
+    assert not batch._prepared_holds(have, a, [{"pr": 3, "head": "b"}], full), "it holds an old version of 3"
+    assert batch._prepared_holds(have, a, [{"pr": 3, "head": "a"}], lambda: 1 / 0), "nothing new: GitHub is not asked"
+
+
 def test_g19_498_the_prepared_batch_is_built_again_when_more_turned_green(world, monkeypatch):
     """Built once, the next batch left out every change that turned green after it: those waited two rounds. This is the
     batch that is not in tests yet (no draft pull request); one in tests is kept (the test above)."""

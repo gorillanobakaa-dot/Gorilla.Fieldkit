@@ -2088,7 +2088,7 @@ def rule_lost_prs(p, cfg, st, ctx):
     if gh is None:
         return []
     found = batch._lost_or_why(gh, p.repo)
-    done = {(x.get("pr"), x.get("head")) for x in batch.read_journal(p.repo) if x.get("kind") == "lost-handled"}
+    done = {(x.get("pr"), x.get("head")) for x in batch.read_journal(p.repo, kinds=("lost-handled",)) if x.get("kind") == "lost-handled"}
     out = []
     for x in found["lost"]:
         if (x["pr"], x["head"]) in done:
