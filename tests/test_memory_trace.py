@@ -42,3 +42,7 @@ def test_a_lost_lesson_stops_the_push():
     from fieldkit.method import shippreflight
     assert [g for g in shippreflight.load() if g["id"] == "owner-lessons" and g["fn"] == "fieldkit.memory_trace:problems"
             and not g.get("when")]
+
+
+def test_the_park_order_of_2026_12_29_is_traced_to_the_park_switch():
+    assert "park-switch" in TRACE["no-new-jobs-park-as-ideas"]["token"]
