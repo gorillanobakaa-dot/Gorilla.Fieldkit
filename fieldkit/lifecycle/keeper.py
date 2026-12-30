@@ -406,7 +406,7 @@ def flip_pr(run, files, rows, stamp, root=None):
             return False, "worktree: " + said(r)
         for rel, text in files.items():
             dest = Path(wt) / rel
-            if dest.is_file():
+            if dest.is_file() or re.search(r"-step\d+\.md$", rel):   # G19.565: a step row is new on main
                 dest.write_text(text, encoding="utf-8")
         title = flip_title(files, rows)
         planrows.tidy(wt)             # G19.232: a DONE row lies in docs/plan/done, or the push gate refuses the shipment
@@ -3166,6 +3166,10 @@ def rule_slot_fill(p, cfg, st, ctx):
         return [_act("slot_fill", "dry", "dry run: the slot-fill rule starts nothing", False)]
     return slotfill.rule_slot_fill(p, cfg, st, ctx)
 
+def rule_step_cut(p, cfg, st, ctx):
+    from . import stepcut
+    return stepcut.rule(p, cfg, st, ctx)
+
 def rule_plan_flip(p, cfg, st, ctx):
     from . import flipship, slotfill
     return flipship.rule(p, cfg, st, ctx, slotfill.rule_plan_flip)
@@ -3732,6 +3736,7 @@ RULES = {
     "batch_join": rule_batch_join,
     "dead_jobs": rule_dead_jobs,
     "plan_flip": rule_plan_flip,
+    "step_cut": rule_step_cut,
     "job_truth": rule_job_truth,
     "master_copy": rule_master_copy,
     "installed_sync": rule_installed_sync,

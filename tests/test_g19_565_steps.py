@@ -28,3 +28,31 @@ def test_a_step_one_side_marks_done_wins_over_a_changed_open_text():
     ours = ROW_FILE_TEXT.replace("4. OPEN: d.", "4. DONE: d, on main.")
     theirs = ROW_FILE_TEXT.replace("4. OPEN: d.", "4. OPEN: d, reworded.")
     assert "4. DONE: d, on main." in md.merge_planrow(ROW_FILE_TEXT, ours, theirs)
+
+
+def _rule_world(monkeypatch, tmp_path, text):
+    from types import SimpleNamespace
+    from fieldkit.lifecycle import slotfill
+    sent = []
+    p = SimpleNamespace(repo=str(tmp_path), ship_flips=lambda files, rows: sent.append((files, rows)) or (True, "sent"))
+    monkeypatch.setattr(slotfill, "main_file_rows", lambda repo: [slotfill.row_of_text("G19.900", text)])
+    monkeypatch.setattr(slotfill, "git_main_text", lambda repo, path: text)
+    return p, sent
+
+
+def test_the_keeper_rule_ships_the_row_and_its_step_rows_once(monkeypatch, tmp_path):
+    p, sent = _rule_world(monkeypatch, tmp_path, ROW_FILE_TEXT)
+    st = {}
+    acts = stepcut.rule(p, {}, st, {})
+    assert len(acts) == 1 and len(sent) == 1
+    files, rows = sent[0]
+    assert rows == ["G19.900"] and "docs/plan/rows/G19.900-step2.md" in files and "docs/plan/rows/G19.900.md" in files
+    assert stepcut.rule(p, {}, st, {}) == [] and len(sent) == 1   # the same text is not sent twice
+
+
+def test_the_keeper_rule_waits_while_a_shipment_moves(monkeypatch, tmp_path):
+    from fieldkit.lifecycle import flipship
+    p, sent = _rule_world(monkeypatch, tmp_path, ROW_FILE_TEXT)
+    flipship.folder(tmp_path).mkdir(parents=True)
+    (flipship.folder(tmp_path) / "x.json").write_text("{}")
+    assert stepcut.rule(p, {}, {}, {}) == [] and not sent
