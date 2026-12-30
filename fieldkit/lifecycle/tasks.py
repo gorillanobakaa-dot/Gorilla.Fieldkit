@@ -87,7 +87,7 @@ def ledger_files():
     return ([d / LEGACY] if (d / LEGACY).is_file() else []) + sorted(d.glob("tasks-??????.jsonl"))
 
 
-CARRY_DAYS = 2          # a job that ended this short a time before a new month comes along: its change can still wait for the merge
+CARRY_DAYS = 2          # not measured: a green change waited at most a day for its merge (2026-12-30), and a longer time costs memory
 
 
 def _carried(jobs):
