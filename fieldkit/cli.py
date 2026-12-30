@@ -2078,6 +2078,7 @@ ZERO_VERBS = ("status", "open", "establish", "rollcall", "sitrep", "checkin", "c
               "send", "ack", "log", "close", "doctor", "schedule", "task", "release", "orders")
 # docs/METHODS.md: how the work gets done, as tools. name -> (module in fieldkit/method, one line)
 METHODS = {
+    "rsi": ("rsi", "capture and learning as one tree: capture, mistakes, share, floors (P170, docs/RSI.md)"),
     "wait": ("wait", "wait on a condition, never on a clock (--until CMD --matches RE --timeout S)"),
     "mutate": ("mutate", "prove a test can fail: break a rule, run the test, restore the file (FILE --swap A B -- TEST)"),
     "regress": ("regress", "test failures by name before and after a change (record LABEL -- CMD; compare A B)"),
