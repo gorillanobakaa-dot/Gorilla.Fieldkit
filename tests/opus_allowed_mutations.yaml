@@ -1,0 +1,14 @@
+# A stuck job climbs to the opus the owner allowed: each fault must make a test of the files below fail
+#   fieldkit mutate --plan tests/opus_allowed_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_jobmodel.py tests/test_escalate.py tests/test_g18_15_model_names_56.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['models.check_model(jobmodel.typed_model("opus"), "worker"', 'models.check_model("claude-opus-5-6", "worker"']
+  why: the ladder asks about the opus the owner allowed, not about the newest one
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['log=False, hint=False)["ok"])', 'log=False, hint=False))']
+  why: a no from the spend guard stays a no
+- file: fieldkit/escalate/run.py
+  swap: ['            model = jobmodel.typed_model(model)', '            pass']
+  why: the escalate tool starts the opus the owner allowed
+- file: fieldkit/lifecycle/modelnames.yaml
+  swap: ['claude-sonnet-5-6: {short: sonnet-5-6, family: sonnet,', 'claude-sonnet-5-6: {short: sonnet-5-6, family: other,']
+  why: the word sonnet names the version the job table names

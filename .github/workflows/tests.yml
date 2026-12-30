@@ -125,7 +125,7 @@ jobs:
             pull_request|merge_group)
               python -m fieldkit ci covmap fetch --out "$RUNNER_TEMP/covmap.json" --repo "${{ github.repository }}" || echo "::warning::coverage map not fetched: the tests are chosen by the import rule alone" ;;
           esac
-      - name: Nightly on an unchanged main (G19.281; W84) - skip all but the Sunday run
+      - name: Nothing to test - a nightly run on an unchanged main (G19.281; all but Sunday), or only plan text changed (owner yes, inbox 769)
         id: unchanged
         shell: bash
         env:
@@ -136,6 +136,10 @@ jobs:
             last="$(gh run list --repo "${{ github.repository }}" --workflow tests.yml --event schedule --status success --limit 1 --json headSha --jq '.[0].headSha' 2>/dev/null || true)"
             if [ -n "$last" ] && [ "$last" = "$GITHUB_SHA" ]; then skip=1; echo "::notice::main is unchanged since the last green nightly run ($last): no runners today; Sunday runs in full"; fi
           fi
+          case "$GITHUB_EVENT_NAME" in
+            pull_request|merge_group)      # an answer that is not the word true starts every machine, as before
+              if [ "$(python -m fieldkit.method.planonly "$PR_BASE")" = true ]; then skip=1; echo "::notice::only plan text changed: the plan gates of the coverage job judge it, no test machine is started"; fi ;;
+          esac
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
       - name: Select the tests once for this checkout
         id: plan

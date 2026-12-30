@@ -28,7 +28,8 @@ import os
 import socket
 import time
 from pathlib import Path
-from ..core import heldfile
+
+from ..core import settings     # the hook asks holder() before every write: nothing heavier is loaded up here
 
 STALE_MIN = 30                  # no heartbeat for this long: a lease from another computer is told "silent", never taken over (silent is not dead); not measured (G19.252): it only changes the word, never takes a lease
 SLACK_MIN = 30                  # past wall + this a live pid on this computer is no longer this job's runner
@@ -41,15 +42,13 @@ class Held(ValueError):
 
 
 def lease_dir():
-    from .tasks import state_dir
-    d = state_dir() / "leases"
+    d = settings.lifecycle_dir() / "leases"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
 
 def _log_path():
-    from .tasks import state_dir
-    return state_dir() / "leases.jsonl"
+    return settings.lifecycle_dir() / "leases.jsonl"
 
 
 def log(kind, rec, why, now=None):
@@ -79,6 +78,11 @@ def _mtime(p):
 
 def _path(job):
     return lease_dir() / f"{job}.json"
+
+
+def _swap_in(tmp, job):
+    from ..core import heldfile
+    heldfile.replace_quiet(tmp, _path(job))
 
 
 def read(job):
@@ -272,7 +276,7 @@ def take(job, pid, worktree="", brief_hash="", log_file="", session="", wall=0, 
            "took_over": [o.get("job") for o in stale if o.get("job") != job]}
     tmp = _path(job).with_suffix(".tmp")
     tmp.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
-    heldfile.replace_quiet(tmp, _path(job))
+    _swap_in(tmp, job)
     log("take", rec, f"held by pid {pid}", now)
     _prune(now)
     return rec
@@ -287,7 +291,7 @@ def beat(job, now=None, **more):
     rec.update({k: v for k, v in more.items() if v})
     tmp = _path(job).with_suffix(".tmp")
     tmp.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
-    heldfile.replace_quiet(tmp, _path(job))
+    _swap_in(tmp, job)
     return rec
 
 

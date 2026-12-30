@@ -281,6 +281,14 @@ gates:
   fix: "stop on no progress (CPU or bytes moved) as .github/ci_file_proof.py command() does, or mark a waiter-only line `# waiter: REASON`"
   source: "owner 2026-12-21: a 30 s then 180 s limit silently turned CI test reuse off"
 
+- id: brakes
+  what: a new typed number that stops or delays work says beside it why it is that number
+  fn: fieldkit.method.brakes:gate
+  when: ["fieldkit/*.py", "fieldkit/**/*.py"]
+  reads: ["fieldkit/*.py", "fieldkit/**/*.py", fieldkit/method/brakes_baseline.txt]
+  fix: "write in the comment beside the number how it was measured, the owner order, a date or a plan row, or the words not measured (`fieldkit lessons brakes`)"
+  source: "2026-12-30: a bare number passed its own change's tests and turned the bundle red it was merged with; three open jobs waited"
+
 - id: churn
   what: the session hook starts no new program
   cmd: [python, -m, fieldkit, hog, churn, scan]

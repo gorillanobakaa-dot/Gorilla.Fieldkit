@@ -1,0 +1,11 @@
+# A lesson is taken only when a step names it or its test and proof stand: each fault must make the test fail
+#   fieldkit mutate --plan tests/lesson_wire_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19_551_lesson_wire.py
+- file: fieldkit/method/lessonwire.py
+  swap: ['return bool(test and proof) and all(', 'return bool(test) and all(']
+  why: a record with no proof list is not enforced
+- file: fieldkit/method/lessonwire.py
+  swap: ['(Path(root) / f).is_file() for f in test + proof)', 'f for f in test + proof)']
+  why: a named test that is not in the tree enforces nothing
+- file: fieldkit/method/lessonwire.py
+  swap: ['or (n == HOME and enforced(e, root))', 'or enforced(e, root)']
+  why: another project has not taken a lesson because Fieldkit tests it

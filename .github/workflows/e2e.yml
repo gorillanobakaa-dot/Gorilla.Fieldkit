@@ -1274,8 +1274,12 @@ jobs:
           python-version: "3.12"
       - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
-      - run: python -m pytest -q -p no:cacheprovider tests/test_heldfile.py
+      - shell: bash      # with pipefail: a red test stays red behind tee (G19.535: what it printed is kept)
+        run: python -m pytest -q -p no:cacheprovider tests/test_heldfile.py 2>&1 | tee "$RUNNER_TEMP/fieldkit-pytest-heldfile.log"
       - run: python -m fieldkit free README.md
+      - if: always()   # G19.535: keep what this job printed, also after a failure (owner yes, inbox 771)
+        uses: ./.github/actions/keep-output
+        with: {tag: "e2e-e2e-free-${{ strategy.job-index }}"}
   e2e-scorecard-darwin:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-scorecard-darwin')
     name: e2e-scorecard-darwin
@@ -1553,7 +1557,8 @@ jobs:
         working-directory: rust/agy-tools
       - run: python -m fieldkit.method.codelimits size agy-tools rust/agy-tools/target/release/agy-tools${{ runner.os == 'Windows' && '.exe' || '' }}
       - run: python .github/e2e/agy_tools.py
-      - run: python -m pytest -q -p no:cacheprovider tests/test_antigravity.py
+      - shell: bash      # with pipefail: a red test stays red behind tee (G19.535: what it printed is kept)
+        run: python -m pytest -q -p no:cacheprovider tests/test_antigravity.py 2>&1 | tee "$RUNNER_TEMP/fieldkit-pytest-antigravity.log"
       - if: always()   # G19.535: keep what this job printed, also after a failure
         uses: ./.github/actions/keep-output
         with: {tag: "e2e-e2e-agy-tools-linux-${{ strategy.job-index }}"}
@@ -1578,7 +1583,8 @@ jobs:
         working-directory: rust/agy-tools
       - run: python -m fieldkit.method.codelimits size agy-tools rust/agy-tools/target/release/agy-tools${{ runner.os == 'Windows' && '.exe' || '' }}
       - run: python .github/e2e/agy_tools.py
-      - run: python -m pytest -q -p no:cacheprovider tests/test_antigravity.py
+      - shell: bash      # with pipefail: a red test stays red behind tee (G19.535: what it printed is kept)
+        run: python -m pytest -q -p no:cacheprovider tests/test_antigravity.py 2>&1 | tee "$RUNNER_TEMP/fieldkit-pytest-antigravity.log"
       - if: always()   # G19.535: keep what this job printed, also after a failure
         uses: ./.github/actions/keep-output
         with: {tag: "e2e-e2e-agy-tools-windows-${{ strategy.job-index }}"}
@@ -1630,8 +1636,12 @@ jobs:
           python-version: "3.12"
       - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
-      - run: python -m pytest -q -p no:cacheprovider tests/test_firefox_cookbook_e2e.py
+      - shell: bash      # with pipefail: a red test stays red behind tee (G19.535: what it printed is kept)
+        run: python -m pytest -q -p no:cacheprovider tests/test_firefox_cookbook_e2e.py 2>&1 | tee "$RUNNER_TEMP/fieldkit-pytest-firefox_cookbook_e2e.log"
       - run: python -m fieldkit firefox release 1.0
+      - if: always()   # G19.535: keep what this job printed, also after a failure (owner yes, inbox 771)
+        uses: ./.github/actions/keep-output
+        with: {tag: "e2e-e2e-firefox-cookbook-linux-${{ strategy.job-index }}"}
   e2e-firefox-cookbook-windows:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-firefox-cookbook-windows')
     # P38: a toy Firefox through the whole cookbook chain (seams 1-7, handover, each OS's apply step), then the real
@@ -1646,8 +1656,12 @@ jobs:
           python-version: "3.12"
       - uses: ./.github/actions/pip-cache
       - run: python -m pip install -e ".[test]"
-      - run: python -m pytest -q -p no:cacheprovider tests/test_firefox_cookbook_e2e.py
+      - shell: bash      # with pipefail: a red test stays red behind tee (G19.535: what it printed is kept)
+        run: python -m pytest -q -p no:cacheprovider tests/test_firefox_cookbook_e2e.py 2>&1 | tee "$RUNNER_TEMP/fieldkit-pytest-firefox_cookbook_e2e.log"
       - run: python -m fieldkit firefox release 1.0
+      - if: always()   # G19.535: keep what this job printed, also after a failure (owner yes, inbox 771)
+        uses: ./.github/actions/keep-output
+        with: {tag: "e2e-e2e-firefox-cookbook-windows-${{ strategy.job-index }}"}
   e2e-cookbook-load-linux:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-cookbook-load-linux')
     # P41a: the registry is valid and the real entry point loads a brief by cwd and by id.

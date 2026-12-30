@@ -57,7 +57,8 @@ procedures:
       - {id: J1, uses: session/start, systems: [linux, windows], next: J1b}
       - {id: J1b, uses: github/hard-job-model, systems: [linux, windows], next: J2}
       - {id: J2, uses: session/watch, systems: [linux, windows], next: J2a}
-      - {id: J2a, uses: session/again, systems: [linux, windows], next: J3}
+      - {id: J2a, uses: session/again, systems: [linux, windows], next: J2b}
+      - {id: J2b, uses: github/stuck-job-climbs, systems: [linux, windows], next: J3}
       - {id: J3, uses: session/report, systems: [linux, windows], next: J4}
       - {id: J4, uses: github/wait, systems: [linux, windows], next: J5}
       - {id: J5, uses: github/main, systems: [linux, windows], next: J6}
@@ -1178,6 +1179,8 @@ procedures:
     title: "The merge train says green, GitHub refuses the merge and the batch is built again"
     steps:
       - {id: Q1, does: "Compare the red checks of the batch with the checks the base branch requires, because a rule that calls a red green cannot merge it, and re-run the failed jobs instead of building the batch again.",
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: Q2, enforced_by: [ci:test_planonly.py]}
+      - {id: Q2, does: "When a change of plan text alone still starts test machines, read the notice of the selection job, because its step asks fieldkit.method.planonly and starts none only when the answer is the word true.",
          run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_planonly.py]}
 
   - id: merged-jobs-still-wait-for-the-merge
