@@ -1,4 +1,4 @@
-# fieldkit mutate --plan tests/blocked_rows_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_slotfill.py -k "g17_79 or g19_231"
+# fieldkit mutate --plan tests/blocked_rows_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_slotfill.py -k "g17_79 or g19_231 or g19_553"
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["    if mine.get(\"blocked_mark\") == mark and not _look_again(p, r, mine, now):", "    if False:"]
   why: "a row its job calls blocked is given to the next job at once (G17.79: four jobs in two hours)"
@@ -35,3 +35,6 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["        if n == 2:", "        if n >= 1:"]
   why: "Zero is told at the first blocked answer again: a note to one reader in place of the second job"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    named = [a or b for a, b in RELEASE_VERSION.findall(why)] if ask else []", "    named = []"]
+  why: "G19.553 (1): a blocked row whose reason names a published release is never freed by it (the row waits for a person)"
