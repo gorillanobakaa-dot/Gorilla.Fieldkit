@@ -36,6 +36,7 @@ import time
 from pathlib import Path
 from ..core import nowindow
 from ..core.settings import state_root as _state_root
+from fieldkit.hookd import hookline
 
 FK = Path(__file__).resolve().parents[2]
 ROOM_DIR = Path(os.environ.get("FIELDKIT_ROOM_DIR") or (_state_root(FK) / "state" / "coordination"))
@@ -530,6 +531,19 @@ def _plan(call, event, ctx):
     return ctx
 
 
+def _goal(call, event):
+    """G19.551: the project's goal line (at most 30 words) and, at a session's start, the carried goal. One small file read
+    (state/goals/ID.live.json, written by the keeper's round): no program, no yaml. Never fails the hook."""
+    if event not in ("UserPromptSubmit", "SessionStart") or not call.get("session_id"):
+        return ""
+    try:
+        from ..method import projectgoal
+        return "\n".join(x for x in projectgoal.hook_lines(call.get("cwd") or ".", call["session_id"], event) if x)
+    except Exception as e:  # noqa: BLE001 - fail open, but leave one line (G19.570 item 709)
+        note_failure("room._goal", e)
+    return ""
+
+
 def _link(call, event):
     """G9.16: the notes from the other computer addressed to this session, once each (fieldkit/peers/link_inbox.py).
     Not in a headless run; never fails the hook."""
@@ -790,7 +804,7 @@ def _context(call, event):
     ctx = _workflows(call, event, ctx)
     from . import replysize, answerfirst
     answerfirst.mark(call, event)
-    out = "\n".join(x for x in (goal, replysize.note(call, event), rows, only_new(call.get("session_id"), ctx), _ear(call, event), _link(call, event),
+    out = "\n".join(x for x in (goal, replysize.note(call, event), rows, only_new(call.get("session_id"), ctx), _goal(call, event), _ear(call, event), _link(call, event),
                                 _unread(call, event)) if x)
     try:                                            # P37: the riders on a byte budget, and what was injected counted
         from .. import rules_song                     # a session's first prompt is its start (no SessionStart hook)
@@ -932,7 +946,7 @@ TOOL_MATCH = ("Bash|Grep|Glob|Read|Edit|MultiEdit|NotebookEdit|PowerShell|Write|
 def _console_hooks(groups):
     """The fieldkit hook entries whose command still starts python.exe although a pythonw.exe sits beside it."""
     return [h for m in groups for h in m.get("hooks", [])
-            if re.search(r"(-m |hook_launch\.py\" )fieldkit\.", h.get("command") or "") and _windowless_cmd(h["command"]) != h["command"]]
+            if re.search(r"(-m |hook_launch\.py\" )fieldkit\.", hookline.line(h)) and "args" not in h and _windowless_cmd(h["command"]) != h["command"]]
 
 
 def _windowless_cmd(cmd):
@@ -944,7 +958,7 @@ def _windowless_cmd(cmd):
 
 
 def _has(groups, module):
-    return [m for m in groups for h in m.get("hooks", []) if module in (h.get("command") or "")]
+    return [m for m in groups for h in m.get("hooks", []) if module in hookline.line(h)]
 
 
 def doctor(settings=None, python=None):
@@ -1038,7 +1052,7 @@ def apply(settings=None, python=None, keep_dir=None, server=None):
     if "PostToolUse" in r["stale"]:
         groups = []
         for m in hooks.get("PostToolUse", []):
-            m["hooks"] = [h for h in m.get("hooks", []) if "fieldkit.autopilot.room" not in (h.get("command") or "")]
+            m["hooks"] = [h for h in m.get("hooks", []) if "fieldkit.autopilot.room" not in hookline.line(h)]
             if m["hooks"]:
                 groups.append(m)
         if groups:

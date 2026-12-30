@@ -5269,6 +5269,12 @@ commands:
       wave: 5
       why: '`capture start --dry-run` previews a clean slate that otherwise wipes scratch and `capture episodes --dry-run` previews a journal
         write; both belong to the writers.'
+    - id: capture:opt:--every-project
+      kind: option
+      what: --every-project
+      status: keep-python
+      wave: 5
+      why: '`capture start|clean --all` selects scratch of any age and then recycles it: it deletes files.'
     - id: capture:opt:--find
       kind: option
       what: --find

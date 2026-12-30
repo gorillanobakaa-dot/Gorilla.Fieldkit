@@ -6,6 +6,18 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  goals:
+    examples:
+    - args:
+      - goals
+      - --show
+      out: 'goals = your goal in three layers and what was reached and must stay (floors): fk goals | check | reached
+        | lift ID | session WORDS (full command: fieldkit goals)'
+    errors:
+    - when: This project states no goal yet
+      next: fk goals
+    see:
+    - fieldkit goals show
   extreme-fable:
     examples:
     - args:

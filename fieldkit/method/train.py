@@ -1688,6 +1688,8 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
         return dict(r, ok=False, state="not-merged", why=msg or f"the PR reads {after.get('state')}",
                     next="read the PR; nothing was forced")
     merged_head = after["headRefOid"]
+    from ..lifecycle import keeper
+    keeper.merge_done()                                  # G19.556 step 4: a lone merge fills the free places at once
     return dict(r, ok=True, state="merged", head=merged_head, next=f"#{n} is merged at {merged_head[:10]}")
 
 

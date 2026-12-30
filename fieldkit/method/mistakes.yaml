@@ -815,6 +815,24 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.4'
     status: barrier-built
+  - id: loop.one-step-per-job-made-a-row-take-six-rounds
+    seen:
+    - '2026-12-29 13:22 to 13:32: jobs for rows G19.545 546 549 551 each built one step or none, said partly, and ended in three minutes; 0 of 8 job places busy with 58 rows open'
+    what_happened: 'the job order said "do its first stage that fits in one PR"; a row then waited for that merge before its next step got a job; two repairs by workers had made one row one worker'
+    cost: 'job places used 23 to 47 percent over two hours; a six-step row took six merge rounds of 20 to 40 minutes'
+    rule_that_existed: 'owner standing order 2026-12-28 02:38: no job place sits idle'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'fieldkit/lifecycle/slotfill.py ALL_STEPS in the job order'
+      hook: 'n/a: the order is written by the keeper at each start'
+      fail_fast: 'the order names every open step and says one pull request'
+      ci_test: 'tests/test_job_builds_every_step.py'
+      mutation: 'tests/job_builds_every_step_mutations.yaml'
+      signature: 'n/a: no build failure'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
   - id: tool.mistake-records-conflicted-at-the-end-of-one-file
     seen:
     - '2026-12-29 00:00 to 15:50: the merge door wrote left-out for fieldkit/method/mistakes.yaml 16 times (pull requests 4429, 4423, 4444 and others); each waited a further bundle or a repair job'
@@ -887,6 +905,24 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.4'
     status: barrier-built
+  - id: owner.a-parked-finding-hid-what-it-costs
+    seen:
+    - '2026-12-29 18:27 Zero parked the finding one bundle is tested at a time as an idea; 18:35 the owner asked and learned it caps the merge door'
+    what_happened: 'a finding was parked for the next version and nobody said it caps the project at about 430 merges a day'
+    cost: 'the owner found out only by asking: 8 minutes, and a cap of about 430 merges a day against a goal of 1,000 to 2,000 stood unsaid'
+    rule_that_existed: 'none (the order was stop adding jobs and park findings as ideas)'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'fieldkit ideas add --defect refuses without --costs (exit 2); a cost with a number prints three lines for the chat'
+      hook: 'n/a: the command is the door'
+      fail_fast: 'n/a: the refusal is the fail-fast'
+      ci_test: 'tests/test_g19_551_parked_costs.py'
+      mutation: 'tests/g19_551_parked_costs_mutations.yaml'
+      signature: 'n/a: no log line'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
   - id: hook.an-allowed-call-loaded-modules-it-did-not-need
     seen:
     - '2026-12-29 15:37 and 15:43 main red, bundles 01:39 04:06 12:40 13:53 13:59: the whole-hook timing test took 121 ms against 100 ms'
@@ -941,6 +977,24 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.4'
     status: barrier-built
+  - id: owner.the-goal-was-forgotten-and-a-reached-one-slipped
+    seen:
+    - '2026-12-29 18:38 the owner: you keep on forgetting what our goal is; 18:48 what was reached must stay'
+    what_happened: 'the goal lived in text and in a session, so a model forgot it, a cap on it went unsaid and a reached goal could fall again unseen'
+    cost: 'a cap of about 430 merges a day against 1,000 to 2,000 stood unsaid; the owner had to ask'
+    rule_that_existed: 'none (the goal was words in CLAUDE.md and the KPI page)'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'fieldkit goals; ideas add --defect names the project unit'
+      hook: 'room._goal: one GOAL line at a start and every 10 turns, from one small file'
+      fail_fast: 'the keeper rule goals alarms when a floor falls'
+      ci_test: 'tests/test_g19_551_goals.py'
+      mutation: 'tests/g19_551_goals_mutations.yaml'
+      signature: 'n/a: no log line'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
   - id: loop.a-free-place-stood-empty-behind-all-tries-used
     seen:
     - '2026-12-29 20:07 alarm SLOTS IDLE: 4 of 8 places free, 17 of 56 open rows had all tries used'
@@ -973,6 +1027,42 @@ entries:
       ci_test: 'tests/test_g19_544_clean_release_folder.py'
       mutation: 'tests/g19_544_clean_folder_mutations.yaml'
       signature: 'n/a: the stage line names the clean folder'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
+  - id: ci.a-timing-flake-passed-again-and-nobody-read-it
+    seen:
+    - '2026-12-29 four bundles (01:39, 04:06, 12:40, 13:53) failed the 100 ms hook-decision test and passed on the re-run; the journal said flake and nobody was told'
+    what_happened: 'a timing test failed, a re-run passed, and the cause (five new modules loaded by every allowed call) stayed until a bundle failed twice'
+    cost: 'four bundles re-run, one split into two single merges while 13 green changes waited'
+    rule_that_existed: 'strikes.record_flake (a flake is no strike; nobody is told)'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'batch.flake_seen tells Zero once when a test flaked in two bundles of one day'
+      hook: 'n/a: the merge train is the only caller'
+      fail_fast: 'n/a: nothing is refused'
+      ci_test: 'tests/test_g19_566_flake.py'
+      mutation: 'tests/batch_flake_mutations.yaml'
+      signature: 'n/a: the journal line flake-told names the test and the bundles'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.4'
+    status: barrier-built
+  - id: loop.a-round-starts-hundreds-of-small-programs
+    seen:
+    - '2026-12-29 21:59 5174 programs in 5 minutes on the owner laptop; keeper tick 501 programs, merge queue 227, plan flip shipment 361'
+    what_happened: 'each part of a round asked for each thing alone: 21 schtasks for nine timers, git once per job folder, gh once per request, and a full rebuild of the copy fk runs after updates that brought only plan rows. The first repair counted one function and not the rule, called it 22 to 1, and its one table cost more CPU-seconds than the many programs'
+    cost: 'the laptop froze; the owner could not take a screenshot'
+    rule_that_existed: 'loop.one-round-asks-github-once (lists only, not the login or the timers)'
+    why_it_was_skipped: check-after-cost
+    barriers:
+      in_command: 'zero.schedule.timer_texts is one cheap listing for the whole timer rule; core.installed.commit_of reads git files; batch.now_of asks for many requests at once; core.editable rebuilds only when the files of the copy changed'
+      hook: 'n/a: no hook is involved'
+      fail_fast: 'n/a: nothing is refused'
+      ci_test: 'tests/test_g19_132_one_round_asks_once.py'
+      mutation: 'tests/g19_132_one_round_mutations.yaml'
+      signature: 'n/a: fieldkit who storm names the program and its parent'
     every_project:
     - fieldkit
     ships_in: 'the version after 0.12.4'

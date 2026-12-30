@@ -58,9 +58,10 @@ def test_wheel_keeps_fk_while_pip_runs(tmp_path, monkeypatch):
     seen = []
 
     def run(cmd, **kw):
-        seen.append(exe.exists())
-        exe.unlink()
-        exe.write_text("new")
+        if "pip" in cmd:                      # only pip rewrites the launcher; git's questions leave it alone
+            seen.append(exe.exists())
+            exe.unlink()
+            exe.write_text("new")
         return subprocess.CompletedProcess(cmd, 0, "", "")
     editable.wheel(src=tmp_path, run=run, stamp=tmp_path / "s.json", scripts=tmp_path)
     assert seen == [True] and exe.read_text() == "new"

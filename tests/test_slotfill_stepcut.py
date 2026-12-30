@@ -35,3 +35,12 @@ def test_the_idle_line_counts_a_refused_order_apart():
     assert slotfill.idle_reasons(P(), st, ctx).startswith("1 " + slotfill.WAITS_ORDER)
     st["rows"]["X1"]["refused_why"] = "brief refused"
     assert slotfill.idle_reasons(P(), st, ctx).startswith("1 refused, waits")
+
+
+def test_g19_567_a_count_over_time_is_no_open_step_of_a_job():
+    body = ("1. OPEN: G19.486: minutes, one week. Read it from the journal with the tool the row names and write the number, "
+            "with the date, here and as one line in row X.\n"
+            "2. OPEN (moved from G19.572): three days. Write the number, with the date, here.\n"
+            "3. MOVED to row G19.567: a count.\n"
+            "4. OPEN: in code: write the test.\n")
+    assert slotfill.open_steps(body) == ["4. OPEN: in code: write the test."]

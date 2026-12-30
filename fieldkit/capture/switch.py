@@ -23,6 +23,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import agy, store as st
+from fieldkit.hookd import hookline
 
 MARK = "capture hook"
 MAX_MINUTES = 7 * 24 * 60   # owner 2026-11-10: one week; an extension only when the owner grants it
@@ -119,7 +120,7 @@ def _load(p):
 
 
 def _ours(h):
-    return isinstance(h, dict) and MARK in str(h.get("command", ""))
+    return isinstance(h, dict) and MARK in hookline.line(h)
 
 
 def count_hooks(d):
@@ -587,6 +588,18 @@ def cmd_on(a):
     return 1 if errs else 0
 
 
+def _offer_lesson(d, r, prev, every):
+    """G19.551 step 14: a lesson that was distilled (an episode, a candidate or an adopted tool) is offered to the learning
+    harness: its project, and every harness when --every-project. No model, no network."""
+    lesson = prev.get("lesson") or prev.get("last_lesson")
+    if not lesson or not (r.get("episodes") or r.get("candidates") or r.get("adopted")):
+        return []
+    from ..method import lessonwire
+    e = lessonwire.offer_captured(lesson, prev.get("project") or d.get("last_project"), every)
+    d["lesson_offer"] = e
+    return [f"lesson offered to the learning harness: {e['id']} (for {', '.join(e['every_project']) or 'no project'}); see `fieldkit lessons wire`"]
+
+
 def cmd_off(a):
     from . import scan
 
@@ -612,6 +625,7 @@ def cmd_off(a):
         r = loop.distil(since, "manual", project=d.get("last_project"), scope=scope)
         d["distil"] = r
         lines.append(f"distil: {r['episodes']} episode(s), {len(r['candidates'])} candidate tool(s), {len(r['ledger'])} ledger line(s)")
+        lines += _offer_lesson(d, r, prev, getattr(a, "every_project", False))
         nxt = "candidates in state/capture/candidates/ (fieldkit mutate, then fieldkit adopt); ledger lines in state/capture/agent-ledger.jsonl"
     _print(a, d, lines, nxt)
     return 1 if errs else 0
