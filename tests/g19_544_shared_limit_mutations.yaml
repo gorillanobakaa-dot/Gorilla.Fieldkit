@@ -1,0 +1,7 @@
+# fieldkit mutate --plan tests/g19_544_shared_limit_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_rule_scans.py
+- file: fieldkit/kits/firefox_scripts/verify_address_bar.py
+  swap:
+  - '        socket.create_connection((host, port), timeout=timeout).close()'
+  - '        socket.setdefaulttimeout(timeout)'
+  why: a time limit set for the whole program outlives the one call it was meant for
+  tests: [tests/test_rule_scans.py::test_no_program_sets_a_time_limit_for_the_whole_program]

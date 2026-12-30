@@ -119,3 +119,43 @@ def test_no_program_of_the_harness_names_an_undefined_name():
 def test_the_undefined_name_scan_sees_a_planted_name(tmp_path):
     (tmp_path / "bad.py").write_text("def f():\n    return missing_thing\n", encoding="utf-8")
     assert len(undefined_names(tmp_path)) == 1
+
+
+# Rule code.no-process-wide-switch-left-on (row G19.544 step 2): a time limit goes with the call, never for the program.
+def shared_limits(folder):
+    return [f"{p.name}:{n}" for p in sorted(Path(folder).rglob("*.py"))
+            for n, ln in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1)
+            if re.match(r"\s*(?:\w+\.)?setdefaulttimeout\(", ln)]
+
+
+def test_no_program_sets_a_time_limit_for_the_whole_program():
+    assert shared_limits(HERE.parent / "fieldkit") == []
+
+
+def test_the_shared_limit_scan_sees_a_planted_one(tmp_path):
+    (tmp_path / "bad.py").write_text("import socket\n\n\ndef f():\n    socket.setdefaulttimeout(3)\n", encoding="utf-8")
+    assert shared_limits(tmp_path) == ["bad.py:5"]
+
+
+# Rule owner.no-row-waits-for-a-second-device (row G19.544 step 2): no plan row's state waits for another computer.
+OTHER_COMPUTER = re.compile(r"wait\w*[^.;]*\b(VAIO|MacBook|Mac|(second|other|another|borrowed|old) (computer|laptop|device|machine))\b", re.I)
+
+
+def rows_waiting_for_a_device(folder):
+    out = []
+    for p in sorted(Path(folder).glob("*.md")):
+        head = p.read_text(encoding="utf-8", errors="replace").split("---")[1:2]
+        out += [p.name for ln in "".join(head).splitlines()
+                if ln.startswith(("state:", "waits:")) and OTHER_COMPUTER.search(ln)]
+    return out
+
+
+def test_no_open_row_waits_for_another_computer():
+    rows = HERE.parent / "docs" / "plan" / "rows"
+    assert rows_waiting_for_a_device(rows) == []
+
+
+def test_the_device_scan_sees_a_planted_row(tmp_path):
+    (tmp_path / "A1.md").write_text("---\nstate: OPEN (waits for the old laptop)\nplan: A\n---\n# A1\n", encoding="utf-8")
+    (tmp_path / "A2.md").write_text("---\nstate: OPEN (waits for the release)\nplan: A\n---\nan old laptop\n", encoding="utf-8")
+    assert rows_waiting_for_a_device(tmp_path) == ["A1.md"]
