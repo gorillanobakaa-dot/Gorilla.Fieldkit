@@ -4313,6 +4313,8 @@ def _tick(p=None, cfg=None, now=None, dry=False):
                 for name in p.timers_follow() if hasattr(p, "timers_follow") else ():
                     ctx["actions"].append(_act("timer", "refresh", f"written again after an update: {name}"))
         ctx["actions"] += gh_settle(st, ctx, gh_err)
+        from . import forget
+        forget.ended(st, led, prs, now, unread=(gh_err, cut))    # the state file holds no mark nothing can ask for
         save_state(st)
         journal(p, ctx["actions"], now)
         return {"actions": ctx["actions"], "open": open_, "timer": timer, "held": True, "why": ctx.get("why", [])}

@@ -57,3 +57,6 @@
   - ' - {n.split("::", 1)[0] for n in unrun})'
   - ')'
   why: a file a red run stopped in would count as passed and its other tests would never run
+- file: fieldkit/method/cireuse.py
+  swap: ["first[:REASONS])", "first)"]
+  why: one run keeps tens of thousands of characters of reasons in the keeper's state

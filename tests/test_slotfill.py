@@ -1530,6 +1530,8 @@ def test_a_gap_that_is_gone_gets_no_job(env):
     env.gaps_gone = lambda ids: [i for i in ids if i == GAP]
     keeper.tick(env, CFG, NOW)
     assert not env.started
+    assert keeper.load_state()["slots_next"].startswith("no open row"), "2026-12-30: this one row rang the idle alarm"
+    assert slotfill.only_outside({slotfill.WAITS_GAP_GONE: 1})
 
 
 def test_a_gap_that_is_still_there_or_could_not_be_looked_at_gets_its_job(env):
