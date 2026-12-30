@@ -85,7 +85,8 @@ procedures:
   - id: change
     title: "Change a kernel patch or setting and get it merged"
     steps:
-      - {id: C1, uses: github/start, systems: [linux], next: C2}
+      - {id: C1, uses: github/start, systems: [linux], next: C1b}
+      - {id: C1b, uses: github/design, systems: [linux], next: C2}
       - {id: C2, uses: github/commit, systems: [linux], next: C3}
       - {id: C3, uses: github/privacy, systems: [linux], next: C4}
       - {id: C4, uses: github/merge, systems: [linux], next: null}

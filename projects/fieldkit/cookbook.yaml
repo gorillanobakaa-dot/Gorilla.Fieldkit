@@ -28,7 +28,8 @@ procedures:
   - id: change
     title: "Change Fieldkit and get it merged"
     steps:
-      - {id: C1, uses: github/start, systems: [linux, windows], next: C2}
+      - {id: C1, uses: github/start, systems: [linux, windows], next: C1b}
+      - {id: C1b, uses: github/design, systems: [linux, windows], next: C2}
       - {id: C2, does: "Change the data (YAML) before the code, and add a test that proves each new check can fail.", say: {es: "Cambia primero los datos (YAML) y luego el código, y añade una prueba que demuestre que cada comprobación nueva puede fallar.", it: "Cambia prima i dati (YAML) e poi il codice, e aggiungi un test che provi che ogni nuovo controllo può fallire.", pt: "Mude primeiro os dados (YAML) e depois o código, e adicione um teste que prove que cada verificação nova pode falhar.", ro: "Schimbă întâi datele (YAML), apoi codul, și adaugă un test care arată că fiecare verificare nouă poate eșua."},
          run: "fieldkit testcost staged", check: "fieldkit testcost staged", systems: [linux, windows], next: C3, enforced_by: [hook:pre-commit, gate:testcost]}
       - {id: C3, uses: github/built-in, systems: [linux, windows], next: C4}
@@ -44,6 +45,7 @@ procedures:
   - id: new-command
     title: "Add a command a person and a model can find"
     steps:
+      - {id: N0, uses: github/design, systems: [linux, windows], next: N1}
       - {id: N1, does: "Write the command's parser and regenerate the command tree.", say: {es: "Escribe el analizador del comando y regenera el árbol de comandos.", it: "Scrivi il parser del comando e rigenera l'albero dei comandi.", pt: "Escreva o analisador do comando e regenere a árvore de comandos.", ro: "Scrie parserul comenzii și regenerează arborele de comenzi."}, run: "fieldkit cmd write",
          check: "fieldkit cmd stale", systems: [linux, windows], next: N2, enforced_by: [gate:ship-preflight]}
       - {id: N2, does: "Give the command a short name and a man page with every section.", say: {es: "Dale al comando un nombre corto y una página man con todas las secciones.", it: "Dai al comando un nome breve e una pagina man con tutte le sezioni.", pt: "Dê ao comando um nome curto e uma página man com todas as seções.", ro: "Dă comenzii un nume scurt și o pagină man cu toate secțiunile."}, run: "python -m fieldkit.aliases --generate",
@@ -197,11 +199,19 @@ procedures:
       - {id: W2q, does: "Count the entries of the loop's own state file by kind and by age, and for each kind that never shrinks name the proof that its thing has ended, then take the mark out on that proof.",
          run: "fieldkit lessons dont mark", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W2j, enforced_by: [ci:test_keeper_forgets.py]}
       - {id: W2j, does: "Add the repaired part to the endurance test: forty rounds, where round 40 holds and writes no more than round 10, and never answer growth by stopping a program that runs long, because that is only reported.",
-         run: "fieldkit lessons dont loop", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: W2k, enforced_by: [ci:test_rounds_do_not_grow.py]}
+         run: "fieldkit lessons dont loop", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: W2p, enforced_by: [ci:test_rounds_do_not_grow.py]}
+      - {id: W2p, does: "When a list starts a new file each month, check what the new file takes along: what runs, what has just ended, and what a verdict still holds back.",
+         run: "fieldkit lessons dont month", check: "fieldkit task status", systems: [linux, windows, macos], next: W2k, enforced_by: [ci:test_report_files.py]}
       - {id: W2k, does: "When one git question is asked a hundred times, find the loop that asks it of each folder and ask the repository once for all folders, then compare the number of programs and the findings before and after.",
          run: "fieldkit who storm --minutes 15", check: "fieldkit who storm --minutes 15", systems: [linux, windows, macos], next: W2l, enforced_by: [ci:test_permanence.py]}
       - {id: W2l, does: "When the memory rises at a question to GitHub, compare the fields the program reads with the fields it downloads and ask only for the ones it reads, then check that both answers are the same.",
-         run: "fieldkit lessons dont data", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W3, enforced_by: [ci:test_roadmap_fresh.py]}
+         run: "fieldkit lessons dont data", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W2m, enforced_by: [ci:test_roadmap_fresh.py]}
+      - {id: W2m, does: "When a small look holds megabytes before it did anything, list the modules it loaded and move each one that serves a rare case into the function that needs it.",
+         run: "fieldkit lessons dont module", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W2o, enforced_by: [ci:test_hog.py]}
+      - {id: W2o, does: "Measure the start of the smallest command alone, its peak memory and its seconds, because a service asked there is paid by every command, hook and loop.",
+         run: "fieldkit lessons dont service", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W2n, enforced_by: [ci:test_host_start.py]}
+      - {id: W2n, does: "After each of these repairs search every other caller for the same cause, and add a cause that is new to the design list the same day, so the next program does not start with it.",
+         run: "fieldkit lessons dont caller", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: W3, enforced_by: [ci:test_dont.py]}
       - {id: W3, does: "Repair the cause in the source with a test, then count again: it is repaired only when the number fell, and then it is merged with the procedure named change.", say: {es: "Repara la causa en el código con una prueba y cuenta otra vez: está reparado solo cuando el número bajó, y entonces se fusiona con el procedimiento llamado change.", it: "Ripara la causa nel codice con un test e conta di nuovo: è riparato solo quando il numero è sceso, e allora si unisce con la procedura chiamata change.", pt: "Repare a causa no código com um teste e conte outra vez: está reparado só quando o número desceu, e então é integrado com o procedimento chamado change.", ro: "Repară cauza în cod cu un test și numără din nou: este reparat doar când numărul a scăzut, apoi se unește cu procedura numită change."},
          run: "fieldkit who storm --minutes 15", check: "fieldkit ship preflight", systems: [linux, windows], next: null, enforced_by: [ci:test_who.py]}
 
@@ -427,7 +437,9 @@ procedures:
       - {id: U1, does: "Compare the alarm line with the starter's own words in `fieldkit keeper status`, so the line promises no start the starter refuses.", say: {es: "Ejecuta `fieldkit keeper status` y compara sus palabras 'cannot start' o 'no open row' con la línea de alarma. La línea debe repetir las palabras del arrancador y no prometer un inicio.", it: "Esegui `fieldkit keeper status` e confronta le parole 'cannot start' o 'no open row' con la riga di allarme. La riga deve ripetere le parole dello starter e non promettere un avvio.", pt: "Execute `fieldkit keeper status` e compare as palavras 'cannot start' ou 'no open row' com a linha de alarme. A linha deve repetir as palavras do iniciador e não prometer um início.", ro: "Rulează `fieldkit keeper status` și compară cuvintele 'cannot start' sau 'no open row' cu linia de alarmă. Linia trebuie să repete cuvintele starter-ului și să nu promită un start."},
          uses: github/preflight, check: "fieldkit keeper status", systems: [linux, windows, macos], next: U2, enforced_by: [ci:test_keeper_refill_rows.py]}
       - {id: U2, does: "When the starter says already done, compare the title of the job it names with the title of the new one, because two different repairs are never the same work, and repair the comparison in the source with a test.",
-         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_false_green_blocks.py]}
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: U3, enforced_by: [ci:test_false_green_blocks.py]}
+      - {id: U3, does: "When one alarm about free job places was false, look for every other alarm about them and make each ask slotfill.none_can_start, because an alarm that counts the rows itself rings next.",
+         run: "fieldkit lessons dont idle", check: "fieldkit kpi", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_kpi.py]}
 
   - id: repair-round
     title: "A repair round runs the red test's body alone first"

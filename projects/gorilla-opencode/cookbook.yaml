@@ -25,7 +25,8 @@ procedures:
   - id: new-feature
     title: "Add a feature a person can see"
     steps:
-      - {id: F1, uses: github/start, next: F2}
+      - {id: F1, uses: github/start, next: F1b}
+      - {id: F1b, uses: github/design, next: F2}
       - {id: F2, does: "Write the change with a GORILLA OVERRIDE comment that says what and why, and make it build.", say: {es: "Escribe el cambio con un comentario GORILLA OVERRIDE que diga qué y por qué, y haz que compile.", it: "Scrivi la modifica con un commento GORILLA OVERRIDE che dica cosa e perché, e fai in modo che compili.", pt: "Escreva a mudança com um comentário GORILLA OVERRIDE que diga o quê e por quê, e faça compilar.", ro: "Scrie schimbarea cu un comentariu GORILLA OVERRIDE care spune ce și de ce, și fă-o să compileze."},
          run: "go build ./...", check: "go vet ./...", systems: [linux, windows, macos], next: F3, enforced_by: [gap:G15.4]}
       - {id: F3, does: "Put the feature on the screens of B1 (/help, /arsenal, /settings, docs/COMMANDS.md) so a person can find it.", say: {es: "Pon la función en las pantallas de B1 (/help, /arsenal, /settings, docs/COMMANDS.md) para que una persona la encuentre.", it: "Metti la funzione nelle schermate di B1 (/help, /arsenal, /settings, docs/COMMANDS.md) perché una persona la trovi.", pt: "Ponha a função nas telas de B1 (/help, /arsenal, /settings, docs/COMMANDS.md) para que uma pessoa a encontre.", ro: "Pune funcția pe ecranele din B1 (/help, /arsenal, /settings, docs/COMMANDS.md) ca să o găsească o persoană."},
@@ -40,7 +41,8 @@ procedures:
   - id: new-tool
     title: "Add a tool the AI can call"
     steps:
-      - {id: T1, uses: github/start, next: T2}
+      - {id: T1, uses: github/start, next: T1b}
+      - {id: T1b, uses: github/design, next: T2}
       - {id: T2, does: "Write the tool in internal/llm/tools with its own test file next to it.", say: {es: "Escribe la herramienta en internal/llm/tools con su propio archivo de pruebas al lado.", it: "Scrivi lo strumento in internal/llm/tools con il suo file di test accanto.", pt: "Escreva a ferramenta em internal/llm/tools com seu próprio arquivo de testes ao lado.", ro: "Scrie unealta în internal/llm/tools cu propriul fișier de teste alături."},
          run: "go test ./internal/llm/tools/ -count=1", check: "go vet ./internal/llm/tools/",
          systems: [linux, windows, macos], next: T3, enforced_by: [gap:G15.4]}

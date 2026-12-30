@@ -126,6 +126,29 @@ def test_a_brief_gets_the_rules_its_words_call_for():
     assert "(gate.seconds-not-minutes)" in mistakes.dont_brief("files: fieldkit/method/preflight.yaml")
 
 
+def test_a_new_program_starts_from_the_causes_already_paid_for(tmp_path):
+    """Owner 2026-12-30: when a new program or harness is designed, what we found is a list of things to do and not to do."""
+    rows = mistakes.design()
+    assert {g for g, *_ in rows} == {"memory", "processor", "disk", "months"} and all(r for *_, r in rows)
+    shown = "\n".join(mistakes.dont_lines(["design"]))
+    assert all(q in shown and i in shown and r["do"] in shown for _, q, i, r in rows)
+    for brief in ("Build a new harness for printers", "Add a new command that reads the plan"):
+        assert "BEFORE YOU DESIGN" in mistakes.dont_brief(brief) and rows[1][1] in mistakes.dont_brief(brief)
+    assert "BEFORE YOU DESIGN" not in mistakes.dont_brief("Port the session reader to Rust")
+    f = tmp_path / "fieldkit" / "method" / "dont.yaml"
+    f.parent.mkdir(parents=True)
+    f.write_text('design:\n  memory:\n    - ["Is it small?", loop.gone]\nrules:\n  - id: loop.x\n    dont: a\n', encoding="utf-8")
+    assert [x["id"] for x in mistakes.design_check(f)] == ["loop.gone"] and "loop.gone" in mistakes.dont_gate(tmp_path)
+
+
+def test_every_project_designs_from_the_same_list():
+    from fieldkit.cookbook import registry, schema, skeleton
+    for f in sorted(registry.PROJECTS.glob("*/cookbook.yaml")):
+        called = {s.get("shared") for p in schema.load(f)["procedures"] for s in p["steps"]}
+        assert "github/design" in called, f"{f.parent.name}: its change procedure has no step github/design"
+    assert "github/design" in skeleton.files("toy", "Toy", "a toy", "o/toy", "toy")["cookbook.yaml"]
+
+
 def test_the_tool_call_hook_puts_the_rules_in_front_of_the_edit(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("FIELDKIT_AUTOPILOT_STATE", str(tmp_path))
     monkeypatch.setattr(toolrouter, "verdict", lambda call: None)

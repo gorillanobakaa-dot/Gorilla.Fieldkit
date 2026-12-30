@@ -46,6 +46,38 @@ def test_month_file_carries_running_jobs_and_find_reaches_old_ones(life):
     assert tasks.ledger()["A"]["status"] == "done"
 
 
+def test_a_new_month_keeps_what_just_ended_and_what_was_sent_back(life):
+    """2026-12-30, two days before the change: a job that ended an hour ago was unknown in the new month, so its row
+    started again for money, and a change that was sent back became free to merge."""
+    import time
+    def at(days):
+        return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - days * 86400))
+    url = "https://github.com/o/r/pull/"
+    rows = [{"id": "NEW", "status": "done", "reported": at(0.1), "pr": url + "1"},
+            {"id": "OLD", "status": "done", "reported": at(9), "pr": url + "2", "verdict": "pass"},
+            {"id": "HELD", "status": "done", "reported": at(9), "pr": url + "3", "verdict": "send_back"},
+            {"id": "WAS-HELD", "status": "done", "reported": at(9), "pr": url + "4", "verdict": "send_back"},
+            {"id": "REPAIRED", "status": "done", "reported": at(8), "pr": url + "4", "verdict": "pass"},
+            {"id": "RUNS", "status": "started", "at": at(9)}]
+    (life / "tasks-202001.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    assert set(tasks.ledger()) == {"NEW", "HELD", "RUNS"}
+    assert tasks.find("OLD")["verdict"] == "pass", "the rest is still read in its own file"
+
+
+def test_forty_months_carry_no_more_than_ten(life):
+    """The next month takes only what still counts from the last one, so the start of a month does not grow."""
+    import time
+    old = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - 9 * 86400))
+    sizes = []
+    for n in range(40):
+        f = life / f"tasks-{2000 + n // 12}{n % 12 + 1:02d}.jsonl"
+        tasks._carry_over(f)
+        with open(f, "a", encoding="utf-8") as fh:
+            fh.write("".join(json.dumps({"id": f"T-{n}-{i}", "status": "done", "reported": old}) + "\n" for i in range(50)))
+        sizes.append(f.stat().st_size)
+    assert max(sizes[10:]) <= max(sizes[:10]) + 200
+
+
 def test_read_with_100000_old_jobs_touches_only_the_current_file(life):
     old = life / tasks.LEGACY
     with open(old, "w", encoding="utf-8") as f:

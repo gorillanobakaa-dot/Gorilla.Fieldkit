@@ -1,0 +1,17 @@
+# The start of every command asks no heavy service; every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/host_start_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_host_start.py
+- file: fieldkit/core/host.py
+  swap:
+  - '    system = SYSTEMS.get(sys.platform) or platform.system()'
+  - '    system = platform.system()'
+  why: every command asks the WMI service for the name of the system, 3.5 MB and 40 ms
+- file: fieldkit/core/host.py
+  swap:
+  - '    if v.major != 10 or v.product_type != 1 or not machine:'
+  - '    if not machine:'
+  why: a server or an old Windows is given the name of a home Windows
+- file: fieldkit/core/host.py
+  swap:
+  - '"11" if v.build >= 22000 else "10"'
+  - '"11"'
+  why: Windows 10 is called Windows 11

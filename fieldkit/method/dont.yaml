@@ -51,6 +51,34 @@ when_words:
   session: [rotate, "hand-over", handover, compact]
   owner:   [inbox, "owner item", approve]
   code:    [prune, "trim ", refactor, rewrite, simplif, "dead code", "clean code", dependency, crate]
+# the words of a brief that say something NEW is designed: it gets the design list below as well (dont_brief)
+design_words: ["new program", "new harness", "new tool", "new command", "new loop", "new hook", "new watcher", "new app"]
+# THE DESIGN LIST (owner 2026-12-30: "next time when a new program, a new harness is being designed"): what every new
+# program answers BEFORE its first line is written, in four groups. `fk dont design` shows it; the shared cookbook step
+# github/design puts it into the procedure of every project. Each row: the question, the rule that says what it cost.
+# A cause found later is one more row here, the same day.
+design:
+  memory:
+    - ["How many megabytes, processor seconds and started programs may ONE run use on the old laptop?", code.every-program-fits-the-old-laptop]
+    - ["Does it ask only for the fields it reads?", data.ask-only-for-the-fields-you-read]
+    - ["Does it read a growing file from its end or in portions, never whole?", loop.a-history-is-read-in-portions]
+    - ["Does it open a kept file only when something needs it?", loop.a-kept-file-is-opened-only-when-it-is-needed]
+    - ["Does it load only the modules this run uses?", tool.a-standing-program-loads-its-own-module-only]
+    - ["Is its start alone measured, with no system service asked for what the process already knows?", code.the-start-of-a-command-asks-no-service]
+    - ["Does it let go of what has ended?", loop.a-list-lets-go-of-the-dead]
+  processor:
+    - ["Is one question asked once for all, never once per folder, row or job?", loop.many-folders-are-asked-about-in-one-question]
+    - ["Are the answers kept until the end of the look and shared by its parts?", loop.a-look-keeps-its-answers-like-a-round]
+    - ["Does it start nothing when nothing changed?", loop.a-part-with-the-same-input-starts-nothing]
+    - ["Is a program started directly, with no shell and no starter in front of it?", hook.a-hook-command-string-starts-a-shell]
+  disk:
+    - ["Does it write only what changed?", loop.an-update-writes-only-what-changed]
+    - ["Does it borrow a work folder for a short job and leave none behind?", loop.a-short-job-borrows-its-folder]
+  months:
+    - ["Do forty rounds in a test show that round 40 holds and writes no more than round 10?", loop.a-round-is-one-of-thousands]
+    - ["Does a time limit end only the waiting, never the work?", loop.a-time-limit-ends-only-the-waiter]
+    - ["Was every other caller searched for the same cause after a repair?", code.a-new-design-starts-from-the-list]
+    - ["Do all alarms about one thing ask one shared answer, instead of each counting it alone?", loop.a-finished-plan-is-not-an-idle-slot]
 rules:
   # first on purpose: a long list is cut when it is shown, and this one is for every new program
   - id: code.every-program-fits-the-old-laptop
@@ -58,6 +86,16 @@ rules:
     cost: "2026-12-30: a keeper round held 94 MB of an 80 MB budget because five steps loaded whole files that had grown to megabytes; nobody saw it on a computer with 64 GB. Fourteen older places still do it."
     do: "Calculate for this laptop, all at once: a processor below an i5 (Celeron, i3), 2 slow cores, DDR2 or DDR3 memory of 4 GB, old PCIe lanes, a 5400 rpm disk, a dusty fan. State the most megabytes, processor seconds and started programs of ONE run before writing (a loop: 80 MB, 5 s, 25 programs, hog/budget.yaml). Read a growing file from its end with filecache.tail_lines or line by line."
     proof: "tests/test_rule_scans.py"
+  - id: code.the-start-of-a-command-asks-no-service
+    dont: "Ask a system service (WMI, PowerShell, a second program) at the start of every command for a fact the process already holds."
+    cost: "2026-12-30: `platform.system()` of Python 3.12 asks WMI on Windows, and core/host.py called it in every fieldkit command: 31.3 MB and 0.33 s to start, 27.6 MB and 0.22 s without it."
+    do: "Read sys.platform, sys.getwindowsversion() and the environment first; ask the service only when they cannot answer. Measure the start of the smallest command alone: its peak memory and its seconds."
+    proof: "tests/test_host_start.py"
+  - id: code.a-new-design-starts-from-the-list
+    dont: "Design a program, tool, loop or harness from an empty page, or repair one caller of a cause and leave the others."
+    cost: "2026-12-30: reading a whole history for a few facts was repaired on 24 December in one caller; two others kept it for six days, one of them held 177 MB in a keeper round. The same causes stood in new code because the list was read only after a fault."
+    do: "Answer the questions of `fk dont design` before the first line is written (the shared cookbook step github/design). After a repair, search every other caller for the same cause, and add a new cause to the design list the same day."
+    proof: "tests/test_dont.py"
   # ---- guards: a guard that refuses the wrong thing teaches models to go around guards ---------------------------
   - id: guard.judge-the-action
     dont: "Refuse a command for a WORD it holds: in a quoted note, a file body it writes, a search pattern, a folder or branch name, or a file it only names."
@@ -2500,8 +2538,8 @@ rules:
   - id: loop.a-finished-plan-is-not-an-idle-slot
     dont: "Raise an alarm for a free job place without asking whether any row is open."
     cost: "2026-12-30: the plan had 0 rows left and the owner was told twice in 63 minutes that work was slowing down; each alarm woke the model."
-    do: "slotfill.plan_finished: rows were read and none is open = quiet. No row read at all still raises the alarm."
-    proof: "tests/test_slotfill.py"
+    do: "slotfill.plan_finished: rows were read and none is open = quiet. No row read at all still raises the alarm. Every alarm about a free place asks slotfill.none_can_start, the one answer of the starter; three alarms had each counted the rows themselves and rang one after the other."
+    proof: "tests/test_kpi.py"
   - id: message.a-load-is-said-in-megabytes-not-a-share-of-this-computer
     dont: "Say what Fieldkit costs as a per cent of the computer it happens to run on (11 % processor, 30 % memory of a 64 GB laptop)."
     cost: "2026-12-28: the owner read 11 % and 30 % in Task Manager and had to point out himself that this is far above what a 2011 laptop with 4 GB can carry; Fieldkit's own programs held 764 MB at rest, 19 % of that laptop, and no command said so."
@@ -3347,6 +3385,11 @@ rules:
     cost: "2026-12-30: the keeper's state held 6,611 marks and 2,953 job notes from three weeks, 1.6 MB; every round read, held and wrote all of them, about 8 MB of memory. One field alone repeated the same sentence for 87,000 characters."
     do: "Take the mark out when nothing can ask for it any more: its job is in no list, its commit heads no open pull request (lifecycle/forget.py). A list that was not read whole proves nothing, so then nothing goes."
     proof: "tests/test_keeper_forgets.py"
+  - id: data.a-new-file-starts-with-what-still-counts
+    dont: "Start a new month's or day's file with only the running entries."
+    cost: "2026-12-30, found two days before the change of the month: a job that had just ended would be unknown, its row would start again for money, and a change that was sent back would be free to merge. The list grows by about 500 jobs a day."
+    do: "Take along what still counts: what runs, what ended in the last two days, and a verdict that still holds something back (tasks._carried). Prove with forty changes in a test that the start does not grow."
+    proof: "tests/test_report_files.py"
   - id: data.ask-only-for-the-fields-you-read
     dont: "Download whole records from a service when the program reads a few fields of each."
     cost: "2026-12-30: the roadmap read 200 full pull request records for five fields: 18 to 26 MB more at the peak of a keeper round with a budget of 80 MB, and twice the processor time."
