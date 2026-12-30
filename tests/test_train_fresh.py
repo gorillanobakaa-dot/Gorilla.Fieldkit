@@ -25,11 +25,11 @@ def test_rules_always_behind_meet():
 
 
 def test_lone_pr_waits_for_company_then_goes(monkeypatch):
-    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0: [])
+    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0, kinds=(): [])
     monkeypatch.setattr(batch, "journal", lambda *a, **k: None)
     assert batch.company_wait(".", 7, {"company_min": 10}, now=1000) == 10
     seen = [{"kind": "company-wait", "pr": 7, "seen": 1000}]
-    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0: seen)
+    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0, kinds=(): seen)
     assert batch.company_wait(".", 7, {"company_min": 10}, now=1000 + 300) == 5
     assert batch.company_wait(".", 7, {"company_min": 10}, now=1000 + 601) == 0
 

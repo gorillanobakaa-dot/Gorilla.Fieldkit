@@ -324,7 +324,7 @@ def test_a_zero_of_working_jobs_says_it_is_one_moment_why_and_what_to_do(toy, mo
         "A": "done: its pull request waits for the merge", "B": "done: its pull request waits for the merge",
         "C": "blocked, said twice: looked at again once a day", "D": "its last job found nothing left to do", "E": "refused"}})
     journal = [{"kind": "opened", "pr": "7", "members": [1, 2, 3], "at": "2026-12-28 12:37:26"}]
-    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0: journal)
+    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0, kinds=(): journal)
     cfg = dict(CFG, sources={"git": True, "running": True})
     page = core.write(cfg, toy, toy / "R.md")
     assert "Working right now: 0" in page and "none yet" not in page

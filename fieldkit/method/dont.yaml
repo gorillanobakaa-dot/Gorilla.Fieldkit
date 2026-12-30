@@ -292,7 +292,7 @@ rules:
   - id: loop.never-read-a-growing-log-whole
     dont: "Read an append-only log from its first line in a loop, a hook or a check, to find the newest entry or a count."
     cost: "2026-12-24: every comms check read the net log whole for one answer: 160 MB, 2.7 s and 753 MB of memory, more each day; a 4 GB laptop swaps."
-    do: "Keep the answer in a small index with the byte offset it was read to, and read only the lines added since."
+    do: "Keep the answer in a small index with the byte offset it was read to, and read only the lines added since. A reader that needs old rows names the kinds it wants and parses only those (batch.read_journal(repo, kinds=...): 19.9 MB to 1.2 MB, 2026-12-30)."
     proof: tests/test_zero_failover.py
   - id: loop.known-news-is-not-written-again
     dont: "Write a line, a note or an alarm for the same unchanged fact at every round of a loop."
@@ -2914,7 +2914,7 @@ rules:
   - id: loop.a-bundle-in-tests-is-not-rebuilt-for-a-late-change
     dont: "Close the next bundle while its tests run and build it again because one more change turned green."
     cost: "2026-12-30 03:48 to 05:09: 6 of 10 second bundles were closed in their tests, 35 minutes of tests thrown away, each with a build of 2 to 4 minutes on the laptop; the second bundle began again at almost every merge, so two bundles beside each other gained nothing."
-    do: "batch._prepared_holds keeps a bundle that has its draft pull request; later green changes go into the bundle after it. A member's own new head, a red bundle before it or another main still ends it. A bundle that is not in tests yet takes late changes as before."
+    do: "batch._prepared_holds keeps a bundle that has its draft pull request; later green changes go into the bundle after it. A member's own new head, a red bundle before it or another main still ends it. While every test place is taken the ready bundle is kept too and takes late changes when it opens (2026-12-30: 24 of 54 thrown away, 47 minutes of laptop work); with a place free it is built again with them."
     proof: "tests/batch_prepare_mutations.yaml"
   - id: loop.lines-added-at-the-end-of-one-file-are-appended-not-patched
     dont: "Carry two repairs that each add lines to the end of the same data file as place-bound patches: the second one fails with 'patch failed' and is not put on."
