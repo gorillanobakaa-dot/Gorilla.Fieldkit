@@ -3,7 +3,7 @@
   swap: ['return slotfill._once(("pr", str(n)), lambda: self._ask_pr(n))', 'return self._ask_pr(n)']
   why: every row of a job asks GitHub about the same pull request again
 - file: fieldkit/lifecycle/keeper.py
-  swap: ['workflows=[r for r in again if r.get("headSha") == sha]', 'workflows=[]']
+  swap: ['ci_verdict(runs, sha, workflows=again, slug=g.slug)', 'ci_verdict(runs, sha, workflows=[], slug=g.slug)']
   why: "a request whose tests run again would count as green"
 - file: fieldkit/lifecycle/keeper.py
   swap: ['sum(lists, []) if whole else False', 'sum(lists, [])']
