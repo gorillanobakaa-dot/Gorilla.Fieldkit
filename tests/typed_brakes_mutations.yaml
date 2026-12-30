@@ -1,0 +1,8 @@
+# A bare number that stops work is refused before it is sent: each fault must make tests/test_typed_brakes.py fail
+#   fieldkit mutate --plan tests/typed_brakes_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_typed_brakes.py
+- file: fieldkit/method/brakes.py
+  swap: ["has no reason beside it\" for r in fresh) or None", "has no reason beside it\" for r in []) or None"]
+  why: a bare number is sent and turns a whole bundle red half an hour later
+- file: fieldkit/method/brakes.py
+  swap: ['/ "method" / BASELINE.name))', '/ "method" / "no-such-file"))']
+  why: every old number that is known is refused at every push
