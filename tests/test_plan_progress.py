@@ -186,7 +186,7 @@ def test_the_hourly_line_reads_three_moments_and_says_what_a_full_count_says(rep
 def test_the_numbers_without_the_table_read_three_moments_and_say_the_same(repo, monkeypatch):
     """2026-12-30: one line of a status report read every old version of the plan: 79 MB inside the keeper."""
     for k in range(10):
-        commit(repo, f"---\nstate: \"{('TODO', 'DONE: PR 1')[k % 2]}\"\nplan: {pp.PLAN}\n---\nprose\n", T0 + 3 * DAY + k * 7200,
+        commit(repo, f"---\nstate: \"{('TODO', 'DONE: PR 1')[k % 2]}\"\nplan: {pp.PLAN}\n---\nprose {k}\n", T0 + 3 * DAY + k * 7200,
                f"docs/plan/rows/G{3 + k % 4}.md")
     now, seen, real = T0 + 4 * DAY, [], pp.history
     monkeypatch.setattr(pp, "history", lambda *a: seen.append(real(*a)) or seen[-1])
