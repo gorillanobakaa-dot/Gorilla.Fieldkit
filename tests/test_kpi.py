@@ -179,6 +179,20 @@ def test_the_real_readers_use_names_that_exist(monkeypatch, tmp_path):
     assert ports.free_slots(0) == 0 and ports.idle(1_800_000_000) == 0
 
 
+def test_a_free_place_is_counted_only_for_a_row_that_can_start_today():
+    """2026-12-30: "16 open rows wait for a free slot" rang four times; 15 of them waited for the release or a day."""
+    from types import SimpleNamespace as NS
+    now = 1_800_000_000                                                       # 15 January 2027
+    rows = [{"row": "G1.1", "state": "TODO", "what": "build it"},
+            {"row": "G1.2", "state": "TODO", "what": "build it", "waits": "release"},
+            {"row": "G1.3", "state": "TODO", "what": "build it", "waits": "2027-02-01"},
+            {"row": "G1.4", "state": "TODO", "what": "build it", "waits": "2027-01-02"}]
+    port = NS(ledger=lambda: {}, admit=lambda led, on=None: (True, ""), plan_rows=lambda: rows)
+    assert kpi.read_free_slots(port, now) == 2                                # G1.1, and G1.4 whose day has come
+    port.plan_rows = lambda: rows[1:3]
+    assert kpi.read_free_slots(port, now) == 0
+
+
 def test_a_finding_open_over_a_day_is_an_alarm_that_names_it_and_a_real_one_is_read(monkeypatch):
     bad = by_id(run(Ports(findings=["F40"])))["findings"]
     assert bad["status"] == "alarm" and "F40" in bad["text"]
