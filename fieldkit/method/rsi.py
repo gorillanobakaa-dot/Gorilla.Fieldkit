@@ -28,7 +28,10 @@ def command(args):
 
 def main(args=None, run=None, prog="fieldkit rsi"):
     args = list(sys.argv[1:] if args is None else args)
-    if not args or args[0] in ("-h", "--help", "tree"):
+    if args[:1] in (["-h"], ["--help"]):
+        print(f"usage: {prog} [NAME ...]\n\n{tree()}")
+        raise SystemExit(0)
+    if not args or args[0] == "tree":
         print(tree())
         return 0
     cmd = command(args)
