@@ -454,3 +454,21 @@ def test_g19_506_view_in_the_home_folder_reads_the_checkout_never_a_job_page(tmp
     with pytest.raises(Stop):
         cli.view(home, typed=False)
     assert seen == {"folder": checkout}
+
+
+def test_the_pages_of_one_keeper_round_read_the_plan_once(monkeypatch, tmp_path):
+    """2026-12-30: three pages of one plan read it three times, 16 programs and 11 CPU-seconds each time they were due."""
+    from fieldkit.lifecycle import slotfill
+    from fieldkit.roadmap import core
+    asked = []
+    monkeypatch.setattr(core, "rows_at", lambda repo, ref="origin/main": asked.append("rows") or ({"A1": "DONE"}, ref))
+    monkeypatch.setattr(core, "plan_summary", lambda repo, ref, rows: asked.append("sum") or {"left": 0})
+    slotfill.round_begin()
+    try:
+        pages = [core.src_plan_rows({}, tmp_path) for _ in range(3)]
+    finally:
+        slotfill.round_end()
+    assert asked == ["rows", "sum"] and pages[0] == pages[2] and pages[0][0]["rows"] == {"A1": "DONE"}
+    core.src_plan_rows({}, tmp_path)
+    core.src_plan_rows({}, tmp_path)
+    assert asked.count("rows") == 3, "outside a round every page reads for itself"

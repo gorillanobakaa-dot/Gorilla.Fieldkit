@@ -202,9 +202,10 @@ def plan_summary(repo, ref, rows):
 
 
 def src_plan_rows(cfg, repo):
-    rows, where = rows_at(repo)
+    from fieldkit.lifecycle.slotfill import _once      # one keeper round writes three pages of one plan: it is read once
+    rows, where = _once(("plan_at", str(repo)), lambda: rows_at(repo))
     ids = (cfg or {}).get("ids") or []
-    whole = plan_summary(repo, where, rows) if rows and not ids else None
+    whole = _once(("plan_sum", str(repo)), lambda: plan_summary(repo, where, rows)) if rows and not ids else None
     if ids:
         rows = {k: v for k, v in rows.items() if k in ids}
     if not rows:

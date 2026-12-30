@@ -27,9 +27,10 @@ def failing_rules(lines, enabled=None):
 
 
 def tail(path, n=TAIL):
+    """The last n lines, read from the end: the diary only grows (7.3 MB on 2026-12-30, held whole at every round)."""
+    from ..core import filecache
     try:
-        with open(path, encoding="utf-8", errors="replace") as f:
-            return f.readlines()[-n:]
+        return filecache.tail_lines(path, n)
     except OSError:
         return []
 

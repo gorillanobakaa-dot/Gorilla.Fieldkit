@@ -46,3 +46,7 @@ def test_a_lost_lesson_stops_the_push():
 
 def test_say_the_cost_is_traced_to_its_dont_rule():
     assert TRACE["say-the-cost-before-obeying"]["where"] == "fieldkit/method/dont.yaml"
+
+
+def test_the_park_order_of_2026_12_29_is_traced_to_the_park_switch():
+    assert "park-switch" in TRACE["no-new-jobs-park-as-ideas"]["token"]

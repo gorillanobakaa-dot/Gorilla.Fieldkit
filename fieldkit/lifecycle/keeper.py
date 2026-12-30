@@ -611,7 +611,7 @@ class Ports(HookPorts):
 
     def prs(self):
         g = self.gh()
-        self._runs_now = self._unfinished = self._newest = None      # a new list of PRs is a new pass: the rest is asked again
+        self._runs_now = self._unfinished = self._newest = self._known_of = None      # a new list of PRs is a new pass: the rest is asked again
         from . import slotfill
         for name in ("open_prs", "row_requests"):        # worked out from an older list
             slotfill.round_forget(name)
@@ -650,10 +650,14 @@ class Ports(HookPorts):
 
     def _whole_rollups(self, g, rows):
         """G19.479: a list answer of CUT checks is a cut answer; read that one pull request whole (`gh pr view`).
-        G19.508: a settled whole answer is kept by head (13 `gh pr view` a round came from here), the newest WHOLE_KEEP."""
-        kept = Ports._kept_whole()
-        before = list(kept)
-        for r in (r for r in rows if len(r.get("statusCheckRollup") or ()) >= Ports.CUT):
+        G19.508: a settled whole answer is kept by head (13 `gh pr view` a round came from here), the newest WHOLE_KEEP.
+        2026-12-30: the file of 4.5 MB was read at every look, with no pull request open. It is read only for a cut answer,
+        and holds only heads that are still open."""
+        cut = Ports._cut_ones(rows)
+        if not cut:
+            return
+        kept, before = Ports._still_open(Ports._kept_whole(), rows)
+        for r in cut:
             oid = str(r.get("headRefOid") or "")
             r["statusCheckRollup"] = kept.pop(oid, None) or Ports._read_whole(None, g, r)
             if oid and Ports._settled(r["statusCheckRollup"]):
@@ -662,6 +666,16 @@ class Ports(HookPorts):
             with contextlib.suppress(OSError):
                 (state_dir() / "rollups-whole.json").write_text(
                     json.dumps(dict(list(kept.items())[-Ports.WHOLE_KEEP:])), encoding="utf-8", newline="\n")
+
+    @staticmethod
+    def _cut_ones(rows):
+        return [r for r in rows if len(r.get("statusCheckRollup") or ()) >= Ports.CUT]
+
+    @staticmethod
+    def _still_open(kept, rows):
+        """-> (the kept answers whose head is still in the open list, the heads that stand on disk)."""
+        still = {str(r.get("headRefOid") or "") for r in rows}
+        return {oid: checks for oid, checks in kept.items() if oid in still}, list(kept)
 
     @staticmethod
     def _kept_whole():
@@ -1190,6 +1204,7 @@ class Ports(HookPorts):
             return self._newest
 
     _newest_whole = False
+    _known_of = _known = None
 
     @staticmethod
     def _prs_changed(g):
@@ -1208,7 +1223,11 @@ class Ports(HookPorts):
         from . import jobtruth
         from . import prmirror
         rows = self.newest_prs()
-        return jobtruth.lookup(t, prmirror.known(rows, self.gh().slug, self._newest_whole))
+        with self._asking:                               # one table for every job of the round, not one of 4,700 rows each
+            if self._known_of != (id(rows), self._newest_whole):
+                self._known = prmirror.known(rows, self.gh().slug, self._newest_whole)
+                self._known_of = (id(rows), self._newest_whole)
+        return jobtruth.lookup(t, self._known)
 
     def row_requests(self):
         """-> {plan row: number of the open pull request that changes its file}; one question (1.1 s for 39 of them),
@@ -4313,8 +4332,9 @@ def journal(p, actions, now=None):
 
 
 def last_actions(n=10):
+    from ..core import filecache
     try:
-        lines = (state_dir() / "keeper.jsonl").read_text(encoding="utf-8").splitlines()[-n:]
+        lines = filecache.tail_lines(state_dir() / "keeper.jsonl", n)
     except OSError:
         return []
     return [json.loads(x) for x in lines if x.strip().startswith("{")]

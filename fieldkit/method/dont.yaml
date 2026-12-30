@@ -52,6 +52,12 @@ when_words:
   owner:   [inbox, "owner item", approve]
   code:    [prune, "trim ", refactor, rewrite, simplif, "dead code", "clean code", dependency, crate]
 rules:
+  # first on purpose: a long list is cut when it is shown, and this one is for every new program
+  - id: code.every-program-fits-the-old-laptop
+    dont: "Write a program, hook or loop that is comfortable on your own computer, or load a whole file for its last lines."
+    cost: "2026-12-30: a keeper round held 94 MB of an 80 MB budget because five steps loaded whole files that had grown to megabytes; nobody saw it on a computer with 64 GB. Fourteen older places still do it."
+    do: "Calculate for this laptop, all at once: a processor below an i5 (Celeron, i3), 2 slow cores, DDR2 or DDR3 memory of 4 GB, old PCIe lanes, a 5400 rpm disk, a dusty fan. State the most megabytes, processor seconds and started programs of ONE run before writing (a loop: 80 MB, 5 s, 25 programs, hog/budget.yaml). Read a growing file from its end with filecache.tail_lines or line by line."
+    proof: "tests/test_rule_scans.py"
   # ---- guards: a guard that refuses the wrong thing teaches models to go around guards ---------------------------
   - id: guard.judge-the-action
     dont: "Refuse a command for a WORD it holds: in a quoted note, a file body it writes, a search pattern, a folder or branch name, or a file it only names."
@@ -2546,6 +2552,11 @@ rules:
     cost: "2026-12-27 audit (W115, W149): 10,755 of 17,456 journal rows (62 percent) were `not-collected` again; every pass read the whole 3.8 MB file."
     do: "journal_left writes a not-collected row only when the pull request's reason is new; company_wait reads the tail first (TAIL_ROWS) and the whole journal only when the tail is full and shows nothing."
     proof: "tests/test_batch.py"
+  - id: loop.a-kept-file-is-opened-only-when-it-is-needed
+    dont: "Load a kept file at every round before knowing that this round needs it, keep answers about things that have ended, or hold a growing diary whole for its last lines."
+    cost: "2026-12-30: a keeper round peaked at 90 to 105 MB against a budget of 80. With no pull request open it loaded 4.5 MB of answers about merged ones, and the whole 7.3 MB diary for its last 400 lines."
+    do: "Ask first whether anything needs the file, keep only what is still open, and read a diary with filecache.tail_lines. To find such a peak: note rss and peak_wset after each step of ONE round (hog.registry.mark is called after each) and read the step where the peak jumps."
+    proof: "tests/test_cut_check_list.py"
   - id: loop.a-loss-that-is-printed-starts-a-repair
     dont: "Print LOST pull requests in a status and let nothing else read them."
     cost: "2026-12-27 audit W150: `ship batch status` showed LOST #3470 and #3370 and nothing brought them back; lost_heads was called by the status print alone."
@@ -3311,3 +3322,18 @@ rules:
     cost: "2026-12-30: the park switch asked the shared state folder with a root; a stand-in in tests/test_wakes_named.py took none. The change was green, its bundle was green, and only the run of every test turned main red two hours later. Eight tests had the same stand-in."
     do: "Give the stand-in the arguments of the real one (`lambda root=None: tmp_path`). A changed call is searched in every test's stand-in, not only in the tests of the changed file."
     proof: "tests/test_rule_scans.py"
+  - id: loop.a-seen-list-covers-all-it-is-asked-about
+    dont: "Cap the list of what a loop has already handled below the number of things it is asked about."
+    cost: "2026-12-30: the keeper remembered 500 of 1,454 finished jobs. The other 950 were new again at every round and were written into the draft review each time: a file of 3 MB, read whole every round, 9 MB more memory."
+    do: "Keep an entry for as long as the thing it names still exists in the source, and drop it when it leaves. Cap only entries that are made once. A note names a few and counts the rest."
+    proof: "tests/test_report_templates.py"
+  - id: loop.a-round-is-one-of-thousands
+    dont: "Test a background loop with one round, or answer growing memory by stopping programs that run long."
+    cost: "2026-12-30: each round of the keeper passed its test, while a list and a draft grew at every one of about 200 rounds a day until a round held 94 MB. The draft of one day was 3 MB."
+    do: "Run forty rounds in a test and compare round 40 with round 10: the peak memory and the bytes on disk. The limit is for ONE round, never for how long a program lives: age, silence, a full core or growing memory is reported and stops nothing (long builds run for hours and days)."
+    proof: "tests/test_rounds_do_not_grow.py"
+  - id: loop.many-folders-are-asked-about-in-one-question
+    dont: "Start a git program for each work folder, or several for one folder, when one question to the repository answers for all."
+    cost: "2026-12-30: the scan for unsent work asked 127 folders that stand on no branch three things each: 568 programs and 27 s every half hour, the most repeated question on the computer. The end of every turn started six programs where one answers. Each program costs processor AND memory."
+    do: "Read what a folder stands on from its .git files, then ask the repository once for all of them (`git rev-list A B C --not origin/main`), and read branch, upstream, commits ahead and changes from one `git status --porcelain=v2 --branch`. The test counts the programs with 2 folders and with 12: the count is the same."
+    proof: "tests/test_permanence.py"

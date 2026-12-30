@@ -179,3 +179,35 @@ def test_the_stand_in_scan_sees_a_planted_one(tmp_path):
     line = 'monkeypatch.setattr(settings, "state_root", ' + "lambda{}: tmp_path)\n"
     (tmp_path / "bad.py").write_text(line.format(" root=None") + line.format(""), encoding="utf-8")
     assert bare_root_stand_ins(tmp_path) == ["bad.py:2"]
+
+
+# Rule code.every-program-fits-the-old-laptop (owner, 2026-12-30): no NEW code loads a whole file for its last lines.
+# tests/whole_file_tail_baseline.txt holds the old places as `FILE COUNT`; the list only shrinks.
+WHOLE_FILE_TAIL = re.compile(r"""(?:\.read_text\([^()]*\)|\.read\(\)(?:\.decode\([^()]*\))?)\.(?:r?strip\(\)\.)?splitlines\(\)\[-"""
+                             r"""|\.readlines\(\)\[-""")
+
+
+def whole_file_tails(folder):
+    found = {}
+    for p in sorted(Path(folder).rglob("*.py")):
+        n = len(WHOLE_FILE_TAIL.findall(p.read_text(encoding="utf-8", errors="replace")))
+        if n:
+            found[p.relative_to(folder).as_posix()] = n
+    return found
+
+
+def test_no_new_code_loads_a_whole_file_for_its_last_lines():
+    rows = (HERE / "whole_file_tail_baseline.txt").read_text(encoding="utf-8").splitlines()
+    known = {name: int(n) for name, n in (r.split() for r in rows)}
+    now = whole_file_tails(HERE.parent / "fieldkit")
+    more = [f for f, n in now.items() if n > known.get(f, 0)]
+    assert not more, f"read the end only: fieldkit.core.filecache.tail_lines(path, n) (4 GB laptop, slow disk): {more}"
+    gone = [f for f, n in known.items() if n > now.get(f, 0)]
+    assert not gone, f"repaired: lower or remove these lines in tests/whole_file_tail_baseline.txt: {gone}"
+
+
+def test_the_whole_file_scan_sees_planted_ones(tmp_path):
+    (tmp_path / "a.py").write_text('x = p.read_text(encoding="utf-8").splitlines()[-' + "5:]\ny = f.readlines()[-" + "n:]\n", encoding="utf-8")
+    (tmp_path / "b.py").write_text("x = f.read().strip().splitlines()[-" + "1]\n", encoding="utf-8")
+    (tmp_path / "c.py").write_text("x = filecache.tail_lines(p, 5)\ny = out.splitlines()[-1]\n", encoding="utf-8")
+    assert whole_file_tails(tmp_path) == {"a.py": 2, "b.py": 1}

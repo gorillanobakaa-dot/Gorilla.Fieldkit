@@ -47,6 +47,7 @@ never-claude-centric: {where: rules/CORE.md, token: "every agent and provider", 
 next-release-must-include: {where: rules/CORE.md, token: "next public release", how: rule}
 no-internal-codes-to-owner: {where: fieldkit/sitrep/rules.yaml, token: "plan codes", how: sitrep check}
 no-onedrive-windows-dislike: {where: fieldkit/sitrep/rules.yaml, token: "onedrive", how: sitrep check}
+no-new-jobs-park-as-ideas: {where: fieldkit/method/dont.yaml, token: "a-new-row-writer-asks-the-park-switch", how: park switch (fieldkit/parkswitch.py) and don't-list rule}
 no-parking-on-mandate: {where: docs/AGENTS-REFERENCE.md, token: "push --auto", how: rule}
 no-self-imposed-small-limits: {where: rules/CORE.md, token: "IMPROVE", how: rule}
 one-console-batch-processes: {where: rules/CORE.md, token: "MANY COMMANDS", how: rule}

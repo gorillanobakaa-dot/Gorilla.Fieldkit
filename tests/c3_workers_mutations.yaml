@@ -50,5 +50,5 @@
   swap: ['        if e.get("status") in (None, "sent"):', '        if False:']
   why: a job still running is not reported
 - file: fieldkit/lifecycle/tasks.py
-  swap: ['        if t.get("status") != "started" or not t.get("job"):', '        if not t.get("job"):']
+  swap: ['if t.get("status") == "started" and t.get("job")]', 'if t.get("job")]']
   why: a run task is reported once
