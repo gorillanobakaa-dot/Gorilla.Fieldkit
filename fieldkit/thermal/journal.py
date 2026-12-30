@@ -70,14 +70,19 @@ def _fresh(max_age_s=60):
         return False
 
 
-def run(d=None, interval=INTERVAL_S, read=None, sleep=time.sleep, ticks=None):
+def run(d=None, interval=INTERVAL_S, read=None, sleep=time.sleep, ticks=None, outdated=None, renew=None):
+    from .. import standing
     from .buildguard import read_status
+    outdated, renew, started = outdated or standing.outdated, renew or standing.renew, time.time()
     d, read = d or folder(), read or (lambda: read_status() if _fresh() else None)
     n = 0
     while ticks is None or n < ticks:
         write(d, line(read()))
         if n % 120 == 0:
             prune(d)
+            if n and outdated(started):                # an update replaced its code: it goes on as a new program
+                renew()
+                return n
         n += 1
         if ticks is None or n < ticks:
             sleep(interval)

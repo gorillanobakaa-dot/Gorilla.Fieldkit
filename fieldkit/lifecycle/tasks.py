@@ -245,14 +245,23 @@ _TAIL = 64
 _FRESH_NS = 2 * 10 ** 9   # a file changed this short a time before it was read can change again with the same size and time
 
 
-def _fold(out, data):
-    for line in data.splitlines():
+def _fold(out, lines):
+    """Merge the ledger's lines into `out`, one line in memory at a time (G19.521: the 6 MB file read in one piece cost
+    every program that asks about a job 24 MB). A name or value many jobs share is kept once.
+    -> (bytes read up to the last whole line, True when no half-written line waits after it)."""
+    seen, size = {}, 0
+    for raw in lines:
+        if not raw.endswith(b"\n"):
+            return size, False                                         # a half-written last line waits for its end
+        size += len(raw)
         PARSED[0] += 1
         try:
-            r = json.loads(line)
+            r = json.loads(raw.decode("utf-8", "replace"))
         except ValueError:
             continue
-        out.setdefault(r["id"], {}).update({k: v for k, v in r.items() if v not in (None, "")})
+        out.setdefault(r["id"], {}).update({seen.setdefault(k, k): seen.setdefault(v, v) if isinstance(v, str) else v
+                                            for k, v in r.items() if v not in (None, "")})
+    return size, True
 
 
 def ledger():
@@ -277,9 +286,7 @@ def ledger():
                 fresh = f.read(min(pos, _TAIL)) != c.get("tail")       # the bytes before the old end are the same: it only grew
             out = {} if fresh else c["out"]
             f.seek(0 if fresh else pos)
-            data = f.read()
-        end = data.rfind(b"\n") + 1                                    # a half-written last line waits for its end
-        _fold(out, data[:end].decode("utf-8", "replace"))
+            end, whole = _fold(out, f)
         base = 0 if fresh else pos
         _CACHE.clear()
         if base + end:
@@ -287,7 +294,7 @@ def ledger():
                 f.seek(max(0, base + end - _TAIL))
                 tail = f.read(min(base + end, _TAIL))
             _CACHE.update(path=str(path), pos=base + end, tail=tail, out=out)
-            if end == len(data):
+            if whole:
                 _CACHE.update(key=key, read_ns=read_ns)
         return {k: dict(v) for k, v in out.items()}
     except OSError:

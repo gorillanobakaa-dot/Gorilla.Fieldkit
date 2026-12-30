@@ -1,0 +1,23 @@
+# G19.521: every mutation must be CAUGHT:
+#   python -m fieldkit mutate --plan tests/standing_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_standing.py
+- file: fieldkit/standing.py
+  swap: ["    if any(a.split(\"=\")[0] in NORMAL_WAY for a in args):", "    if False:"]
+  why: "a request for help or for the other computer starts the program here"
+- file: fieldkit/standing.py
+  swap: ["            if started < os.stat(path).st_mtime <= now:", "            if started < os.stat(path).st_mtime:"]
+  why: "a file time in the future starts the heat guard again every five minutes"
+- file: fieldkit/standing.py
+  swap: ["    return spawn([sys.executable, \"-m\", \"fieldkit\", *", "    return spawn([sys.executable, *"]
+  why: "the new program is not Fieldkit"
+- file: fieldkit/thermal/watch.py
+  swap: ["(ticks is None or n < ticks) and not old:", "(ticks is None or n < ticks):"]
+  why: "the heat guard runs on old code for days"
+- file: fieldkit/thermal/journal.py
+  swap: ["            if n and outdated(started):", "            if False:"]
+  why: "the heat journal runs on old code for days"
+- file: fieldkit/lifecycle/tasks.py
+  swap: ["            end, whole = _fold(out, f)", "            end, whole = _fold(out, f.read().splitlines(True))"]
+  why: "the whole job list is in memory again"
+- file: fieldkit/core/lowprio.py
+  swap: ["            name = line.rstrip(\":\")", "            name = line"]
+  why: "no command runs at the priority the file gives it"
