@@ -1682,15 +1682,17 @@ def turned_green_since(have, take):
     return sorted({(m["pr"], m["head"]) for m in take} - {(p, h) for p, h in tried})
 
 
-def _prepared_holds(have, a, take):
+def _prepared_holds(have, a, take, full=lambda: False):
     """The prepared batch is kept: it stands on the tested batch `a` and no green pull request is new to it. One in
     tests already (it has its draft pull request) is kept for the changes of others too: they go into the next batch.
     Only a member's own new head ends it. 2026-12-30 03:48 to 05:09: 6 of 10 drafts were closed for one more green
-    change, 35 minutes of tests thrown away, so the second batch never finished beside the first."""
+    change, 35 minutes of tests thrown away, so the second batch never finished beside the first. The same while every
+    test place is taken (`full`): it could not open now, and `_join_late` adds the late changes when it does. The same
+    day until 09:51: 24 of 54 were thrown away, each about 2 minutes of work on the laptop."""
     if not have or have.get("a_head") != a["headRefOid"]:
         return False
     new = turned_green_since(have, take)
-    if have.get("pr"):
+    if new and (have.get("pr") or full()):
         new = [x for x in new if x[0] in {m["pr"] for m in have["members"]}]
     return not new
 
@@ -1707,7 +1709,7 @@ def prepare_next(repo, gh, pol=None, base="main", max_n=None, only=None, builder
     take = _prepare_take(repo, collect_unmerged(repo, gh, pol, max_n, only, base)["take"], _members_of(repo, a["number"]))
     if red:
         take = [m for m in take if (m["pr"], m["head"]) not in _held_heads(read_journal(repo, kinds=HELD_KINDS), repo)]
-    if _prepared_holds(have, a, take):
+    if _prepared_holds(have, a, take, lambda: not red and _in_tests(gh) >= BUNDLES_IN_TESTS):
         return {"state": "already-prepared", "branch": have["branch"]}
     drop_prepared(repo, "the tested batch changed, or more pull requests are green now", gh)
     work = work or train.clone_for(repo, PREPARE_CLONE)            # never the holder's `batch-clone`: two programs, one clone
@@ -1718,6 +1720,11 @@ BUNDLES_IN_TESTS = 2   # G19.569. `fieldkit gh limits`: 40 machines seen, WORKIN
 #                        use about half of them (17): two bundles = 34, the working level. A third would queue on GitHub.
 
 
+def _in_tests(gh):
+    """How many bundles are in their tests and may merge (a draft is not one of them)."""
+    return sum(1 for p in gh.batch_prs() if tested_batch_pr(p))
+
+
 def _prepared_and_open(repo, gh, a, take, red, how):
     """Build the next bundle on tested bundle `a` and, unless `a` is red, open its draft pull request at once."""
     pol, base, builder, push, work = how
@@ -1725,7 +1732,7 @@ def _prepared_and_open(repo, gh, a, take, red, how):
         return {"state": "nothing-to-prepare"}
     res = _build_prepared(repo, a, take, pol, builder, push, work)
     if res["state"] == "prepared" and not red:
-        res["pr"] = _open_prepared(repo, gh, pol, base, sum(1 for p in gh.batch_prs() if tested_batch_pr(p)))
+        res["pr"] = _open_prepared(repo, gh, pol, base, _in_tests(gh))
     return res
 
 

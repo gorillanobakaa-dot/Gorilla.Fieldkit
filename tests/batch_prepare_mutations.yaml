@@ -56,11 +56,17 @@
   why: G19.498 a batch built again within the minute gets a branch name of its own
 - file: fieldkit/method/batch.py
   swap:
-  - '    if have.get("pr"):'
-  - '    if False:'
+  - '    if new and (have.get("pr") or full()):'
+  - '    if new and full():'
   why: G19.569 a batch in its tests is closed for every change that turns green and never finishes (2026-12-30, 6 of 10)
 - file: fieldkit/method/batch.py
   swap:
   - '        new = [x for x in new if x[0] in {m["pr"] for m in have["members"]}]'
   - '        new = []'
   why: G19.569 a batch goes on testing an old version of one of its members
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if _prepared_holds(have, a, take, lambda: not red and _in_tests(gh) >= BUNDLES_IN_TESTS):'
+  - '    if _prepared_holds(have, a, take):'
+  why: G19.569 with every test place taken the ready batch was built again for each green change (2026-12-30, 24 of 54)
+  tests: [tests/test_batch_prepared.py::test_g19_569_with_every_test_place_taken_the_ready_batch_waits_and_takes_late_changes]
