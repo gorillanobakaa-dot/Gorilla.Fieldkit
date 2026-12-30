@@ -164,6 +164,11 @@ rules:
     cost: "2026-12-26: six quiet rounds started 60 to 116 programs against a budget of 25; installed_sync (2 to 74 CPU-seconds) and stale_checkout (2 to 7) fetched and ran several git questions every round; combo_guard asked GitHub two questions per green pull request every round about the same two commits (16 of 41 programs with 8 of them waiting). The first test of the budget ran two parts and never a round, so it could not see that."
     do: "One cheap question first: `installed.level_with_remote` (HEAD and origin/main read from files, one `git ls-remote` per repository per round, kept in the round only). Level means return at once; any doubt or failed read runs the full work as before. A branch no fetch can give an upstream is not fetched (`sync.never_upstream`). A fact about two commits is kept while both stay the same. A skip needs proof that is current: an old or failed list proves nothing. Count programs over one whole `keeper.tick`, per part, never over chosen parts, and once with a look between the rules in it."
     proof: "tests/quiet_round_mutations.yaml"
+  - id: loop.a-pass-with-several-looks-asks-once
+    dont: "Give every short look of a timer its own list from GitHub, or run them all again when the answer is the one that gave nothing to do."
+    cost: "2026-12-30: four looks of the resting keeper started 60 programs and used 23 CPU-seconds every five minutes, 276 an hour, a third of all Fieldkit's background work, for the same answer for hours."
+    do: "One list per pass, shared by its looks, and a signature of what they decide by (heads, verdicts, labels, the job list, free places): the same as before the last pass that found nothing to do ends the pass there, for a quarter of an hour at most (fieldkit/lifecycle/quietlook.py)."
+    proof: "tests/quietlook_mutations.yaml"
   - id: loop.what-starts-with-the-computer-is-read-by-a-tool
     dont: "Trust that a timer was registered the way the code wrote it, look for a logon start by hand in Task Scheduler, or list a helper program (Autoruns) without ever running it."
     cost: "2026-12-25: the weekly scorecard job kept a logon trigger and started at every logon for days, up to 1 GB; the list of what starts with the computer was never read, and Autoruns was named as present and never used."
