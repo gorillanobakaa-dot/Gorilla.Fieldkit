@@ -35,7 +35,7 @@ def test_agent_discover_fna_offers_power_control_on_a_mac(tmp_path):
     # then the Darwin patch below never reached platform_ok and thermal-monitor was offered (PR 1995, 2026-12-19).
     hostmod.host.cache_clear()
     try:
-        with mock.patch("platform.system", return_value="Darwin"), \
+        with mock.patch.dict(hostmod.SYSTEMS, dict.fromkeys(hostmod.SYSTEMS, "Darwin")), \
                 mock.patch("fieldkit.desk.findstart.system", return_value="darwin"), \
                 mock.patch("fieldkit.desk.finder.home", return_value=tmp_path):
             offered = [r["tool"] for r in agent.discover("fna")]
