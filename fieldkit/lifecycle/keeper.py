@@ -653,7 +653,7 @@ class Ports(HookPorts):
         G19.508: a settled whole answer is kept by head (13 `gh pr view` a round came from here), the newest WHOLE_KEEP.
         2026-12-30: the file of 4.5 MB was read at every look, with no pull request open. It is read only for a cut answer,
         and holds only heads that are still open."""
-        cut = [r for r in rows if len(r.get("statusCheckRollup") or ()) >= Ports.CUT]
+        cut = Ports._cut_ones(rows)
         if not cut:
             return
         kept, before = Ports._still_open(Ports._kept_whole(), rows)
@@ -666,6 +666,10 @@ class Ports(HookPorts):
             with contextlib.suppress(OSError):
                 (state_dir() / "rollups-whole.json").write_text(
                     json.dumps(dict(list(kept.items())[-Ports.WHOLE_KEEP:])), encoding="utf-8", newline="\n")
+
+    @staticmethod
+    def _cut_ones(rows):
+        return [r for r in rows if len(r.get("statusCheckRollup") or ()) >= Ports.CUT]
 
     @staticmethod
     def _still_open(kept, rows):
