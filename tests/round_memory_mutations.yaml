@@ -1,0 +1,32 @@
+# A background round fits an old laptop: every guard must be CAUGHT.
+#   fieldkit mutate --plan tests/round_memory_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_keeper_quiet_round.py tests/test_zero_net_ack_index.py tests/test_roadmap.py
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["            if installed.nothing_new_on_main(self.repo):", "            if False:"]
+  why: every round downloads again although nothing arrived
+- file: fieldkit/core/installed.py
+  swap: ["    return bool(heads) and remote_main(", "    return True or remote_main("]
+  why: a moved main is never fetched
+- file: fieldkit/zero/net.py
+  swap: ['if e["id"] not in touched or _waits(idx, e)]', 'if e["id"] not in touched or True]']
+  why: a message everyone answered stays on the list for ever
+- file: fieldkit/zero/net.py
+  swap: ["            touched.add(ref)", "            pass"]
+  why: an answer does not end the waiting
+- file: fieldkit/zero/net.py
+  swap: ["        idx = _older_index()", "        idx = {}"]
+  why: an update reads the whole log of months again
+- file: fieldkit/zero/net.py
+  swap: ['if idx["off"] == was and (p.exists() or not was):', 'if idx["off"] == was:']
+  why: a list taken over is never saved, and is taken over again each time
+- file: fieldkit/roadmap/core.py
+  swap: ["lambda n, text: text if n in others else _row_head(text))", "lambda n, text: text if n in others else (lambda r: r and dict(r, text=text))(_row_head(text)))"]
+  why: the text of every plan row is held at once
+- file: fieldkit/roadmap/core.py
+  swap: ['                if len(head) >= 3 and head[1] == b"blob":', '                if True:']
+  why: a file git does not have breaks the reading of all others
+- file: fieldkit/roadmap/core.py
+  swap: ['for k, r in planrows.private_rows(repo).items() if k not in rows}', 'for k, r in planrows.load(repo).items() if r["private"] and k not in rows}']
+  why: every public row is read a second time to find the private ones
+- file: fieldkit/planrows.py
+  swap: ['    return _rows(f for f in found if f[2] and f[1] not in public)', '    return _rows(f for f in found if f[2])']
+  why: a private copy wins over the public row of the same id

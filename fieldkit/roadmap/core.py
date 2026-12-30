@@ -26,6 +26,7 @@ import json
 import os
 import re
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 
@@ -145,26 +146,35 @@ def src_github(cfg, repo):
     return {"prs": sorted(prs, key=lambda p: -p["number"]), "pr_all": every}, ""
 
 
-def _git_blobs(repo, ref, paths):
-    """{path: text} of files at REF through ONE `git cat-file --batch` process (467 plan rows are one call, not 467)."""
+def _git_blobs(repo, ref, paths, keep=lambda path, text: text):
+    """{path: keep(path, text)} of files at REF through ONE `git cat-file --batch` process (467 plan rows are one call, not
+    467). One text is held at a time: all of them at once was 4 MB of a keeper round for a word of each (2026-12-30)."""
     from fieldkit import proc as fkproc
+    got = {}
     if not paths:
-        return {}
-    r = fkproc.run(["git", "cat-file", "--batch"], cwd=str(repo), input="".join(f"{ref}:{x}\n" for x in paths).encode(),
-                   capture_output=True)
-    data, i, got = r.stdout, 0, {}
-    for x in paths:
-        nl = data.find(b"\n", i)
-        if nl < 0:
-            break
-        head = data[i:nl].split()
-        if len(head) < 3 or head[1] != b"blob":
-            i = nl + 1
-            continue
-        size = int(head[2])
-        got[x] = data[nl + 1:nl + 1 + size].decode("utf-8", "replace")
-        i = nl + 1 + size + 1
+        return got
+    with tempfile.TemporaryFile() as ask:
+        ask.write("".join(f"{ref}:{x}\n" for x in paths).encode())
+        ask.seek(0)
+        with fkproc.Popen(["git", "cat-file", "--batch"], cwd=str(repo), stdin=ask, stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL) as git:
+            for x in paths:
+                line = git.stdout.readline()
+                if not line:
+                    break
+                head = line.split()
+                if len(head) >= 3 and head[1] == b"blob":
+                    got[x] = keep(x, git.stdout.read(int(head[2]) + 1)[:-1].decode("utf-8", "replace"))
     return got
+
+
+def _row_head(text):
+    """A plan row without its text, None when it has no state: the page shows states."""
+    from fieldkit import planrows
+    try:
+        return dict(planrows.parse(text), text="", private=False)
+    except planrows.RowError:
+        return None
 
 
 def rows_at(repo, ref="origin/main"):
@@ -176,14 +186,11 @@ def rows_at(repo, ref="origin/main"):
                                          planrows.FOLDER + "/"], repo, 15).splitlines()
                         if n.endswith(".md") and planrows.ID.match(Path(n).stem)), key=lambda n: n.startswith(planrows.FOLDER + "/"))
         from fieldkit import planclose
-        rows, blobs = {}, _git_blobs(repo, ref, [*names, *masterplan.PLAN_FILES] + [planclose.OPEN_PAGE])
-        for n in names:
-            try:
-                rows[Path(n).stem] = dict(planrows.parse(blobs.get(n, "")), private=False)
-            except planrows.RowError:
-                continue
+        others = {*masterplan.PLAN_FILES, planclose.OPEN_PAGE}
+        blobs = _git_blobs(repo, ref, [*names, *others], lambda n, text: text if n in others else _row_head(text))
+        rows = {Path(n).stem: blobs[n] for n in names if blobs.get(n)}
         if rows:
-            mine = {k: r for k, r in planrows.load(repo).items() if r["private"] and k not in rows}
+            mine = {k: r for k, r in planrows.private_rows(repo).items() if k not in rows}
             return {k: r["state"] for k, r in masterplan.merged(planclose.open_tables(blobs), {**mine, **rows}).items()}, ref
     except (SourceError, OSError, subprocess.TimeoutExpired, ValueError):
         pass
@@ -207,12 +214,10 @@ def _closed_today(repo, ref, rows):
         base = _run(["git", "rev-list", "-1", f"--before={int(midnight)}", ref], repo, 10).strip()
         if not touched or not base:
             return len(touched)
-        before = _git_blobs(repo, base, list(touched.values()))
-        n = 0
-        for k, path in touched.items():
-            m = re.search(r"^state:\s*(.*)$", before.get(path, ""), re.M)
-            n += not (m and row_class(m.group(1)) == "done")
-        return n
+        def was_done(_path, text):
+            m = re.search(r"^state:\s*(.*)$", text, re.M)
+            return bool(m and row_class(m.group(1)) == "done")
+        return len(touched) - sum(_git_blobs(repo, base, list(touched.values()), was_done).values())
     except (SourceError, OSError, subprocess.TimeoutExpired, ValueError):
         return None
 

@@ -37,7 +37,7 @@ def test_a_whole_quiet_round_starts_at_most_25_programs(world):
     asked = [tuple(s) for s in world.starts if s[0] == "gh" or "ls-remote" in s]
     assert len(set(asked)) == len(asked), f"the same question to GitHub twice in a quiet round: {world.table()}"
     assert len(world.asked("pr", "list", "open")) == 1 and len(world.asked("ls-remote")) == 1, world.table()
-    assert len(world.asked("get-url")) == 1 and not world.asked("--quiet", "fetch"), world.table()
+    assert len(world.asked("get-url")) == 1 and not world.asked("fetch"), world.table()
 
 
 @pytest.mark.parametrize("slow", ["plan_flip", "installed_sync"])
@@ -135,6 +135,19 @@ def test_a_failed_read_or_a_feature_branch_does_the_full_work(world, remote, hea
     (world.tree / ".git" / "refs" / "heads" / head).write_text(SHA + "\n")
     keeper.Ports(repo=str(world.tree)).checkout_rows()
     assert world.asked("fetch"), "an unreadable remote is not proof of anything"
+
+
+def test_main_is_fetched_only_when_github_has_something_new(world):
+    """2026-12-30: each round fetched main, 3.2 of its 17 processor seconds, and mostly nothing had arrived."""
+    def fetches(remote, head="main"):
+        world.remote = remote
+        world.starts.clear()
+        (world.tree / ".git" / "HEAD").write_text(f"ref: refs/heads/{head}\n")
+        keeper.Ports(repo=str(world.tree)).fetch_main()
+        return len(world.asked("fetch"))
+    (world.tree / ".git" / "refs" / "heads" / "feature").write_text(MOVED + "\n")
+    assert fetches(SHA) == 0 and fetches(SHA, "feature") == 0, "what the folder stands on is no reason to fetch"
+    assert fetches(MOVED) == 1 and fetches("") == 1, "something new, or no answer: fetch as before"
 
 
 def test_a_branch_no_fetch_can_give_an_upstream_is_not_fetched(world):

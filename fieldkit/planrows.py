@@ -136,8 +136,19 @@ def load(root=None, private=True, done=True):
     """-> {id: row}. A file that does not parse is left out: one bad row never hides the plan.
     Rows in local/plan/rows (never published) are read too; a public row file of the same id wins.
     A file is read again in the same process only when its size or its time changed."""
+    return _rows(files(root, private, done))
+
+
+def private_rows(root=None):
+    """-> {id: row} of the rows that live only on this computer. No public file is opened for them."""
+    found = files(root)
+    public = {ident for _, ident, mine, _, _ in found if not mine}
+    return _rows(f for f in found if f[2] and f[1] not in public)
+
+
+def _rows(found):
     out = {}
-    for path, ident, mine, size, changed in files(root, private, done):
+    for path, ident, mine, size, changed in found:
         kept = _READ.get(path)
         if not kept or kept[:2] != (size, changed):
             try:
