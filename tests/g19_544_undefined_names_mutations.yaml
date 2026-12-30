@@ -1,0 +1,9 @@
+# fieldkit mutate --plan tests/g19_544_undefined_names_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_rule_scans.py
+- file: fieldkit/autopilot/quiet.py
+  swap: ["from pathlib import Path\n\nfrom fieldkit import proc as fkproc\n", "from pathlib import Path\n"]
+  why: a program uses a name it never imports
+  tests: [tests/test_rule_scans.py::test_no_program_of_the_harness_names_an_undefined_name]
+- file: fieldkit/integration/core.py
+  swap: ["import subprocess\nimport yaml\n", "import subprocess\n"]
+  why: a program uses a name it never imports
+  tests: [tests/test_rule_scans.py::test_no_program_of_the_harness_names_an_undefined_name]
