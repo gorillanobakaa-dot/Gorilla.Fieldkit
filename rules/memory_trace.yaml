@@ -63,6 +63,7 @@ roadblock-repair-long-horizon: {where: rules/CORE.md, token: "SABOTAGE", how: ru
 row-jobs-headless: {where: rules/rules.yaml, token: "headless", how: rule}
 rsi-research-base: {where: rules/CORE.md, token: "fixes become scripts", how: rule}
 save-money-and-tokens: {where: rules/CORE.md, token: "spend guard", how: rule}
+say-the-cost-before-obeying: {where: fieldkit/method/dont.yaml, token: "say-the-cost-before-parking-or-obeying", how: don't-list rule plus ideas add refusal}
 session-0-permanent-zero: {where: rules/CORE.md, token: "ZERO FAILOVER", how: rule}
 stage-g-qwen4-plan: {where: rules/CORE.md, token: "ONE SOURCE OF TRUTH", how: rule}
 talk-to-zero: {where: rules/CORE.md, token: "questions go up to Zero", how: rule}

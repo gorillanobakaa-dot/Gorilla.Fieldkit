@@ -6,3 +6,6 @@
 - file: fieldkit/memory_trace.py
   swap: ["        if \"where\" not in e or \"token\" not in e:", "        if False:"]
   why: "an entry with no target passes"
+- file: rules/memory_trace.yaml
+  swap: ["say-the-cost-before-obeying: {where: fieldkit/method/dont.yaml", "say-the-cost-before-obeying: {where: rules/CORE.md"]
+  why: "the lesson is traced to a place that does not hold it"
