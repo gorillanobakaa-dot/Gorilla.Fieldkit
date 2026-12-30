@@ -154,15 +154,15 @@ def _start(rows):
     waiting = [r for r in rows if "status" not in r]
     ps = [r for r in waiting if r["check"] == "powershell"]
     calls = [r["argv"] for r in waiting if "argv" in r]
+    if not waiting:
+        return
     out = many.new_out()
     if ps:
         listing = Path(out) / "ps1.txt"
         listing.write_text("\n".join(str(r["path"]) for r in ps), encoding="utf-8")
         os.environ["FK_SMOKE_LIST"] = str(listing)
         calls.append([ps[0]["shell"], "-NoProfile", "-NonInteractive", "-Command", _PS_PARSE])
-    if not calls:
-        return
-    rep = many.run(calls, cwd=str(settings.ROOT), timeout=60, out=Path(out) / "calls")
+    rep = many.run(calls, cwd=str(settings.ROOT), timeout=60, out=out)
     results = [json.loads(line) for line in Path(rep["results"]).read_text(encoding="utf-8").splitlines()]
 
     def said(res):
@@ -185,6 +185,7 @@ def _start(rows):
             r.update(status=PASS if ok else FAIL if bad else SKIP,
                      detail="" if ok else "PowerShell cannot parse it" if bad else "PowerShell gave no answer")
             r.pop("shell", None)
+    many.read_out(rep)
 
 
 def record(rows):

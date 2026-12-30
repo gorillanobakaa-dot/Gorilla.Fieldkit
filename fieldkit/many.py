@@ -546,6 +546,16 @@ def new_out():
                        purpose="fieldkit many: output files")[0]
 
 
+def read_out(rep):
+    """The caller has read every answer of `rep` (a report of `run` without `out`): its folder goes. 2026-12-30: two
+    checks of every push left one each, 7,509 folders with 60,000 files in a week. Never raises."""
+    from . import scratch
+    try:
+        scratch.clean([Path(rep["results"]).parent], claim=True)
+    except (OSError, ValueError) as e:                 # a held file stays for `fieldkit scratch clean --mine`
+        print(f"many: {rep['results']} stays: {e}", file=sys.stderr)
+
+
 # ---- the command -------------------------------------------------------------------------------------------------
 def _read(name):
     if name == "-":
