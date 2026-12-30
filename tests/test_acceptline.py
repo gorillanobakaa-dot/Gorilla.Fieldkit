@@ -23,6 +23,14 @@ def test_accept_required_file_exists_check(tmp_path):
     assert acceptline.run("file b.md exists", cwd=str(tmp_path))[0] is False
 
 
+def test_the_reviewers_run_reads_the_file_form_too(tmp_path):
+    """2026-12-30 07:47: a job written as the refusal text shows was failed at its last check: no program is called file."""
+    from fieldkit.lifecycle import roles
+    (tmp_path / "a.md").write_text("x", encoding="utf-8")
+    assert roles.run_acceptance("file a.md exists", cwd=str(tmp_path))[0] is True
+    assert roles.run_acceptance("file b.md exists", cwd=str(tmp_path))[0] is False
+
+
 def test_accept_required_command_exit_code_decides(tmp_path):
     assert acceptline.run('python -c "raise SystemExit(0)"', cwd=str(tmp_path))[0] is True
     ok, text = acceptline.run('python -c "raise SystemExit(3)"', cwd=str(tmp_path))

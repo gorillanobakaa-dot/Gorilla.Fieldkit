@@ -425,9 +425,9 @@ entries:
       in_command: "fieldkit sessions lists finished sessions and the one lawful way to close each (exists)"
       hook: "n/a: closing on time alone is forbidden by LONG HORIZON; only on proof the job is done"
       fail_fast: "n/a"
-      ci_test: "tests/test_hidden.py"
-      mutation: "tests/sessions_idle_mutations.yaml"
-      signature: "fieldkit sessions hidden: an idle session still open -> stop_lines names the app's stop_session"
+      ci_test: "tests/test_zero_friction.py"
+      mutation: "tests/zero_friction_mutations.yaml"
+      signature: "fieldkit sessions sweep: a session with a merged or closed PR and none open, idle past the limit -> state finished, with the way to archive it; exit 3"
     every_project: [fieldkit]
     status: barrier-built
   - id: order.kept-in-brief-not-plan
@@ -1225,6 +1225,24 @@ entries:
       ci_test: 'tests/test_spares.py, tests/test_plan_flip_ships.py, tests/test_integration.py'
       mutation: 'tests/spares_mutations.yaml, tests/plan_flip_ships_mutations.yaml, tests/integration_once_mutations.yaml'
       signature: 'n/a: state/hog/loops.jsonl records the cost of each shipment'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.5'
+    status: barrier-built
+  - id: tool.a-form-the-help-shows-is-read-at-every-check
+    seen:
+    - '2026-12-30 07:47 job T-20261230-074031-f60e4a: green change 4719, recorded failed (fix_itself)'
+    what_happened: 'The help shows `ACCEPT: file PATH exists`; the first check reads it, the check after the reviewer started it as a program.'
+    cost: 'one finished job recorded as failed, one paid reviewer run'
+    rule_that_existed: 'none'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'fieldkit/lifecycle/roles.py run_acceptance reads the file form'
+      hook: 'n/a: no hook is involved'
+      fail_fast: 'n/a: the file is looked up at once'
+      ci_test: 'tests/test_acceptline.py'
+      mutation: 'tests/acceptline_mutations.yaml'
+      signature: 'acceptance command could not finish: FileNotFoundError on a line that starts with `file `'
     every_project:
     - fieldkit
     ships_in: 'the version after 0.12.5'

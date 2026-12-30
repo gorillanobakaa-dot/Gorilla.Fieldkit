@@ -3231,6 +3231,11 @@ rules:
     cost: "2026-12-29 12:21: the keeper held 16 blocked rows; nine waited for things already there (four for release 0.12.4 published 09:27, two whose code was on main, three for merged pull requests). Zero gave their tries back by hand."
     do: "slotfill._release_over and released read the reason every pass, one published-release list per pass; a closed or merged request frees the row. Proof: tests/blocked_rows_mutations.yaml row G19.553 (list filter names test g19_553)."
     proof: "tests/blocked_rows_mutations.yaml"
+  - id: tool.a-form-the-help-shows-is-read-at-every-check
+    dont: "Teach one caller a form the help text shows (`ACCEPT: file PATH exists`) while the function other callers use starts the same line as a program."
+    cost: "2026-12-30 07:47: a finished job was recorded failed after its reviewer had repaired it: the last check looked for a program called `file`. One paid reviewer run, and the repair lay uncommitted."
+    do: "roles.run_acceptance, the one function every check goes through, reads the file form itself. Proof: tests/test_acceptline.py::test_the_reviewers_run_reads_the_file_form_too."
+    proof: "tests/test_acceptline.py"
   - id: loop.a-count-over-time-is-a-records-row-not-a-job-step
     dont: "Give a job a plan step that only time can fill (a count over a week, a night, a day of journal records): the job finds no code to write, ends in minutes, and the row waits for records with a job place spent on each try."
     cost: "2026-12-29: seven jobs stood blocked on counts only (G19.483, G19.486, G19.500, G19.507, G19.511, G19.545, G19.567); workers found no code to write and ended in about two minutes each; the owner asked why 57 jobs stayed on the list while workers stood free."
