@@ -76,10 +76,10 @@ def test_findings_outside_the_tracked_tree_are_clutter_not_the_release(tmp_path)
 def test_telemetry_stage_reads_only_tracked_files(tmp_path):
     from fieldkit.emerge import stages
     root = _repo(tmp_path)
-    (root / "untracked.py").write_text("import posthog\n", encoding="utf-8")
+    (root / "untracked.py").write_text("import posthog\n", encoding="utf-8")  # telemetry-ok: test fixture, text written to a temp file; nothing is imported or sent
     assert (root / "untracked.py").is_file()                          # the case is there
     assert stages.telemetry_scan(None, str(root))["ok"] is True       # untracked file: not read
-    (root / "ok.py").write_text("import posthog\n", encoding="utf-8")
+    (root / "ok.py").write_text("import posthog\n", encoding="utf-8")  # telemetry-ok: test fixture, text written to a temp file; nothing is imported or sent
     _git(root, "add", "ok.py")
     assert stages.telemetry_scan(None, str(root))["ok"] is False      # tracked file: still a finding
 
