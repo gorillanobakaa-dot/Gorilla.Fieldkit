@@ -123,6 +123,20 @@ def test_a_row_whose_pull_request_opened_while_the_pass_ran_is_not_started(env, 
     assert "F4" not in st["rows"] or not st["rows"]["F4"].get("tries"), "no try was used on F4"
 
 
+@pytest.mark.parametrize("word,said", [("OPEN", slotfill.WAITS_MERGE), ("MERGED", slotfill.WAITS_MARK),
+                                       ("", slotfill.WAITS_MERGE)])
+def test_g19_552_a_merged_row_never_reads_waits_for_the_merge(env, tmp_path, word, said):
+    """2026-12-29 11:54: 20 rows waited for "the merge" of requests merged hours before; the row pass was what failed."""
+    env.led = {"J3": job(tmp_path, "15:10:48", pr=PR, note="ROWS: F4=done:2722")}
+    if word:
+        state(env, word)
+    else:
+        env.pr_merged = lambda n: 1 / 0
+    st = run(env, {"F4": {"job": "J3", "tries": 1, "at": NOW}}, dict(env.led))
+    assert "row-F4.md" not in [b.name for b, _ in env.started]
+    assert st["slot_waits"]["F4"] == said
+
+
 def test_a_row_that_got_a_job_while_the_pass_ran_is_not_started_twice(env, tmp_path):
     env.led = {"J9": job(tmp_path, "15:16:00", status="started")}
     st = run(env, {}, {})
