@@ -26,7 +26,7 @@
   "why": "a scratch folder that cannot be made is said with its reason"
 - "file": "fieldkit/lifecycle/keeper.py"
   "swap":
-  - "            if dest.is_file():\n                dest.write_text(text, encoding=\"utf-8\")\n        title = flip_title("
+  - "            if dest.is_file() or re.search(r\"-step\\d+\\.md$\", rel):   # G19.565: a step row is new on main\n                dest.write_text(text, encoding=\"utf-8\")\n        title = flip_title("
   - "            if False:\n                dest.write_text(text, encoding=\"utf-8\")\n        title = flip_title("
   "why": "the plan text is written into the worktree before the commit"
 - "file": "fieldkit/lifecycle/slotfill.py"

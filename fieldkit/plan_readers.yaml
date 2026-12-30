@@ -20,6 +20,7 @@ readers:
   fieldkit/lifecycle/nextorder.py: {needs: both, why: "the master text is built from both folders; its signature reads both"}
   fieldkit/lifecycle/rowproof.py: {needs: open, why: "one open row's file on main and at a merge's first parent: does main still call it PARTLY"}
   fieldkit/lifecycle/slotfill.py: {needs: open, why: "open rows get a brief; the commit that wrote a row is looked up in both"}
+  fieldkit/lifecycle/stepcut.py: {needs: open, why: "an open row with many open steps is read from main; its step rows are written as open rows"}
   fieldkit/lifecycle/tasks.py: {needs: both, why: "is the row of a job still open"}
   fieldkit/lifecycle/watch.py: {needs: both, why: "the state of one row by id (planrows.path_of)"}
   fieldkit/masterplan.py: {needs: both, why: "the one count and the owner's copy; the copy lists closed plans as one line each"}
