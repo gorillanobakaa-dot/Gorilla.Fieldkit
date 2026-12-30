@@ -28,9 +28,16 @@ def same_bytes(ctx, a, b):
 
 
 def telemetry_scan(ctx, path):
-    """fieldkit telemetry scan on the source tree: zero findings or the stage fails."""
+    """fieldkit telemetry scan on the git-tracked files of the source tree: zero findings or the stage fails.
+    Untracked and ignored folders on the disk are not read (G19.544). A folder with no .git is read whole."""
     from ..core import telemetry
-    r = telemetry.scan(path)
+    from .cleanfolder import tracked
+    only = None
+    if (Path(path) / ".git").exists():
+        only = tracked(path)
+        if only is None:
+            return {"ok": False, "detail": f"git could not list the tracked files of {path}: nothing was scanned"}
+    r = telemetry.scan(path, only=only)
     bad = r["findings"]
     return {"ok": not bad, "detail": f"{len(bad)} finding(s) in {r['files']} file(s)"
                                      + "".join(f"; {f['file']}:{f['line']} {f['match']}" for f in bad[:5])}

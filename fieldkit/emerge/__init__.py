@@ -79,16 +79,23 @@ def _status(state_dir):
     return 0 if _last_ok(state_dir / "last-report.json") else 3
 
 
-def _from_clean_folder(r, a):
+def _from_clean_folder(r, a, say=print):
     """--mode release from a folder with nested work folders or untracked folders: stage 1 runs in a clean work
-    folder at the same commit instead (G19.544). Other modes, and a recipe with no `src`, stay as they are."""
+    folder at the same commit instead (G19.544). Other modes, a recipe with no `src`, and a folder that is no
+    repository stay as they are. A git read that failed raises CleanFolderError: nothing is built."""
     src = (r.vars or {}).get("src")
     if a.mode != "release" or not src:
         return r
     from . import cleanfolder
-    if not cleanfolder.clutter(src):
+    found = cleanfolder.clutter(src)
+    if found is None:
+        if not (Path(src) / ".git").exists():                 # no repository here: as before
+            return r
+        raise cleanfolder.CleanFolderError(f"git could not read {src} (status or worktree list failed), so nothing "
+                                           f"was built. See git's words with: git -C {src} status")
+    if not found:
         return r
-    work = cleanfolder.clean_folder(src)
+    work = cleanfolder.clean_folder(src, say=say)
     return Recipe.load(a.recipe, overrides=dict(_vars(a.var), src=work), strict=True)
 
 
@@ -147,7 +154,12 @@ def main(argv=None):
     if a.action == "run":
         from ..lifecycle import onestart
         onestart.at_start("emerge", job=a.recipe)
-        r = _from_clean_folder(r, a)
+        from . import cleanfolder
+        try:
+            r = _from_clean_folder(r, a)
+        except cleanfolder.CleanFolderError as e:
+            print(f"fieldkit emerge: {e}")
+            return 2
         from ..core import prepare                     # prepare first, execute second (P9): the recipe's tools, before stage 1
         if not prepare.gate(a.recipe):
             return 3

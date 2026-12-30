@@ -100,16 +100,19 @@ def _tree_dirs(dirpath, dirnames, root):
             and not _linked_worktree(os.path.join(dirpath, d), root)]
 
 
-def scan(root, max_bytes=2_000_000):
+def scan(root, max_bytes=2_000_000, only=None):
     """-> {"findings": [{file, line, kind, text}], "marked": [...], "files": n}. Lockfiles count (a dependency that
     ships telemetry is telemetry); vendored and generated folders are skipped by name, and this repository's own
-    linked worktrees (other branches, not this tree) by their git pointers."""
+    linked worktrees (other branches, not this tree) by their git pointers. `only`: the relative file names (forward
+    slashes) to read; None reads every file under root."""
     root = Path(root)
     found, marked, n = [], [], 0
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = _tree_dirs(dirpath, dirnames, root)
         for fn in filenames:
             p = Path(dirpath) / fn
+            if only is not None and p.relative_to(root).as_posix() not in only:
+                continue
             if p.suffix.lower() not in SOURCE_EXT or fn.lower().endswith(SKIP_DATA_SUFFIX) or fn in SKIP_FILES:
                 continue
             try:
