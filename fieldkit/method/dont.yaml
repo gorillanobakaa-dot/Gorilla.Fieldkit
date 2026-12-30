@@ -82,7 +82,7 @@ rules:
     dont: "Repeat a refusal from memory after its reason is gone, or keep a place reserved after another gate refused the same call."
     cost: "6 starts refused with the OLD reason; a helper place held 120 s by a call that never ran: 9 refused starts, 3 of 4 places empty (2026-12-21)."
     do: "Work out the reason again on every call. Whatever a call reserved is released the moment any gate refuses it."
-    proof: "open: repeatrefused and subslots still cache; plan rows of the streamline audit"
+    proof: "tests/repeatrefused_mutations.yaml"
   - id: guard.money-in-dollars
     dont: "Cap by COUNT what is a money question (three helpers, then an override for each further one)."
     cost: "150 reading batches would have needed 150 overrides (2026-12-21)."
@@ -158,7 +158,7 @@ rules:
     dont: "Let each part of one round start its own `gh` for a list another part of the same round already read."
     cost: "2026-12-25: one quiet keeper round started 16 `gh` programs (the token 4 times, the open pull requests 5 times, the workflow runs once per status), and each `gh` on Windows starts `tzutil` twice: 46 to 97 programs and 7 to 68 CPU-seconds per round, every 5 minutes, against a budget of 25 and 5."
     do: "Read each list once at the start of the round and hand it to the parts that need it; never reuse an answer after the round changed something on GitHub (a merge, a label, a push)."
-    proof: "open: G19.132 (one keeper round reads GitHub once)"
+    proof: "tests/g19_132_one_round_mutations.yaml"
   - id: loop.a-part-with-the-same-input-starts-nothing
     dont: "Let a part of a keeper round fetch or ask git again when the files it rests on and GitHub's main are what they were."
     cost: "2026-12-26: six quiet rounds started 60 to 116 programs against a budget of 25; installed_sync (2 to 74 CPU-seconds) and stale_checkout (2 to 7) fetched and ran several git questions every round; combo_guard asked GitHub two questions per green pull request every round about the same two commits (16 of 41 programs with 8 of them waiting). The first test of the budget ran two parts and never a round, so it could not see that."
@@ -653,7 +653,7 @@ rules:
     dont: "Start a wait, a timer or a watcher from a work folder, from the working folder while it is behind, or with `python -P`: `python -m fieldkit` runs the code of the folder it stands in."
     cost: "Code from 15:03 ran all day on 2026-12-22; a repair merged at 17:10 was not in it and one finished job got seven reviewer and repair sessions on the costly model."
     do: "Anything that starts by itself or waits runs ONE copy, the tree that follows every merge (Fieldkit-installed). A work folder's code is only what CI tests."
-    proof: "open: PR 2438 (timers stand in the updated tree) and the router refusal of a wait typed in an older folder"
+    proof: "tests/toolrouter_wait_mutations.yaml"
   - id: guard.one-program-per-file-is-slow-and-hides-holes
     dont: "Start one git program per file or per commit in a check that runs at every push, or tell a header from a file's own text by its first characters alone."
     cost: "2026-12-24: a push that joined main (187 files) waited 15.4 s for 290 git programs, on a fast laptop. The same check skipped, in older commits, every file with an accent in its name and every line after one that starts with two plus signs."
@@ -874,7 +874,7 @@ rules:
     dont: "Let a row job change which model a profile chooses."
     cost: "2026-12-22: a job's answer to 'the model table still names Opus 5.5' swapped the model in 21 lines of fieldkit/lifecycle/profiles.yaml (roles, ceilings, the ladder steps), the day the owner said he finds the new model worse."
     do: "The name and price tables learn a new model id. Which model a profile chooses is one owner yes/no in the inbox."
-    proof: "open: no gate refuses a changed roles, ceiling or pairs line in profiles.yaml without the owner's signature"
+    proof: "tests/test_profiles_opus_5_6.py"
   - id: loop.a-hard-job-names-the-model-it-got
     dont: "Start a hard job on a cheaper model than the level says and print nothing, or let a short model name mean a model that is not allowed."
     cost: "2026-12-26: `task start --difficulty hard` took the table's opus-5-6 while only opus-5-5 was allowed (the owner's exception); the job ran on sonnet-5-5 in silence, and `--model opus` was refused without the spelling that works."
@@ -889,7 +889,7 @@ rules:
     dont: "Say a merged repair works before the running program has used it."
     cost: "2026-12-23: three merge-train repairs were merged by 10:30 and the owner was told the next batch would use them. The train's process stood in the working folder, 81 commits behind; the 10:37 batch still paid about 55 s per member (11 members, 11 min of joins)."
     do: "After a merge, find which folder the running process imports from and look for the repair's own journal line in the next run. Until that line exists, report 'merged, NOT running'."
-    proof: "open: no check compares the commit a running loop imports with main's head"
+    proof: "tests/test_installed_runtime.py"
   - id: loop.a-red-group-gets-smaller-or-loses-a-member
     dont: "Leave a red group open so the next pass closes it and builds the same members again."
     cost: "2026-12-23: 15 batches built, 1 merged. One test red twice on batch PR 2662 left the batch open; the next pass rebuilt the same four members, a whole-suite run on three systems each time."
@@ -1099,7 +1099,7 @@ rules:
     dont: "Let the merge train take a PR whose reviewer sent it back."
     cost: "2026-12-23: three trim PRs with a send_back in the task ledger merged anyway; what they left undone was found only by reading the merge diffs."
     do: "A sent-back PR loses its train label until a new head; batch collect reads the last verdict."
-    proof: "open: batch collect does not read the review verdict"
+    proof: "tests/sent_back_holds_pr_mutations.yaml"
   - id: loop.a-free-place-is-filled-within-the-pass
     dont: "Fill a free job place once per pass when jobs end faster than a pass."
     cost: "2026-12-23 08:30-10:30 (the command session's count from the job ledger): 286 of 480 place-minutes used, 60%; the median job took 6.5 min and a place was refilled once per pass of about 15 min."
@@ -1119,7 +1119,7 @@ rules:
     dont: "Report an overlap from a folder's branch name, an old detached folder or the asker's own check-in."
     cost: "2026-12-23: the overlap check named a work folder whose only changed file was a different one, a detached old folder, and the asking session itself; each alarm cost a read of that folder."
     do: "Compare the files changed against the merge base, skip the asker's own station, skip folders with nothing ahead of main."
-    proof: "open: ship overlap still reports the asker's own station and detached old folders"
+    proof: "tests/ship_overlap_live_mutations.yaml"
   - id: loop.a-hook-starts-no-real-pass-on-a-test-machine
     dont: "Let a hook that keeps a loop alive start the real loop wherever the hook happens to run."
     cost: "2026-12-23: the install test ran the installed hooks on a CI runner; the hook started a real keeper pass in the background; the pass moved the tested checkout forward to GitHub's main in the middle of the test. Main red, both portable install jobs (run 51315273834), an hour to find because no log line shows it."
@@ -1344,7 +1344,7 @@ rules:
     dont: "Set a value the whole program shares (a time limit, a folder, an environment word) and put it back only on the good path."
     cost: "2026-12-24: a cancelled watchdog left its 300 s limit behind. Every CI part that ran five minutes longer failed on whatever test came next, three runs of a batch of 17 pull requests in a row."
     do: "Pass the value as an argument. If it must be shared, put it back in `finally`, on cancel too."
-    proof: "open: the limit is removed (fieldkit/proc.py); no check looks for the next one"
+    proof: "tests/test_rule_scans.py"
   - id: tool.no-removal-on-a-cut-search
     dont: "Remove a name after a search whose output was cut (`| head`, a page of 30 lines) or that looked for one spelling only."
     cost: "2026-12-24: the removed time limit was still set by two test files and the removed command still run by one end-to-end check. The search had printed 30 lines of other names. One more CI run and 40 minutes."
@@ -1574,7 +1574,7 @@ rules:
     dont: "Let a plan row wait for a second computer, a borrowed laptop or a switched-off machine."
     cost: "2026-12-24: four rows had waited for weeks for a computer that is switched off; one of them was already proven on GitHub under a 4 GB memory limit."
     do: "Prove it on this computer or on GitHub with the limit set there (a memory cap, another system). What cannot be proven so is dropped with the reason."
-    proof: "open: no check looks for the name of another computer in the state of a plan row"
+    proof: "tests/test_rule_scans.py"
   - id: loop.look-again-before-paying-for-a-found-fault
     dont: "Start a job for a fault a program found hours ago without running that program again."
     cost: "2026-12-24: six paid jobs, one every five minutes, for a memory note whose repair was on main since 12:57; each answered: already fixed. The look ran once a day."
