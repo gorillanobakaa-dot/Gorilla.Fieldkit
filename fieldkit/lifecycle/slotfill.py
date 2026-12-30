@@ -1151,7 +1151,14 @@ def _log_ids(repo, *args):
 
 
 def git_main_text(repo, path):
-    return _once(("text", str(repo), str(path)), lambda: _git_main_text(repo, path))
+    return _once(("text", str(repo), str(path)), lambda: None if _row_gone(repo, path) else _git_main_text(repo, path))
+
+
+def _row_gone(repo, path):
+    """This round read every row file of main and `path` is none of them: a finished row, no question to git."""
+    p = Path(path)
+    return (round_kept(("rowfiles", str(repo), ROWS_REL)) is not None and p.parent == Path(repo) / ROWS_REL
+            and p.suffix == ".md" and bool(ROW_ID.match(p.stem)))
 
 
 def _git_main_text(repo, path):

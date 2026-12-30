@@ -24,3 +24,15 @@
   - '            pass'
   why: the text of a row read a moment ago is not asked again with one git start each
   tests: [tests/test_slotfill.py::test_in_a_round_the_text_of_a_row_comes_from_the_one_read_of_all_rows]
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - 'lambda: None if _row_gone(repo, path) else _git_main_text(repo, path))'
+  - 'lambda: _git_main_text(repo, path))'
+  why: a row main no longer lists is not asked for with a git start that can only fail
+  tests: [tests/test_slotfill.py::test_in_a_round_the_text_of_a_row_comes_from_the_one_read_of_all_rows]
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - 'and p.suffix == ".md" and bool(ROW_ID.match(p.stem)))'
+  - ')'
+  why: a file that is no row is never called gone
+  tests: [tests/test_slotfill.py::test_in_a_round_the_text_of_a_row_comes_from_the_one_read_of_all_rows]

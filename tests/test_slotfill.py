@@ -1440,6 +1440,9 @@ def test_in_a_round_the_text_of_a_row_comes_from_the_one_read_of_all_rows(tmp_pa
     assert len(slotfill.main_file_rows(p.repo)) == 3
     monkeypatch.setattr(fkproc, "run", lambda argv, **kw: pytest.fail(f"started {argv}"))
     assert alone and slotfill.git_main_text(p.repo, f) == alone
+    assert slotfill.git_main_text(p.repo, f.with_name("G18.99.md")) is None        # main has no such row: known, not asked
+    with pytest.raises(pytest.fail.Exception):
+        slotfill.git_main_text(p.repo, f.with_name("README.md"))                    # no row: git still answers
 
 
 def test_rows_come_from_the_checkout_only_when_main_cannot_be_read(tmp_path, monkeypatch):
