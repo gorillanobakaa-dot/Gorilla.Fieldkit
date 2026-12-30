@@ -165,7 +165,7 @@ def test_short_name_means_the_allowed_model_of_the_family(monkeypatch):
     assert jobmodel.decide({"model": "opus"})["model"] == "claude-opus-5-5"
 
 
-@pytest.mark.parametrize("allowed, says", [({"claude-opus-5-5"}, True), ({OPUS}, True), (set(), False)])
+@pytest.mark.parametrize("allowed, says", [({"claude-opus-5-5"}, True), ({OPUS, "opus"}, True), (set(), False)])   # the real guard reads "opus" as OPUS
 def test_a_failed_row_may_climb_to_whichever_opus_the_owner_allowed(monkeypatch, allowed, says):
     """2026-12-30: the owner's yes named Opus 5.5, the word opus meant 5.6: the keeper heard no and 0 of 1,281 jobs of
     three days climbed; stuck rows were tried on Sonnet four times and waited for Zero."""
