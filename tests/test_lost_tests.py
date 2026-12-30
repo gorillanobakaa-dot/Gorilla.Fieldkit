@@ -8,10 +8,10 @@ from fieldkit.method import losttests
 A, B, C = ("def test_a():\n    assert 1\n", "def test_b():\n    assert 2\n", "def test_c():\n    assert 3\n")
 
 
-def git(root, *args):
+def git(root, *args, ok=(0,)):
     r = subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false",
                         "-c", "commit.gpgsign=false", *args], capture_output=True, text=True, encoding="utf-8")
-    assert r.returncode == 0, r.stderr
+    assert r.returncode in ok, r.stdout + r.stderr
     return r.stdout.strip()
 
 
@@ -37,7 +37,7 @@ def repo(tmp_path):
 
 
 def merge(root, text):
-    git(root, "merge", "-q", "--no-commit", "--no-ff", "main")
+    git(root, "merge", "-q", "--no-commit", "--no-ff", "main", ok=(0, 1))      # 1: a conflict, settled by `text`
     put(root, text, "join main")
 
 
