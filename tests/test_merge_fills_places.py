@@ -58,3 +58,14 @@ def test_the_merge_train_asks_at_every_merged_row_and_at_no_other(kdir, monkeypa
     assert calls == []
     batch.journal("repo", "merged", pr=7, members=[1, 2], dropped=[])
     assert calls == [1]
+
+
+def test_a_lone_merge_by_ci_wait_asks_and_a_refused_merge_does_not(monkeypatch):
+    from fieldkit.method import train
+    from tests.test_ci_wait import GH
+    calls = []
+    monkeypatch.setattr(keeper, "merge_done", lambda *a, **k: calls.append(1))
+    r = train.ci_wait(GH(["green"], merged_reads="OPEN"), 166, merge=True, sleep=lambda s: None)
+    assert r["state"] == "not-merged" and calls == []
+    r = train.ci_wait(GH(["green"]), 166, merge=True, sleep=lambda s: None)
+    assert r["state"] == "merged" and calls == [1]
