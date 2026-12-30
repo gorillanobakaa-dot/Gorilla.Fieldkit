@@ -93,6 +93,9 @@ def run_acceptance(cmd, cwd=None, run=_while_it_moves, timeout=None):
     None (no command) or UNFINISHED: only the waiter gave up, the command said nothing, so nothing is failed."""
     if not cmd:
         return None, "no acceptance command"
+    from . import acceptline
+    if acceptline.FILE.match(cmd.strip()):              # `file PATH exists` is no program: read here for every caller
+        return acceptline.run(cmd, cwd)
     import shutil
     import tempfile
     # Every run gets its own pytest temp folder: on Windows, parallel pytest runs share pytest-of-USER/pytest-current

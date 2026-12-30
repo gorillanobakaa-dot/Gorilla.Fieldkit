@@ -1,0 +1,7 @@
+# G19.544: the administrator-prompt door must be able to fail.
+#   fieldkit mutate --plan tests/aiclean_no_admin_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_aiclean_no_admin_prompt.py
+- file: fieldkit/aiclean/mapper.py
+  swap:
+  - '    if not may_ask_admin():'
+  - '    if False:'
+  why: a start without the switch never reaches an administrator prompt

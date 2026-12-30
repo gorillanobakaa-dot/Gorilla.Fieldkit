@@ -63,10 +63,10 @@ entries:
       hook: "n/a: the skip is made inside fieldkit cookbook done, the one release walker; there is no second path"
       fail_fast: "the probe runs before the step's build command, so an off device costs seconds"
       ci_test: "tests/test_cookbook_offline.py"
-      mutation: "pending: add tests/cookbook_offline_mutations.yaml entries (skip on any failure; keeper starting twice)"
+      mutation: "tests/cookbook_offline_mutations.yaml"
       signature: "ssh: Could not resolve hostname gos-macbook-air.local -> fieldkit cookbook done (skips device-offline and saves a pending item)"
     every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox]
-    status: open
+    status: barrier-built
   - id: release.bypassed-procedure
     seen:
       - "2026-12-19 21:10 Zero typed ship release by hand for OpenCode 0.1.185; 2170 s queued, then STOP candidate"
@@ -94,11 +94,11 @@ entries:
       in_command: "fk tester-path runs the commands first (job T-20261219-201105-f79068)"
       hook: "the inbox and owner messages run fieldkit cmd check on every fk command they contain"
       fail_fast: "run from a temporary HOME before sending"
-      ci_test: "fresh-HOME sweep of every fk name"
-      mutation: "pending: a plan job builds it (G15.4 follow-up)"
-      signature: "pending: a plan job builds it (G15.4 follow-up)"
+      ci_test: "tests/test_p37_streamline_guard.py (test_unknown_command_never_reaches_the_owner)"
+      mutation: "tests/inbox_unknown_command_mutations.yaml"
+      signature: "fieldkit cmd check: unknown command in an inbox item -> fieldkit/autopilot/inbox.py command_unknown refuses it"
     every_project: [fieldkit]
-    status: open
+    status: barrier-built
   - id: plan.row-trusted-not-checked
     seen:
       - "2026-12-19 G11.3 job started for a key the mandate already gives"
@@ -408,11 +408,11 @@ entries:
       in_command: "n/a: a question is free text; only the hook can see it"
       hook: "WORKER SESSION stop hook (exists, 43 fires)"
       fail_fast: "n/a: runs at turn end"
-      ci_test: "existing hook tests"
-      mutation: "n/a: covered by the hook's own mutation entry"
+      ci_test: "tests/test_workers.py (test_a_closing_question_from_a_worker_is_sent_back)"
+      mutation: "tests/worker_asks_owner_mutations.yaml"
       signature: "WORKER SESSION -> fieldkit zero send --to ZERO"
     every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox]
-    status: open
+    status: barrier-built
   - id: sessions.left-idle-unarchived
     seen:
       - "2026-12-10 16 or 17 open sessions, some hidden, the owner could not tell which worked"
@@ -425,11 +425,11 @@ entries:
       in_command: "fieldkit sessions lists finished sessions and the one lawful way to close each (exists)"
       hook: "n/a: closing on time alone is forbidden by LONG HORIZON; only on proof the job is done"
       fail_fast: "n/a"
-      ci_test: "existing sessions tests"
-      mutation: "n/a: covered elsewhere"
-      signature: "pending: plan row"
+      ci_test: "tests/test_zero_friction.py"
+      mutation: "tests/zero_friction_mutations.yaml"
+      signature: "fieldkit sessions sweep: a session with a merged or closed PR and none open, idle past the limit -> state finished, with the way to archive it; exit 3"
     every_project: [fieldkit]
-    status: open
+    status: barrier-built
   - id: tool.a-shipped-step-needs-only-shipped-files
     seen:
     - '2026-12-30 08:00 fieldkit/peers/link_setup.py _elevate: only local/kits/Elevate was looked for'
@@ -496,13 +496,13 @@ entries:
       in_command: 'fieldkit/aiclean/mapper.py may_ask_admin: asking for administrator rights happens only when a person at a real terminal types --elevate, and never under CI, pytest or the sweep mark (G19.202 part one)'
       hook: 'to build (row G19.202): the tool router refuses a program run by a gate that can raise an administrator prompt'
       fail_fast: 'to build (row G19.202): a push gate that lists every place in the package that can raise an administrator prompt and fails on any not behind may_ask_admin'
-      ci_test: 'tests/test_aiclean_no_admin_prompt.py: a start without the switch never reaches try_elevate, and with a CI, pytest or sweep mark Windows is never called'
-      mutation: 'to build (row G19.202): one mutation that removes the may_ask_admin door'
+      ci_test: 'tests/test_aiclean_no_admin_prompt.py'
+      mutation: 'tests/aiclean_no_admin_mutations.yaml'
       signature: 'n/a: this is not a CI failure'
     every_project:
     - fieldkit
     ships_in: ''
-    status: open
+    status: barrier-built
   - id: session.read-a-branch-before-sending-it-again
     seen:
     - '2026-12-28 04:06 Zero joined main into a job branch (PR 3765) and sent it again without reading its diff; the send put it live here; its gh pr list asked files,commits for 1000 pull requests, GitHub refused (over 500,000 nodes), no row started 04:06-04:21'
@@ -1244,6 +1244,24 @@ entries:
       ci_test: 'tests/test_spares.py, tests/test_plan_flip_ships.py, tests/test_integration.py'
       mutation: 'tests/spares_mutations.yaml, tests/plan_flip_ships_mutations.yaml, tests/integration_once_mutations.yaml'
       signature: 'n/a: state/hog/loops.jsonl records the cost of each shipment'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.5'
+    status: barrier-built
+  - id: tool.a-form-the-help-shows-is-read-at-every-check
+    seen:
+    - '2026-12-30 07:47 job T-20261230-074031-f60e4a: green change 4719, recorded failed (fix_itself)'
+    what_happened: 'The help shows `ACCEPT: file PATH exists`; the first check reads it, the check after the reviewer started it as a program.'
+    cost: 'one finished job recorded as failed, one paid reviewer run'
+    rule_that_existed: 'none'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'fieldkit/lifecycle/roles.py run_acceptance reads the file form'
+      hook: 'n/a: no hook is involved'
+      fail_fast: 'n/a: the file is looked up at once'
+      ci_test: 'tests/test_acceptline.py'
+      mutation: 'tests/acceptline_mutations.yaml'
+      signature: 'acceptance command could not finish: FileNotFoundError on a line that starts with `file `'
     every_project:
     - fieldkit
     ships_in: 'the version after 0.12.5'
