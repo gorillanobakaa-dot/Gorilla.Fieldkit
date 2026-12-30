@@ -20,8 +20,8 @@
   tests: [tests/test_g19_271_orphan_wake.py::test_g19_271_a_ci_result_with_no_live_waiter_becomes_a_keeper_finding]
 - file: fieldkit/lifecycle/slotfill.py
   swap:
-  - '            _ROUND.setdefault(("text", str(repo), str(Path(repo) / rel / f"{stem}.md")), text)'
-  - '            pass'
+  - '        _ROUND.setdefault(("text", str(repo), str(Path(repo) / rel / f"{stem}.md")), text)'
+  - '        pass'
   why: the text of a row read a moment ago is not asked again with one git start each
   tests: [tests/test_slotfill.py::test_in_a_round_the_text_of_a_row_comes_from_the_one_read_of_all_rows]
 - file: fieldkit/lifecycle/slotfill.py

@@ -1212,17 +1212,25 @@ def _main_file_rows(repo, rel):
             return None
     except (OSError, subprocess.SubprocessError):
         return None
-    out, data, at = [], r.stdout, 0
-    for stem, _ in want:                                 # each answer: "SHA blob SIZE", a line end, SIZE bytes, a line end
+    texts = _batch_texts(r.stdout, len(want))
+    if texts is None:
+        return None
+    for (stem, _), text in zip(want, texts) if _ROUND is not None else ():    # git_main_text answers from here: `git show`
+        _ROUND.setdefault(("text", str(repo), str(Path(repo) / rel / f"{stem}.md")), text)     # ran 9 times a round (G19.132)
+    return [row_of_text(stem, text) for (stem, _), text in zip(want, texts)]
+
+
+def _batch_texts(data, count):
+    """-> the `count` texts of a `git cat-file --batch` answer, or None: half an answer is no answer, never a plan with
+    rows missing. Each one is "SHA blob SIZE", a line end, SIZE bytes, a line end."""
+    out, at = [], 0
+    for _ in range(count):
         end = data.find(b"\n", at)
         head = data[at:end].split() if end >= 0 else []
         if len(head) != 3 or head[1] != b"blob" or not head[2].isdigit():
-            return None                                  # half an answer is no answer: never a plan with rows missing
+            return None
         size = int(head[2])
-        text = data[end + 1:end + 1 + size].decode("utf-8", "replace")
-        out.append(row_of_text(stem, text))
-        if _ROUND is not None:                   # git_main_text answers from here: `git show` ran 9 times a round (G19.132)
-            _ROUND.setdefault(("text", str(repo), str(Path(repo) / rel / f"{stem}.md")), text)
+        out.append(data[end + 1:end + 1 + size].decode("utf-8", "replace"))
         at = end + 1 + size + 1
     return out
 
