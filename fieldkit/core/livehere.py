@@ -292,11 +292,31 @@ def _go_live(work, tree, base, git, smoke, now, reads):
     return _noted(tree, name, files, patch, now, fit)
 
 
+def _in_commit(tree, files, git):
+    """-> those of `files` the commit has: one `git ls-tree` for all of them, not one `git cat-file` each (G19.132). A
+    list that cannot be read asks file by file: "not there" moves a file aside, so it is never guessed."""
+    code, out, _ = git(tree, "ls-tree", "-r", "-z", "--name-only", "HEAD", "--", *files) if files else (0, "", "")
+    if code:
+        return [f for f in files if not git(tree, "cat-file", "-e", f"HEAD:{f}")[0]]
+    there = set(out.split("\0"))
+    return [f for f in files if f in there]
+
+
+def _put_on(tree, patch, git):
+    """Apply `patch`. -> 'yes', 'already' (the copy has these lines) or why it does not fit. `git apply` changes all files
+    of a patch or none, so a check before it was a second program for the same answer (G19.132)."""
+    code, _, err = git(tree, "apply", str(patch))
+    if not code:
+        return "yes"
+    back = git(tree, "apply", "--reverse", "--check", str(patch))[0]
+    return "already" if not back else (err.splitlines() or ["the lines differ"])[0][:160]
+
+
 def _set_back(tree, files, git):
     """Every file a live change touched goes back to the commit the tree stands on. What was there is kept first: the
     changed lines as one patch beside the notes, a file main does not have as itself in a folder there."""
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    known = [f for f in files if not git(tree, "cat-file", "-e", f"HEAD:{f}")[0]]
+    known = _in_commit(tree, files, git)
     if known:
         git(tree, "diff", "--binary", f"--output={folder(tree) / f'before-{stamp}.patch'}", "HEAD", "--", *known)
         git(tree, "checkout", "HEAD", "--", *known)
@@ -353,9 +373,8 @@ def _rebuilt(tree, rows, git):
     _set_back(tree, sorted({f for r in entries(tree) for f in r["files"]}), git)
     kept, said = [], []
     for r in rows:
-        fit = _fits(tree, r["patch"], git)
+        fit = _put_on(tree, r["patch"], git)
         if fit == "yes":
-            git(tree, "apply", str(r["patch"]))
             kept.append(r)
         elif fit != "already" and _appended(tree, r["patch"]):
             kept.append(r)

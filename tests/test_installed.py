@@ -1,4 +1,5 @@
 """Installed-copy sync (fieldkit/core/installed.py): detached worktree follows origin/main, fast-forward only."""
+import os
 import subprocess
 import sys
 
@@ -376,3 +377,15 @@ def test_nothing_is_loaded_from_the_new_tree_after_the_move(repos, monkeypatch):
             "print(*[m for m in ('core.sync', 'core.editable', 'hookd.switch', 'hookd.hookprogram') if 'fieldkit.' + m not in sys.modules])")
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert r.returncode == 0 and r.stdout.strip() == "", r.stdout + r.stderr[-300:]
+
+
+def test_the_checkout_of_an_update_leaves_the_bytecode_to_the_update_itself(repos, monkeypatch):
+    """G19.132: git's hook started a second Python that compiled the same files the update compiles next."""
+    _, _, tree, advance = repos
+    advance()
+    monkeypatch.delenv("FIELDKIT_COMPILE_LATER", raising=False)
+    seen, real = [], inst._git
+    monkeypatch.setattr(inst, "_git", lambda t, *a, **k: (seen.append((a[0], os.environ.get("FIELDKIT_COMPILE_LATER"))), real(t, *a, **k))[1])
+    assert inst.sync(tree, run=FakeRun())["ok"]
+    assert ("checkout", "1") in seen and ("checkout", None) not in seen
+    assert "FIELDKIT_COMPILE_LATER" not in os.environ
