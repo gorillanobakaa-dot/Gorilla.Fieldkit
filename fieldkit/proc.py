@@ -134,6 +134,61 @@ def _count(args):
     started_what[k] = started_what.get(k, 0) + 1
 
 
+_REAL = {}            # Windows: the real program behind a starter, looked for once per name in this process
+BEHIND_A_STARTER = ("git", "gh")
+ON_WINDOWS = os.name == "nt"      # the real system: a test may set sys.platform and only pretend
+
+
+def real_git(which=None):
+    """Git for Windows puts a small starter on PATH (cmd\\git.exe) that starts the real git.exe: two programs for each
+    call. -> the real one beside that starter, or None (another layout: `git` is started by its name, as before)."""
+    import shutil
+    starter = os.path.dirname((which or shutil.which)("git") or "")
+    if os.path.basename(starter).lower() != "cmd":
+        return None
+    for arch in ("mingw64", "clangarm64", "mingw32"):
+        real = os.path.join(os.path.dirname(starter), arch, "bin", "git.exe")
+        if os.path.isfile(real):
+            return real
+    return None
+
+
+def real_gh(which=None):
+    """scoop puts a starter on PATH (shims\\gh.exe) whose gh.shim file names the program it starts. -> that program,
+    or None: no shim file, one that adds arguments, or a program that is not there."""
+    import shutil
+    shim = os.path.splitext((which or shutil.which)("gh") or "")[0] + ".shim"
+    try:
+        with open(shim, encoding="utf-8") as f:
+            lines = [ln.partition("=") for ln in f.read(2000).splitlines() if ln.strip()]
+    except (OSError, UnicodeDecodeError):
+        return None
+    if len(lines) != 1 or lines[0][0].strip() != "path":
+        return None
+    real = lines[0][2].strip().strip('"')
+    return real if os.path.isfile(real) else None
+
+
+def _real(name):
+    if name not in _REAL:
+        find = real_git if name == "git" else real_gh
+        _REAL[name] = find() if ON_WINDOWS else None
+    return _REAL[name]
+
+
+def _one_program(kw: dict, args=()) -> dict:
+    """kw of a `git` or `gh` child that is started as ONE program: the name in the command stays, the program run is
+    the real one. A shell line, a path to the program and a caller's own `executable` are left alone."""
+    argv = args[0] if args else None
+    if not isinstance(argv, (list, tuple)) or not argv or kw.get("shell") or kw.get("executable"):
+        return kw
+    name = re.sub(r"\.exe$", "", str(argv[0]).lower())
+    if name not in BEHIND_A_STARTER:
+        return kw
+    real = _real(name)
+    return {**kw, "executable": real} if real else kw
+
+
 def _prepare(kw: dict, args=()) -> dict:
     """kw for a child that shares our console (Windows); unchanged elsewhere. Every start passes here and is counted."""
     global started
@@ -142,6 +197,7 @@ def _prepare(kw: dict, args=()) -> dict:
     kw = _zoned(kw, args)
     if sys.platform != "win32":
         return kw
+    kw = _one_program(kw, args)
     flags = kw.get("creationflags", 0) or 0
     if flags & (CREATE_NEW_CONSOLE | DETACHED_PROCESS) or flags & BACKGROUND == BACKGROUND:
         from fieldkit.core import lowprio
