@@ -611,7 +611,7 @@ class Ports(HookPorts):
 
     def prs(self):
         g = self.gh()
-        self._runs_now = self._unfinished = self._newest = None      # a new list of PRs is a new pass: the rest is asked again
+        self._runs_now = self._unfinished = self._newest = self._known_of = None      # a new list of PRs is a new pass: the rest is asked again
         from . import slotfill
         for name in ("open_prs", "row_requests"):        # worked out from an older list
             slotfill.round_forget(name)
@@ -1204,6 +1204,7 @@ class Ports(HookPorts):
             return self._newest
 
     _newest_whole = False
+    _known_of = _known = None
 
     @staticmethod
     def _prs_changed(g):
@@ -1222,7 +1223,11 @@ class Ports(HookPorts):
         from . import jobtruth
         from . import prmirror
         rows = self.newest_prs()
-        return jobtruth.lookup(t, prmirror.known(rows, self.gh().slug, self._newest_whole))
+        with self._asking:                               # one table for every job of the round, not one of 4,700 rows each
+            if self._known_of != (id(rows), self._newest_whole):
+                self._known = prmirror.known(rows, self.gh().slug, self._newest_whole)
+                self._known_of = (id(rows), self._newest_whole)
+        return jobtruth.lookup(t, self._known)
 
     def row_requests(self):
         """-> {plan row: number of the open pull request that changes its file}; one question (1.1 s for 39 of them),
