@@ -1085,3 +1085,21 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.4'
     status: barrier-built
+  - id: loop.every-git-call-on-windows-started-two-programs
+    seen:
+    - '2026-12-30 02:43 keeper plan flip shipment: 349 programs, 311 in its push step, each git command twice (cmd\git.exe, then git.exe)'
+    what_happened: 'git on PATH on Windows is a small starter that starts the real git. Three repairs of the program swarm counted how often Fieldkit asks git and none looked at what one git call starts, though the storm table showed each command in pairs.'
+    cost: 'about half of all git programs for six months: 1,232 git starts in three minutes on 2026-12-29; the laptop reached 90 percent processor'
+    rule_that_existed: 'loop.a-loop-pays-for-its-children (counts the children, not the pairs)'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'fieldkit.proc._one_program: every git start through proc runs the real program, found once in a process'
+      hook: 'n/a: no hook is involved'
+      fail_fast: 'n/a: nothing is refused; another layout starts git by its name as before'
+      ci_test: 'tests/test_proc_one_program.py'
+      mutation: 'tests/proc_one_program_mutations.yaml'
+      signature: 'n/a: fieldkit who storm shows the pair'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.5'
+    status: barrier-built
