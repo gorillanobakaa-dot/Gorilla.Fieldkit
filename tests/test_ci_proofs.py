@@ -71,6 +71,19 @@ def test_how_one_plan_went_is_read_from_the_tools_own_total():
     assert proofs.prove({**row, "tests": []}, run=None)["state"] == "red"
 
 
+def test_g19_473_a_row_whose_test_never_ended_is_not_named_like_a_dead_swap_text(tmp_path):
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "a.py").write_text("LIMIT = 3\n", encoding="utf-8")
+    (tmp_path / "tests" / "a_mutations.yaml").write_text(
+        "- {file: a.py, swap: ['LIMIT = 3', 'LIMIT = None'], why: no limit}\n"
+        "- {file: a.py, swap: ['GONE = 1', 'GONE = 2'], why: dead text}\n", encoding="utf-8")
+    said = "REFUSED  a.py: no limit\nREFUSED  a.py: dead text\n0 caught, 0 survived, 2 refused\n"
+    for plan in ("tests/a_mutations.yaml", "tests/a_mutations.yaml#0"):
+        hung, dead = proofs.prove({"plan": plan, "tests": ["tests/test_a.py"], "key": "k"}, root=tmp_path, run=_said(said, 2))["lines"]
+        assert hung.startswith("TIMED OUT") and hung.endswith("a.py: no limit")
+        assert dead == "REFUSED  a.py: dead text"
+
+
 def test_only_a_clean_plan_is_remembered_and_a_survivor_turns_the_run_red(tmp_path, capsys):
     rows = [{"plan": "tests/admission_mutations.yaml", "key": "1", "state": "clean", "lines": []},
             {"plan": "tests/accept_mutations.yaml", "key": "2", "state": "survived", "lines": ["SURVIVED x"]}]
