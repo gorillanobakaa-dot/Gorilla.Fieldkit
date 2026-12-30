@@ -149,9 +149,10 @@ def test_python_with_and_without_a_window_is_one_python(tmp_path):
     assert not wheelfiles.same_python(None, a)
 
 
-@pytest.mark.parametrize("have, why, builds", [({"commit": "a"}, "", 0), ({"commit": "a"}, "held", 1), (None, "", 1)])
-def test_the_whole_build_only_when_the_files_alone_will_not_do(monkeypatch, have, why, builds):
-    built = []
-    monkeypatch.setattr(wheelfiles, "update", lambda src, have: why)
+@pytest.mark.parametrize("force, why, builds", [(False, "", 0), (False, "held", 1), (True, "", 1)])
+def test_the_whole_build_only_when_the_files_alone_will_not_do(monkeypatch, tmp_path, force, why, builds):
+    built, stamp = [], tmp_path / "s.json"
+    stamp.write_text('{"commit": "abc"}', encoding="utf-8")
+    monkeypatch.setattr(wheelfiles, "update", lambda src, have: why if have == {"commit": "abc"} else "another stamp")
     monkeypatch.setattr(wheelswap, "install", lambda src: built.append(src) or "")
-    assert editable._put(["pip"], "src", fkproc.run, None, have).returncode == 0 and len(built) == builds
+    assert editable._put(["pip"], "src", fkproc.run, None, stamp, force).returncode == 0 and len(built) == builds

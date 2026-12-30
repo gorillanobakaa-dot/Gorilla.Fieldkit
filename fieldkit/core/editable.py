@@ -322,12 +322,12 @@ def _pip_reason(stderr):
     return ((errs or lines or [""])[-1])[:200]
 
 
-def _put(argv, src, run, scripts, have=None):
-    """Write the changed files alone (`have`: the stamp of the copy in use; None asks for a whole build), else change
-    places in one step, else let pip replace the copy in place. -> an object with returncode and stderr."""
+def _put(argv, src, run, scripts, stamp=None, force=False):
+    """Write the changed files alone (never when a person asks for a whole build: `force`), else change places in one
+    step, else let pip replace the copy in place. -> an object with returncode and stderr."""
     if run is not fkproc.run:                          # a test's run: no real copy to change places with
         return _pip_in_place(argv, run, _park_launchers(scripts) if scripts is not None else [])
-    why = wheelfiles.update(src, have) if have else "a whole build was asked for"
+    why = "a whole build was asked for" if force else wheelfiles.update(src, read_stamp(stamp))
     if why:
         print(f"fk wheel: the whole copy is built again ({why})")
         why = wheelswap.install(src)
@@ -418,7 +418,7 @@ def wheel(src=None, run=fkproc.run, stamp=None, scripts=None, force=False):
             if read_stamp(stamp).get("commit") != _commit(src, "HEAD", run):
                 _write_stamp(src, stamp, run)          # the same files under a newer commit: only the note moves
             return 0
-        r = _put(argv, src, run, scripts, None if force else read_stamp(stamp))
+        r = _put(argv, src, run, scripts, stamp, force)
     if r.returncode:
         last = _pip_reason(r.stderr)
         print(f"fk wheel: install FAILED ({last or 'pip gave no reason'}); fk may be unusable until it is installed. "

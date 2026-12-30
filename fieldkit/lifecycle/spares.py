@@ -13,6 +13,7 @@ A folder that is already there is renamed and moved to the newest main in 2.4 s.
 A spare is `wt-spare-ID` in the scratch root with `wt-spare-ID.ready` beside it, written last: a folder without that
 file is unfinished and is finished by the next run. Renaming the file is the claim, so two starts never get one folder.
 """
+import functools
 import os
 import subprocess
 import sys
@@ -77,8 +78,12 @@ class Shelf:
     shelf that cannot help says False and the caller makes or removes the folder itself."""
 
     def __init__(self, repo, root=None, run=fkproc.run):
-        self.root, self.run = Path(root or worktrees.scratch_root()), run
-        self.main = worktrees.top(repo, run=run)
+        self.repo, self.root, self.run = repo, Path(root or worktrees.scratch_root()), run
+
+    @functools.cached_property
+    def main(self):
+        """The checkout the spares belong to, asked once and only when a folder is wanted."""
+        return worktrees.top(self.repo, run=self.run)
 
     def take(self, path, base="origin/main"):
         try:

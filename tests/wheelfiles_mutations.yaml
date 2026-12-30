@@ -22,5 +22,5 @@
   swap: ['    if r.returncode:', '    if False:']
   why: a git that gave no answer reads as nothing changed
 - file: fieldkit/core/editable.py
-  swap: ['wheelfiles.update(src, have) if have else', 'wheelfiles.update(src, have) if False else']
+  swap: ['if force else wheelfiles.update(src, read_stamp(stamp))', 'if True else wheelfiles.update(src, read_stamp(stamp))']
   why: every update builds the whole package again, 90 processor-seconds

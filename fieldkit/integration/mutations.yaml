@@ -13,7 +13,7 @@
 - {file: fieldkit/integration/core.py, swap: ['if p == f"fieldkit/{name}" or', 'if p != f"fieldkit/{name}" or'], why: "package_card: a card points at the package"}
 - {file: fieldkit/integration/core.py, swap: ['if _own(before.get(cid)) != _own(card):', 'if _own(before.get(cid)) == _own(card):'], why: "--changed: an edited card is rechecked"}
 - {file: fieldkit/integration/core.py, swap: ['names |= {_helper_name(r) for _, r in parse_sums("\n".join(added))}', 'names |= set()'], why: "--changed: an added SHA256SUMS line is rechecked"}
-- {file: fieldkit/integration/core.py, swap: ['caps = {n: v for n, v in caps.items() if n in wanted}', 'caps = {n: v for n, v in caps.items() if n not in wanted}'], why: "--changed narrows the capabilities"}
+- {file: fieldkit/integration/core.py, swap: ['cfg, cap).items() if n in wanted}', 'cfg, cap).items() if n not in wanted}'], why: "--changed narrows the capabilities"}
 # The refusals (ship push, release-page compose): tests/test_integration_gate.py must fail on each.
 #   python -m fieldkit mutate --plan fieldkit/integration/mutations.yaml -- python -m pytest -q -x tests/test_integration_gate.py
 - {file: fieldkit/integration/gate.py, swap: ['return {"ok": not r["gaps"], "skipped": False', 'return {"ok": True, "skipped": False'], why: "guard: a gap makes it not ok"}
