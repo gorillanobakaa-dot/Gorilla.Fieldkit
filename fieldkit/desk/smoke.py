@@ -162,7 +162,7 @@ def _start(rows):
         listing.write_text("\n".join(str(r["path"]) for r in ps), encoding="utf-8")
         os.environ["FK_SMOKE_LIST"] = str(listing)
         calls.append([ps[0]["shell"], "-NoProfile", "-NonInteractive", "-Command", _PS_PARSE])
-    rep = many.run(calls, cwd=str(settings.ROOT), timeout=60, out=out)
+    rep = many.run(calls, cwd=str(settings.ROOT), timeout=60, out=Path(out) / "calls")
     results = [json.loads(line) for line in Path(rep["results"]).read_text(encoding="utf-8").splitlines()]
 
     def said(res):
@@ -185,7 +185,7 @@ def _start(rows):
             r.update(status=PASS if ok else FAIL if bad else SKIP,
                      detail="" if ok else "PowerShell cannot parse it" if bad else "PowerShell gave no answer")
             r.pop("shell", None)
-    many.read_out(rep)
+    many.read_out(rep, out)
 
 
 def record(rows):
