@@ -189,12 +189,33 @@ def _one_program(kw: dict, args=()) -> dict:
     return {**kw, "executable": real} if real else kw
 
 
+def _told(kw: dict, args=()) -> dict:
+    """kw of a `gh` child that is told its repository, so it starts no git of its own (fieldkit/ghrepo.py)."""
+    from fieldkit import ghpace, ghrepo
+    argv = args[0] if args else None
+    return ghrepo.told(kw, argv) if isinstance(argv, (list, tuple)) and ghpace.is_gh(argv) else kw
+
+
+def _in_our_console(kw: dict, args, ours) -> dict:
+    """kw of a `pythonw` child whose output we read, started as the python.exe beside it: it then shares our hidden
+    console. pythonw never takes its parent's console, so each one made its own (`cmd /c pause` and conhost.exe):
+    2026-12-30, 6 pairs in one shipment. A detached child keeps pythonw. `ours`: there is a console to share and we
+    read what the child says."""
+    argv = args[0] if ours and args else None
+    if kw.get("executable") or kw.get("shell") or not isinstance(argv, (list, tuple)) or not argv:
+        return kw
+    quiet = str(argv[0])
+    shown = nowindow.console_python(quiet)
+    return kw if shown == quiet else {**kw, "executable": shown}
+
+
 def _prepare(kw: dict, args=()) -> dict:
     """kw for a child that shares our console (Windows); unchanged elsewhere. Every start passes here and is counted."""
     global started
     started += 1
     _count(args)
     kw = _zoned(kw, args)
+    kw = _told(kw, args)
     if sys.platform != "win32":
         return kw
     kw = _one_program(kw, args)
@@ -210,6 +231,7 @@ def _prepare(kw: dict, args=()) -> dict:
     kw = dict(kw)
     if not shared:
         kw["creationflags"] = flags | CREATE_NO_WINDOW
+    kw = _in_our_console(kw, args, ours=all((shared, captured)))
     if captured and not own and kw.get("stdin") is None and "input" not in kw:
         kw["stdin"] = subprocess.DEVNULL
     return kw

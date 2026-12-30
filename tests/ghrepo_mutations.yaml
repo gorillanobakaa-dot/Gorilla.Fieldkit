@@ -1,0 +1,25 @@
+# Proof that tests/test_ghrepo.py can fail (2026-12-30: each gh call started git twice to learn its repository).
+- file: fieldkit/proc.py
+  swap: ["    kw = _told(kw, args)\n", ""]
+  why: gh starts git twice at every call again
+  tests: tests/test_ghrepo.py
+- file: fieldkit/proc.py
+  swap: ["_in_our_console(kw, args, ours=all((shared, captured)))", "kw"]
+  why: every windowless Python helper makes a console of its own
+  tests: tests/test_ghrepo.py
+- file: fieldkit/proc.py
+  swap: ["ours=all((shared, captured))", "ours=captured"]
+  why: with no console to share, python.exe opens a window
+  tests: tests/test_ghrepo.py
+- file: fieldkit/ghrepo.py
+  swap: ["    if len(urls) != 1 or names", "    if not urls or names"]
+  why: a folder with two remotes is answered by a guess
+  tests: tests/test_ghrepo.py
+- file: fieldkit/ghrepo.py
+  swap: ['if env.get("GH_REPO") or env.get("GH_HOST") or env.get("GIT_DIR") or not asks(argv):', "if not asks(argv):"]
+  why: the repository somebody chose is replaced
+  tests: tests/test_ghrepo.py
+- file: fieldkit/ghrepo.py
+  swap: ['verb not in NAMED or what[:1] not in ("", "-")', "True"]
+  why: a command that works on the local branch loses it
+  tests: tests/test_ghrepo.py
