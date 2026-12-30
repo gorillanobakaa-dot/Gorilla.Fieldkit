@@ -2476,6 +2476,16 @@ rules:
     cost: "2026-12-27 audit W139, W141: one typed cap of 6 fixes counted every stage together; a stage past its budget ended the build in an inbox item no other reader could resume."
     do: "The cap is the recipe's per-stage max_fix, with the count per stage in the report. A spent budget re-runs the stage once on a fresh read of the recipe; only a second failure reaches the inbox."
     proof: "tests/test_emerge.py"
+  - id: tool.a-standing-program-loads-its-own-module-only
+    dont: "Start a program that stands all day (a guard, a listener, a wait) through the table of every command, let it run on the code it started with for days, or read a whole job list into memory to look at a few jobs."
+    cost: "2026-12-30: Fieldkit's own programs held 484 MB against the written 300. The heat guard and its journal were 5 days old and held 72 MB (37 started again), every standing program paid about 7 MB for a command table and a YAML reader it never used, and each program that asked about a job read the 6 MB job list in one piece (57 MB at its peak, 31 line by line)."
+    do: "Give the command a door in fieldkit/standing.py, end and start again when standing.outdated says an update replaced the code, and read a growing file one line at a time (tasks._fold)."
+    proof: "tests/test_standing.py"
+  - id: code.a-fake-program-start-never-outlives-its-test
+    dont: "Patch proc.run in a test while the tested command imports modules for the first time and leave it at that."
+    cost: "2026-12-30: `def f(run=proc.run)` in a module first imported under the patch of tests/test_cards_one.py kept the fake; the keeper's reading of GitHub got it later and two joined test runs went red, about 30 minutes each."
+    do: "tests/conftest.py gives every newly imported module the real start back after each test (tests/_patchleak.py rebind_run); nothing to do by hand."
+    proof: "tests/test_patchleak.py"
   - id: message.a-load-is-said-in-megabytes-not-a-share-of-this-computer
     dont: "Say what Fieldkit costs as a per cent of the computer it happens to run on (11 % processor, 30 % memory of a 64 GB laptop)."
     cost: "2026-12-28: the owner read 11 % and 30 % in Task Manager and had to point out himself that this is far above what a 2011 laptop with 4 GB can carry; Fieldkit's own programs held 764 MB at rest, 19 % of that laptop, and no command said so."
