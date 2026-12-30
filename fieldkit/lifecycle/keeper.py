@@ -1011,9 +1011,18 @@ class Ports(HookPorts):
         from ..method import batch, throughput
         slug = self._slug()
         with contextlib.suppress(Exception):                 # gh down: the train's own journal still says
-            head = self.gh()._json("api", f"repos/{slug}/commits/main")
-            throughput.note_merge(slug, head["commit"]["committer"]["date"])
+            throughput.note_merge(slug, self._main_date(slug))
         return throughput.stall(slug, now, after_min, batch.read_journal(self.repo, last=2000), self.train_green)
+
+    def _main_date(self, slug):
+        """-> the time of GitHub's newest commit on main. That commit is the one this folder has (asked once a round):
+        its time cannot change, so it is kept until main moves."""
+        from ..core import installed
+        from . import mainkept
+
+        def ask():
+            return self.gh()._json("api", f"repos/{slug}/commits/main")["commit"]["committer"]["date"]
+        return mainkept.ask(self.repo, "date", ask) if installed.nothing_new_on_main(self.repo) else ask()
 
     def stall_brief(self, found, plan, title):
         from ..method import throughput

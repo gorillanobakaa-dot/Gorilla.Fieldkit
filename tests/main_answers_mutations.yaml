@@ -1,0 +1,23 @@
+# What git said about a commit of main is kept until main moves: every guard must be CAUGHT.
+#   fieldkit mutate --plan tests/main_answers_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_main_answers_kept.py
+- file: fieldkit/lifecycle/mainkept.py
+  swap: ['and d.get("sha") == sha', '']
+  why: words of an old commit are given for the new one
+- file: fieldkit/lifecycle/mainkept.py
+  swap: ['if got is None or len(d["said"]) >= MOST:', 'if len(d["said"]) >= MOST:']
+  why: a failed answer is kept
+- file: fieldkit/lifecycle/mainkept.py
+  swap: ['if got is None or len(d["said"]) >= MOST:', 'if got is None:']
+  why: the file grows without a bound
+- file: fieldkit/lifecycle/mainkept.py
+  swap: ['            _save(d)', '            pass']
+  why: the next round asks everything again
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['return [None] if GONE.search(said[1]) else None', 'return [None]']
+  why: git that did not answer reads as a file main does not have
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['if installed.nothing_new_on_main(self.repo) else ask()', 'if True else ask()']
+  why: a merge this folder has not fetched yet is not seen
+- file: fieldkit/core/installed.py
+  swap: ['(origin_of(tree) or os.path.normcase(str(cd))).lower()', 'os.path.normcase(str(cd)).lower()']
+  why: two clones of one address ask GitHub twice

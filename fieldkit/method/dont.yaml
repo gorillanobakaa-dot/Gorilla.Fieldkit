@@ -78,6 +78,7 @@ design:
     - ["Does it go by the list of what runs, never through the folders of everything that ever ran?", loop.a-step-goes-by-the-list-of-what-runs]
     - ["Does it read from a small file what a started program would only read from that file?", loop.read-the-file-before-starting-the-program]
     - ["Does it start nothing when nothing changed?", loop.a-part-with-the-same-input-starts-nothing]
+    - ["Is an answer that belongs to one commit or one version kept on disk until that changes?", loop.an-answer-about-a-commit-is-kept]
     - ["Does one question bring all the answers, instead of one question for each possible answer?", loop.one-question-brings-all-the-answers]
     - ["Is a program started directly, with no shell and no starter in front of it?", hook.a-hook-command-string-starts-a-shell]
     - ["What do these processor seconds mean on two slow cores of 2010, and does it stay under the ceiling there?", code.the-developers-computer-proves-nothing]
@@ -3411,6 +3412,11 @@ rules:
     cost: "2026-12-30: eight to ten of the 27 to 49 programs of a keeper round only read a line that stands in git's own small files, and the main_red step asked for the newest runs twice. On a processor of 2010 each start costs 0.3 to 0.5 seconds."
     do: "Read it from git's files (installed.commit_of, branch_of, origin_of, level_at) and start git only when they do not say. Give the list one part has read to the part after it. Compare the answer with git's own on real folders first."
     proof: "tests/test_git_files_first.py"
+  - id: loop.an-answer-about-a-commit-is-kept
+    dont: "Ask git or GitHub in every round for something that belongs to one commit: a file's text, its list of files, its date, the commits before it."
+    cost: "2026-12-30: with nothing new on main a quiet keeper round of 19 to 22 programs started seven of them for words it had read five minutes before, about 2.5 of 12 processor seconds on the slow clock. An answer kept only inside the round is asked again by the next one, 288 times a day."
+    do: "Keep the answer on disk under the commit it belongs to (lifecycle/mainkept.py ask) and drop everything when the commit changes. Read the commit from git's files before the question. Never keep a failed answer."
+    proof: "tests/test_main_answers_kept.py"
   - id: loop.one-question-brings-all-the-answers
     dont: "Ask a server once for each state a thing can be in, or move the same questions into your own process and call that the repair."
     cost: "2026-12-30: a keeper round started five programs to ask which test runs are requested, waiting, pending, queued or in progress: 1.6 processor seconds of a round of 18 on the slow clock. Asked from inside the round the five cost half as much, and 9 MB more memory."

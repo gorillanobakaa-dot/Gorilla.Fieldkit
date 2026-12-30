@@ -207,7 +207,9 @@ procedures:
       - {id: W2y, does: "When a quiet round still starts dozens of programs, list them by step with their words, then replace each one that only reads a line of git's own files by reading that file.",
          run: "fieldkit lessons dont program", check: "fieldkit who storm --minutes 15", systems: [linux, windows, macos], next: W2z, enforced_by: [ci:test_git_files_first.py]}
       - {id: W2z, does: "When one step starts the same program several times with one word changed, replace them by one question that brings every state and sort the answer in the step.",
-         run: "fieldkit lessons dont question", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W2k, enforced_by: [ci:test_one_question_for_runs.py]}
+         run: "fieldkit lessons dont question", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W3z, enforced_by: [ci:test_one_question_for_runs.py]}
+      - {id: W3z, does: "When a round with nothing new still reads files of main, keep each answer on disk under the commit it belongs to and throw all of them away when main moves.",
+         run: "fieldkit lessons dont commit", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W2k, enforced_by: [ci:test_main_answers_kept.py]}
       - {id: W2k, does: "When one git question is asked a hundred times, find the loop that asks it of each folder and ask the repository once for all folders, then compare the number of programs and the findings before and after.",
          run: "fieldkit who storm --minutes 15", check: "fieldkit who storm --minutes 15", systems: [linux, windows, macos], next: W2t, enforced_by: [ci:test_permanence.py]}
       - {id: W2t, does: "When the fan is heard but the average is low, read the processor each second during one push, and run the work that peaks and that nobody waits for on the slow clock.",

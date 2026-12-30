@@ -1111,6 +1111,10 @@ def _once(key, fn):
     return _ROUND[key]
 
 
+def in_round():
+    return _ROUND is not None
+
+
 def round_kept(key):
     """What this round kept under `key`; None outside a round or when nothing is kept."""
     return _ROUND.get(key) if _ROUND is not None else None
@@ -1167,14 +1171,20 @@ def _git_row_hits(repo, row, limit=5):
 
 
 def _log_ids(repo, *args):
+    from . import mainkept
+    return mainkept.ask(repo, " ".join(("log", *args)), lambda: _log_asked(repo, *args)) or []
+
+
+def _log_asked(repo, *args):
+    """-> the ids `git log` gives, None when it did not answer."""
     import subprocess
     from fieldkit import proc as fkproc
     cmd = ["git", "-C", str(repo), "log", "origin/main", "--format=%h", *args]
     try:
         r = fkproc.run(cmd, capture_output=True, text=True, timeout=120)   # waiter: proc.run counts only time without progress
     except (OSError, subprocess.SubprocessError):
-        return []
-    return r.stdout.split() if r.returncode == 0 else []
+        return None
+    return r.stdout.split() if r.returncode == 0 else None
 
 
 def git_main_text(repo, path):
@@ -1190,7 +1200,16 @@ def _row_gone(repo, path):
 
 def _git_main_text(repo, path):
     """W8: -> the text of `path` on origin/main (`git show`), or None when it is not there or not in this repository.
-    A local checkout may be dirty or behind; GitHub is the truth."""
+    A local checkout may be dirty or behind; GitHub is the truth. Kept until main moves (mainkept)."""
+    from . import mainkept
+    return (mainkept.ask(repo, f"text {path}", lambda: _show_main(repo, path)) or [None])[0]
+
+
+GONE = re.compile(r"does not exist in|exists on disk, but not in")      # git's words for "main has no such file"
+
+
+def _show_main(repo, path):
+    """-> [the text], [None] when main has no such file, None when git did not answer."""
     import subprocess
     from fieldkit import proc as fkproc
     from fieldkit.core import installed
@@ -1204,10 +1223,10 @@ def _git_main_text(repo, path):
                            stdin=subprocess.DEVNULL)
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
-    if r.returncode != 0:
-        return None
-    out = r.stdout
-    return out if isinstance(out, str) else out.decode("utf-8", "replace")   # a stand-in for git may already hand back text
+    said = [x if isinstance(x, str) else (x or b"").decode("utf-8", "replace") for x in (r.stdout, r.stderr)]
+    if r.returncode != 0:                          # a stand-in for git may already hand back text
+        return [None] if GONE.search(said[1]) else None
+    return [said[0]]
 
 
 def main_file_rows(repo, rel=None):
@@ -1215,7 +1234,18 @@ def main_file_rows(repo, rel=None):
 
 
 def _main_file_rows(repo, rel):
-    """The row files as origin/main has them -> rows, or None when origin/main cannot be read (no remote, no git): then
+    """The row files as origin/main has them -> rows, or None (see _main_file_texts). Kept until main moves (mainkept)."""
+    from . import mainkept
+    texts = mainkept.ask(repo, f"rows {rel}", lambda: _main_file_texts(repo, rel))
+    if texts is None:
+        return None
+    for stem, text in texts if _ROUND is not None else ():    # git_main_text answers from here: `git show`
+        _ROUND.setdefault(("text", str(repo), str(Path(repo) / rel / f"{stem}.md")), text)     # ran 9 times a round (G19.132)
+    return [row_of_text(stem, text) for stem, text in texts]
+
+
+def _main_file_texts(repo, rel):
+    """The row files as origin/main has them -> [[id, text]], or None when origin/main cannot be read (no remote, no git): then
     the caller falls back to the files of the checkout. Two git calls whatever the number of rows: the list of files,
     then every text through one `git cat-file --batch`. Read from the checkout, a row merged DONE an hour ago was
     still OPEN there and went to a new job (2026-12-22: four jobs on rows that were done, dropped or in work)."""
@@ -1243,9 +1273,7 @@ def _main_file_rows(repo, rel):
     texts = _batch_texts(r.stdout, len(want))
     if texts is None:
         return None
-    for (stem, _), text in zip(want, texts) if _ROUND is not None else ():    # git_main_text answers from here: `git show`
-        _ROUND.setdefault(("text", str(repo), str(Path(repo) / rel / f"{stem}.md")), text)     # ran 9 times a round (G19.132)
-    return [row_of_text(stem, text) for (stem, _), text in zip(want, texts)]
+    return [[stem, text] for (stem, _), text in zip(want, texts)]
 
 
 def _batch_texts(data, count):
