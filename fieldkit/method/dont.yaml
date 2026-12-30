@@ -104,6 +104,11 @@ rules:
     cost: "2026-12-25: after a logon one keeper round started 1,194 git calls (about 2,400 processes) in five minutes and about 300 at every later round, and recorded '6 CPU-seconds, 71 MB'. The rest rule read that number, so the loop never rested; a 2010 laptop with 4 GB would have stood still."
     do: "registry.count_children() before the first child, registry.note_loop at the end: cpu_s holds the children, starts counts them, and `hog check` says a loop that starts over 25 programs a run. A detached pass is a loop of its own with its own name (worktrees.reap_pass)."
     proof: "tests/test_watcher_budget.py"
+  - id: loop.git-on-windows-is-started-through-its-starter
+    dont: "Start `git` on Windows by its bare name with a raw subprocess call, or count a loop's programs without looking for pairs of the same command."
+    cost: "Git for Windows puts a small starter on PATH (cmd\\git.exe) that starts the real git.exe: two programs for every git call. 2026-12-30, owner's laptop: the keeper's plan shipment started 311 programs in its push step, each git command listed twice; 30 calls took 1.56 s through the starter and 1.16 s without it."
+    do: "Start git through fieldkit.proc (run, Popen, check_output): proc._one_git starts the real program beside the starter and keeps the name `git` in the command. Read a storm table for the same command twice in a row: that is a starter or a shell in front."
+    proof: tests/test_proc_one_git.py
   - id: loop.a-daemon-is-no-cost-of-the-loop-that-started-it
     dont: "Bill a loop for a daemon it starts (the merge queue run, a watcher), or set a Windows job flag without reading the answer."
     cost: "2026-12-25: two keeper rounds that started jobs and a merge queue run recorded 562 and 654 CPU-seconds, over 550 of them the started programs', and each rested the full hour: 'timer ACTIVE but silent' for 62 minutes while changes waited. The flag that lets a daemon leave the count was asked in the wrong class (error 87) and the answer was never read."

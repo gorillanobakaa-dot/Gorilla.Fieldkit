@@ -1,0 +1,37 @@
+# Proof that tests/test_proc_one_git.py can fail (2026-12-30: every git call on Windows started two programs).
+- file: fieldkit/proc.py
+  swap:
+  - '    kw = _one_git(kw, args)'
+  - '    kw = kw'
+  why: the step is in the path every Windows start takes
+  tests: tests/test_proc_one_git.py
+- file: fieldkit/proc.py
+  swap:
+  - '    if os.path.basename(starter).lower() != "cmd":'
+  - '    if False:'
+  why: a git that is not the starter is never swapped for a program beside it
+  tests: tests/test_proc_one_git.py
+- file: fieldkit/proc.py
+  swap:
+  - '        if os.path.isfile(real):'
+  - '        if True:'
+  why: a real program that is not there is never started
+  tests: tests/test_proc_one_git.py
+- file: fieldkit/proc.py
+  swap:
+  - '    if not isinstance(argv, (list, tuple)) or not argv or kw.get("shell") or kw.get("executable"):'
+  - '    if not isinstance(argv, (list, tuple)) or not argv:'
+  why: a shell line and a caller's own program are left alone
+  tests: tests/test_proc_one_git.py
+- file: fieldkit/proc.py
+  swap:
+  - '    if str(argv[0]).lower() not in ("git", "git.exe"):'
+  - '    if False:'
+  why: only git is started as the real git
+  tests: tests/test_proc_one_git.py
+- file: fieldkit/proc.py
+  swap:
+  - '    if not _REAL_GIT:'
+  - '    if True:'
+  why: the real program is looked for once in a process, not at every git call
+  tests: tests/test_proc_one_git.py

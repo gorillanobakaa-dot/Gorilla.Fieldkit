@@ -134,6 +134,36 @@ def _count(args):
     started_what[k] = started_what.get(k, 0) + 1
 
 
+_REAL_GIT = []        # Windows: the real git program, looked for once in this process ([path] or [None])
+
+
+def real_git(which=None):
+    """Git for Windows puts a small starter on PATH (cmd\\git.exe) that starts the real git.exe: two programs for each
+    call. -> the real one beside that starter, or None (another layout: `git` is started by its name, as before)."""
+    import shutil
+    starter = os.path.dirname((which or shutil.which)("git") or "")
+    if os.path.basename(starter).lower() != "cmd":
+        return None
+    for arch in ("mingw64", "clangarm64", "mingw32"):
+        real = os.path.join(os.path.dirname(starter), arch, "bin", "git.exe")
+        if os.path.isfile(real):
+            return real
+    return None
+
+
+def _one_git(kw: dict, args=()) -> dict:
+    """kw of a `git` child that is started as ONE program: the name in the command stays `git`, the program run is the
+    real one. A shell line, a path to git and a caller's own `executable` are left alone."""
+    argv = args[0] if args else None
+    if not isinstance(argv, (list, tuple)) or not argv or kw.get("shell") or kw.get("executable"):
+        return kw
+    if str(argv[0]).lower() not in ("git", "git.exe"):
+        return kw
+    if not _REAL_GIT:
+        _REAL_GIT.append(real_git())
+    return {**kw, "executable": _REAL_GIT[0]} if _REAL_GIT[0] else kw
+
+
 def _prepare(kw: dict, args=()) -> dict:
     """kw for a child that shares our console (Windows); unchanged elsewhere. Every start passes here and is counted."""
     global started
@@ -142,6 +172,7 @@ def _prepare(kw: dict, args=()) -> dict:
     kw = _zoned(kw, args)
     if sys.platform != "win32":
         return kw
+    kw = _one_git(kw, args)
     flags = kw.get("creationflags", 0) or 0
     if flags & (CREATE_NEW_CONSOLE | DETACHED_PROCESS) or flags & BACKGROUND == BACKGROUND:
         from fieldkit.core import lowprio
