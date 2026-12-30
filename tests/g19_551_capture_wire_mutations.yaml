@@ -1,0 +1,27 @@
+# G19.551 step 14: every mutation must be CAUGHT:
+#   fieldkit guard -- python -m fieldkit mutate --plan tests/g19_551_capture_wire_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19_551_capture_wire.py
+- file: fieldkit/method/lessonwire.py
+  swap:
+  - '["all"] if every_project else ([project] if project else [])'
+  - '[project] if project else []'
+  why: every_project does not reach every harness
+- file: fieldkit/method/lessonwire.py
+  swap:
+  - 'if all(x.get("id") != e["id"] for x in captured_entries(p)):'
+  - 'if True:'
+  why: the same lesson is written twice
+- file: fieldkit/method/lessonwire.py
+  swap:
+  - + captured_entries(path)
+  - + []
+  why: the one list leaves the captured lessons out
+- file: fieldkit/capture/switch.py
+  swap:
+  - not (r.get("episodes") or r.get("candidates") or r.get("adopted"))
+  - 'False'
+  why: a lesson that distilled nothing is offered
+- file: fieldkit/capture/switch.py
+  swap:
+  - e = lessonwire.offer_captured(lesson, prev.get("project") or d.get("last_project"), every)
+  - 'e = {"id": "x", "every_project": []}'
+  why: the lesson never reaches the records

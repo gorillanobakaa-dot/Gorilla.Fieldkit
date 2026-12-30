@@ -32,3 +32,11 @@ Rules with a test and mistakes recorded: NOT counted for this page; `fieldkit le
 Sources: [docs/research/LEARNING-LOOP-SOURCES.md](research/LEARNING-LOOP-SOURCES.md). Why: `fieldkit explain lessons-learned`.
 
 See what each harness has taken from the others: `fieldkit lessons wire`. See which rules have a check that can fail: `fieldkit lessons proofs`. Find disagreeing records: `fieldkit lessons notice`. All three read files only: no model, no network, same on Windows and Linux.
+
+## Two ways in, one loop
+
+A lesson reaches the harness in two ways. A mistake happens and is recorded (`fieldkit lessons mistake`). Or a person
+teaches one on purpose with capture (`fieldkit capture start`, then `fieldkit capture off --distill`). Both end in the
+same table: `fieldkit lessons wire` lists each lesson per harness, taken or not taken. A captured lesson that was
+distilled is offered to its own project and, with `--every-project`, to every harness. It is the same record shape and
+the same table, and capture still works alone, with no model and no network. Code: `lessonwire.offer_captured`.
