@@ -181,3 +181,36 @@ def test_the_hourly_line_reads_three_moments_and_says_what_a_full_count_says(rep
         assert len(some) <= 3 and (some[0], some[-1]) == (whole[0], whole[-1])
         assert pp._at(some, since) == pp._at(whole, since), hours
         assert pp.refresh(repo, now=since + DAY) == pp.report(repo, now=since + DAY)["line"], hours
+
+
+def test_the_numbers_without_the_table_read_three_moments_and_say_the_same(repo, monkeypatch):
+    """2026-12-30: one line of a status report read every old version of the plan: 79 MB inside the keeper."""
+    for k in range(10):
+        commit(repo, f"---\nstate: \"{('TODO', 'DONE: PR 1')[k % 2]}\"\nplan: {pp.PLAN}\n---\nprose {k}\n", T0 + 3 * DAY + k * 7200,
+               f"docs/plan/rows/G{3 + k % 4}.md")
+    now, seen, real = T0 + 4 * DAY, [], pp.history
+    monkeypatch.setattr(pp, "history", lambda *a: seen.append(real(*a)) or seen[-1])
+    whole, short = pp.report(repo, now=now), pp.report(repo, now=now, every=None)
+    assert len(seen[0]) > 3 >= len(seen[1]), "the short report never replays the whole history"
+    assert pp.percent_lines(short) == pp.percent_lines(whole) and short["line"] == whole["line"]
+    assert short["table"] == [] and whole["table"]
+
+
+def test_the_status_report_asks_for_the_numbers_only(monkeypatch):
+    from fieldkit.sitrep import gather
+    asked = []
+    monkeypatch.setattr(pp, "report", lambda root, **kw: asked.append(kw) or {})
+    monkeypatch.setattr(pp, "percent_lines", lambda r: r)
+    gather.progress("x")
+    assert asked == [{"every": None}]
+
+
+def test_the_last_lines_of_a_job_log_are_read_from_its_end(tmp_path, monkeypatch):
+    from fieldkit.core import filecache
+    from fieldkit.sitrep import gather
+    log, asked, real = tmp_path / "job.log", [], filecache.tail_text
+    log.write_text("old line\n" * 50000 + "one\n\ntwo\nthree\n", encoding="utf-8")
+    monkeypatch.setattr(filecache, "tail_text", lambda p, n, **k: asked.append(n) or real(p, n, **k))
+    assert gather.log_tail(log) == ["one", "two", "three"]
+    assert asked and asked[0] < log.stat().st_size
+    assert gather.log_tail(tmp_path / "none.log") == [] and gather.log_tail(None) == []
