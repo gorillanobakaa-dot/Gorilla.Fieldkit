@@ -218,6 +218,28 @@ def test_a_project_with_github_pull_requests(toy, monkeypatch):
     assert "| Parse | DONE |" in text and "| Render | IN PROGRESS |" in text and "[8](u8)" in text
 
 
+def test_the_states_of_the_plan_are_read_with_one_text_in_memory_at_a_time(toy):
+    """2026-12-30: the texts of 318 rows were held at once for one word of each, in every round that wrote a page."""
+    from fieldkit import planrows
+    from memhelp import peak
+    rows = toy / planrows.FOLDER
+    rows.mkdir(parents=True)
+    for n in range(40):
+        (rows / f"G1.{n}.md").write_text(f"---\nstate: {'DONE' if n % 2 else 'OPEN'}\nplan: p\n---\n" + "long text\n" * 5000)
+    (rows / "G2.1.md").write_text("no state here")
+    git(toy, "add", ".")
+    git(toy, "commit", "-qm", "rows")
+    got = []
+    assert peak(lambda: got.append(core.rows_at(toy, "HEAD")), 700_000) < 700_000      # 50 KB a row, 2 MB in all
+    states, where = got[-1]
+    assert where == "HEAD" and states == {f"G1.{n}": "DONE" if n % 2 else "OPEN" for n in range(40)}
+
+
+def test_a_file_git_does_not_have_moves_no_answer_to_the_next_one(toy):
+    assert core._git_blobs(toy, "HEAD", ["none.txt", "a.txt", "gone.txt", "a.txt"]) == {"a.txt": "x"}
+    assert core._git_blobs(toy, "HEAD", ["a.txt"], lambda path, text: (path, len(text))) == {"a.txt": ("a.txt", 1)}
+
+
 def test_parity_source_counts_moved_pieces(toy):
     (toy / "parity.yaml").write_text(yaml.safe_dump(
         {"commands": {"a": {"wave": 1, "entries": [{"status": "rust"}, {"status": "py"}]}}}))

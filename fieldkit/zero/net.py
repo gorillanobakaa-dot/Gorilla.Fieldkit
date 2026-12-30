@@ -986,28 +986,67 @@ def _fold_move(idx, e):
         idx["move"] = None
 
 
+def _packed(idx, e):
+    """A message as the index keeps it: the stations it expects as numbers in one string. 2026-12-30: 969 messages to all
+    named 1,479 stations 78,324 times, 3.5 MB read and written again for each new ack."""
+    at, who = idx["at"], idx["who"]
+    for s in (e.get("data") or {}).get("expect", []):
+        if s not in at:
+            at[s] = len(who)
+            who.append(s)
+    data = {**(e.get("data") or {}), "expect": " ".join(str(at[s]) for s in (e.get("data") or {}).get("expect", []))}
+    return {**e, "data": data}
+
+
+def _expects(idx, e):
+    return [idx["who"][int(n)] for n in e["data"]["expect"].split()]
+
+
+def _waits(idx, e):
+    """-> the stations that have not acked this kept message."""
+    acked = idx["acks"].get(e["id"], [])
+    return [s for s in _expects(idx, e) if s not in acked]
+
+
 def _fold(idx, new):
     """Add the new log lines to the ack index, one at a time; forget a message once every station it expects has acked."""
+    idx["at"], touched = {s: n for n, s in enumerate(idx["who"])}, set()
     for off, e in new:
         idx["off"] = idx["moved_to"] = off
         _fold_move(idx, e)
         kind, ref = e.get("kind"), e.get("ref")
         if kind == "ack" and e.get("from") not in idx["acks"].get(ref, []):
             idx["acks"].setdefault(ref, []).append(e.get("from"))
+            touched.add(ref)
         elif kind == "retry":
             idx["tries"][ref] = idx["tries"].get(ref, 0) + 1
         elif kind == "msg" and e.get("want_ack"):
-            idx["wanting"].append(e)
-    idx["wanting"] = [e for e in idx["wanting"]
-                      if any(s not in idx["acks"].get(e["id"], []) for s in (e.get("data") or {}).get("expect", []))]
+            idx["wanting"].append(_packed(idx, e))
+            touched.add(e["id"])
+    del idx["at"]
+    idx["wanting"] = [e for e in idx["wanting"] if e["id"] not in touched or _waits(idx, e)]
+
+
+def _older_index():
+    """The index as a Fieldkit from before 2026-12-30 kept it, packed; {} when there is none. The whole log (176 MB) is not
+    read again for a new way to keep the same facts."""
+    try:
+        idx = json.loads((coord() / "NET.ackindex.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    idx["who"], idx["at"] = [], {}
+    idx["wanting"] = [_packed(idx, e) for e in idx.get("wanting", [])]
+    del idx["at"]
+    return idx
 
 
 def _ack_index():
-    """What the log says about acks: {"off", "head", "acks": {ref: [from]}, "tries": {ref: n}, "wanting": [msg],
-    "move": the newest seat change the other computer has not adopted}. Kept in
-    NET.ackindex.json next to the log; each call reads only the lines added since the last one (a log read whole
+    """What the log says about acks: {"off", "head", "acks": {ref: [from]}, "tries": {ref: n}, "who": [station],
+    "wanting": [msg as _packed keeps it], "move": the newest seat change the other computer has not adopted}. Kept in
+    NET.acks.json next to the log (NET.ackindex.json until 2026-12-30: taken over once); each
+    call reads only the lines added since the last one (a log read whole
     cost 570 MB at 127 MB). A log that is shorter or begins differently is read again from the start."""
-    p = coord() / "NET.ackindex.json"
+    p = coord() / "NET.acks.json"
     try:
         with log_path().open("rb") as f:
             head = f.read(256).hex()
@@ -1016,18 +1055,19 @@ def _ack_index():
     try:
         idx = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        idx = {}
+        idx = _older_index()
     if not head.startswith(idx.get("head", "")) or idx.get("off", 0) > log_size():      # a young log's head still grows
         idx = {}
     if idx.get("moved_to") != idx.get("off"):              # a Fieldkit from before 2026-12-24 wrote it: read once more
         idx = {}
-    idx = {"off": 0, "acks": {}, "tries": {}, "wanting": [], "move": None, **idx, "head": head}
+    idx = {"off": 0, "acks": {}, "tries": {}, "who": [], "wanting": [], "move": None, **idx, "head": head}
     was = idx["off"]
     _fold(idx, iter_entries(was))
-    if idx["off"] == was:
+    if idx["off"] == was and (p.exists() or not was):
         return idx
     try:
         _atomic(p, json.dumps(idx))
+        p.with_name("NET.ackindex.json").unlink(missing_ok=True)
     except OSError:
         pass                                              # the index is a cache: the next call builds it again
     return idx
@@ -1793,8 +1833,9 @@ def unacked(net, now):
     idx = _ack_index()
     out = []
     for e in idx["wanting"]:
-        miss = [s for s in (e.get("data") or {}).get("expect", []) if s not in idx["acks"].get(e["id"], [])]
+        miss = _waits(idx, e)
         if miss:
+            e = {**e, "data": {**e["data"], "expect": _expects(idx, e)}}
             out.append({"entry": e, "missing": miss, "attempts": 1 + idx["tries"].get(e["id"], 0)})
     return out
 

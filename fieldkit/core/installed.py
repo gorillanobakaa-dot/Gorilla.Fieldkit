@@ -308,13 +308,27 @@ def level_with_remote(tree):
         return False
     if top.startswith("ref:") and top[4:].strip() != f"refs/heads/{BRANCH}":
         return False
+    remote = remote_main(tree, cd)
+    return remote == heads[1]
+
+
+def remote_main(tree, cd):
+    """-> the commit GitHub's main is on, "" when it did not say. Asked once per keeper round for all folders of one
+    repository (`cd` is its shared .git)."""
     from fieldkit.lifecycle import slotfill
     key = ("remote_main", os.path.normcase(str(cd)))
     remote = slotfill.round_kept(key)
     if not remote:
         code, out, _ = _git(tree, *STALL, "ls-remote", "origin", f"refs/heads/{BRANCH}")
         remote = slotfill.round_keep(key, out.split()[0] if code == 0 and out.split() else "")
-    return remote == heads[1]
+    return remote
+
+
+def nothing_new_on_main(tree):
+    """True only on proof that a fetch would bring nothing: the last fetched origin/main is GitHub's main. Whatever this
+    tree itself stands on. The question costs a quarter of a fetch that finds nothing (2026-12-30: 0.12 and 0.45 s)."""
+    heads = read_heads(tree)
+    return bool(heads) and remote_main(tree, _gitdirs(tree)[1]) == heads[1]
 
 
 def inspect(tree, fetch=False):

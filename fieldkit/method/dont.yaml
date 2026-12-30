@@ -68,10 +68,12 @@ design:
     - ["Does it let go of what has ended?", loop.a-list-lets-go-of-the-dead]
     - ["Is a list of thousands kept as one text, with one line read at a time?", data.a-long-list-is-kept-as-text-not-as-tables]
     - ["Does each mark leave the file together with the thing it is about?", data.a-mark-goes-with-the-thing-it-is-about]
+    - ["Is a name that thousands of entries repeat written once?", data.a-name-is-written-once]
     - ["Does it copy only what can still change?", data.what-has-ended-is-handed-out-not-copied]
   processor:
     - ["Is one question asked once for all, never once per folder, row or job?", loop.many-folders-are-asked-about-in-one-question]
     - ["Are the answers kept until the end of the look and shared by its parts?", loop.a-look-keeps-its-answers-like-a-round]
+    - ["Does it ask whether anything is new before it downloads?", loop.ask-before-you-download]
     - ["Does it start nothing when nothing changed?", loop.a-part-with-the-same-input-starts-nothing]
     - ["Is a program started directly, with no shell and no starter in front of it?", hook.a-hook-command-string-starts-a-shell]
     - ["What do these processor seconds mean on two slow cores of 2010, and does it stay under the ceiling there?", code.the-developers-computer-proves-nothing]
@@ -3400,6 +3402,16 @@ rules:
     cost: "2026-12-30: the plan look of a resting keeper started 19 programs each time, 8 of them the same question and 7 of them one file each, because answers are kept only inside a round and nobody had opened one."
     do: "Call the rule inside `with slotfill.one_round():`. The answers live as long as the look and are dropped at its end, also after an error."
     proof: "tests/test_g19_503_slot_look_round.py"
+  - id: loop.ask-before-you-download
+    dont: "Fetch from a server in every round of a loop to learn whether something changed."
+    cost: "2026-12-30: each keeper round ran `git fetch`, about 3 of its 17 processor seconds on the slow clock, every five minutes, day and night; most rounds nothing had arrived. git checks all its 4,900 names after each fetch."
+    do: "Ask the server for the one number that says it (`git ls-remote origin refs/heads/main`, 0.12 s against 0.45 s), once per round for all parts (installed.nothing_new_on_main), and fetch when it differs or there is no answer."
+    proof: "tests/test_keeper_quiet_round.py"
+  - id: data.a-name-is-written-once
+    dont: "Repeat the same long names in every entry of a kept list, or write the whole list again for each new line."
+    cost: "2026-12-30: the list of unanswered messages named 1,479 stations 78,324 times: 3.8 MB, read and written again at each new receipt, 13 MB more memory in a keeper round. The oldest entry was two months old."
+    do: "Keep each name once and point to it by number (net._packed); look again only at the entries a new line touches. Take the older file over instead of reading the source again, and compare both answers on the real file."
+    proof: "tests/test_zero_net_ack_index.py"
   - id: data.a-new-file-starts-with-what-still-counts
     dont: "Start a new month's or day's file with only the running entries."
     cost: "2026-12-30, found two days before the change of the month: a job that had just ended would be unknown, its row would start again for money, and a change that was sent back would be free to merge. The list grows by about 500 jobs a day."

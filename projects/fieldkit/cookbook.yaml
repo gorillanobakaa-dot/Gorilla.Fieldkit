@@ -213,7 +213,9 @@ procedures:
       - {id: W2l, does: "When the memory rises at a question to GitHub, compare the fields the program reads with the fields it downloads and ask only for the ones it reads, then check that both answers are the same.",
          run: "fieldkit lessons dont data", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W2m, enforced_by: [ci:test_roadmap_fresh.py]}
       - {id: W2m, does: "When a small look holds megabytes before it did anything, list the modules it loaded and move each one that serves a rare case into the function that needs it.",
-         run: "fieldkit lessons dont module", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W2o, enforced_by: [ci:test_hog.py]}
+         run: "fieldkit lessons dont module", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W2w, enforced_by: [ci:test_hog.py]}
+      - {id: W2w, does: "When every round costs the same although nothing happened, list the programs each step starts and replace a download by the one question whether something is new.",
+         run: "fieldkit lessons dont download", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W2o, enforced_by: [ci:test_keeper_quiet_round.py]}
       - {id: W2o, does: "Measure the start of the smallest command alone, its peak memory and its seconds, because a service asked there is paid by every command, hook and loop.",
          run: "fieldkit lessons dont service", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W2n, enforced_by: [ci:test_host_start.py]}
       - {id: W2n, does: "After each of these repairs search every other caller for the same cause, and add a cause that is new to the design list the same day, so the next program does not start with it.",
