@@ -19,7 +19,7 @@ from pathlib import Path
 
 OLD_THREADS, OLD_RAM_GIB = 4, 4.5          # a 2010-2012 laptop: two cores with or without threads, 4 GB (VISION 7)
 OLD_YEAR = 2012                            # a processor of that year or before, however many threads it has
-# why 40: a disk that writes fewer megabytes a second is as slow as a spinning one (eMMC, USB); it stops nothing
+# 40 because a disk that writes fewer megabytes a second is as slow as a spinning one (eMMC, USB); not measured here
 SLOW_MB_S = 40
 
 
