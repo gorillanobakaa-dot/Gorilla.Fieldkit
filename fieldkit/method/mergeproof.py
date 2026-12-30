@@ -32,7 +32,6 @@ import os
 import subprocess
 from fieldkit import proc as fkproc
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -188,6 +187,7 @@ def _three_files(repo, b, o, t, td):
 
 def line_merge(repo, b, o, t):
     """git's own line merge of the three blobs -> bytes when clean, else None."""
+    import tempfile  # lazy: random+tempfile cost ~8 ms on every ci-wait start
     with tempfile.TemporaryDirectory() as td:
         fb, fo, ft = _three_files(repo, b, o, t, td)
         r = fkproc.run(["git", "merge-file", "-p", fo, fb, ft], capture_output=True)
@@ -206,6 +206,7 @@ def driver_merge(repo, result, path, b, o, t):
     the merged tree itself, so its rule is the one the result was made with; no driver in the tree -> None."""
     if not driven(path) or not rev(repo, f"{result}:{DRIVER}"):
         return None
+    import tempfile  # lazy: random+tempfile cost ~8 ms on every ci-wait start
     with tempfile.TemporaryDirectory() as td:
         fb, fo, ft = _three_files(repo, b, o, t, td)
         drv = Path(td) / "mergedriver.py"
@@ -352,6 +353,7 @@ def _resolve_with_driver(repo, path):
     code = _git(repo, "show", f"MERGE_HEAD:{DRIVER}", check=False, text=False)
     if not driven(path) or code.returncode:
         return False
+    import tempfile  # lazy: random+tempfile cost ~8 ms on every ci-wait start
     with tempfile.TemporaryDirectory() as td:
         drv = Path(td) / "mergedriver.py"
         drv.write_bytes(code.stdout)
@@ -384,6 +386,7 @@ def _stages(repo, path):
 
 def _union(base, ours, theirs):
     """git merge-file --union of the three texts -> bytes, or None when git failed."""
+    import tempfile  # lazy: random+tempfile cost ~8 ms on every ci-wait start
     with tempfile.TemporaryDirectory() as td:
         files = []
         for name, data in (("ours", ours), ("base", base), ("theirs", theirs)):
