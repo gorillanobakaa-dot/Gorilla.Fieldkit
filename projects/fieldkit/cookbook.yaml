@@ -1178,6 +1178,8 @@ procedures:
     title: "The merge train says green, GitHub refuses the merge and the batch is built again"
     steps:
       - {id: Q1, does: "Compare the red checks of the batch with the checks the base branch requires, because a rule that calls a red green cannot merge it, and re-run the failed jobs instead of building the batch again.",
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: Q2, enforced_by: [ci:test_planonly.py]}
+      - {id: Q2, does: "When a change of plan text alone still starts test machines, read the notice of the selection job, because its step asks fieldkit.method.planonly and starts none only when the answer is the word true.",
          run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_planonly.py]}
 
   - id: merged-jobs-still-wait-for-the-merge

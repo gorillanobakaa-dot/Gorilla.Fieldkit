@@ -12,3 +12,11 @@
   swap: ["        need = sorted(set(gh.failed_checks(head)) & set(gh.required_checks(", "        need = sorted(set(gh.failed_checks(head)) - set(gh.required_checks("]
   why: "a red check nobody requires stops a plan-text change"
   tests: tests/test_planonly.py
+- file: .github/workflows/tests.yml
+  swap: ['if [ "$(python -m fieldkit.method.planonly "$PR_BASE")" = true ]; then skip=1', 'if [ "$(python -m fieldkit.method.planonly "$PR_BASE")" = true ]; then skip=0']
+  why: "a change of plan text alone starts test machines on three systems again"
+  tests: tests/test_planonly.py
+- file: .github/workflows/tests.yml
+  swap: ['if [ "$(python -m fieldkit.method.planonly "$PR_BASE")" = true ]; then skip=1', 'if [ "$(python -m fieldkit.method.planonly "$PR_BASE")" != false ]; then skip=1']
+  why: "a reader that gives no answer lets a code change through with no test"
+  tests: tests/test_planonly.py

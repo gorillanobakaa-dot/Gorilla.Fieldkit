@@ -23,10 +23,14 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e . pytest
       - name: budget tests with memory capped to 4 GB
+        shell: bash      # with pipefail: a red test stays red behind tee
         run: |
           ulimit -v 4194304
-          python -m pytest tests/test_hog_budget.py -q
+          python -m pytest tests/test_hog_budget.py -q 2>&1 | tee "$RUNNER_TEMP/fieldkit-pytest-budget.log"
       - name: live check (every hook and loop within budget; fails on a second copy)
         run: |
           ulimit -v 4194304
           python -m fieldkit hog budget
+      - if: always()   # G19.535: keep what this job printed, also after a failure (owner yes, inbox 771 and 773)
+        uses: ./.github/actions/keep-output
+        with: {tag: "budget-4gb-budget-${{ strategy.job-index }}"}
