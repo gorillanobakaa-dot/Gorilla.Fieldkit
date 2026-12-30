@@ -79,6 +79,19 @@ def _status(state_dir):
     return 0 if _last_ok(state_dir / "last-report.json") else 3
 
 
+def _from_clean_folder(r, a):
+    """--mode release from a folder with nested work folders or untracked folders: stage 1 runs in a clean work
+    folder at the same commit instead (G19.544). Other modes, and a recipe with no `src`, stay as they are."""
+    src = (r.vars or {}).get("src")
+    if a.mode != "release" or not src:
+        return r
+    from . import cleanfolder
+    if not cleanfolder.clutter(src):
+        return r
+    work = cleanfolder.clean_folder(src)
+    return Recipe.load(a.recipe, overrides=dict(_vars(a.var), src=work), strict=True)
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
     ap = argparse.ArgumentParser(prog="fieldkit emerge", description=__doc__,
@@ -134,6 +147,7 @@ def main(argv=None):
     if a.action == "run":
         from ..lifecycle import onestart
         onestart.at_start("emerge", job=a.recipe)
+        r = _from_clean_folder(r, a)
         from ..core import prepare                     # prepare first, execute second (P9): the recipe's tools, before stage 1
         if not prepare.gate(a.recipe):
             return 3
