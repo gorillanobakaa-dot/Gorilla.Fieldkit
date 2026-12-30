@@ -2,6 +2,8 @@
 command that already exists, and every old name keeps working. The workflow is one page: docs/RSI.md."""
 import sys
 
+from .. import readable
+
 #: name -> (the command it runs, what follows it when nothing is typed, one plain line)
 NAMES = {
     "capture": (["capture"], ["status"], "record the scripts and commands an AI makes; clean slate first"),
@@ -36,7 +38,7 @@ def main(args=None, run=None, prog="fieldkit rsi"):
         return 0
     cmd = command(args)
     if cmd is None:
-        print(f"rsi: no name '{args[0]}'; the names are {', '.join(NAMES)}.\nNEXT: fk rsi", file=sys.stderr)
+        readable.err(f"rsi: no name '{args[0]}'; the names are {', '.join(NAMES)}.\nNEXT: fk rsi")
         return 2
     if run is None:
         from .. import cli
