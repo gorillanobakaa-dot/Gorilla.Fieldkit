@@ -142,3 +142,14 @@ def test_keeper_rule_is_registered_and_reports_through_wake(tmp_path, monkeypatc
     ctx = {"wake": []}
     assert keeper.rule_enforcement(None, cfg, {}, ctx) == []
     assert any(w["key"] == "enforcement:loop:batch_join" for w in ctx["wake"])
+
+
+def test_keeper_rule_given_only_its_own_block_still_knows_every_rule(tmp_path, monkeypatch):
+    """A round calls a rule with cfg["rules"][name]: every loop: entry was then 'not a rule' and no failed rule was said."""
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
+    (tmp_path / "keeper.jsonl").write_text(j("batch_join", False, "boom") + "\n", encoding="utf-8")
+    ctx = {"wake": []}
+    keeper.rule_enforcement(None, keeper.load()["rules"]["enforcement"], {}, ctx)
+    keys = [w["key"] for w in ctx["wake"]]
+    assert "enforcement:loop:batch_join" in keys
+    assert not any("is-not-a-rule" in k for k in keys), keys
