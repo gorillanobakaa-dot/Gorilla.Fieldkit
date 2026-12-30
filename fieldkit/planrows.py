@@ -246,6 +246,24 @@ def standing_in(cwd=None):
     return None
 
 
+def _kept_back(path, ident, text, root):
+    """The park switch (P171): True when this would ADD a row and it was parked as an idea instead."""
+    if path.is_file() or text is None:
+        return False
+    from . import masterplan, parkswitch
+    if not parkswitch.is_on(root) or ident in masterplan.entries(root):
+        return False
+    print(parkswitch.hold(f"{ident}: {text}", text, root))
+    return True
+
+
+def _cli_write(ident, a, root):
+    p, row = put(ident, a.state, a.text, a.plan, root)
+    if p is not None:
+        print(f"wrote {p.relative_to(root).as_posix()}: {row['state']}\nNEXT: commit it")
+    return 0
+
+
 def put(ident, state=None, text=None, plan=None, root=None):
     """Write one row file. -> (path, row). A row already in a table needs only --state.
     A finished or dropped row moves to docs/plan/done in the same change, an open one back to docs/plan/rows
@@ -254,11 +272,8 @@ def put(ident, state=None, text=None, plan=None, root=None):
     old = parse(p.read_text(encoding="utf-8")) if p.is_file() else {"state": "", "plan": plan or DEFAULT, "text": "", "alias": ""}
     row = {"state": " ".join((state or old["state"] or "OPEN").split()), "plan": plan or old["plan"],
            "text": old["text"] if text is None else text, "alias": old.get("alias", ""), "was": old.get("was", "")}
-    if not p.is_file() and text is not None:
-        from . import masterplan, parkswitch
-        if parkswitch.is_on(root) and ident not in masterplan.entries(root):
-            print(parkswitch.hold(f"{ident}: {text}", text, root))
-            return None, row
+    if _kept_back(p, ident, text, root):
+        return None, row
     return _place(Path(root or ROOT), ident, row, p), row
 
 
@@ -612,11 +627,7 @@ def cli(verb, rest, a):
             if not rest:
                 raise RowError("give the row id: fieldkit plan row G11.44 [--state S] [--text T]")
             if a.state or a.text:
-                p, row = put(rest, a.state, a.text, a.plan, root)
-                if p is None:
-                    return 0
-                print(f"wrote {p.relative_to(root).as_posix()}: {row['state']}\nNEXT: commit it")
-                return 0
+                return _cli_write(rest, a, root)
             return _read_row(rest, root)
         if getattr(a, "dups", False):
             rc, lines = _dups_with_open_prs(root)
