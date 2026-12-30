@@ -141,7 +141,7 @@
   swap: ['all(k in OUTSIDE_DOORS or k.startswith(DATED) for k in c)', 'all(k in OUTSIDE_DOORS for k in c)']
   why: the idle alarm rings while every row waits for the release or a day
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ['    word = said.get(r["row"]) or waits_date(r, now)', '    word = said.get(r["row"])']
+  swap: ['    word = waits_date(r, now) or said.get(r["row"])', '    word = said.get(r["row"])']
   why: a finished row that waits for the release is counted as one that failed every try
 - file: fieldkit/lifecycle/slotfill.py
   swap: ['word = waits_date(r, now) or said.get(r["row"])', 'word = said.get(r["row"]) or waits_date(r, now)']
