@@ -31,7 +31,7 @@ from fieldkit import proc as fkproc
 import sys
 from pathlib import Path
 
-from . import ideas
+from . import ideas, parkswitch
 from .core.settings import state_root
 
 ROOT = ideas.ROOT
@@ -843,6 +843,7 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
     res = []
     ib = _inbox()
     idea_ids = [e["raw"]["id"] for e in chosen if e["type"] == "idea"]
+    idea_ids = parkswitch.kept_ideas(idea_ids, action, root, say)     # one parked idea never stops the other approvals
     if idea_ids:
         status = "accepted" if action == "a" else "forgotten"
         for r in ideas.set_status(idea_ids, status, root, now, note=words):

@@ -163,3 +163,22 @@ def test_hard_with_nothing_allowed_says_why(monkeypatch):
 def test_short_name_means_the_allowed_model_of_the_family(monkeypatch):
     _only_allowed(monkeypatch, {"claude-opus-5-5"})
     assert jobmodel.decide({"model": "opus"})["model"] == "claude-opus-5-5"
+
+
+@pytest.mark.parametrize("allowed, says", [({"claude-opus-5-5"}, True), ({OPUS, "opus"}, True), (set(), False)])   # the real guard reads "opus" as OPUS
+def test_a_failed_row_may_climb_to_whichever_opus_the_owner_allowed(monkeypatch, allowed, says):
+    """2026-12-30: the owner's yes named Opus 5.5, the word opus meant 5.6: the keeper heard no and 0 of 1,281 jobs of
+    three days climbed; stuck rows were tried on Sonnet four times and waited for Zero."""
+    from fieldkit.lifecycle import slotfill
+    _only_allowed(monkeypatch, allowed)
+    assert slotfill.opus_allowed() is says
+
+
+def test_an_unreadable_spend_guard_is_a_no(monkeypatch):
+    from fieldkit.lifecycle import models, slotfill
+
+    def broken(*a, **k):
+        raise OSError("no ledger")
+    monkeypatch.setattr(models, "check_model", broken)
+    assert slotfill.opus_allowed() is False
+

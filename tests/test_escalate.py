@@ -71,6 +71,16 @@ def test_all_rungs_fail_then_xhigh_uses_opus(tmp_path):
     assert calls[2]["model"] == "opus" and "boom line" in r["last_output"]
 
 
+def test_the_last_rung_starts_the_opus_the_owner_allowed(tmp_path, monkeypatch):
+    """2026-12-30: the owner's yes names Opus 5.5 while the word opus means 5.6: the rung was skipped as not allowed."""
+    from fieldkit.lifecycle import models
+    monkeypatch.setattr(models, "check_model",
+                        lambda m, *a, **k: {"ok": m == "claude-opus-5-5", "why": "" if m == "claude-opus-5-5" else "no"})
+    calls = []
+    R.ladder("brief", str(tmp_path), FAIL, starter=starter_log(calls), rungs=[("xhigh", "opus")])
+    assert [c["model"] for c in calls] == ["claude-opus-5-5"]
+
+
 def test_every_session_gets_the_cache_env(tmp_path):
     calls = []
     R.ladder("brief", str(tmp_path), FAIL, starter=starter_log(calls))

@@ -1285,3 +1285,11 @@ signatures:
   source: "G19.535 on 2026-12-29: GitHub gave no run log for a red run three times; the kept file of the failed job was not named in the red line"
   cause: A red-main report named the run log only, which GitHub can refuse.
   fix: "mainred._kept_line names the kept output (gh run download RUN --pattern 'output-*') before the run log; tests/test_mainred_record.py holds it."
+
+- id: ci-allowed-call-loads-a-module-it-does-not-need
+  pattern: "an allowed call now loads \\["
+  whole_log: true
+  gate: tests/test_zero_command.py
+  source: "main run 52700884346, 2026-12-30 07:20: the hook's timing test read 114.7 ms at best on one Windows machine, bar 100 ms"
+  cause: "The hook loaded the job module and nine more only to learn the folder of the leases, so it had no room left on a slow machine; the merge that turned main red had changed nothing the hook loads."
+  fix: "The path comes from settings.lifecycle_dir (28 modules to 18, 54.7 to 38.8 ms). The pinned list in tests/test_zero_command.py names a new module by name; the 100 ms bar stays."

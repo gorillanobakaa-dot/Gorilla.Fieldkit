@@ -30,8 +30,8 @@
   swap: ["again.update(agent=\"claude\", model=model, thinking=effort, pin=True)", "pass"]
   why: the triaged model reaches the start
 - file: fieldkit/lifecycle/tasks.py
-  swap: ["up = \"opus\" if _sf.opus_allowed() else \"sonnet\"", "up = \"sonnet\""]
+  swap: ["up = jobmodel.typed_model(\"opus\") if _sf.opus_allowed() else \"sonnet\"", "up = \"sonnet\""]
   why: a risky job runs on opus when the owner allows it
 - file: fieldkit/lifecycle/tasks.py
-  swap: ["up = \"opus\" if _sf.opus_allowed() else \"sonnet\"", "up = \"opus\""]
+  swap: ["up = jobmodel.typed_model(\"opus\") if _sf.opus_allowed() else \"sonnet\"", "up = \"opus\""]
   why: without opus allowed it degrades to sonnet
