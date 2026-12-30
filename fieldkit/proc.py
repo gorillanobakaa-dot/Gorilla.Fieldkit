@@ -96,9 +96,10 @@ BREAKAWAY = 0x01000000                # CREATE_BREAKAWAY_FROM_JOB
 
 
 def _counted() -> bool:
-    """True in a loop that counts what its children cost (fieldkit/hog/registry.py count_children, Windows)."""
-    reg = sys.modules.get("fieldkit.hog.registry")
-    return bool(reg and reg._KIDS.get("job"))
+    """True in a loop that counts what its children cost (fieldkit/hog/registry.py count_children, Windows), and
+    in work under the processor ceiling (fieldkit/core/ceiling.py): a program that outlives either must leave its group."""
+    reg, top = sys.modules.get("fieldkit.hog.registry"), sys.modules.get("fieldkit.core.ceiling")
+    return bool(reg and reg._KIDS.get("job") or top and top.on())
 
 
 def _leaves(kw: dict, low: bool, counted: bool) -> dict:
@@ -221,8 +222,8 @@ def _prepare(kw: dict, args=()) -> dict:
     kw = _one_program(kw, args)
     flags = kw.get("creationflags", 0) or 0
     if flags & (CREATE_NEW_CONSOLE | DETACHED_PROCESS) or flags & BACKGROUND == BACKGROUND:
-        from fieldkit.core import ceiling, lowprio
-        return _leaves(kw, lowprio.active() or ceiling.on(), _counted())
+        from fieldkit.core import lowprio
+        return _leaves(kw, lowprio.active(), _counted())
     shared = _shared_console()
     out, err = kw.get("stdout"), kw.get("stderr")
     captured = kw.get("capture_output") or (out is not None and err is not None)
