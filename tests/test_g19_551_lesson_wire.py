@@ -26,3 +26,19 @@ def test_g19_560_a_lesson_of_one_project_is_offered_as_a_check_in_a_second(tmp_p
     assert got["fieldkit"] == []                          # taken: nothing to offer
     assert [o["id"] for o in got["firefox"]] == ["a.lesson"]   # the case is there: offered to the second project
     assert got["firefox"][0]["check"] == "main went red" and "firefox/cookbook.yaml" in got["firefox"][0]["why"]
+
+
+def test_a_lesson_whose_test_and_proof_stand_in_the_tree_is_taken_at_home_only(tmp_path):
+    """2026-12-30: the count said 0 of 69 lessons taken by Fieldkit although most had a running test; it read words only."""
+    root = _root(tmp_path, {"fieldkit": "x: nothing", "firefox": "x: nothing"})
+    (root / "tests").mkdir()
+    for f in ("test_a.py", "a_mutations.yaml"):
+        (root / "tests" / f).write_text("", encoding="utf-8")
+    both = {"ci_test": "tests/test_a.py::test_x", "mutation": "tests/a_mutations.yaml"}
+    entries = [{"id": "has.both", "every_project": ["all"], "barriers": both},
+               {"id": "no.proof", "every_project": ["fieldkit"], "barriers": {**both, "mutation": "pending: a job builds it"}},
+               {"id": "no.test", "every_project": ["fieldkit"], "barriers": {**both, "ci_test": "open"}},
+               {"id": "test.gone", "every_project": ["fieldkit"], "barriers": {**both, "ci_test": "tests/test_a.py and tests/test_b.py"}}]
+    tab = lessonwire.table(entries, root)
+    assert tab["fieldkit"] == {"taken": ["has.both"], "not_taken": ["no.proof", "no.test", "test.gone"]}
+    assert tab["firefox"]["not_taken"] == ["has.both"]

@@ -137,6 +137,17 @@ steps:
     check: 'git grep -q "_allowed_pick" -- fieldkit/lifecycle/jobmodel.py'
     systems: [linux, windows, macos]
     enforced_by: [ci:test_jobmodel.py]
+  github/stuck-job-climbs:
+    does: "When the same job fails twice, or after the model list changed: read that the allowed stronger model and the one a hard job gets are the same (mistake loop.no-stuck-job-climbed-to-the-allowed-model)."
+    say:
+      es: "Cuando el mismo trabajo falla dos veces, o tras cambiar la lista de modelos: comprueba que el modelo más fuerte permitido y el que recibe un trabajo difícil son el mismo."
+      it: "Quando lo stesso lavoro fallisce due volte, o dopo un cambio della lista dei modelli: controlla che il modello più forte consentito e quello di un lavoro difficile siano lo stesso."
+      pt: "Quando o mesmo trabalho falha duas vezes, ou depois de mudar a lista de modelos: confirme que o modelo mais forte permitido e o de um trabalho difícil são o mesmo."
+      ro: "Când aceeași lucrare eșuează de două ori, sau după ce s-a schimbat lista de modele: verifică dacă modelul mai puternic permis și cel primit de o lucrare grea sunt același."
+    run: "fieldkit models jobmodel --difficulty hard"
+    check: 'git grep -q "jobmodel.typed_model" -- fieldkit/lifecycle/slotfill.py'
+    systems: [linux, windows, macos]
+    enforced_by: [ci:test_jobmodel.py]
   github/publish:
     does: "Publish the release through the one release door."
     say:

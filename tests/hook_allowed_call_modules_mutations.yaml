@@ -6,9 +6,15 @@
   - '        if False:'
   why: answer-first is imported on every allowed call again, not only when a question waits
   tests: tests/test_zero_command.py::test_an_allowed_call_loads_only_the_pinned_modules
-- file: fieldkit/core/heldfile.py
+- file: fieldkit/lifecycle/joblease.py
   swap:
-  - 'import errno'
-  - "import errno\nfrom fieldkit import asking"
-  why: the held-file module loads the asking module on every allowed call again
+  - '    d = settings.lifecycle_dir() / "leases"'
+  - "    from .tasks import state_dir\n    d = state_dir() / \"leases\""
+  why: asking who holds a folder loads the whole job module on every allowed call again
+  tests: tests/test_zero_command.py::test_an_allowed_call_loads_only_the_pinned_modules
+- file: fieldkit/lifecycle/joblease.py
+  swap:
+  - 'from ..core import settings     # the hook'
+  - "from ..core import heldfile, settings     # the hook"
+  why: the held-file module is loaded on every allowed call again, not only when a lease is written
   tests: tests/test_zero_command.py::test_an_allowed_call_loads_only_the_pinned_modules
