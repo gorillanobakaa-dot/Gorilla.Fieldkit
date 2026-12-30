@@ -227,7 +227,7 @@ def read(gh):
     """-> judge() of main's runs, with `merges` when red. `gh`: fieldkit.method.train.GH."""
     runs = gh._json("run", "list", "-R", gh.slug, "--workflow", WORKFLOW, "--branch", "main", "--limit", "200", "--json",
                     "status,conclusion,headSha,url,event,attempt,databaseId") or []
-    newest = [dict(r) for r in runs[:30]]                    # cancel_rest looks at the same list, not at a second one
+    newest = list(map(dict, runs[:30]))                      # cancel_rest looks at the same list, not at a second one
     runs = replaced.mark(runs, replaced.view_jobs(gh))      # G19.235: the newer run decides for a replaced one
     out = judge([r for r in runs if r.get("event") != "pull_request"], failed_shas())
     out["merges"], out["newest_runs"] = [], newest

@@ -105,6 +105,11 @@ def _origin(repo):
     return installed.origin_of(repo) or _run(["git", "remote", "get-url", "origin"], repo, 10).strip()
 
 
+def _has_origin(repo):
+    from fieldkit.core import installed
+    return bool(installed.origin_of(repo)) or "origin" in _run(["git", "remote"], repo, 10).split()
+
+
 def _prs_by_api(repo):
     """The list through Fieldkit's cached read-only GitHub reader; it also works where `gh` is not logged in."""
     url = _origin(repo)
@@ -130,8 +135,7 @@ def _prs_by_api(repo):
 
 def src_github(cfg, repo):
     try:
-        from fieldkit.core import installed
-        if not installed.origin_of(repo) and "origin" not in _run(["git", "remote"], repo, 10).split():
+        if not _has_origin(repo):
             return None, "no_gh"
     except SourceError:
         return None, "no_gh"                         # not a git repository
