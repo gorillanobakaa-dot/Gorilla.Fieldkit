@@ -1203,6 +1203,8 @@ procedures:
     title: "Finished changes seem to wait at the merge door"
     steps:
       - {id: W1, does: "Read the door's own record of the last hour before naming a cause: how many members each bundle took, how many minutes lie between two merges and which changes were left out and why.",
+         run: "fieldkit ship batch status", check: "fieldkit ship numbers", systems: [linux, windows, macos], next: W2, enforced_by: [ci:test_batch_prepared.py]}
+      - {id: W2, does: "Count in the same record how many bundles were dropped after they opened (prepared-open, then prepared-dropped) and after how many minutes, because a bundle dropped in its tests begins again from zero.",
          run: "fieldkit ship batch status", check: "fieldkit ship numbers", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_batch_prepared.py]}
   - id: a-green-change-turns-the-batch-red-on-a-proof-list
     title: "A batch is red on one whole-tree test that the change's own tests never ran (a new proof list)"
