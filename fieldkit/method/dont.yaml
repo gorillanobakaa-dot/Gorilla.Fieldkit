@@ -3241,6 +3241,11 @@ rules:
     cost: "2026-12-23 to 2026-12-30: the owner allowed Opus 5.5 until 11 January, the word opus moved to 5.6, and 0 of 1281 jobs of the last three days climbed; stuck jobs were tried on Sonnet up to four times each and then waited for Zero."
     do: "Turn the short name into the allowed model first (jobmodel.typed_model), then ask the spend guard about that one: slotfill.opus_allowed, tasks.start and escalate.run do. When the model list changes, read `fieldkit models allowed` beside `fieldkit models jobmodel --difficulty hard`: both must name the same model. A version switch changes the first entry of the family in modelnames.yaml in the same commit as profiles.yaml."
     proof: tests/test_jobmodel.py
+  - id: data.a-lesson-is-counted-by-its-check-not-by-its-name
+    dont: "Count a lesson as learned, or as missing, by looking for its name in a text."
+    cost: "2026-12-30 07:32: the keeper alarmed Zero with 109 lessons nobody had taken; 55 of them had a running test and a proof list, and the 12 real gaps stood hidden among them."
+    do: "Read what enforces it: the test and the proof list the record names must stand in the tree (fieldkit/method/lessonwire.py enforced); a cookbook step that names the record counts for the projects whose checks live elsewhere."
+    proof: tests/test_g19_551_lesson_wire.py
   - id: tool.only-a-link-local-address-carries-the-card-number
     dont: "Glue the number of the network card (%17) onto an IPv4 address, or read the name error that follows as 'the other computer has no door open'."
     cost: "2026-12-28: `fieldkit peers link find` probed 10.77.0.2%17, got `getaddrinfo failed` on both ports and told the owner that no door was open; neither port had been tried."
