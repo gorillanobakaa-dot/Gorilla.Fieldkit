@@ -120,8 +120,7 @@ BANNER = """
 
 def online(host="1.1.1.1", port=53, timeout=3):
     try:
-        socket.setdefaulttimeout(timeout)
-        socket.socket(socket.AF_INET, socket.SOCK_STREAM).connect((host, port))
+        socket.create_connection((host, port), timeout=timeout).close()
         return True
     except Exception:
         return False
