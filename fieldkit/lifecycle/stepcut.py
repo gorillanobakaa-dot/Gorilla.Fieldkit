@@ -1,5 +1,6 @@
 """G19.565 step 4: the open steps of a big plan row become rows of their own, so each gets a worker."""
 import re
+from pathlib import Path
 
 STEP = re.compile(r"^(\d+)\. (OPEN|DONE|CUT):", re.M)
 MIN_OPEN = 3  # a row with fewer open steps is built by one job in one pull request
@@ -33,3 +34,36 @@ def cut(row_id, text, release_words=("public release", "a night or a week", "own
         new[f"{name}.md"] = f"---\nstate: {state}\nplan: {row_id.split('.')[0]}\n---\n# {name} step {n} of row {row_id}\n\n{body}\n"
         text = text.replace(block, f"{n}. CUT: its own row {name} (a worker of its own builds it).", 1)
     return text, new
+
+
+def rule(p, cfg, st, ctx):
+    """The keeper rule step_cut: a row on origin/main with MIN_OPEN or more open steps is cut (cut()) and the changed row
+    plus its new step rows go out as ONE plan pull request through flipship. Never while a shipment is still moving; each
+    row once per text (st step_cut keeps the row's text hash), so a pull request waiting to merge is not sent twice."""
+    import hashlib
+    from . import flipship, keeper, slotfill
+    repo = getattr(p, "repo", "")
+    if not repo or any(flipship.folder(repo).glob("*.json")):
+        return []
+    files, rows, seen = {}, [], st.setdefault("step_cut", {})
+    for row in slotfill.main_file_rows(repo) or []:
+        rid = row["row"]
+        if row.get("state") not in ("OPEN", "PARTLY") or len(row.get("open") or []) < MIN_OPEN:
+            continue
+        rel = f"{slotfill.ROWS_REL}/{rid}.md"
+        text = slotfill.git_main_text(repo, Path(repo) / rel)
+        if text is None:
+            continue
+        digest = hashlib.sha256(text.encode()).hexdigest()[:16]
+        if seen.get(rid) == digest:
+            continue
+        seen[rid] = digest
+        new_text, new = cut(rid, text)
+        if new:
+            files[rel] = new_text
+            files.update({f"{slotfill.ROWS_REL}/{n}": t for n, t in new.items()})
+            rows.append(rid)
+    if not rows:
+        return []
+    ok, why = p.ship_flips(files, rows)
+    return [keeper._act("step_cut", "cut:" + ",".join(rows), f"open steps of {', '.join(rows)} cut into rows of their own: {why}", bool(ok))]

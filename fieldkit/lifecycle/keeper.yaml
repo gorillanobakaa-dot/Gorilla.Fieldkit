@@ -108,6 +108,8 @@ rules:
     enabled: true
   held_ci:                # G19.230: a CI job that turned HELD is said once per job (github/why.held_in_run)
     enabled: true
+  step_cut:               # G19.565: a row with three or more open steps is cut into rows of their own (lifecycle/stepcut.rule)
+    enabled: true
   park_ends:              # G19.320: a parked branch with a new green head leaves the park by program (strikes.release_green)
     enabled: true
   half_written:           # once a day: NAME.PID.tmp files of programs that died while writing are taken away (core/heldfile.py)
