@@ -294,6 +294,11 @@ rules:
     cost: "A cold router call took 0.55 s on the L15 (2026-12-27), about 5 s on an old 2-core laptop, on every tool call."
     do: "The resident hook server answers each call (hookd); the cold path keeps room.ROUTER_TIMEOUT_S with its measurement and date beside it."
     proof: tests/test_g19_335_router_timeout.py
+  - id: hook.a-hook-command-string-starts-a-shell
+    dont: "Write a Claude Code hook as one command string when its program and arguments are known."
+    cost: "Claude Code hands a command string to a shell: two shell programs per hook on every tool call. A three-step session started 130 programs with strings and 118 with two hooks in the exec form (owner's laptop, 2026-12-30)."
+    do: "Store the hook as a program and its argument list (command + args; fieldkit hookd noshell, hookd/hookline.py). Read a hook back with hookline.line, never with its command field alone."
+    proof: tests/test_hookline.py
   - id: hook.no-question-in-a-loop
     dont: "Ask a person from inside a hook, loop or recorder (a prompt at every window end)."
     cost: "An unattended run stops at the first prompt and waits for hours."
@@ -3161,3 +3166,8 @@ rules:
     cost: "2026-12-29 12:21: the keeper held 16 blocked rows; nine waited for things already there (four for release 0.12.4 published 09:27, two whose code was on main, three for merged pull requests). Zero gave their tries back by hand."
     do: "slotfill._release_over and released read the reason every pass, one published-release list per pass; a closed or merged request frees the row. Proof: tests/blocked_rows_mutations.yaml row G19.553 (list filter names test g19_553)."
     proof: "tests/blocked_rows_mutations.yaml"
+  - id: loop.a-count-over-time-is-a-records-row-not-a-job-step
+    dont: "Give a job a plan step that only time can fill (a count over a week, a night, a day of journal records): the job finds no code to write, ends in minutes, and the row waits for records with a job place spent on each try."
+    cost: "2026-12-29: seven jobs stood blocked on counts only (G19.483, G19.486, G19.500, G19.507, G19.511, G19.545, G19.567); workers found no code to write and ended in about two minutes each; the owner asked why 57 jobs stayed on the list while workers stood free."
+    do: "Move each count to the records row G19.567 and write it there as `MOVED to row G19.567`. slotfill.records_step (COUNT_STEP) leaves such a step out of open_steps, so no job is started for it. Proof: tests/test_slotfill_stepcut.py::test_g19_567_a_count_over_time_is_no_open_step_of_a_job."
+    proof: "tests/test_slotfill_stepcut.py"

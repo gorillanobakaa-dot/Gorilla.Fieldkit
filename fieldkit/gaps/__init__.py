@@ -26,6 +26,7 @@ from pathlib import Path
 
 from .. import proc as fkproc
 from fieldkit.core.settings import load_yaml
+from fieldkit.hookd import hookline
 
 ROOT = Path(__file__).resolve().parents[2]
 DESIGN = Path(__file__).with_name("gaps.yaml")
@@ -118,7 +119,7 @@ def scan_hooks(home, bd):
         for ev, groups in (data.get("hooks") or {}).items():
             for g in groups if isinstance(groups, list) else []:
                 for h in g.get("hooks", []):
-                    cmd = h.get("command") or ""
+                    cmd = hookline.line(h)
                     if bare.search(cmd) or any(m in cmd for m in mods) or _ok("hook", cmd, bd):   # speech: scan_voice
                         continue
                     word = re.sub(r"^.*?(-m\s+)?(fieldkit[\w. -]*?)\s*(--|$).*", r"\2", cmd) if "fieldkit" in cmd else Path(cmd.strip('" ').split('"')[0].split(" ")[0]).name
