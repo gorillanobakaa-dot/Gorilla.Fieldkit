@@ -3133,8 +3133,8 @@ rules:
     proof: "tests/test_g19_540_zero_row.py"
   - id: code.a-telemetry-name-carries-its-reason
     dont: "Add a line that names a telemetry service (a folder to clean, a block list, a fixture) without the telemetry-ok mark and its reason."
-    cost: "2026-12-29: three AI cleaner lines naming another tool's folder stopped the release build at the privacy stage."
-    do: "Put 'telemetry-ok: why nothing is sent' on the same line in the same commit; fieldkit telemetry scan . shows none left. A line that really sends is removed, never marked."
+    cost: "2026-12-29: three AI cleaner lines naming another tool's folder stopped the release build at the privacy stage; on 2026-12-30 two lines of a test did it again and cost a second full test run of main."
+    do: "Put 'telemetry-ok: why nothing is sent' on the same line in the same commit; the push check telemetry-names refuses a branch without it. A line that really sends is removed, never marked."
     proof: "tests/test_core_telemetry.py"
   - id: loop.a-shared-red-ends-the-wait-at-once
     dont: "Let a batch in its tests wait out the whole run when main already fails the same required check the batch fails."

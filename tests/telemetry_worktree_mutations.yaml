@@ -14,3 +14,9 @@
   why: a linked work folder of this repository is not the tree being released
   tests:
   - tests/test_core_telemetry.py
+- file: fieldkit/core/telemetry.py
+  swap: ['bad = scan(root, only=set(r.stdout.splitlines()))', 'bad = scan(root)']
+  why: G19.544 the push check refuses a branch for a line of main it never touched
+- file: fieldkit/core/telemetry.py
+  swap: ["    if not bad:\n        return None\n    what = ", "    if bad:\n        return None\n    what = "]
+  why: G19.544 a branch with an unmarked telemetry name passes the push and stops the release
