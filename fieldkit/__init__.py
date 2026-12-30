@@ -27,6 +27,10 @@ from .core import gitenv as _gitenv
 
 _gitenv.no_fsmonitor()   # every child git without the fsmonitor daemon (G10.4c, fieldkit/core/gitenv.py)
 
+if _os.environ.get("FIELDKIT_QUIET") == "1":     # started by checks that must not be heard (core/lowprio.py quietly)
+    from .core import lowprio as _lowprio
+    _lowprio.quiet_child()
+
 if _os.environ.get("FIELDKIT_OFFLINE") == "1":   # a caller that must not touch the network (fieldkit/core/offline.py)
     from .core import offline as _offline
     _offline.install()

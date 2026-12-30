@@ -11,14 +11,20 @@
                        (closing the window, killing the parent). Programs that must outlive it are started with
                        CREATE_BREAKAWAY_FROM_JOB (fieldkit.proc does that for daemons). Linux: SIGHUP and SIGTERM end
                        the children first. Not set up when an outer job forbids breakaway: daemons would die with it.
+    slow_clock(on)     Windows: this process runs on the processor's slow clock (what Task Manager calls efficiency mode).
+                       A low priority alone changes no clock and no fan. A child does NOT inherit it.
+    quietly()          `with quietly():` everything done inside, and every Fieldkit program started inside, runs quietly
     cool_point(label)  call inside a long scan loop: while a sensor reads too hot it says so once and waits
                        (Ctrl+C stops it); one clock read when nothing is wrong.
 """
+import contextlib
 import os
 import sys
 import time
 from pathlib import Path
 
+#: the word a quiet program hands to the programs it starts
+QUIET = "FIELDKIT_QUIET"
 CFG = Path(__file__).with_name("lowprio.yaml")
 BELOW_NORMAL, NORMAL, IDLE = 0x00004000, 0x00000020, 0x00000040
 KILL_ON_JOB_CLOSE, BREAKAWAY_OK, SILENT_BREAKAWAY_OK = 0x2000, 0x800, 0x1000
@@ -53,6 +59,46 @@ def lower():
         return True
     except (OSError, AttributeError, ValueError):
         return False
+
+
+def slow_clock(on=True):
+    """-> True when Windows took the word. A system without it answers False: the priority is all there is."""
+    if sys.platform != "win32":
+        return False           # Linux and macOS: the child's own low priority is all there is
+    if os.environ.get("FIELDKIT_LOWPRIO") == "0":
+        return False
+    try:
+        import ctypes
+        k = ctypes.windll.kernel32
+        k.GetCurrentProcess.restype = ctypes.c_void_p
+        k.SetProcessInformation.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_uint]
+        word = (ctypes.c_ulong * 3)(1, int(on), int(on))      # version 1, the execution speed: ours to set, slow; or not ours
+        return bool(k.SetProcessInformation(k.GetCurrentProcess(), 4, word, ctypes.sizeof(word)))    # 4: power throttling
+    except (OSError, AttributeError, ValueError):
+        return False
+
+
+def quiet_child():
+    """A program started inside quietly() (fieldkit/__init__.py calls this when it reads the word QUIET)."""
+    lower()
+    return slow_clock()
+
+
+@contextlib.contextmanager
+def quietly():
+    """The slow clock for this process and, by one word in the environment, for each Fieldkit program it starts and
+    each one those start. This process gets its own clock back at the end; its priority is never touched, because
+    Linux lets nobody raise it again. Measured 2026-12-30: one piece of work 0.42 s at full clock, the same at a low
+    priority, 1.97 s on the slow clock."""
+    had = os.environ.get(QUIET)
+    os.environ[QUIET] = "1"
+    slow_clock()
+    try:
+        yield
+    finally:
+        if had is None:                       # an outer quietly() still stands: leave its clock alone
+            os.environ.pop(QUIET, None)
+            slow_clock(False)
 
 
 def foreman():

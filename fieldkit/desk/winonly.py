@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import ast
 import re
+import sys
 from pathlib import Path
 from fieldkit.core.settings import load_yaml
 
@@ -42,13 +43,13 @@ def _tree(src):
         return ast.parse("")
 
 
-def sites(root=None):
-    """-> {key: 'path:line'} for every unguarded Windows-only call. key = path::function::program (no line, so it survives edits)."""
+def sites(root=None, only=None):
+    """-> {key: 'path:line'} for every unguarded Windows-only call. key = path::function::program (no line, so it survives edits).
+    only: the files a push changed (shippreflight.read_changed); None reads every file."""
+    from ..method.shippreflight import product_files
     root = Path(root or ROOT)
     out = {}
-    for p in sorted((root / "fieldkit").rglob("*.py")):
-        if "__pycache__" in p.parts:
-            continue
+    for p in product_files(root, only):
         src = p.read_text(encoding="utf-8", errors="replace")
         tree = _tree(src)
         parents = {c: n for n in ast.walk(tree) for c in ast.iter_child_nodes(n)}
@@ -76,8 +77,9 @@ def load_baseline(path=None):
     return (load_yaml(Path(path or BASELINE).read_text(encoding="utf-8")) or {}).get("sites") or {}
 
 
-def problems(found=None, baseline=None):
-    found = sites() if found is None else found
+def problems(found=None, baseline=None, only=None):
+    """only: a file that was not read still needs its baseline entry."""
+    found = sites(only=only) if found is None else found
     base = load_baseline() if baseline is None else baseline
     out = []
     for k, where in sorted(found.items()):
@@ -85,7 +87,7 @@ def problems(found=None, baseline=None):
             out.append(f"{where}: calls {k.rsplit('::', 1)[1]} with no OS branch - add the Linux path next to it "
                        f"(psutil, /proc, ss, ip, nmcli, systemd, powerprofilesctl) or branch on sys.platform")
     for k, why in sorted(base.items()):
-        if k not in found:
+        if k not in found and (only is None or k.split("::")[0] in only):
             out.append(f"{k}: in winonly_baseline.yaml but no longer an unguarded call - delete the entry (fixed?)")
         elif len(str(why).split()) < 4:
             out.append(f"{k}: baseline needs a reason and its Linux equivalent (got {why!r})")
@@ -107,8 +109,17 @@ def port_problems(rows=None, cards=None, baseline=None):
     return out
 
 
-def main():
-    found = problems() + port_problems()
+#: a change to one of these judges every file again: the gate's own program and its list
+WHOLE = ("fieldkit/desk/winonly.py", "fieldkit/desk/winonly_baseline.yaml")
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    only = None
+    if len(argv) == 2 and argv[0] == "--changed":        # the push gate: read the files this push changed
+        from ..method.shippreflight import read_changed
+        only = read_changed(argv[1], WHOLE)
+    found = problems(only=only) + port_problems()
     print("\n".join(found) or "PASS: every Windows-only call has its Linux path beside it")
     return 3 if found else 0
 

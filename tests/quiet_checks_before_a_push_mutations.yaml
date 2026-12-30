@@ -1,0 +1,27 @@
+# The checks before a push are not heard: every guard must be CAUGHT.
+#   fieldkit mutate --plan tests/quiet_checks_before_a_push_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_quiet_checks_before_a_push.py
+- file: fieldkit/method/shippreflight.py
+  swap:
+  - '        with quietly(), ThreadPoolExecutor('
+  - '        with ThreadPoolExecutor('
+  why: the checks run at full clock again and the fan is heard
+- file: fieldkit/__init__.py
+  swap:
+  - '    _lowprio.quiet_child()'
+  - '    pass'
+  why: a child does not inherit the slow clock; without this only the starter is quiet
+- file: fieldkit/core/lowprio.py
+  swap:
+  - '            os.environ.pop(QUIET, None)'
+  - '            pass'
+  why: work started after the checks must run at full speed again
+- file: fieldkit/desk/winonly.py
+  swap:
+  - '        if k not in found and (only is None or k.split("::")[0] in only):'
+  - '        if k not in found:'
+  why: a narrowed read must not call the entry of an unread file gone
+- file: fieldkit/lifecycle/timers.py
+  swap:
+  - 'WHOLE = ("fieldkit/lifecycle/timers.py", "fieldkit/lifecycle/timers.yaml")'
+  - 'WHOLE = ()'
+  why: a changed inventory judges every file again

@@ -275,6 +275,7 @@ gates:
 - id: timers
   what: no code stops, cancels or takes over on time alone, and every place that stops something is in the inventory
   cmd: [python, -m, fieldkit, timers, check]
+  changed_arg: "--changed"   # a finding belongs to one file: the push reads the changed ones, the tests in CI read them all
   when: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/lifecycle/timers.yaml", "docs/LONG-HORIZON-TIMERS.md"]
   reads: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/lifecycle/timers.yaml", "docs/LONG-HORIZON-TIMERS.md"]
   fix: "act on proof, add the row to fieldkit/lifecycle/timers.yaml, then `fieldkit timers write`"
@@ -283,6 +284,7 @@ gates:
 - id: linux-path
   what: a call of a Windows-only program (taskkill, powershell, reg) has its Linux path beside it
   cmd: [python, -m, fieldkit.desk.winonly]
+  changed_arg: "--changed"   # a finding belongs to one file: the push reads the changed ones, the tests in CI read them all
   when: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/desk/winonly_baseline.yaml", "fieldkit/desk/os_parity.yaml"]
   reads: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/desk/winonly_baseline.yaml", "fieldkit/desk/os_parity.yaml"]
   fix: "add the Linux path next to the call, or branch on sys.platform"

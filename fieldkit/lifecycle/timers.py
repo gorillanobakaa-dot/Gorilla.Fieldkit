@@ -63,28 +63,39 @@ def _tree(src):
         return ast.parse("")
 
 
-def scan(root=None):
+def scan(root=None, only=None):
     """-> {"path:function": [clock words]} for each function that stops something and (for a plain kill call) reads a
-    clock; a stopping VERB is listed whether or not it reads one (pure)."""
-    root = Path(root or ROOT / "fieldkit")
-    out = {}
-    for f in sorted(root.rglob("*.py")):
-        src = f.read_text(encoding="utf-8", errors="ignore")
-        tree = _tree(src)
-        lines = src.splitlines()
-        rel = f.relative_to(root.parent).as_posix()
-        for fn in ast.walk(tree):
-            if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                continue
-            calls = [n for n in ast.walk(fn) if isinstance(n, ast.Call)]
-            verb = any(_verb(n) for n in calls)
-            if not verb and not any(STOP_CALLS.match(_name(n) or "-") for n in calls):
-                continue
-            body = "\n".join(lines[fn.lineno - 1:fn.end_lineno])
-            words = sorted({m.group(0).strip() for m in CLOCK.finditer(body)})
-            if words or verb:
-                out[f"{rel}:{fn.name}"] = words or ["(verb)"]
+    clock; a stopping VERB is listed whether or not it reads one (pure).
+    only: the files a push changed (shippreflight.read_changed); None reads every file."""
+    from ..method.shippreflight import product_files
+    top, out = Path(root or ROOT / "fieldkit").parent, {}
+    for f in product_files(top, only):
+        rel = f.relative_to(top).as_posix()
+        for name, words in _in_file(f.read_text(encoding="utf-8", errors="ignore")):
+            out[f"{rel}:{name}"] = words
     return out
+
+
+def _stops(fn):
+    """-> (it says a stopping VERB, it stops something at all)"""
+    calls = [n for n in ast.walk(fn) if isinstance(n, ast.Call)]
+    verb = any(_verb(n) for n in calls)
+    return verb, verb or any(STOP_CALLS.match(_name(n) or "-") for n in calls)
+
+
+def _in_file(src):
+    """-> (function, its clock words) for each function of one file that stops something."""
+    lines = src.splitlines()
+    for fn in ast.walk(_tree(src)):
+        if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        verb, stops = _stops(fn)
+        if not stops:
+            continue
+        body = "\n".join(lines[fn.lineno - 1:fn.end_lineno])
+        words = sorted({m.group(0).strip() for m in CLOCK.finditer(body)})
+        if words or verb:
+            yield fn.name, words or ["(verb)"]
 
 
 def load(path=None):
@@ -92,8 +103,8 @@ def load(path=None):
     return data.get("timers") or []
 
 
-def check(root=None, inventory=None):
-    """-> [finding text]. Empty = pass."""
+def check(root=None, inventory=None, only=None):
+    """-> [finding text]. Empty = pass. only: read these files' code; the inventory is always read whole."""
     rows = load(inventory)
     where = {}
     for r in rows:
@@ -112,7 +123,7 @@ def check(root=None, inventory=None):
         for k in ("acts_on", "trigger"):
             if not str(r.get(k) or "").strip():
                 out.append(f"{w}: {k} is empty")
-    for w in scan(root):
+    for w in scan(root, only):
         if w not in where:
             out.append(f"{w}: stops, cancels or ends something AND reads a clock, but is not in "
                        "fieldkit/lifecycle/timers.yaml. Act on PROOF (process gone, failure recorded), or add a row "
@@ -164,13 +175,26 @@ def stale_doc(doc=None):
     return [f"docs/{p.name} is not what the inventory writes: run `fieldkit timers write`"]
 
 
+#: a change to one of these judges every file again: the gate's own program and its inventory
+WHOLE = ("fieldkit/lifecycle/timers.py", "fieldkit/lifecycle/timers.yaml")
+
+
+
+def _asked(argv):
+    """-> the files `--changed LIST` names (the push gate), or None: read every file."""
+    if "--changed" not in argv[:-1]:
+        return None
+    from ..method.shippreflight import read_changed
+    return read_changed(argv[argv.index("--changed") + 1], WHOLE)
+
+
 def main(argv=None):
     a = list(sys.argv[1:] if argv is None else argv)
     as_json = "--json" in a
     a = [x for x in a if x != "--json"]
     verb = a[0] if a else "show"
     if verb == "check":
-        f = check() + stale_doc()
+        f = check(only=_asked(a)) + stale_doc()
         print(json.dumps({"findings": f}) if as_json else "\n".join(f) or "PASS: every stop that reads a clock acts on proof, a run-time limit, a symptom or only reports")
         if f:
             print("NEXT: fieldkit timers   (the inventory); fix the code to act on proof, then add the row")
@@ -189,7 +213,7 @@ def main(argv=None):
             print(", ".join(f"{b} {c}" for b, c in n.items() if c), f"({len(rows)} places)")
             print(table(rows))
         return 0
-    usage = "usage: fieldkit timers [show|check|write] [--json]"
+    usage = "usage: fieldkit timers [show|check [--changed LIST]|write] [--json]"
     if verb in ("-h", "--help", "help"):
         print(usage)
         return 0
