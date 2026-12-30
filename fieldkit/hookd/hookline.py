@@ -98,7 +98,7 @@ def claude_version(run=None):
     """-> Claude Code's version as a tuple, or None when it cannot be read (then nothing is switched)."""
     from .. import proc as fkproc                    # here, not at the top: every hook reader imports this module
     try:
-        r = (run or fkproc.run)(["claude", "--version"], capture_output=True, text=True, timeout=60)
+        r = (run or fkproc.run)(["claude", "--version"], capture_output=True, text=True)
     except (OSError, subprocess.SubprocessError):
         return None
     return version_of(r.stdout) if r.returncode == 0 else None
