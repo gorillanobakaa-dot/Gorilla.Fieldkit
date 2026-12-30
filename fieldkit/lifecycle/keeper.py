@@ -3872,6 +3872,9 @@ def write_gap_row(name, state, text):
     f = settings.state_root() / "state" / "gaps" / "rows" / f"{name}.md"
     if f.is_file():
         return False
+    from .. import parkswitch
+    if parkswitch.hold(name, f"{state}: {text}"):
+        return False
     f.parent.mkdir(parents=True, exist_ok=True)
     heldfile.write_text(f, planrows.render({"state": state, "plan": planrows.DEFAULT, "text": text}))
     return True

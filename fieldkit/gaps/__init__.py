@@ -287,11 +287,18 @@ def rows_here(cwd=None):
                  if (d / "fieldkit" / "gaps" / "__init__.py").is_file()), ROWS)
 
 
+def _parked(g):
+    """True when the park switch is on: the gap is parked as an idea, not written as a row (P171)."""
+    from .. import parkswitch
+    return bool(parkswitch.hold(g["id"], row_text(g)))
+
+
 def rows(gaps, write=False, folder=None):
     """-> the gaps that have no row yet in `folder`; with write, their files are created (never overwritten)."""
     folder = folder or ROWS
     new = [g for g in gaps if not (folder / f"{g['id']}.md").exists()]
     if write:
+        new = [g for g in new if g.get("row") or not _parked(g)]      # a row already written here is on the list
         folder.mkdir(parents=True, exist_ok=True)
         for g in new:
             (folder / f"{g['id']}.md").write_text(public_text(g.get("row") or row_text(g)), encoding="utf-8")
@@ -364,7 +371,8 @@ def daily(state_dir, now=None, every_h=24, home=None):
     found = scan(home)
     from . import roadblock                           # no look finds a roadblock: it stays until main tracks its row
     closed = close_gone(d, {g["id"] for g in found + roadblock.waiting(d / "rows")})
-    new = [g for g in found if not (ROWS / f"{g['id']}.md").exists() and not (d / "rows" / f"{g['id']}.md").exists()]
+    new = [g for g in found if not (ROWS / f"{g['id']}.md").exists() and not (d / "rows" / f"{g['id']}.md").exists()
+           and not _parked(g)]
     for g in new:
         (d / "rows" / f"{g['id']}.md").write_text(public_text(row_text(g), home), encoding="utf-8")   # a job copies it into git
     stamp.write_text(json.dumps({"at": now, "gaps": len(new), "closed": closed}), encoding="utf-8")
