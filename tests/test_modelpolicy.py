@@ -59,10 +59,10 @@ def _reason(call):
 
 def test_without_a_policy_the_refusal_degrades_to_the_exact_sonnet_call_and_queues_the_wish(owner):
     why = _reason(_start("claude-opus-5-5"))
-    assert "DEGRADE" in why and 'model="claude-sonnet-5-5"' in why and "start_session(" in why
+    assert "DEGRADE" in why and 'model="claude-sonnet-5-6"' in why and "start_session(" in why
     assert "morning review" in why
     wishes = mp.wishes()
-    assert [w["model"] for w in wishes] == ["claude-opus-5-5"] and wishes[0]["started_on"] == "claude-sonnet-5-5"
+    assert [w["model"] for w in wishes] == ["claude-opus-5-5"] and wishes[0]["started_on"] == "claude-sonnet-5-6"
     _reason(_start("claude-opus-5-5"))                                   # the same wish the same day is one row
     assert len(mp.wishes()) == 1
     assert any("claude-opus-5-5" in line for line in mp.wish_lines())
@@ -176,7 +176,7 @@ def test_over_budget_the_job_drops_to_sonnet_and_continues(owner, tmp_path):
     for _ in range(4):                                                   # per_day 4 in the packaged policy
         assert toolrouter._model_guard(_start("claude-opus-5-5")) is None
     why = _reason(_start("claude-opus-5-5"))
-    assert "DEGRADE" in why and 'model="claude-sonnet-5-5"' in why
+    assert "DEGRADE" in why and 'model="claude-sonnet-5-6"' in why
 
 
 def test_the_grant_ends_when_the_jobs_pr_merges_or_closes(owner, tmp_path, monkeypatch):
@@ -212,7 +212,7 @@ def test_the_copies_stay_equal_to_their_sources():
     assert mp.fingerprint(b"\x01" * 32) == mandate.fingerprint(b"\x01" * 32)
     assert mp.SPEND_LEDGER == models.load()["ledger"]
     pol = json.loads(mp.TEMPLATE.read_text(encoding="utf-8"))
-    assert [r["tier"] for r in pol["rungs"]] == ["mid", "top"] and pol["default_worker"].endswith("sonnet-5-5")
+    assert [r["tier"] for r in pol["rungs"]] == ["mid", "top"] and pol["default_worker"].endswith("sonnet-5-6")
     import inspect
     from pathlib import Path
     from fieldkit.autopilot import hardlines, inbox
@@ -253,8 +253,8 @@ def test_a_refusal_degrades_to_the_owners_standing_choice_built_on_models_allow(
     """The standing worker choice is modelexception.standing() (G10.5) when the owner's `models allow` is live, else
     the policy's default worker; `policy show` reports which."""
     from fieldkit.lifecycle import modelexception
-    assert mp.worker_choice() == {"model": "claude-sonnet-5-5", "helper": "claude-haiku-5-5", "source": "policy default"}
-    assert mp.cheap_call(START, {})[0] == "claude-sonnet-5-5"
+    assert mp.worker_choice() == {"model": "claude-sonnet-5-6", "helper": "claude-haiku-5-5", "source": "policy default"}
+    assert mp.cheap_call(START, {})[0] == "claude-sonnet-5-6"
     assert modelexception.allow("opus", "a long security run", days=1, confirm=True, isatty=True,
                                 say=lambda *_: None) == 0
     st = mp.worker_choice()

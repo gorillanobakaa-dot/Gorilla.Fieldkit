@@ -5,7 +5,7 @@ import pytest
 from fieldkit.lifecycle import jobmodel, modelexception as me, models, tasks
 
 NOW = 1_790_000_000
-OPUS55, OPUS56, SONNET = "claude-opus-5-5", "claude-opus-5-6", "claude-sonnet-5-5"
+OPUS55, OPUS56, SONNET = "claude-opus-5-5", "claude-opus-5-6", "claude-sonnet-5-6"
 
 
 @pytest.fixture(autouse=True)
