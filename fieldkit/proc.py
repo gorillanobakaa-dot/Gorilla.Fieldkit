@@ -134,7 +134,8 @@ def _count(args):
     started_what[k] = started_what.get(k, 0) + 1
 
 
-_REAL_GIT = []        # Windows: the real git program, looked for once in this process ([path] or [None])
+_REAL = {}            # Windows: the real program behind a starter, looked for once per name in this process
+BEHIND_A_STARTER = ("git", "gh")
 
 
 def real_git(which=None):
@@ -151,17 +152,39 @@ def real_git(which=None):
     return None
 
 
-def _one_git(kw: dict, args=()) -> dict:
-    """kw of a `git` child that is started as ONE program: the name in the command stays `git`, the program run is the
-    real one. A shell line, a path to git and a caller's own `executable` are left alone."""
+def real_gh(which=None):
+    """scoop puts a starter on PATH (shims\\gh.exe) whose gh.shim file names the program it starts. -> that program,
+    or None: no shim file, one that adds arguments, or a program that is not there."""
+    import shutil
+    shim = os.path.splitext((which or shutil.which)("gh") or "")[0] + ".shim"
+    try:
+        with open(shim, encoding="utf-8") as f:
+            lines = [ln.partition("=") for ln in f.read(2000).splitlines() if ln.strip()]
+    except (OSError, UnicodeDecodeError):
+        return None
+    if len(lines) != 1 or lines[0][0].strip() != "path":
+        return None
+    real = lines[0][2].strip().strip('"')
+    return real if os.path.isfile(real) else None
+
+
+def _real(name):
+    if name not in _REAL:
+        _REAL[name] = real_git() if name == "git" else real_gh()
+    return _REAL[name]
+
+
+def _one_program(kw: dict, args=()) -> dict:
+    """kw of a `git` or `gh` child that is started as ONE program: the name in the command stays, the program run is
+    the real one. A shell line, a path to the program and a caller's own `executable` are left alone."""
     argv = args[0] if args else None
     if not isinstance(argv, (list, tuple)) or not argv or kw.get("shell") or kw.get("executable"):
         return kw
-    if str(argv[0]).lower() not in ("git", "git.exe"):
+    name = re.sub(r"\.exe$", "", str(argv[0]).lower())
+    if name not in BEHIND_A_STARTER:
         return kw
-    if not _REAL_GIT:
-        _REAL_GIT.append(real_git())
-    return {**kw, "executable": _REAL_GIT[0]} if _REAL_GIT[0] else kw
+    real = _real(name)
+    return {**kw, "executable": real} if real else kw
 
 
 def _prepare(kw: dict, args=()) -> dict:
@@ -172,7 +195,7 @@ def _prepare(kw: dict, args=()) -> dict:
     kw = _zoned(kw, args)
     if sys.platform != "win32":
         return kw
-    kw = _one_git(kw, args)
+    kw = _one_program(kw, args)
     flags = kw.get("creationflags", 0) or 0
     if flags & (CREATE_NEW_CONSOLE | DETACHED_PROCESS) or flags & BACKGROUND == BACKGROUND:
         from fieldkit.core import lowprio
