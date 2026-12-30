@@ -162,3 +162,14 @@ def test_a_half_written_late_line_waits_for_its_end(life):
     with open(life / tasks.LEGACY, "a", encoding="utf-8", newline="\n") as f:
         f.write('ne"}\n')
     assert tasks.ledger()["A"]["status"] == "done"
+
+
+def test_the_roadmap_finds_a_job_that_ended_in_an_older_month(tmp_path, monkeypatch):
+    """2026-12-30: the old file was handed over as text, not as lines: the look failed for every job of last month."""
+    from fieldkit.roadmap import core
+    monkeypatch.setattr(tasks, "state_dir", lambda: tmp_path)
+    monkeypatch.setattr(tasks, "_CACHE", {})
+    (tmp_path / "tasks-202001.jsonl").write_text('{"id": "T-old", "status": "started"}\n{"id": "T-old", "status": "done"}\n'
+                                                 '{"id": "T-new", "status": "failed"}\n', encoding="utf-8")
+    tasks.ledger_path().write_text('{"id": "T-new", "status": "done"}\n', encoding="utf-8")
+    assert core.job_read(["T-old", "T-new", "T-none"]) == ({"T-old": "done", "T-new": "done"}, ["T-none"])
