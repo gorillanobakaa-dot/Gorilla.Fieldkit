@@ -49,6 +49,7 @@ def world(tmp_path, monkeypatch):
     return fake
 
 
+@pytest.mark.usefixtures("loop_parts_empty")
 def test_a_round_writes_a_state_with_no_ended_job(world):
     st = keeper.load_state()
     st["own"] = {f"T-20261201-{i:06d}-bbbbbb": {"at": LONG_AGO} for i in range(3000)}
