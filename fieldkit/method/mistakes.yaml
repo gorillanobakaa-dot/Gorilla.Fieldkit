@@ -372,14 +372,14 @@ entries:
     rule_that_existed: "DONE PROTOCOL in CLAUDE.md; ENDCHECK PERMANENCE hook"
     why_it_was_skipped: check-after-cost
     barriers:
-      in_command: "pending: task report --status done refuses while the branch has no PR or the PR is red (plan row)"
+      in_command: "task report --status done refuses while commits are unpushed, the branch has no pull request or its checks are red"
       hook: "ENDCHECK PERMANENCE stop hook (exists, fires after the fact)"
-      fail_fast: "pending: ship push --auto commits and pushes in one step so there is no gap (plan row)"
-      ci_test: "pending: plan row"
-      mutation: "pending: plan row"
+      fail_fast: "n/a: the report is the first moment a program can hear the word done, and it is refused there"
+      ci_test: "tests/test_g154_barriers.py"
+      mutation: "tests/g154_barriers_mutations.yaml"
       signature: "ENDCHECK: PERMANENCE: UNPUSHED -> fieldkit ship push --auto"
     every_project: [fieldkit, gorilla-opencode, gorilla-web, firefox]
-    status: open
+    status: barrier-built
   - id: tool.fix-without-tool-update
     seen:
       - "2026-12-14 the owner: a job fixed the cost number, recorded the lesson, forgot to update the tool"
@@ -389,14 +389,14 @@ entries:
     rule_that_existed: "DONE in CLAUDE.md: every fix goes into the source with a test"
     why_it_was_skipped: rule-only-in-text
     barriers:
-      in_command: "pending: task report --status done lists plan rows older than 7 days and refuses if none was touched when the job was a drain (plan row)"
-      hook: "pending: plan row"
+      in_command: "task report lists the open plan rows older than a week that name a file the job touched"
+      hook: "n/a: the report command itself names the rows, no hook is needed"
       fail_fast: "n/a: one list read"
-      ci_test: "pending: plan row"
-      mutation: "pending: plan row"
-      signature: "pending: plan row"
+      ci_test: "tests/test_g154_barriers.py"
+      mutation: "tests/g154_barriers_mutations.yaml"
+      signature: "n/a: not a CI failure"
     every_project: [fieldkit]
-    status: open
+    status: barrier-built
   - id: worker.asks-owner
     seen:
       - "2026-12-14 to 2026-12-19: the worker-session hook fired 43 times; the owner said 16 times 'do not ask me'"
@@ -475,16 +475,16 @@ entries:
     rule_that_existed: 'rules/CORE.md ONE SOURCE OF TRUTH: one master plan per project (fk master); merge a second list into it'
     why_it_was_skipped: no-check
     barriers:
-      in_command: 'to build (row G17.31): fieldkit task start and task start --again refuse a brief that has an "Owner addition" or "owner order" section naming no plan row id'
-      hook: 'to build (row G17.31): the tool router warns when a Write or Edit adds an owner order to state/briefs/ with no plan row id in the same section'
+      in_command: 'fieldkit task start refuses a brief whose owner order names no plan row id (fieldkit/lifecycle/brieflint.py)'
+      hook: 'the tool router warns when an owner order goes into state/briefs/ with no plan row id'
       fail_fast: 'to build (row G17.31): fieldkit plan master check also lists owner orders in state/briefs that no docs/plan/rows file names'
-      ci_test: 'to build (row G17.31): a test feeds a brief with an unrowed owner addition and expects the refusal'
-      mutation: 'to build (row G17.31): one mutation that removes the refusal'
+      ci_test: tests/test_orderrows.py
+      mutation: tests/masterplan_mutations.yaml
       signature: 'n/a: this is not a CI failure'
     every_project:
     - fieldkit
     ships_in: ''
-    status: open
+    status: barrier-built
   - id: owner.question-answered-in-general-not-in-fact
     seen:
     - '2026-12-26 13:40 to 13:52, the Zero session: the owner asked why six small changes took days and wrote that the question was not rhetorical; three answers gave general causes and one came in Spanish to an English question'
