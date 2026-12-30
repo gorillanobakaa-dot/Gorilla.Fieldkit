@@ -46,6 +46,8 @@ def blobs(root):
                 head = git.stdout.readline().split()
             except OSError:
                 head = []
+                with contextlib.suppress(OSError):         # the unsent name is still in the pipe: closing it again would raise
+                    git.stdin.close()
             if not head:                                   # git ended: its own words, never "no lines" (a silent pass)
                 said.seek(0)
                 raise RuntimeError(f"git cat-file: {said.read().decode('utf-8', 'replace').strip()[:200]}")

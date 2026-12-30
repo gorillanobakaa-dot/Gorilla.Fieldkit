@@ -18,9 +18,12 @@ def _dir(p):
 
 
 def _head(p):
-    """-> the sha of main (one cheap git call), or "" when unknown (then nothing is skipped)."""
+    """-> the sha of main (from git's files, else one git call), or "" when unknown (then nothing is skipped)."""
+    from ..core import installed
     from ..reports import fill
-    return (fill._git(["rev-parse", "--verify", "-q", "origin/main"], getattr(p, "repo", None)) or "").strip()
+    repo = getattr(p, "repo", None)
+    known = installed.commit_of(repo, "refs/remotes/origin/main") if repo else None
+    return known or (fill._git(["rev-parse", "--verify", "-q", "origin/main"], repo) or "").strip()
 
 
 def milestones(st, ctx, cfg, merges_since, head=""):

@@ -14,3 +14,6 @@
   - "    if REASON.search(_text(root, \"log\", f\"{ref}..HEAD\", \"--format=%B\", run=run)):"
   - "    if False:"
   why: an undo that says why cannot be sent
+- file: fieldkit/method/takesback.py
+  swap: ['                    git.stdin.close()', '                    pass']
+  why: a git that is gone breaks the check with a pipe error instead of its own words

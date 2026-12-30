@@ -1,0 +1,11 @@
+# A round opens only the folders of running jobs: every guard must be CAUGHT.
+#   fieldkit mutate --plan tests/job_needs_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_needs_artifact.py
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['running = sorted(k for k, t in p.ledger().items() if t.get("status") in tasks.LIVE)', 'running = sorted(p.ledger())']
+  why: the folder of every finished job is opened in every round
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['    for job in sorted({*running, *st.get("needs_of", [])}):', '    for job in running:']
+  why: a question written just before the job ended is never answered
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['    st["needs_of"] = running', '    st["needs_of"] = sorted({*running, *st.get("needs_of", [])})']
+  why: the list of jobs to look at grows for ever

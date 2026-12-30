@@ -76,3 +76,13 @@ def test_only_the_versions_of_one_file_are_in_memory(repo):
 def test_a_git_that_ends_is_said_never_read_as_no_lines(tmp_path):
     with pytest.raises(RuntimeError, match="git cat-file"), takesback.blobs(tmp_path / "nowhere") as lines:
         lines("HEAD:a.py")
+
+
+def test_a_git_that_ended_before_the_question_is_said_too(repo, monkeypatch):
+    """2026-12-30, Linux: git was gone before the name was written; closing the pipe raised BrokenPipeError instead."""
+    started, real = [], takesback.fkproc.Popen
+    monkeypatch.setattr(takesback.fkproc, "Popen", lambda *a, **k: started.append(real(*a, **k)) or started[-1])
+    with pytest.raises(RuntimeError, match="git cat-file"), takesback.blobs(repo[0]) as lines:
+        started[0].kill()
+        started[0].wait()
+        lines("HEAD:a.py")

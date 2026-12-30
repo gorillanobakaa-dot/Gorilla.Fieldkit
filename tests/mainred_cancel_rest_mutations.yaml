@@ -22,6 +22,6 @@
   why: a cancelled run hides its red
 - file: fieldkit/method/mainred.py
   swap:
-  - 'cancel_rest(p.gh(), now=ctx["now"])'
+  - 'cancel_rest(p.gh(), runs=r.get("newest_runs"), now=ctx["now"])'
   - 'pass'
   why: the keeper rule never calls the one canceller

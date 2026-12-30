@@ -37,7 +37,9 @@ def test_a_whole_quiet_round_starts_at_most_25_programs(world):
     asked = [tuple(s) for s in world.starts if s[0] == "gh" or "ls-remote" in s]
     assert len(set(asked)) == len(asked), f"the same question to GitHub twice in a quiet round: {world.table()}"
     assert len(world.asked("pr", "list", "open")) == 1 and len(world.asked("ls-remote")) == 1, world.table()
-    assert len(world.asked("get-url")) == 1 and not world.asked("fetch"), world.table()
+    assert not world.asked("get-url") and not world.asked("fetch"), world.table()
+    assert not world.asked("rev-parse", "origin/main") and not world.asked("--show-toplevel"), world.table()
+    assert len(world.asked("run", "list", "main")) <= 1, f"the runs of main are one list: {world.table()}"
 
 
 @pytest.mark.parametrize("slow", ["plan_flip", "installed_sync"])
@@ -314,6 +316,7 @@ def world(tmp_path, monkeypatch):
         (gd / ref).parent.mkdir(parents=True, exist_ok=True)
         (gd / ref).write_text(SHA + "\n")
     (gd / "HEAD").write_text("ref: refs/heads/main\n")
+    (gd / "config").write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
     (tree / "fieldkit").mkdir()
     plan = tmp_path / "PLAN.md"                          # the plan table lies outside the repository, as on the laptop
     plan.write_text("| Row | State |\n")

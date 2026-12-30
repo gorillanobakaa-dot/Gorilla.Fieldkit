@@ -227,9 +227,10 @@ def read(gh):
     """-> judge() of main's runs, with `merges` when red. `gh`: fieldkit.method.train.GH."""
     runs = gh._json("run", "list", "-R", gh.slug, "--workflow", WORKFLOW, "--branch", "main", "--limit", "200", "--json",
                     "status,conclusion,headSha,url,event,attempt,databaseId") or []
+    newest = list(map(dict, runs[:30]))                      # cancel_rest looks at the same list, not at a second one
     runs = replaced.mark(runs, replaced.view_jobs(gh))      # G19.235: the newer run decides for a replaced one
     out = judge([r for r in runs if r.get("event") != "pull_request"], failed_shas())
-    out["merges"] = []
+    out["merges"], out["newest_runs"] = [], newest
     out.update(_failed_jobs_when_red(gh, runs, out))        # also when no green run is among the last 200
     if out["state"] == "red" and out["last_green"]:
         cmp_ = gh._json("api", f"repos/{gh.slug}/compare/{out['last_green']}...{out['first_red']}") or {}
@@ -648,7 +649,7 @@ def rule_main_red(p, cfg, st, ctx):
     _remember_failures(p, r, st)
     if hasattr(p, "gh") and cfg.get("cancel_rest", True):      # G18.11: a failed run's queued rest never holds the good run back
         try:
-            cancel_rest(p.gh(), now=ctx["now"])
+            cancel_rest(p.gh(), runs=r.get("newest_runs"), now=ctx["now"])      # the list of a moment ago
         except Exception:  # noqa: BLE001 - gh missing or signed out: the next pass tries again
             pass
     rid = rerun_due(r, seen) if cfg.get("rerun_once", True) else ""
@@ -700,6 +701,7 @@ def main(argv=None):
     except Exception as e:  # noqa: BLE001 - gh missing or signed out
         print(f"main: NOT READ ({str(e)[:200]})")
         return 1
+    r.pop("newest_runs", None)                             # GitHub's raw rows, for the keeper step only
     print(json.dumps(r, indent=1) if a.json else "\n".join(describe(r)))
     if r["state"] == "red" and not a.json:
         print("NEXT: the keeper starts one fix job (fieldkit keeper tick); or fix it now")
