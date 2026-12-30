@@ -73,6 +73,14 @@ gates:
   source: "owner 2026-12-15, docs/MANIFESTO.md (sabotage: a green light that no longer tests anything)"
   timeout: 20
 
+- id: lost-tests
+  what: a merge of main into the branch lost no test (read by name; the count of `weaken` cannot see it when a test is added too)
+  fn: fieldkit.method.losttests:gate
+  when: ["tests/*"]
+  fix: "put each named test back (`git show origin/main:FILE`), commit; if it is meant, add a commit line `Weakens-tests: WHY`"
+  source: "2026-12-24: joining main dropped a test added an hour before; git saw no conflict, nothing was red"
+  timeout: 60          # not measured on a slow laptop; 60 merges of main read in 6.4 s here (2026-12-30), a branch has one or two
+
 - id: takes-back
   what: the branch does not undo a change main gained lately (an old copy of a file written over the new one)
   fn: fieldkit.method.takesback:gate

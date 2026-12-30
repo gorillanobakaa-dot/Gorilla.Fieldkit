@@ -14,7 +14,7 @@ THEIRS = {"date": "2026-11-20", "machine": "VAIO-LNX", "usd": 12.34, "sessions":
 
 @pytest.fixture(autouse=True)
 def iso(tmp_path, monkeypatch):
-    monkeypatch.setattr(cost_daily.settings, "state_root", lambda: tmp_path)
+    monkeypatch.setattr(cost_daily.settings, "state_root", lambda root=None: tmp_path)
     monkeypatch.setattr(cost_daily, "peer_name", lambda: "VAIO-LNX")
     monkeypatch.setenv("FIELDKIT_COORDINATION_DIR", str(tmp_path / "coord"))
     (tmp_path / "coord").mkdir()

@@ -1293,3 +1293,11 @@ signatures:
   source: "main run 52700884346, 2026-12-30 07:20: the hook's timing test read 114.7 ms at best on one Windows machine, bar 100 ms"
   cause: "The hook loaded the job module and nine more only to learn the folder of the leases, so it had no room left on a slow machine; the merge that turned main red had changed nothing the hook loads."
   fix: "The path comes from settings.lifecycle_dir (28 modules to 18, 54.7 to 38.8 ms). The pinned list in tests/test_zero_command.py names a new module by name; the 100 ms bar stays."
+
+- id: ci-stand-in-takes-no-argument
+  pattern: "<locals>\\.<lambda>\\(\\) takes \\d+ positional arguments? but \\d+ (?:was|were) given"
+  whole_log: true
+  gate: tests/test_rule_scans.py
+  source: "main run 52734014063, 2026-12-30 11:03: tests/test_wakes_named.py, a stand-in for settings.state_root took no root"
+  cause: "A caller began to pass an argument the test's stand-in does not take; the change's own selection of tests did not hold that test."
+  fix: "Give the stand-in the arguments of the real function (`lambda root=None: ...`). tests/test_rule_scans.py refuses the bare form for the state folder."

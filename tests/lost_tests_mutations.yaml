@@ -1,0 +1,11 @@
+# A test lost in a merge is named before the push: each fault must make tests/test_lost_tests.py fail
+#   fieldkit mutate --plan tests/lost_tests_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_lost_tests.py
+- file: fieldkit/method/losttests.py
+  swap: ["for side, other in (sides, sides[::-1]):", "for side, other in (sides,):"]
+  why: a test main had and the merge dropped is never looked for
+- file: fieldkit/method/losttests.py
+  swap: ["names - gone(root, base, other, run=run), merge", "names, merge"]
+  why: a test one side took out on purpose is called lost, and an honest branch is refused
+- file: fieldkit/method/losttests.py
+  swap: ['return seen["-"] - seen["+"]', 'return seen["-"]']
+  why: a test moved to another file is called lost
