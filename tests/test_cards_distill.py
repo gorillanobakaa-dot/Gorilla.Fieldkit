@@ -67,7 +67,7 @@ def test_a_missing_file_is_looked_up_beside_the_state_folder(tmp_path, monkeypat
     (main / "toolbox" / "a.py").write_text("x = 1\n")
     copy.mkdir()
     monkeypatch.setattr(settings, "ROOT", copy)
-    monkeypatch.setattr(settings, "state_root", lambda: main)
+    monkeypatch.setattr(settings, "state_root", lambda root=None: main)
     want = str(copy / "toolbox" / "a.py")
     assert distill._at(want, copy) == str(main) + want[len(str(copy)):]
     assert distill._at(str(copy / "toolbox" / "b.py"), copy) == str(copy / "toolbox" / "b.py")

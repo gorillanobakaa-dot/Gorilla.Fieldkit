@@ -94,7 +94,7 @@ def test_reuse_requires_the_same_runtime_dependencies(tmp_path, monkeypatch, rec
         }]}
 
     monkeypatch.setattr(repairproof.runtime, "run", check)
-    monkeypatch.setattr(repairproof.settings, "state_root", lambda: tmp_path)
+    monkeypatch.setattr(repairproof.settings, "state_root", lambda root=None: tmp_path)
 
     def repair_at(sequence):
         return rp.repair(FakeRecipe(tmp_path), ["browser/Logo.mjs"], install_dir=install,

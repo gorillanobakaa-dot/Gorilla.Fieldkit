@@ -97,7 +97,7 @@ def test_a_named_folder_that_is_gone_is_not_used(tree, tmp_path, monkeypatch):
 @pytest.mark.parametrize("on, written", [(True, ["Fieldkit net comms check", "Fieldkit hog watch", "Fieldkit scorecard audit"]),
                                          (False, [])])
 def test_the_other_timers_follow_an_update_only_when_they_are_on(tree, tmp_path, monkeypatch, on, written):
-    monkeypatch.setattr("fieldkit.core.settings.state_root", lambda: tmp_path)
+    monkeypatch.setattr("fieldkit.core.settings.state_root", lambda root=None: tmp_path)
     monkeypatch.setattr(hog_install, "plan", lambda **kw: [("write", tmp_path / "hog.txt", str(kw["root"]))])
     monkeypatch.setattr(schedule, "plan", lambda **kw: [("write", tmp_path / ("card.txt" if kw.get("job") else "net.txt"),
                                                          str(kw["root"]))])
@@ -117,7 +117,7 @@ def test_the_capture_scan_and_the_thermal_keeper_follow_an_update_but_a_disabled
     """G19.130: a capture task that `capture off` disabled is `scheduled` (installed) but not `enabled`: writing it again
     would switch it on."""
     from fieldkit.thermal import keeper
-    monkeypatch.setattr("fieldkit.core.settings.state_root", lambda: tmp_path)
+    monkeypatch.setattr("fieldkit.core.settings.state_root", lambda root=None: tmp_path)
     monkeypatch.setattr(hog_install, "plan", lambda **kw: [])
     monkeypatch.setattr(schedule, "scheduled", lambda job=None, **kw: (False, ""))
     monkeypatch.setattr(hog_install, "scheduled", lambda: (False, ""))
