@@ -191,7 +191,7 @@ def prove(row, root=ROOT, run=subprocess.run):
     total = TOTAL.search(said)
     caught, survived, refused = map(int, total.groups()) if total else (0, 0, 0)
     state = "red" if not total else "survived" if survived else "refused" if refused else "clean" if r.returncode == 0 else "red"
-    lines = [x.strip()[:300] for x in said.splitlines() if x.startswith(("SURVIVED", "REFUSED"))]
+    lines = [timed_out(x.strip(), row["plan"], root)[:300] for x in said.splitlines() if x.startswith(("SURVIVED", "REFUSED"))]
     if state == "red":
         lines = [x.strip()[:300] for x in said.splitlines() if x.strip()][-12:]
     judged = [x for x in said.splitlines() if x.startswith(JUDGED)]          # one line a rule, in the order of the plan
@@ -204,6 +204,20 @@ def rules_of(plan, root=ROOT):
     """-> the rows of a plan, as data."""
     import yaml
     return yaml.safe_load((root / plan).read_text(encoding="utf-8")) or []
+
+
+def timed_out(line, plan, root=ROOT):
+    """-> a REFUSED line said as what it is when its swap text IS in the file: the test ran until its time limit. The proof
+    tool says "refused" for both; on 2026-12-27 two rows that looped for ever read like rows with a dead swap text."""
+    rules = [] if not line.startswith("REFUSED") or not (root / rule_of(plan)[0]).is_file() else rules_of(rule_of(plan)[0], root)
+    for rule in rules:
+        path = root / rule["file"]
+        if not rule.get("why") or not line.endswith(f"{path.name}: {rule['why']}") or not path.is_file():
+            continue
+        if path.read_text(encoding="utf-8").count(rule["swap"][0]) == rule.get("count", 1):
+            return ("TIMED OUT (its swap text is in the file; the test never ended and was stopped at its time limit: give the "
+                    f"test a bound of its own) {path.name}: {rule['why']}")
+    return line
 
 
 def others(rule, own, cmap, root=ROOT):

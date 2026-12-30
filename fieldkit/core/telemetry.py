@@ -100,16 +100,33 @@ def _tree_dirs(dirpath, dirnames, root):
             and not _linked_worktree(os.path.join(dirpath, d), root)]
 
 
-def scan(root, max_bytes=2_000_000):
+def _default_on_rows(text, rel, marked):
+    """-> the default-on findings of one file's text; the switched-off ones go into `marked`."""
+    found = []
+    for kind, uses, cure in DEFAULT_ON:
+        m = uses.search(text)
+        if m and not cure.search(text):
+            i = text.count("\n", 0, m.start()) + 1
+            line = text.splitlines()[i - 1]
+            row = {"file": rel, "line": i, "kind": kind, "match": m.group(0).strip(),
+                   "text": line.strip()[:160] + "  (telemetry on by default, not turned off in this file)"}
+            (marked if OK_MARK.search(line) else found).append(row)
+    return found
+
+
+def scan(root, max_bytes=2_000_000, only=None):
     """-> {"findings": [{file, line, kind, text}], "marked": [...], "files": n}. Lockfiles count (a dependency that
     ships telemetry is telemetry); vendored and generated folders are skipped by name, and this repository's own
-    linked worktrees (other branches, not this tree) by their git pointers."""
+    linked worktrees (other branches, not this tree) by their git pointers. `only`: the relative file names (forward
+    slashes) to read; None reads every file under root."""
     root = Path(root)
     found, marked, n = [], [], 0
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = _tree_dirs(dirpath, dirnames, root)
         for fn in filenames:
             p = Path(dirpath) / fn
+            if only is not None and p.relative_to(root).as_posix() not in only:
+                continue
             if p.suffix.lower() not in SOURCE_EXT or fn.lower().endswith(SKIP_DATA_SUFFIX) or fn in SKIP_FILES:
                 continue
             try:
@@ -119,14 +136,7 @@ def scan(root, max_bytes=2_000_000):
             except OSError:
                 continue
             n += 1
-            for kind, uses, cure in DEFAULT_ON:
-                m = uses.search(text)
-                if m and not cure.search(text):
-                    i = text.count("\n", 0, m.start()) + 1
-                    line = text.splitlines()[i - 1]
-                    row = {"file": p.relative_to(root).as_posix(), "line": i, "kind": kind, "match": m.group(0).strip(),
-                           "text": line.strip()[:160] + "  (telemetry on by default, not turned off in this file)"}
-                    (marked if OK_MARK.search(line) else found).append(row)
+            found += _default_on_rows(text, p.relative_to(root).as_posix(), marked)
             for i, line in enumerate(text.splitlines(), 1):
                 for kind, pat in SOURCE_PATTERNS:
                     m = pat.search(line)

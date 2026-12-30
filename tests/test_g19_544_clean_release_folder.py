@@ -71,3 +71,64 @@ def test_findings_outside_the_tracked_tree_are_clutter_not_the_release(tmp_path)
     both = tail + f"\n  found: {root / 'ok.md'}:1 downloads from a rolling tag: y"
     assert cleanfolder.outside_tree(root, both) == []                  # one tracked finding: a real failure
     assert cleanfolder.outside_tree(root, "no findings here") == []
+
+
+def test_telemetry_stage_reads_only_tracked_files(tmp_path):
+    from fieldkit.emerge import stages
+    root = _repo(tmp_path)
+    (root / "untracked.py").write_text("import posthog\n", encoding="utf-8")
+    assert (root / "untracked.py").is_file()                          # the case is there
+    assert stages.telemetry_scan(None, str(root))["ok"] is True       # untracked file: not read
+    (root / "ok.py").write_text("import posthog\n", encoding="utf-8")
+    _git(root, "add", "ok.py")
+    assert stages.telemetry_scan(None, str(root))["ok"] is False      # tracked file: still a finding
+
+
+def test_a_plain_folder_is_no_repository_and_has_no_clutter_answer(tmp_path):
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    assert cleanfolder.clutter(plain) is None                         # git cannot say: never read as clean
+
+
+def test_a_failure_with_a_real_line_beside_the_findings_is_no_clutter(tmp_path):
+    root = _repo(tmp_path)
+    out = root / ".claude" / "worktrees" / "old" / "bad.md"
+    tail = f"  found: {out}:1 downloads from a rolling tag: y\nok.py:1: AssertionError real failure"
+    assert cleanfolder.outside_tree(root, tail) == []
+
+
+def test_the_fixer_is_not_started_for_clutter_only(tmp_path):
+    from fieldkit.emerge.runner import Emerge
+    root = _repo(tmp_path)
+    out = root / ".claude" / "worktrees" / "old" / "bad.md"
+    tail = f"stored check rolling-url: x\n  found: {out}:1 downloads from a rolling tag: y"
+    stub = type("Stub", (), {"_source_root": lambda self: root, "say": lambda self, m: None})()
+    assert Emerge._fixable(stub, {"fix": True}, tail) is False
+    assert Emerge._fixable(stub, {"fix": True}, "2 failed\nok.py:1: AssertionError") is True
+
+
+def test_release_mode_builds_from_the_clean_folder_and_other_modes_do_not(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from fieldkit.emerge import Recipe, _from_clean_folder
+    root = _repo(tmp_path)
+    made = []
+    monkeypatch.setattr(cleanfolder, "clean_folder", lambda src, say=print: made.append(src) or str(tmp_path / "w"))
+    loaded = []
+    monkeypatch.setattr(Recipe, "load", classmethod(lambda cls, name, overrides=None, strict=True:
+                                                    loaded.append(overrides) or "RECIPE"))
+    r = SimpleNamespace(vars={"src": str(root)})
+    assert _from_clean_folder(r, SimpleNamespace(mode="release", var=[], recipe="x"), say=lambda m: None) == "RECIPE"
+    assert made == [str(root)] and loaded[0]["src"] == str(tmp_path / "w")
+    assert _from_clean_folder(r, SimpleNamespace(mode="iterate", var=[], recipe="x")) is r
+    assert made == [str(root)]                                        # the other mode built nothing
+
+
+def test_a_failed_git_read_starts_no_stage(tmp_path, monkeypatch):
+    import pytest
+    from fieldkit.emerge import _from_clean_folder
+    root = _repo(tmp_path)
+    monkeypatch.setattr(cleanfolder, "_git", lambda src, *a: None)    # every git read fails
+    from types import SimpleNamespace
+    with pytest.raises(cleanfolder.CleanFolderError):
+        _from_clean_folder(SimpleNamespace(vars={"src": str(root)}),
+                           SimpleNamespace(mode="release", var=[], recipe="x"))
