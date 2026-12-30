@@ -1,0 +1,7 @@
+# G19.544: the worker stop hook must be able to fail.
+#   fieldkit mutate --plan tests/worker_asks_owner_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_workers.py
+- file: fieldkit/autopilot/ownercmd.py
+  swap:
+  - '        if not asks_owner(text):'
+  - '        if True:'
+  why: a worker ending on a question is sent back to its coordinator

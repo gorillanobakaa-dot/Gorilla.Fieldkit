@@ -1,0 +1,12 @@
+# G19.544: the offline skip must be able to fail.
+#   fieldkit mutate --plan tests/cookbook_offline_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_cookbook_offline.py
+- file: fieldkit/cookbook/steps.py
+  swap:
+  - '    if off and not pending.probe({"probe": off["probe"]}, runner=probe_runner):'
+  - '    if off:'
+  why: a step is skipped only when its probe fails, never on any other failure
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        pending.mark(item["id"], "started", item["note"])'
+  - '        pass'
+  why: the keeper starts a pending device job once, never twice
