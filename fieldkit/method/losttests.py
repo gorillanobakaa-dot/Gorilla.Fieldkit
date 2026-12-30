@@ -5,10 +5,17 @@ missing test never fails. The gate `weaken` counts removed against added tests, 
 This one reads names. For each merge commit the branch made it compares both parents with the result: a test one side had
 and the result has not is lost, unless the other side took it out in a commit of its own. A test that is back at HEAD, or
 a commit line `Weakens-tests: WHY`, passes.
+
+2026-12-30: a repair job took three proof rows about other causes out of a list (tests/*mutations*.yaml) and nothing said so:
+a rule with no proof row is a rule whose test may stop holding it. `lost_rows` names each row that went while the text it
+swaps still stands in its file.
 """
 import re
 
+from pathlib import Path
+
 from .. import proc as fkproc
+from ..core.settings import load_yaml
 from .weaken import reason
 
 NAME = re.compile(r"^([+-])\s*(?:async\s+)?def\s+(test_\w+)\s*\(", re.M)
@@ -44,12 +51,44 @@ def lost(root, ref, run=fkproc.run):
     return {n: m for n, m in out.items() if n in gone(root, m + "^1", "HEAD", run=run) | gone(root, m + "^2", "HEAD", run=run)}
 
 
+def _rows(text):
+    """-> {(file, text to swap)} of one proof list."""
+    rows = load_yaml(text) or []
+    return {(str(r["file"]), str(r["swap"][0])) for r in rows if isinstance(r, dict) and r.get("file") and r.get("swap")}
+
+
+def _still_there(root, file, text):
+    p = Path(root) / file
+    return p.is_file() and p.read_bytes().decode("utf-8", "replace").replace("\r\n", "\n").count(text) == 1
+
+
+def lost_rows(root, ref, run=fkproc.run):
+    """-> [(file, text)] of the proof rows this branch took out of every list it touches while their text still stands."""
+    base = _git(root, "merge-base", ref, "HEAD", run=run).strip()
+    old, new = set(), set()
+    for line in _git(root, "diff", "--name-status", "--no-renames", base, "HEAD", "--", "tests/*mutations*.yaml", run=run).splitlines():
+        kind, name = line.split("\t")
+        old |= set() if kind == "A" else _rows(_git(root, "show", f"{base}:{name}", run=run))
+        new |= set() if kind == "D" else _rows(_git(root, "show", f"HEAD:{name}", run=run))
+    return sorted(r for r in old - new if _still_there(root, *r))
+
+
+def _words(found, rows):
+    """-> the finding, one sentence for each kind; "" when nothing was lost."""
+    out = []
+    if found:
+        what = "; ".join(f"{n} (merge {m[:10]})" for n, m in sorted(found.items())[:5])
+        out.append(f"{len(found)} test(s) were lost in a merge that showed no conflict: {what}.")
+    if rows:
+        what = "; ".join(f"{f}: {t.strip()[:60]!r}" for f, t in rows[:5])
+        out.append(f"{len(rows)} proof row(s) were taken out of tests/*mutations*.yaml while the text they swap still stands: {what}.")
+    return " ".join(out)
+
+
 def gate(root, base="main", run=fkproc.run):
     """Preflight gate: module:function(root) -> None (pass) or the finding."""
     ref = f"origin/{base}"
-    found = lost(root, ref, run=run)
-    if not found or reason(_git(root, "log", f"{ref}..HEAD", "--format=%B%x00", run=run).split("\x00")):
+    said = _words(lost(root, ref, run=run), lost_rows(root, ref, run=run))
+    if not said or reason(_git(root, "log", f"{ref}..HEAD", "--format=%B%x00", run=run).split("\x00")):
         return None
-    what = "; ".join(f"{n} (merge {m[:10]})" for n, m in sorted(found.items())[:5])
-    return (f"{len(found)} test(s) were lost in a merge that showed no conflict: {what}. Put each one back and commit; if it "
-            "is meant, add a commit line `Weakens-tests: WHY`")
+    return said + " Put each one back and commit; if it is meant, add a commit line `Weakens-tests: WHY`"
