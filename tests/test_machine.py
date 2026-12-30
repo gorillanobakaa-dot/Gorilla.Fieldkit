@@ -81,3 +81,71 @@ def test_g19_521_an_old_computer_is_full_by_megabytes_and_programs_not_only_by_s
     assert "programs are alive" in routing.full_now(dict(m, free_gb=50.0, programs=300), par)
     assert routing.full_now(dict(m, free_gb=50.0), par) == ""
     assert routing.full_now(dict(m, klass="modern", programs=300, free_gb=50.0), par) == ""
+
+
+@pytest.mark.parametrize("name,year", [
+    ("Intel(R) Core(TM)2 Duo CPU P8600 @ 2.40GHz", 2008), ("Intel(R) Core(TM) i3 CPU i3-380M", 2010),
+    ("Intel(R) Core(TM) i7-2600 CPU @ 3.40GHz", 2011), ("Intel(R) Core(TM) i7-8550U CPU", 2017),
+    ("Intel(R) Core(TM) i7-10710U CPU", 2019), ("Intel(R) Core(TM) i7-1065G7 CPU", 2019),
+    ("12th Gen Intel(R) Core(TM) i7-1255U", 2021), ("AMD Ryzen 5 3500U", None), ("", None), (None, None)])
+def test_the_year_of_a_processor_is_read_from_its_number_and_never_guessed(name, year):
+    assert machine.cpu_year(name) == year
+
+
+def test_an_old_processor_or_a_very_slow_disk_makes_the_old_class():
+    assert machine.klass(dict(L15, cpu_year=2011)) == "old" and machine.klass(dict(L15, cpu_year=2013)) == "modern"
+    assert machine.klass(dict(L15, disk_mb_s=25)) == "old" and machine.klass(dict(L15, disk_mb_s=500)) == "modern"
+    assert machine.klass(dict(L15, cpu_year=None, disk_mb_s=None)) == "modern"        # not read is not old
+
+
+@pytest.mark.parametrize("disk,mem,want", [
+    ("Solid State:   Yes\n Protocol:  PCI-Express", "Type: LPDDR4X", (["nvme"], "LPDDR4X")),
+    ("Protocol: SATA\n Solid State:  Yes", "Type: DDR3", (["ssd"], "DDR3")),
+    ("Protocol: SATA\n Solid State:  No", "Type: DDR2", (["hdd"], "DDR2")), ("", "", (["unknown"], "unknown"))])
+def test_a_mac_says_its_disk_and_memory(monkeypatch, disk, mem, want):
+    from types import SimpleNamespace
+    from fieldkit import proc
+    monkeypatch.setattr(proc, "run", lambda argv, **kw: SimpleNamespace(stdout=disk if argv[0] == "diskutil" else mem))
+    assert machine._darwin() == want
+
+
+def test_the_disk_is_timed_and_leaves_no_file(tmp_path):
+    assert machine.disk_speed(tmp_path, mib=1, rounds=1) > 0 and list(tmp_path.iterdir()) == []
+
+
+def test_a_profile_saved_before_the_processor_was_read_is_measured_once_more(tmp_path):
+    where, new = tmp_path / "m.json", dict(L15, at="now", cpu="x")
+    where.write_text(json.dumps(dict(L15, at="2026-12-28")), encoding="utf-8")
+    assert machine.profile(where, measure=lambda: new) == new
+    assert machine.profile(where, measure=lambda: 1 / 0) == new
+
+
+def test_the_line_falls_with_the_heat_and_never_below_the_pause_line_temperature():
+    par = {"use_percent": {"modern": 80}, "heat_falls_from_c": 80}
+    at = lambda t: routing.use_line({"klass": "modern", "temp_c": t, "hot": 90.0}, par)  # noqa: E731
+    assert [at(None), at(70), at(80), at(85), at(90), at(99)] == [80, 80, 80, 60, 40, 40]
+    hot = {"klass": "modern", "temp_c": 85, "hot": 90.0, "cpu": 65, "ram_gb": 64, "free_gb": 60}
+    assert "65 % in use" in routing.full_now(hot, par) and routing.full_now(dict(hot, temp_c=75), par) == ""
+    assert routing.use_line({"klass": "strange", "temp_c": 85, "hot": 90.0}, par) is None
+
+
+def test_a_busy_disk_holds_a_new_job_on_an_old_computer_only():
+    from types import SimpleNamespace as C
+    assert routing.disk_busy(C(busy_time=0), C(busy_time=450), 0.5) == 90
+    assert routing.disk_busy(C(read_time=0, write_time=0), C(read_time=400, write_time=900), 0.5) == 100
+    assert routing.disk_busy(None, None, 0.5) is None
+    par = routing.load()["parallel"]
+    m = {"klass": "old", "ram_gb": 4, "free_gb": 3, "cpu": 5, "programs": 50, "disk": 95}
+    assert routing.full_now(m, par) == "the disk is 95 % busy" and routing.full_now(dict(m, disk=None), par) == ""
+    assert routing.full_now(dict(m, klass="modern"), par) == ""
+
+
+def test_the_command_shows_the_profile_and_measures_it_anew(monkeypatch, capsys):
+    from fieldkit.peers import machine as tags
+    saved = dict(L15, cpu="12th Gen", cpu_year=2021, disk_mb_s=500, at="yesterday")
+    monkeypatch.setattr(machine, "profile", lambda: saved)
+    monkeypatch.setattr(machine, "again", lambda: dict(saved, at="today"))
+    assert tags.main(["show"]) == 0
+    said = capsys.readouterr().out
+    assert said.startswith("THIS COMPUTER") and "about 2021" in said and "500 MB a second" in said and "yesterday" in said
+    assert tags.main(["again"]) == 0 and "measured: today" in capsys.readouterr().out

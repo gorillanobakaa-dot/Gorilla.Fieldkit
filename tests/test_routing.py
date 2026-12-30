@@ -269,6 +269,7 @@ def test_a_peer_job_past_its_limit_keeps_its_record_but_not_this_computers_place
 
 
 BIG = {"cores": 12, "ram_gb": 63.7, "free_gb": 44.6, "temp_c": 82.0, "hot": 90.0}      # the laptop of 2026-12-23
+COOL = dict(BIG, temp_c=78.0)      # under heat_falls_from_c: the class line whole (its fall: tests/test_machine.py)
 
 
 @pytest.mark.parametrize("name,m,n,word", [
@@ -282,11 +283,12 @@ BIG = {"cores": 12, "ram_gb": 63.7, "free_gb": 44.6, "temp_c": 82.0, "hot": 90.0
     ("no temperature reading is not a hot machine", dict(BIG, temp_c=None), 8, ""),
     ("memory nearly gone: one at a time", dict(BIG, free_gb=1.2), 1, "1.2 GiB"),
     ("a machine that cannot be read is the smallest", {"cores": None}, 1, "could not be read"),
-    ("G19.518 a modern laptop past 80 % of its processor: no new job", dict(BIG, cpu=81.0, klass="modern"), 1,
+    ("G19.518 a modern laptop past 80 % of its processor: no new job", dict(COOL, cpu=81.0, klass="modern"), 1,
      "processor is 81 % in use and this modern-class computer may be used up to 80 %"),
-    ("G19.518 under its line: all of them", dict(BIG, cpu=79.0, klass="modern"), 8, ""),
-    ("G19.518 an old laptop is full at half", dict(BIG, cpu=55.0, klass="old"), 1, "this old-class computer may be used up to 50 %"),
-    ("G19.518 memory past the line counts the same", dict(BIG, cpu=10.0, free_gb=10.0, klass="modern"), 1, "memory is 84 % in use"),
+    ("G19.518 under its line: all of them", dict(COOL, cpu=79.0, klass="modern"), 8, ""),
+    ("G19.518 an old laptop is full at half", dict(COOL, cpu=55.0, klass="old"), 1, "this old-class computer may be used up to 50 %"),
+    ("G19.518 memory past the line counts the same", dict(COOL, cpu=10.0, free_gb=10.0, klass="modern"), 1, "memory is 84 % in use"),
+    ("G19.518 the same laptop at 82 C: the line has fallen", dict(BIG, cpu=73.0, klass="modern"), 1, "may be used up to 72 %"),
     ("G19.518 no reading of the processor is not a full machine", dict(BIG, cpu=None, klass="modern"), 8, ""),
     ("G19.518 a machine of no known class has no line", dict(BIG, cpu=99.0), 8, ""),
 ])
@@ -314,8 +316,9 @@ def test_never_no_place_and_solo_or_old_data_ask_no_machine(monkeypatch):
 def test_the_real_reader_answers_what_the_bound_asks(monkeypatch):
     monkeypatch.setattr(routing, "machine_klass", lambda: "modern")       # the saved profile is tests/test_machine.py's
     m = routing.machine_now()
-    assert set(m) == {"cores", "ram_gb", "free_gb", "temp_c", "hot", "cpu", "klass", "programs"} and 0 <= m["cpu"] <= 100
+    assert set(m) == {"cores", "ram_gb", "free_gb", "temp_c", "hot", "cpu", "klass", "programs", "disk"} and 0 <= m["cpu"] <= 100
     assert m["programs"] >= 1                                             # G19.521: the program count is read too
+    assert m["disk"] is None or 0 <= m["disk"] <= 100                     # G19.518 1d: how busy the disk is, None where not read
     assert m["cores"] >= 1 and m["ram_gb"] > m["free_gb"] > 0 and m["hot"] == 90.0
     assert routing.places(routing.load(), "multi", m)[0] >= 1
 

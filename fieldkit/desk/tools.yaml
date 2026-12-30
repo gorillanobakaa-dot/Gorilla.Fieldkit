@@ -5644,7 +5644,7 @@ tools:
   entry: [python, -m, fieldkit, machine]
   path: ${FIELDKIT}/fieldkit/peers/machine.py
   inputs:
-    - {name: action, flag: null, type: str, required: true, choices: [name, list, hook], help: "name: this machine's tag | list: every device | hook: Claude Code SessionStart hook (stdin: the hook call)"}
+    - {name: action, flag: null, type: str, required: true, choices: [name, list, hook, show, again], help: "name: this machine's tag | list: every device | hook: Claude Code SessionStart hook (stdin: the hook call) | show: processor, memory, disk and how much of them Fieldkit may use | again: measure them anew"}
     - {name: offline, flag: --offline, type: flag, required: false, help: "list: the registry only, no hello over the link"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
   effects: [reads-files, writes-files, network]

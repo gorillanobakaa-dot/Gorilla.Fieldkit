@@ -6,3 +6,6 @@
 - file: fieldkit/many.py
   swap: ['"name": i["name"], "created": i["create_time"]}', '"name": i["name"]}']
   why: the live process rows carry the start time the census needs
+- file: fieldkit/many.py
+  swap: ['        scratch.clean([folder or Path(rep["results"]).parent], claim=True)', '        pass']
+  why: every check of a push leaves its output folder for ever, a thousand a day

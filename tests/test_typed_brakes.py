@@ -25,3 +25,12 @@ def test_a_new_bare_number_fails_and_the_baseline_passes_an_old_one(tmp_path):
 
 def test_the_real_tree_has_no_new_bare_brake():
     assert brakes.new_bare(brakes.scan(), brakes.baseline()) == []
+
+
+def test_the_push_check_names_the_new_number_and_passes_one_with_a_reason(tmp_path):
+    root = _tree(tmp_path, "OLD_S = 5\nSLOW_MB_S = 40\n# 9 because the owner said so\nGAP_S = 9\n")
+    (root / "fieldkit" / "method").mkdir()
+    (root / "fieldkit" / "method" / "brakes_baseline.txt").write_text("fieldkit/m.py:OLD_S\n", encoding="utf-8")
+    assert brakes.gate(root) == "fieldkit/m.py:2 SLOW_MB_S = 40 has no reason beside it"
+    (root / "fieldkit" / "m.py").write_text("GAP_S = 9  # measured\n", encoding="utf-8")
+    assert brakes.gate(root) is None

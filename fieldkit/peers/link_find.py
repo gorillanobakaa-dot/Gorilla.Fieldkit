@@ -224,6 +224,11 @@ def linux_facts(iface, run=fkproc.run):
             "gw": m.group(1) if m else ""}
 
 
+def reachable(host, scope):
+    """The address to try: only an IPv6 one carries the card's number; 10.77.0.2%17 is no address at all."""
+    return f"{host}%{scope}" if ":" in host and scope else host
+
+
 def facts(iface=None, probes=(), raw=None, connect=socket.create_connection):
     """Gather in the fixed order. raw: injected measurements (tests)."""
     if raw is None:
@@ -239,8 +244,8 @@ def facts(iface=None, probes=(), raw=None, connect=socket.create_connection):
          "cable_peer_mac": cab[0]["mac"] if cab else None, "lan": lan, "probes": {}}
     # the cable peer is probed by itself: the cable joins only the two computers, so nobody else is touched
     targets = list(probes)
-    if f["cable_peer"] and raw.get("scope"):
-        targets.insert(0, f"{f['cable_peer'].split('%')[0]}%{raw['scope']}")
+    if f["cable_peer"]:
+        targets.insert(0, reachable(f["cable_peer"].split("%")[0], raw.get("scope")))
     for h in targets:
         f["probes"][h] = {22: probe(h, 22, connect=connect), link.PORT: probe(h, link.PORT, connect=connect)}
     return f

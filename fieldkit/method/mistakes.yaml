@@ -1175,6 +1175,24 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.5'
     status: barrier-built
+  - id: loop.two-checks-left-a-folder-each-push
+    seen:
+    - '2026-12-30 07:00 the scratch folder of the laptop: 11,395 entries, 7,509 of them named many-DATE'
+    what_happened: 'fieldkit many makes an output folder for each run. The command line prints where it is; the two checks that call it from code read the answers and never said that they were done with them.'
+    cost: '60,000 files in a week, 41 MB; every listing of the scratch folder read 11,000 names'
+    rule_that_existed: 'CLEAN UP in the core rules (words for a person or a model, not for a check)'
+    why_it_was_skipped: rule-only-in-text
+    barriers:
+      in_command: 'many.read_out, called by desk/smoke.py and method/e2esmoke.py'
+      hook: 'n/a: no hook is involved'
+      fail_fast: 'n/a: a folder that cannot be removed is said and stays'
+      ci_test: 'tests/test_many.py, tests/test_smoke.py, tests/test_preflight_audit.py'
+      mutation: 'tests/many_mutations.yaml'
+      signature: 'n/a: no error is printed; the count by name shows it'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.5'
+    status: barrier-built
   - id: loop.an-update-built-the-whole-package-again
     seen:
     - '2026-12-30 04:36, 05:40, 06:04 and 06:34: 89 to 104 processor-seconds each in the installed_sync part of a keeper round'
@@ -1225,6 +1243,24 @@ entries:
       ci_test: 'tests/test_g19_565_steps.py'
       mutation: 'tests/g19_565_steps_mutations.yaml'
       signature: 'n/a: no error text exists'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.5'
+    status: barrier-built
+  - id: tool.a-card-number-was-glued-onto-an-ipv4-address
+    seen:
+    - '2026-12-28 19:35 fieldkit peers link find on the laptop: 10.77.0.2%17:47077 error [Errno 11001] getaddrinfo failed'
+    what_happened: 'The finder was written for a link-local IPv6 peer and put the number of the card behind every address; an IPv4 peer became a name no computer knows.'
+    cost: 'two ports never tried and a wrong verdict; the approved repair then lay two days in a file that was never shared'
+    rule_that_existed: 'none'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'fieldkit/peers/link_find.py reachable adds the number only to an IPv6 address'
+      hook: 'n/a: no hook is involved'
+      fail_fast: 'n/a: the address is now valid'
+      ci_test: 'tests/test_peers_link_find.py'
+      mutation: 'tests/cable_address_mutations.yaml'
+      signature: 'n/a: the error can no longer be made by this command'
     every_project:
     - fieldkit
     ships_in: 'the version after 0.12.5'
