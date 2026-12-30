@@ -3231,3 +3231,8 @@ rules:
     cost: "2026-12-29: seven jobs stood blocked on counts only (G19.483, G19.486, G19.500, G19.507, G19.511, G19.545, G19.567); workers found no code to write and ended in about two minutes each; the owner asked why 57 jobs stayed on the list while workers stood free."
     do: "Move each count to the records row G19.567 and write it there as `MOVED to row G19.567`. slotfill.records_step (COUNT_STEP) leaves such a step out of open_steps, so no job is started for it. Proof: tests/test_slotfill_stepcut.py::test_g19_567_a_count_over_time_is_no_open_step_of_a_job."
     proof: "tests/test_slotfill_stepcut.py"
+  - id: loop.a-short-model-name-is-asked-about-as-the-model-that-starts
+    dont: "Ask whether a stronger model is allowed with its short name (opus) when the owner's yes names one exact version: a new version takes the short name over and the yes is no longer found."
+    cost: "2026-12-23 to 2026-12-30: the owner allowed Opus 5.5 until 11 January, the word opus moved to 5.6, and 0 of 1281 jobs of the last three days climbed; stuck jobs were tried on Sonnet up to four times each and then waited for Zero."
+    do: "Turn the short name into the allowed model first (jobmodel.typed_model), then ask the spend guard about that one: slotfill.opus_allowed, tasks.start and escalate.run do. When the model list changes, read `fieldkit models allowed` beside `fieldkit models jobmodel --difficulty hard`: both must name the same model."
+    proof: tests/test_jobmodel.py

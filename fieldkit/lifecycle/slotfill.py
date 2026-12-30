@@ -394,10 +394,12 @@ def repo_cwd(name, projects=None):
 
 
 def opus_allowed():
-    """-> True when a worker may run on opus now: the owner's `models allow` or a signed mandate names it."""
+    """-> True when a worker may run on opus now: the owner's `models allow` or a signed mandate names an opus model.
+    Asked about the model a start of `opus` really gets (jobmodel.typed_model), never about the bare word: from 2026-12-23
+    the word meant Opus 5.6 while the owner's yes named Opus 5.5, so no failed row climbed (0 of 1,281 jobs in 3 days)."""
     try:
-        from . import modelexception, models
-        return bool(modelexception.active("opus")) or any(models.mandate_allows(m)[0] for m in ("claude-opus-5-6", "claude-opus-5-5"))
+        from . import jobmodel, models
+        return bool(models.check_model(jobmodel.typed_model("opus"), "worker", log=False, hint=False)["ok"])
     except Exception:  # noqa: BLE001 - unreadable = not allowed (fail closed): the row starts on sonnet
         return False
 

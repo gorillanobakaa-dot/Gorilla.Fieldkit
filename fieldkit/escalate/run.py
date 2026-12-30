@@ -73,7 +73,7 @@ def usage_of(res):
 def ladder(brief, cwd, check, rungs=None, starter=None, wall=None, skip_if_green=False, check_timeout=None):
     """Run the rungs in order until the check passes. -> {ok, attempts, passed_at, model_calls}.
     starter(prompt, cwd, effort, model, env_extra, timeout) -> the autopilot run dict (injectable for tests)."""
-    from ..lifecycle import models
+    from ..lifecycle import jobmodel, models
     starter = starter or _start
     attempts, tail = [], ""
 
@@ -88,6 +88,7 @@ def ladder(brief, cwd, check, rungs=None, starter=None, wall=None, skip_if_green
             return {"ok": True, "attempts": attempts, "passed_at": 0, "model_calls": 0}
     for n, (effort, model) in enumerate(rungs or RUNGS, 1):
         if model:                                       # TWO STRIKES: a stronger model only if the guard allows
+            model = jobmodel.typed_model(model)         # the bare word means the opus the owner allowed, not the newest
             g = models.check_model(model, "worker", "escalate")
             if not g["ok"]:
                 attempts.append(_log({"attempt": n, "effort": effort, "model": model, "seconds": 0,

@@ -1229,3 +1229,21 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.5'
     status: barrier-built
+  - id: loop.no-stuck-job-climbed-to-the-allowed-model
+    seen:
+    - '2026-12-30 07:27: 1281 jobs since 28 December, none on Opus; slotfill.opus_allowed said no while `fieldkit models allowed` showed the yes for Opus 5.5 until 11 January'
+    what_happened: 'A job that failed twice was meant to get a stronger model, but the check asked about the newest version and the yes was for the one before.'
+    cost: 'stuck jobs were paid up to four times on the same model, then waited for Zero'
+    rule_that_existed: 'the ladder in fieldkit/lifecycle/routing.yaml triage.climb; github/hard-job-model in the cookbook repaired the same fault for typed starts only'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'fieldkit/lifecycle/slotfill.py opus_allowed asks about jobmodel.typed_model'
+      hook: 'n/a: no hook is involved'
+      fail_fast: 'n/a: a missing yes still starts the job on Sonnet'
+      ci_test: 'tests/test_jobmodel.py'
+      mutation: 'tests/opus_allowed_mutations.yaml'
+      signature: 'n/a: no error text exists'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.5'
+    status: barrier-built
