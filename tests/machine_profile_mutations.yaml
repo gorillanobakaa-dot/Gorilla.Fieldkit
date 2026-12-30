@@ -1,0 +1,17 @@
+# Proof that tests/test_machine.py can fail for the second half of the machine profile (G19.518 step 1d).
+- file: fieldkit/core/machine.py
+  swap: ["(prof.get(\"cpu_year\") or OLD_YEAR + 1) <= OLD_YEAR", "False"]
+  why: a 2011 processor with eight threads is pushed like a new one
+  tests: tests/test_machine.py
+- file: fieldkit/core/machine.py
+  swap: ['if "at" not in saved or "cpu" in saved:', "if True:"]
+  why: a computer measured before today never gets the new readings
+  tests: tests/test_machine.py
+- file: fieldkit/lifecycle/routing.py
+  swap: ["return float(line) * (1 - 0.5 * min(1.0, (temp - warm) / (hot - warm)))", "return line"]
+  why: the line does not fall as the processor heats
+  tests: tests/test_machine.py
+- file: fieldkit/lifecycle/routing.py
+  swap: ['if float(m.get("disk") or 0) >= float(ab.get("disk_percent", 101)):', "if False:"]
+  why: a new job starts beside a disk that is already full of work
+  tests: tests/test_machine.py

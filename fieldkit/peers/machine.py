@@ -408,6 +408,15 @@ def hook(stdin=None):
 
 
 # ---- the command --------------------------------------------------------------------------------------------------
+def profile_main(action, as_json=False):
+    """`machine show` / `machine again`: the measured profile of this computer (fieldkit/core/machine.py)."""
+    from ..core import machine
+    from ..lifecycle import routing
+    prof = machine.again() if action == "again" else machine.profile()
+    print(json.dumps(prof, indent=1) if as_json else "\n".join(machine.report(prof, routing.load()["parallel"])))
+    return 0
+
+
 def main(argv=None):
     import argparse
     argv = sys.argv[1:] if argv is None else list(argv)
@@ -416,12 +425,15 @@ def main(argv=None):
         return household.main(argv[1:])
     ap = argparse.ArgumentParser(prog="fieldkit machine", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["name", "list", "reach", "hook"])
+    ap.add_argument("action", choices=["name", "list", "reach", "hook", "show", "again"],
+                    help="show: what this computer is and how much of it Fieldkit may use | again: measure it anew")
     ap.add_argument("--offline", action="store_true", help="list: the registry only, no hello over the link")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if a.action == "hook":
         return hook()
+    if a.action in ("show", "again"):
+        return profile_main(a.action, a.json)
     if a.action == "name":
         r = name()
         print(json.dumps(r, indent=1, ensure_ascii=False) if a.json else

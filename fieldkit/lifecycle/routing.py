@@ -258,9 +258,22 @@ def machine_now():
         temp = admission.temperature()
     except Exception:  # noqa: BLE001 - no reading is not a hot machine
         temp = None
-    return {"cores": psutil.cpu_count() or 1, "ram_gb": v.total / 2 ** 30, "free_gb": v.available / 2 ** 30,
-            "temp_c": temp, "hot": governor.HOT, "cpu": psutil.cpu_percent(interval=0.5), "klass": machine_klass(),
+    before, t0 = psutil.disk_io_counters(), time.monotonic()
+    cpu = psutil.cpu_percent(interval=0.5)
+    disk = disk_busy(before, psutil.disk_io_counters(), time.monotonic() - t0)
+    return {"disk": disk, "cores": psutil.cpu_count() or 1, "ram_gb": v.total / 2 ** 30, "free_gb": v.available / 2 ** 30,
+            "temp_c": temp, "hot": governor.HOT, "cpu": cpu, "klass": machine_klass(),
             "programs": len(psutil.pids())}
+
+
+def disk_busy(before, after, seconds):
+    """-> the percent of the time between two readings that the disks worked, or None. Linux counts the busy time
+    itself; elsewhere it is the time of the reads and writes, so a queue of them reads as 100."""
+    if before is None or after is None or seconds <= 0:
+        return None
+    def spent(c):
+        return c.busy_time if hasattr(c, "busy_time") else getattr(c, "read_time", 0) + getattr(c, "write_time", 0)
+    return min(100.0, max(0.0, (spent(after) - spent(before)) / (seconds * 10)))
 
 
 def machine_klass():
@@ -306,7 +319,7 @@ def held_to_one(m, par):
         return f"{free:.1f} GiB of memory is free (floor {par['free_gib_floor']} GiB): one job at a time"
     full = full_now(m, par)
     if full:
-        return (f"{full} and this {m['klass']}-class computer may be used up to {par['use_percent'][m['klass']]} %: no new job "
+        return (f"{full} and this {m['klass']}-class computer may be used up to {use_line(m, par):.0f} %: no new job "
                 f"starts beside a running one until it has room")
     return ""
 
@@ -317,9 +330,22 @@ def _old_line(m, par):
     free_mb = float(m["free_gb"]) * 1024
     if free_mb < float(ab.get("free_mb_floor", 0)):
         return f"only {free_mb:.0f} MB of memory is free (line {ab['free_mb_floor']} MB)"
+    if float(m.get("disk") or 0) >= float(ab.get("disk_percent", 101)):
+        return f"the disk is {m['disk']:.0f} % busy"
     if m.get("programs") is not None and int(m["programs"]) > int(ab.get("programs_max", 10 ** 9)):
         return f"{m['programs']} programs are alive (line {ab['programs_max']})"
     return ""
+
+
+def use_line(m, par):
+    """-> the percent of the processor and memory this computer may be filled to now, None for a class with no line. It
+    falls as the processor heats: from `heat_falls_from_c` on, down to half at the pause line, so the work shrinks
+    before the pause and not all at once."""
+    line = (par.get("use_percent") or {}).get(m.get("klass"))
+    temp, hot, warm = m.get("temp_c"), m.get("hot"), par.get("heat_falls_from_c")
+    if None in (line, temp, hot, warm) or not warm < temp or hot <= warm:
+        return line
+    return float(line) * (1 - 0.5 * min(1.0, (temp - warm) / (hot - warm)))
 
 
 def full_now(m, par):
@@ -328,7 +354,7 @@ def full_now(m, par):
     ("" = it has room): the whole processor, or the memory, is past the share its class may use (routing.yaml
     parallel.use_percent; owner: 80 % on a modern laptop, less on an old one). Read fresh at every job start: the
     answer moves with the load. No reading, or a machine of no known class, is not a full machine."""
-    line = (par.get("use_percent") or {}).get(m.get("klass"))
+    line = use_line(m, par)
     if line is None:
         return ""
     if m.get("klass") == "old" and (why := _old_line(m, par)):    # G19.521: absolute lines beside the share
