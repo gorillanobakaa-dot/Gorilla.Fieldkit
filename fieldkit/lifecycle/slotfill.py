@@ -174,7 +174,17 @@ STEP_OPEN = re.compile(r"\s*\d+\.\s*(OPEN|PARTLY|MISSING)\b")
 
 def open_steps(body):
     """-> the numbered steps a row file marks OPEN, PARTLY or MISSING, without the release step: work a job can do."""
-    return [short_step(ln.strip()) for ln in body.splitlines() if STEP_OPEN.match(ln) and "release" not in ln.lower()]
+    return [short_step(ln.strip()) for ln in body.splitlines()
+            if STEP_OPEN.match(ln) and "release" not in ln.lower() and not records_step(ln)]
+
+
+COUNT_STEP = re.compile(r"MOVED to row|\bwith the date\b.*\b(here|in row)\b|\bread it from the (journal|CI runs)\b", re.I)
+
+
+def records_step(line):
+    """G19.567: a step only time can fill (a count over a week, a night) is no work for a job: it is read from the records
+    row (`waits for records, in row G19.567`), never started as a job and never held against a release."""
+    return bool(COUNT_STEP.search(line))
 
 
 def short_step(line, limit=200):
