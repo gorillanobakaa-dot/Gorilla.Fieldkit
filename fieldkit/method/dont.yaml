@@ -3337,3 +3337,8 @@ rules:
     cost: "2026-12-30: the plan look of a resting keeper started 19 programs each time, 8 of them the same question and 7 of them one file each, because answers are kept only inside a round and nobody had opened one."
     do: "Call the rule inside `with slotfill.one_round():`. The answers live as long as the look and are dropped at its end, also after an error."
     proof: "tests/test_g19_503_slot_look_round.py"
+  - id: data.ask-only-for-the-fields-you-read
+    dont: "Download whole records from a service when the program reads a few fields of each."
+    cost: "2026-12-30: the roadmap read 200 full pull request records for five fields: 18 to 26 MB more at the peak of a keeper round with a budget of 80 MB, and twice the processor time."
+    do: "Ask by field name (GraphQL, or `--json` with names); keep the whole-record door only for a computer with no sign-in. Compare the two answers, the peak memory and the processor time before and after."
+    proof: "tests/test_roadmap_fresh.py"

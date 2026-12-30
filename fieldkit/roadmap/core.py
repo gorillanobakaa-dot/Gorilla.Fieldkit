@@ -78,6 +78,27 @@ def src_git(cfg, repo):
     return {"commits": commits}, ""
 
 
+_FIVE = """query($o:String!,$r:String!,$after:String){repository(owner:$o,name:$r){pullRequests(first:100,after:$after,
+orderBy:{field:CREATED_AT,direction:DESC}){pageInfo{hasNextPage endCursor} nodes{number title headRefName url state}}}}"""
+
+
+def _prs_by_fields(gh, owner, name):
+    """-> the newest 200 with the five things a page shows and nothing else, or None when GitHub did not give all of them.
+    2026-12-30: the full records of the same 200 added 18 to 26 MB to the peak of a keeper round."""
+    got, after = [], ""
+    for _ in (1, 2):
+        d, _why = gh.json("api", "graphql", "-f", "query=" + _FIVE, "-f", f"o={owner}", "-f", f"r={name}",
+                          *(["-f", f"after={after}"] if after else []))
+        prs = (((d or {}).get("data") or {}).get("repository") or {}).get("pullRequests")
+        if not prs or d.get("errors"):
+            return None
+        got += prs["nodes"]
+        after = prs["pageInfo"]["endCursor"]
+        if not prs["pageInfo"]["hasNextPage"]:
+            break
+    return got
+
+
 def _prs_by_api(repo):
     """The list through Fieldkit's cached read-only GitHub reader; it also works where `gh` is not logged in."""
     url = _run(["git", "remote", "get-url", "origin"], repo, 10).strip()
@@ -85,9 +106,13 @@ def _prs_by_api(repo):
     if not m:
         raise SourceError("origin is not a GitHub address")
     from fieldkit.github import ghcore
-    got = []
+    gh = ghcore.reader()
+    got = _prs_by_fields(gh, *m.groups())
+    if got is not None:
+        return got
+    got = []                                         # no sign-in: the open door gives only whole records
     for page in (1, 2):
-        d, why = ghcore.reader().json("api", f"repos/{m.group(1)}/{m.group(2)}/pulls?state=all&per_page=100&page={page}")
+        d, why = gh.json("api", f"repos/{m.group(1)}/{m.group(2)}/pulls?state=all&per_page=100&page={page}")
         if d is None:
             raise SourceError(why[:140])
         got += d
