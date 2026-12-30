@@ -8,7 +8,8 @@ procedures:
   - id: change
     title: "Change the fan control and test it"
     steps:
-      - {id: C1, uses: github/start, systems: [linux, windows], next: C2}
+      - {id: C1, uses: github/start, systems: [linux, windows], next: C1b}
+      - {id: C1b, uses: github/design, systems: [linux, windows], next: C2}
       - {id: C2, does: "Build the program, the installer and the packages for this system.", say: {es: "Compila el programa, el instalador y los paquetes para este sistema.", it: "Compila il programma, l'installatore e i pacchetti per questo sistema.", pt: "Compile o programa, o instalador e os pacotes para este sistema.", ro: "Compilează programul, instalatorul și pachetele pentru acest sistem."}, run: "fieldkit emerge run gorilla-tpfancontrol",
          check: "fieldkit emerge status gorilla-tpfancontrol", systems: [linux, windows], next: C3, enforced_by: [gate:emerge-stages]}
       - {id: C3, does: "Prove the fans answer under load and the temperature stays under the limit.", say: {es: "Demuestra que los ventiladores responden con carga y que la temperatura queda bajo el límite.", it: "Dimostra che le ventole rispondono sotto carico e che la temperatura resta sotto il limite.", pt: "Prove que os ventiladores respondem sob carga e que a temperatura fica abaixo do limite.", ro: "Dovedește că ventilatoarele răspund sub sarcină și că temperatura rămâne sub limită."}, run: "fieldkit thermal prove",

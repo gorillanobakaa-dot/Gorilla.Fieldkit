@@ -57,7 +57,7 @@
   why: the reviewer passes a change that does what the list forbids
 - file: fieldkit/method/mistakes.py
   swap:
-  - '    return "; ".join(f"{x[''id'']}: {x[''why'']}" for x in dont_check(dont_load(f), root=root))'
+  - '    return "; ".join(f"{x[''id'']}: {x[''why'']}" for x in dont_check(dont_load(f), root=root) + design_check(f))'
   - '    return ""'
   why: the push gate says the bad rule before CI does (PR 2723, a whole red run for one line)
 - file: fieldkit/method/preflight.yaml
@@ -71,3 +71,18 @@
   - '    return (Path(root) / p).is_file()'
   why: a row that moved to done takes the rule's proof with it, and the merge train stops on the whole batch
   tests: [tests/test_dont.py::test_a_plan_row_named_as_proof_is_still_the_proof_after_the_row_is_done]
+- file: fieldkit/method/mistakes.py
+  swap:
+  - '    new = any(w in low for w in head.get("design_words") or [])'
+  - '    new = False'
+  why: a job that builds a new program starts from an empty page and repeats the causes already paid for
+- file: fieldkit/method/mistakes.py
+  swap:
+  - 'for _, q, i, r in design(path) if not r]'
+  - 'for _, q, i, r in design(path) if False]'
+  why: a design question points at a rule that is gone, and nobody can read what to do
+- file: fieldkit/cookbook/skeleton.py
+  swap:
+  - '"uses": "github/design"'
+  - '"uses": "github/privacy"'
+  why: a new project starts without the design list
