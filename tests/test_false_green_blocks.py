@@ -337,7 +337,7 @@ def test_every_repair_brief_of_the_keeper_is_a_job_of_its_own(tmp_path, monkeypa
     """2026-12-28 to 30: "Fix the red CI of PR 3135" finished on 24 December, and the red requests 4447, 4589, 4695 and
     4696 were refused as already done: the check knew a repair only by the word "repair". The titles come from the real
     brief makers, so a new wording of one of them fails here."""
-    from fieldkit.lifecycle import jobcard
+    from fieldkit.lifecycle import jobcard, keeper
     from fieldkit.method import throughput
     monkeypatch.setattr(tasks, "row_still_open", lambda plan, root=None: False)
     b = tmp_path / "b.md"
