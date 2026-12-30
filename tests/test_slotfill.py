@@ -1795,3 +1795,16 @@ def test_g19_548_a_refused_group_is_asked_again_row_by_row(env):
     keeper.tick(env, cfg, NOW)
     assert asked, "the case is there: a group brief was refused"
     assert [b.name for b, _ in env.started] == ["row-R1.md", "row-R2.md"], "the refused group is split; its rows start alone"
+
+
+def test_a_finished_plan_raises_no_idle_alarm_and_an_unread_one_still_does():
+    """2026-12-30 14:26 and 15:30: 0 rows open, and the keeper told Zero to fill the slots, once an hour."""
+    def quiet(states):
+        class P:
+            def plan_rows(self):
+                return [{"row": f"A{i}", "state": s, "what": "x"} for i, s in enumerate(states)]
+        return slotfill._quiet(P(), {}, {"led": {}, "now": NOW}, 3600)
+    assert quiet(["DONE", "PARKED"])
+    assert not quiet(["DONE", "TODO"])
+    assert not quiet(["DONE", "OWNER"]), "a row that waits for the owner is not finished"
+    assert not quiet([])
