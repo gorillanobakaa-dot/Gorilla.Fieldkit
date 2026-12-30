@@ -164,9 +164,33 @@ def test_a_red_batch_found_inside_run_drops_the_prepared_one(world):
     assert "the tested batch was red by the runner" in rows, rows     # not `"red" in r`: "prepared" has it too
 
 
-def test_g19_498_the_prepared_batch_is_built_again_when_more_turned_green(world):
-    """Built once, the next batch left out every change that turned green after it: those waited two rounds."""
+def test_g19_569_a_batch_in_tests_is_kept_when_a_change_of_another_turns_green(world):
+    """2026-12-30: 6 of 10 second batches were closed in their tests for one more green change and began again."""
     w, gh, repo = world, world["gh"], world["repo"]
+    n, b = _tested_batch(w)
+    first = batch.prepare_next(repo, gh, POL, push=w["push"])
+    w["pr"](5, "feat/e", card="e.txt")                      # green while both batches are in tests
+    assert batch.prepare_next(repo, gh, POL, push=w["push"]) == {"state": "already-prepared", "branch": first["branch"]}
+    assert gh.prs_[first["pr"]]["state"] == "OPEN", "its tests go on"
+    gh.merge(n, b["head"])
+    out = batch.run(repo, gh, pol=RUN, push=w["push"], waiter=lambda m: {"ok": True})
+    assert out["rounds"][0]["pr"] == first["pr"] and {3, 4} <= set(out["merged"]), out
+
+
+def test_g19_569_a_new_head_of_a_member_ends_the_batch_in_tests():
+    have = {"a_head": "A", "pr": 7, "members": [{"pr": 3, "head": "a"}], "tried": [[3, "a"]]}
+    a = {"headRefOid": "A"}
+    assert batch._prepared_holds(have, a, [{"pr": 3, "head": "a"}, {"pr": 9, "head": "c"}]), "9 goes into the next batch"
+    assert not batch._prepared_holds(have, a, [{"pr": 3, "head": "b"}]), "it tests an old version of 3"
+    assert not batch._prepared_holds(have, {"headRefOid": "B"}, []), "it stands on another batch"
+    assert not batch._prepared_holds(dict(have, pr=None), a, [{"pr": 9, "head": "c"}]), "not in tests yet: built again"
+
+
+def test_g19_498_the_prepared_batch_is_built_again_when_more_turned_green(world, monkeypatch):
+    """Built once, the next batch left out every change that turned green after it: those waited two rounds. This is the
+    batch that is not in tests yet (no draft pull request); one in tests is kept (the test above)."""
+    w, gh, repo = world, world["gh"], world["repo"]
+    monkeypatch.setattr(batch, "_open_prepared", lambda *a: 0)
     n, b = _tested_batch(w)
     assert sorted(batch.prepare_next(repo, gh, POL, push=w["push"])["members"]) == [3, 4]
     w["pr"](5, "feat/e", card="e.txt")                      # green while batch A is still tested

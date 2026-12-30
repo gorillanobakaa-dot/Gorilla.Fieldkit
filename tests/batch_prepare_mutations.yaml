@@ -41,8 +41,8 @@
   why: G19.495 the run keeps the preparer's lock and no next batch is prepared again
 - file: fieldkit/method/batch.py
   swap:
-  - '    return bool(have) and have.get("a_head") == a["headRefOid"] and not turned_green_since(have, take)'
-  - '    return bool(have) and have.get("a_head") == a["headRefOid"]'
+  - '    return not new'
+  - '    return True'
   why: G19.498 a prepared batch is built again when more pull requests turned green since
 - file: fieldkit/method/batch.py
   swap:
@@ -54,3 +54,13 @@
   - '    return "-next" + (str(n + 1) if n else "")'
   - '    return "-next"'
   why: G19.498 a batch built again within the minute gets a branch name of its own
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if have.get("pr"):'
+  - '    if False:'
+  why: G19.569 a batch in its tests is closed for every change that turns green and never finishes (2026-12-30, 6 of 10)
+- file: fieldkit/method/batch.py
+  swap:
+  - '        new = [x for x in new if x[0] in {m["pr"] for m in have["members"]}]'
+  - '        new = []'
+  why: G19.569 a batch goes on testing an old version of one of its members
