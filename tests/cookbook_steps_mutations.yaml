@@ -57,3 +57,6 @@
 - file: fieldkit/cookbook/cookbook_words.yaml
   swap: ['needs: "Lipsește --set {name}=', 'needs: "Lipsește --set {key}=']
   why: "the step to do now crashes for a person who reads another language"
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['    return cfg.get("rules") or load()["rules"]', '    return cfg.get("rules") or {}']
+  why: "a round hands a rule only its own block: the table must still be read, or every loop: step reads as not enforced"

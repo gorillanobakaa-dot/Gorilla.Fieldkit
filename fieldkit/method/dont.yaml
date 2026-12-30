@@ -3136,6 +3136,11 @@ rules:
     cost: "2026-12-29 15:20-18:20: 9 bundles, 57 changes, one bundle every 20 minutes (about 430 merges a day) with 34 working machines and 17 used; the owner's goal is 1,000 to 2,000 a day."
     do: "While bundle A is in tests, the prepared bundle B (built on A's branch) is opened at once as a DRAFT pull request (batch._open_prepared): tested beside A, never merged by itself. `run` marks it ready only after A merged and main is A's tree; A red closes it (drop_prepared) and its members are rebuilt. At most batch.BUNDLES_IN_TESTS (2) bundles: 2 x 17 machines = the working level 34 of `fieldkit gh limits`. Cookbook: a-red-batch-is-searched-one-round-after-the-other, step H3."
     proof: "tests/batch_two_bundles_mutations.yaml"
+  - id: loop.a-keeper-rule-is-tested-as-the-round-calls-it
+    dont: "Test a keeper rule by handing it the whole keeper.yaml: a round hands it only its own block, so a rule that reads cfg['rules'] sees an empty table."
+    cost: "2026-12-30: rule enforcement saw no rules: it reported loop:batch_join as not a rule, woke a paid job, and never reported a failed rule."
+    do: "In the test pass keeper.load()['rules'][NAME] to the rule. A rule that needs the whole table reads it with keeper.load() (keeper.cfg_rules)."
+    proof: "tests/test_cookbook_audit.py"
   - id: owner.say-the-cost-before-parking-or-obeying
     dont: "Park a finding, or follow an order, that slows the goal without saying its cost in numbers first."
     cost: "2026-12-29: the finding 'one bundle is tested at a time' was parked as an idea and nobody said it caps the merge door at about 430 merges a day against a goal of 1,000 to 2,000; the owner found out by asking (G19.551)."

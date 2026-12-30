@@ -3700,14 +3700,16 @@ def rule_enforcement(p, cfg, st, ctx):
     """G15.4: every tick, did each enforcement the keeper owns really happen? The cookbook audit must pass and no rule's
     last journal line may be a failure; each finding is said once by the wake rule (cookbook/watch.py). Reads only."""
     from ..cookbook import audit, watch
-    res = audit.audit(rules={k: v for k, v in cfg_rules(cfg).items()})
-    enabled = {k for k, v in cfg_rules(cfg).items() if not isinstance(v, dict) or v.get("enabled", True)}
+    rules = cfg_rules(cfg)
+    res = audit.audit(rules=rules)
+    enabled = {k for k, v in rules.items() if not isinstance(v, dict) or v.get("enabled", True)}
     ctx["wake"] += watch.findings(watch.tail(state_dir() / "keeper.jsonl"), res, enabled)
     return []
 
 
 def cfg_rules(cfg):
-    return cfg.get("rules") or {}
+    """The whole rule table. A round hands a rule only its own block (rc), so that one reads keeper.yaml."""
+    return cfg.get("rules") or load()["rules"]
 
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
