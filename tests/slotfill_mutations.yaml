@@ -146,3 +146,9 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ['word = waits_date(r, now) or said.get(r["row"])', 'word = said.get(r["row"]) or waits_date(r, now)']
   why: an old "blocked" note hides the release a row's own file names, and the idle alarm rings for nothing
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - 'return bool(rows) and all(r["state"] in FINISHED for r in rows)'
+  - 'return all(r["state"] in FINISHED for r in rows)'
+  why: a plan that could not be read would pass for a finished one and nobody would hear of it
+  tests: [tests/test_slotfill.py::test_a_finished_plan_raises_no_idle_alarm_and_an_unread_one_still_does]
