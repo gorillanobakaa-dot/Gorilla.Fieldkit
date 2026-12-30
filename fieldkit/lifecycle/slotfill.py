@@ -2788,6 +2788,16 @@ _ADMIT_FULL = re.compile(r"runs (\d+) job\(s\) at once")
 _ADMIT_FREE = re.compile(r"(\d+) of (\d+) running")
 
 
+NO_OPEN_ROW = "no open row in the plan"
+
+
+def none_can_start(st):
+    """-> True when the starter's last look found no open row. It asks each row, so a row that is built and waits for its
+    merge is not open there. Every alarm about a free place asks here: three of them counted the rows themselves, and on
+    2026-12-30 each one in turn woke the AI over a finished plan."""
+    return str((st or {}).get("slots_next") or "").startswith(NO_OPEN_ROW)
+
+
 def next_words(ok, why, ready, n_open):
     """-> the plain words for a free slot, kept by rule slot_fill in its state (the hook only reads them: it starts
     no program): what slot_fill starts next, or why it cannot (hot, capped, no open row). The reason is said whole, on
@@ -2796,7 +2806,7 @@ def next_words(ok, why, ready, n_open):
         whole = " ".join(str(why or "").split())
         return f"cannot start now: {whole}"
     if not n_open:
-        return "no open row in the plan: nothing to start"
+        return f"{NO_OPEN_ROW}: nothing to start"
     if ready:
         return f"slot_fill starts row {ready[0]['row']} next"
     return f"slot_fill cannot start a row: all {n_open} open row(s) wait (closed, refused, tries used or running)"

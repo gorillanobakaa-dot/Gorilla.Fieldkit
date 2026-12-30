@@ -78,7 +78,7 @@
   tests: [tests/test_g19_503_slot_look_round.py::test_the_plan_look_asks_each_question_once_and_drops_the_answers_after]
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - '    if str(st.get("slots_next") or "").startswith("no open row"):'
+  - '    if slotfill.none_can_start(st):'
   - '    if False:'
   why: the owner is told that work slows down when the last rows are built and wait for the merge
   tests: [tests/test_keeper_refill_rows.py::test_g19_526_no_alarm_when_every_open_row_waits_for_somebody_else]

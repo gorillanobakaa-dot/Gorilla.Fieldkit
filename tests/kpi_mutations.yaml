@@ -26,3 +26,9 @@
 - file: fieldkit/github/kpi.py
   swap: ['slotfill.startable_today(ports.plan_rows(), now)', 'slotfill.startable(ports.plan_rows())']
   why: G19.544 rows that wait for the release or a day are counted as waiting for a free job place, a false alarm
+- file: fieldkit/github/kpi.py
+  swap: ['    if slotfill.none_can_start(st):', '    if False:']
+  why: the last rows are built and wait for the merge, and the owner is told that a free job place is not used
+- file: fieldkit/github/kpi.py
+  swap: ['now, keeper.load_state())', 'now)']
+  why: the alarm never sees what the starter found and counts the rows itself again

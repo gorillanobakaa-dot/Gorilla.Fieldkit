@@ -78,6 +78,7 @@ design:
     - ["Do forty rounds in a test show that round 40 holds and writes no more than round 10?", loop.a-round-is-one-of-thousands]
     - ["Does a time limit end only the waiting, never the work?", loop.a-time-limit-ends-only-the-waiter]
     - ["Was every other caller searched for the same cause after a repair?", code.a-new-design-starts-from-the-list]
+    - ["Do all alarms about one thing ask one shared answer, instead of each counting it alone?", loop.a-finished-plan-is-not-an-idle-slot]
 rules:
   # first on purpose: a long list is cut when it is shown, and this one is for every new program
   - id: code.every-program-fits-the-old-laptop
@@ -2537,8 +2538,8 @@ rules:
   - id: loop.a-finished-plan-is-not-an-idle-slot
     dont: "Raise an alarm for a free job place without asking whether any row is open."
     cost: "2026-12-30: the plan had 0 rows left and the owner was told twice in 63 minutes that work was slowing down; each alarm woke the model."
-    do: "slotfill.plan_finished: rows were read and none is open = quiet. No row read at all still raises the alarm."
-    proof: "tests/test_slotfill.py"
+    do: "slotfill.plan_finished: rows were read and none is open = quiet. No row read at all still raises the alarm. Every alarm about a free place asks slotfill.none_can_start, the one answer of the starter; three alarms had each counted the rows themselves and rang one after the other."
+    proof: "tests/test_slotfill.py, tests/test_kpi.py"
   - id: message.a-load-is-said-in-megabytes-not-a-share-of-this-computer
     dont: "Say what Fieldkit costs as a per cent of the computer it happens to run on (11 % processor, 30 % memory of a 64 GB laptop)."
     cost: "2026-12-28: the owner read 11 % and 30 % in Task Manager and had to point out himself that this is far above what a 2011 laptop with 4 GB can carry; Fieldkit's own programs held 764 MB at rest, 19 % of that laptop, and no command said so."
