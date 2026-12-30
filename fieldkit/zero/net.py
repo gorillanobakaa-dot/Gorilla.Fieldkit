@@ -1040,6 +1040,14 @@ def _older_index():
     return idx
 
 
+def _keep_index(p, idx):
+    try:
+        _atomic(p, json.dumps(idx))
+        p.with_name("NET.ackindex.json").unlink(missing_ok=True)
+    except OSError:
+        pass                                              # the index is a cache: the next call builds it again
+
+
 def _ack_index():
     """What the log says about acks: {"off", "head", "acks": {ref: [from]}, "tries": {ref: n}, "who": [station],
     "wanting": [msg as _packed keeps it], "move": the newest seat change the other computer has not adopted}. Kept in
@@ -1065,11 +1073,7 @@ def _ack_index():
     _fold(idx, iter_entries(was))
     if idx["off"] == was and (p.exists() or not was):
         return idx
-    try:
-        _atomic(p, json.dumps(idx))
-        p.with_name("NET.ackindex.json").unlink(missing_ok=True)
-    except OSError:
-        pass                                              # the index is a cache: the next call builds it again
+    _keep_index(p, idx)
     return idx
 
 
