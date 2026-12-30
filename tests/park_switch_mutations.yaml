@@ -21,6 +21,6 @@
   why: accepting an idea adds a row while the switch is on
 - file: fieldkit/parkswitch.py
   swap:
-  - "    if not ids or not is_on(root):"
+  - '    if action != "a" or not ids or not is_on(root):'
   - "    if True:"
   why: with the switch on one idea stops an approve-all and the other items stay unapproved
