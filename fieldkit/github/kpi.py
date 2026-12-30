@@ -99,7 +99,7 @@ def read_pending(gh, repos):
 def read_batches(repo):
     """-> batches the merge train built that no merge followed: work that waits although GitHub may show no job for it."""
     from ..method import batch
-    rows = batch.read_journal(repo)
+    rows = batch.read_journal(repo, kinds=("built", "merged"))
     after = max((i for i, r in enumerate(rows) if r.get("kind") == "merged"), default=-1)
     return sum(1 for r in rows[after + 1:] if r.get("kind") == "built")
 

@@ -174,7 +174,7 @@ def test_the_budget_line_counts_batches_built_since_the_last_merge(monkeypatch):
     from fieldkit.github import kpi
     from fieldkit.method import batch
     rows = [{"kind": "built"}, {"kind": "merged"}, {"kind": "built"}, {"kind": "gate-refused"}, {"kind": "built"}]
-    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0: rows)
+    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0, kinds=(): rows)
     assert kpi.read_batches(".") == 2
 
 

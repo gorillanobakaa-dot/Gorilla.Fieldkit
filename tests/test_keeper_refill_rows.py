@@ -162,6 +162,27 @@ def test_g19_231_the_alarm_never_promises_a_start_when_no_row_can_start(tmp_path
     assert wake[0]["key"] == "slots-empty"
 
 
+def test_g19_526_no_alarm_when_every_open_row_waits_for_somebody_else(tmp_path, monkeypatch):
+    from fieldkit.lifecycle import slotfill
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
+    monkeypatch.setattr(slotfill, "startable", lambda rows: rows)
+    pool = _Pool()
+    pool.plan_rows = lambda: [{"row": "G1"}, {"row": "G2"}]
+
+    def look(counts, said="slot_fill cannot start a row: all 2 open row(s) wait", red=False):
+        monkeypatch.setattr(slotfill, "idle_reasons", lambda p, st, ctx: st.update(idle_counts=counts) or "words")
+        now = 1_800_000_000.0
+        ctx = {"led": {}, "now": now, "wake": [], "ci": lambda sha: ("red" if red else "green", ""),
+               "prs": [{"headRefName": "fix/x", "headRefOid": "s1"}]}
+        keeper.slots_alarm(pool, {}, {"slots_empty_since": now - 3600, "slots_next": said}, ctx)
+        return keeper.slots_alarm_text()
+    outside = {slotfill.OUTSIDE_DOORS[0]: 2}
+    assert "SLOTS EMPTY" in look({slotfill.OUTSIDE_DOORS[0]: 1, "closed: plan_flip": 1}), "one row could be freed: said"
+    assert look(outside) == "", "nothing here can start: no alarm, and the old one is gone"
+    assert "SLOTS EMPTY" in look(outside, red=True), "a red change is work"
+    assert "SLOTS EMPTY" in look(outside, said="slot_fill starts row G1 next"), "a row that starts is work"
+
+
 def test_g19_244_every_alarm_line_agrees_with_the_starter(tmp_path, monkeypatch):
     for said in ("cannot start now: too hot", "no open row in the plan: nothing to start"):
         text, _wake = _alarm(tmp_path, monkeypatch, since=3600, newest_start=900, said=said)

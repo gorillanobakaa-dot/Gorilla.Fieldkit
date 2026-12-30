@@ -81,6 +81,7 @@
   also: true
   tests:
     - tests/test_asking.py
+    - tests/test_batch_journal_kinds.py   # no module reads the whole merge journal (G19.521)
     - tests/test_asking_first_screen.py
     - tests/test_changed_command_sweep.py   # the short names that run a changed file, and only those (G19.173)
     - tests/test_cmdtree.py
