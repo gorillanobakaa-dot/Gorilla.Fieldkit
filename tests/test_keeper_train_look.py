@@ -1,7 +1,7 @@
 """A resting keeper still starts the merge train. 2026-12-26: a round of 309 CPU-seconds rested 43 minutes; nothing else
 started a batch and nothing merged for 51 minutes with 10 pull requests queued."""
 from fieldkit.hog import registry
-from fieldkit.lifecycle import keeper
+from fieldkit.lifecycle import keeper, quietlook
 
 
 class Port:
@@ -36,7 +36,7 @@ def test_a_resting_keeper_starts_the_batch_and_only_once(monkeypatch, capsys, tm
     monkeypatch.setattr(registry, "count_children", lambda: True)
     assert keeper.main(["tick", "--scheduled"]) == 0
     assert port.started == 1, capsys.readouterr().out
-    assert noted == [keeper.MAIN_LOOK, keeper.TRAIN_LOOK, keeper.FLIP_LOOK, keeper.RED_LOOK, keeper.SLOT_LOOK], "each billed under its own name: the round's rest does not grow"
+    assert noted == [keeper.MAIN_LOOK, quietlook.NAME, keeper.TRAIN_LOOK, keeper.FLIP_LOOK, keeper.RED_LOOK, keeper.SLOT_LOOK], "each billed under its own name: the round's rest does not grow"
     assert keeper.main(["tick", "--scheduled"]) == 0
     assert port.started == 1, "the same set is not started again within the pause"
 
@@ -45,11 +45,12 @@ def test_a_resting_train_look_asks_nothing(monkeypatch):
     monkeypatch.setattr(registry, "rest_left", lambda name, *a, **k: 30)
     monkeypatch.setattr(registry, "note_loop", lambda *a, **k: None)
     monkeypatch.setattr(registry, "count_children", lambda: True)
-    monkeypatch.setattr(keeper, "train_look", lambda: (_ for _ in ()).throw(AssertionError("asked while resting")))
-    monkeypatch.setattr(keeper, "slot_look", lambda: [])       # G19.545: the free-place look alone never rests
+    monkeypatch.setattr(keeper, "Ports", lambda: None)
+    monkeypatch.setattr(keeper, "train_look", lambda *a: (_ for _ in ()).throw(AssertionError("asked while resting")))
+    monkeypatch.setattr(keeper, "slot_look", lambda *a: [])       # G19.545: the free-place look alone never rests
     monkeypatch.setattr(keeper, "main_look", lambda: (_ for _ in ()).throw(AssertionError("asked while resting")))
-    monkeypatch.setattr(keeper, "flip_look", lambda: (_ for _ in ()).throw(AssertionError("asked while resting")))
-    monkeypatch.setattr(keeper, "red_look", lambda: (_ for _ in ()).throw(AssertionError("asked while resting")))
+    monkeypatch.setattr(keeper, "flip_look", lambda *a: (_ for _ in ()).throw(AssertionError("asked while resting")))
+    monkeypatch.setattr(keeper, "red_look", lambda *a: (_ for _ in ()).throw(AssertionError("asked while resting")))
     assert keeper.main(["tick", "--scheduled"]) == 0
 
 
@@ -256,10 +257,11 @@ def test_g19_545_the_free_place_look_runs_while_every_loop_rests(monkeypatch):
     monkeypatch.setattr(registry, "note_loop", lambda name, *a, part=False: noted.append(name))
     monkeypatch.setattr(registry, "count_children", lambda: True)
     monkeypatch.setattr(keeper, "tick", lambda **k: (_ for _ in ()).throw(AssertionError("a resting keeper ran a round")))
+    monkeypatch.setattr(keeper, "Ports", lambda: None)
     for other in ("main_look", "train_look", "flip_look", "red_look"):
-        monkeypatch.setattr(keeper, other, lambda: (_ for _ in ()).throw(AssertionError("asked while resting")))
-    monkeypatch.setattr(keeper, "slot_look", lambda: asked.append(1) or [])
+        monkeypatch.setattr(keeper, other, lambda *a: (_ for _ in ()).throw(AssertionError("asked while resting")))
+    monkeypatch.setattr(keeper, "slot_look", lambda *a: asked.append(1) or [])
     assert keeper.main(["tick", "--scheduled"]) == 0
     assert keeper.main(["tick", "--scheduled"]) == 0
     assert asked == [1, 1], "the look for free places ran at both passes"
-    assert noted == [keeper.SLOT_LOOK, keeper.SLOT_LOOK], "its cost is still written down under its own name"
+    assert noted == [quietlook.NAME, keeper.SLOT_LOOK] * 2, "its cost is still written down under its own name"
