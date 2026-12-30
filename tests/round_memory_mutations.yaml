@@ -24,3 +24,9 @@
 - file: fieldkit/roadmap/core.py
   swap: ['                if len(head) >= 3 and head[1] == b"blob":', '                if True:']
   why: a file git does not have breaks the reading of all others
+- file: fieldkit/roadmap/core.py
+  swap: ['for k, r in planrows.private_rows(repo).items() if k not in rows}', 'for k, r in planrows.load(repo).items() if r["private"] and k not in rows}']
+  why: every public row is read a second time to find the private ones
+- file: fieldkit/planrows.py
+  swap: ['    return _rows(f for f in found if f[2] and f[1] not in public)', '    return _rows(f for f in found if f[2])']
+  why: a private copy wins over the public row of the same id

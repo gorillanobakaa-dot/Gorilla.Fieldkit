@@ -100,7 +100,7 @@ kind = planrows.kind
 
 def private_states(root=None):
     """-> {id: state} of the rows that live only on this computer (they are not in git history)."""
-    return {i: r["state"] for i, r in planrows.load(root).items() if r.get("private")}
+    return {i: r["state"] for i, r in planrows.private_rows(root).items()}
 
 
 def alias_ids(root=None):

@@ -190,7 +190,7 @@ def rows_at(repo, ref="origin/main"):
         blobs = _git_blobs(repo, ref, [*names, *others], lambda n, text: text if n in others else _row_head(text))
         rows = {Path(n).stem: blobs[n] for n in names if blobs.get(n)}
         if rows:
-            mine = {k: r for k, r in planrows.load(repo).items() if r["private"] and k not in rows}
+            mine = {k: r for k, r in planrows.private_rows(repo).items() if k not in rows}
             return {k: r["state"] for k, r in masterplan.merged(planclose.open_tables(blobs), {**mine, **rows}).items()}, ref
     except (SourceError, OSError, subprocess.TimeoutExpired, ValueError):
         pass
