@@ -214,6 +214,27 @@ def commit_of(tree, ref="HEAD"):
     return sha if sha and _SHA.fullmatch(sha) else None
 
 
+def origin_of(tree):
+    """-> the GitHub address of `origin` as git's own settings file has it, None: ask git (another host or a short name,
+    more than one address, a file that includes others or rewrites addresses)."""
+    cd = _place(tree)[1]
+    try:
+        text = (cd / "config").read_text(encoding="utf-8") if cd else ""
+    except (OSError, UnicodeDecodeError):
+        return None
+    if re.search(r"(?im)^\s*\[include|insteadof", text):
+        return None
+    part = re.findall(r'(?m)^\[remote "origin"\]\s*$([^\[]*)', text)
+    urls = re.findall(r"(?m)^\s*url\s*=\s*(\S+)\s*$", part[0]) if len(part) == 1 else []
+    return urls[0] if len(urls) == 1 and "github.com" in urls[0] and not set(urls[0]) & set('"\\;#') else None
+
+
+def level_at(tree, ref):
+    """True when HEAD and the full name `ref` stand on one commit, read from files: nothing to count between them."""
+    here = commit_of(tree)
+    return bool(here) and here == commit_of(tree, ref)
+
+
 def sha_of(tree, ref="HEAD"):
     """-> the commit `ref` stands on now: from git's files, else git is asked."""
     return commit_of(tree, ref) or _git(tree, "rev-parse", ref)[1]
@@ -353,7 +374,7 @@ def inspect(tree, fetch=False):
         row.update(verdict="ERROR", why=f"cannot read HEAD or origin/{BRANCH}: {err or 'no origin/' + BRANCH}"[:200])
         return row
     row.update(head=head, main=main)
-    _, cnt, _ = _git(tree, "rev-list", "--left-right", "--count", f"HEAD...origin/{BRANCH}")
+    cnt = "0 0" if head == main else _git(tree, "rev-list", "--left-right", "--count", f"HEAD...origin/{BRANCH}")[1]
     ahead, behind = (int(x) for x in cnt.split())
     row.update(ahead=ahead, behind=behind, ff=ahead == 0,
                dirty=bool(_git(tree, "status", "--porcelain", "--untracked-files=no")[1]))

@@ -100,9 +100,14 @@ def _prs_by_fields(gh, owner, name):
     return got
 
 
+def _origin(repo):
+    from fieldkit.core import installed
+    return installed.origin_of(repo) or _run(["git", "remote", "get-url", "origin"], repo, 10).strip()
+
+
 def _prs_by_api(repo):
     """The list through Fieldkit's cached read-only GitHub reader; it also works where `gh` is not logged in."""
-    url = _run(["git", "remote", "get-url", "origin"], repo, 10).strip()
+    url = _origin(repo)
     m = re.search(r"github\.com[:/]+([^/]+)/([^/]+?)(?:\.git)?$", url)
     if not m:
         raise SourceError("origin is not a GitHub address")
@@ -125,7 +130,8 @@ def _prs_by_api(repo):
 
 def src_github(cfg, repo):
     try:
-        if "origin" not in _run(["git", "remote"], repo, 10).split():
+        from fieldkit.core import installed
+        if not installed.origin_of(repo) and "origin" not in _run(["git", "remote"], repo, 10).split():
             return None, "no_gh"
     except SourceError:
         return None, "no_gh"                         # not a git repository
@@ -297,7 +303,7 @@ def pr_read(repo, numbers, facts=None):
         except (SourceError, OSError, subprocess.TimeoutExpired, ValueError):
             try:                                     # `gh` not logged in: the cached read-only reader, the same one the page uses
                 from fieldkit.github import ghcore
-                o = re.search(r"github\.com[:/]+([^/]+)/([^/]+?)(?:\.git)?$", _run(["git", "remote", "get-url", "origin"], repo, 10).strip())
+                o = re.search(r"github\.com[:/]+([^/]+)/([^/]+?)(?:\.git)?$", _origin(repo))
                 d, _ = ghcore.reader().json("api", f"repos/{o.group(1)}/{o.group(2)}/pulls/{n}")
                 if d:
                     got[n] = "MERGED" if d.get("merged_at") else str(d.get("state") or "").upper()
@@ -508,7 +514,12 @@ def _ask(name, c, repo):
 
 
 def _sha(repo, what):
-    """The object id git gives, '' when there is none. A git that does not answer raises: that is not "none"."""
+    """The object id git gives, '' when there is none. A git that does not answer raises: that is not "none". Where main
+    stands is read from git's files, no program."""
+    from fieldkit.core import installed
+    known = installed.commit_of(repo, "refs/remotes/origin/main") if what == "origin/main" else None
+    if known:
+        return known
     try:
         return _run(["git", "rev-parse", "--verify", "--quiet", what], repo, 10).strip()
     except SourceError:

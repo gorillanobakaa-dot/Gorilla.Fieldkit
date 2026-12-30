@@ -1154,9 +1154,13 @@ class Ports(HookPorts):
                        stdin=subprocess.DEVNULL, timeout=300)
 
     def main_at(self):
-        """-> the commit origin/main is on, "" when git does not say."""
+        """-> the commit origin/main is on, "" when git does not say. Read from git's files; git is asked when they do not say."""
+        from ..core import installed
         from . import worktrees
         self.fetch_main()
+        known = installed.commit_of(self.repo, "refs/remotes/origin/main")
+        if known:
+            return known
         rc, out = worktrees._git(self.repo, "rev-parse", "origin/main")
         return out.strip() if rc == 0 else ""
 

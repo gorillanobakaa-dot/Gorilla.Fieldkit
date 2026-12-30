@@ -4,8 +4,9 @@ import subprocess
 
 import pytest
 
+from fieldkit import proc
 from fieldkit.core import installed, sync
-from fieldkit.lifecycle import aarwake, keeper, slotfill
+from fieldkit.lifecycle import aarwake, keeper, slotfill, worktrees
 from fieldkit.method import mainred
 from fieldkit.roadmap import core as roadmap
 
@@ -35,8 +36,9 @@ def no_git(monkeypatch):
     def refuse(cmd, **k):
         tried.append(list(map(str, cmd)))
         raise OSError("no program may start here")
-    for m in (installed, sync, roadmap):
-        monkeypatch.setattr(m.fkproc, "run", refuse)
+    monkeypatch.setattr(proc, "run", refuse)
+    monkeypatch.setattr(proc, "Popen", refuse)
+    monkeypatch.setattr(worktrees, "_git", lambda repo, *a, **k: (tried.append(list(a)), (1, ""))[1])
     return tried
 
 
@@ -71,8 +73,8 @@ def test_another_host_and_no_origin_are_left_to_git(repo):
 
 def test_a_level_checkout_counts_nothing_and_a_moved_one_is_counted(repo, monkeypatch):
     git(repo, "checkout", "-q", "--detach")
-    asked, real = [], sync._git
-    monkeypatch.setattr(sync, "_git", lambda r, *a, **k: (asked.append(a[0]), real(r, *a, **k))[1])
+    asked, real = [], proc.run
+    monkeypatch.setattr(proc, "run", lambda cmd, **k: (asked.append(cmd[3]), real(cmd, **k))[1])
     row = sync.state(repo, fetch=False)
     assert (row["verdict"], row["ahead"], row["behind"], row["upstream"]) == ("IN-SYNC", 0, 0, "origin/main")
     assert asked == ["status"], "a level checkout is asked only for its changed files"
@@ -88,8 +90,8 @@ def test_a_text_of_main_starts_one_program(repo, monkeypatch):
     (repo / "a.md").write_text("on main")
     git(repo, "add", "."), git(repo, "commit", "-qm", "a"), git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
     (repo / "a.md").write_text("changed here")
-    asked, real = [], installed.fkproc.run
-    monkeypatch.setattr(installed.fkproc, "run", lambda cmd, **k: (asked.append(cmd[3]), real(cmd, **k))[1])
+    asked, real = [], proc.run
+    monkeypatch.setattr(proc, "run", lambda cmd, **k: (asked.append(cmd[3]), real(cmd, **k))[1])
     assert slotfill._git_main_text(repo, repo / "a.md") == "on main" and asked == ["show"]
 
 

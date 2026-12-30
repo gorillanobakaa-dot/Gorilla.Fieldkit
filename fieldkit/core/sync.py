@@ -238,15 +238,30 @@ def _upstream_read(repo):
 def _upstream(repo, row):
     """-> the upstream name, or "" with the row's verdict set: NO-UPSTREAM (git answered: none configured) or UNKNOWN
     (git failed another way: never read as "nothing to sync"). The detached primary checkout follows origin/main."""
-    up, unread = _upstream_read(repo)
+    up, unread = ("", "") if row["branch"] == "HEAD" else _upstream_read(repo)      # a detached HEAD has none: git is not asked
     if unread:
         row["verdict"], row["why"] = "UNKNOWN", f"could not read the upstream: {unread}"
         return ""
-    if not up and row["branch"] == "HEAD" and primary(repo) and _git(repo, "rev-parse", "--verify", "-q", MAIN, check=False):
+    if not up and row["branch"] == "HEAD" and primary(repo) and _known(repo, MAIN):
         up, row["detached"] = MAIN, True
     if not up:
         row["verdict"], row["why"] = "NO-UPSTREAM", f"{row['branch']} tracks no remote branch"
     return up
+
+
+def _known(repo, name):
+    """Does the remote branch `name` exist here? From git's files, else git is asked."""
+    from .installed import commit_of
+    return bool(commit_of(repo, f"refs/remotes/{name}") or _git(repo, "rev-parse", "--verify", "-q", name, check=False))
+
+
+def _apart(repo, up):
+    """-> (commits HEAD has and `up` lacks, commits it misses). Both on one commit: nothing to count, no program."""
+    from .installed import level_at
+    if level_at(repo, f"refs/remotes/{up}"):
+        return 0, 0
+    ahead, behind = _git(repo, "rev-list", "--left-right", "--count", f"HEAD...{up}").split()
+    return int(ahead), int(behind)
 
 
 def _branch(repo):
@@ -272,7 +287,7 @@ def state(repo, fetch=True):
     if not up:
         return row
     row["upstream"] = up
-    ahead, behind = (int(x) for x in _git(repo, "rev-list", "--left-right", "--count", f"HEAD...{up}").split())
+    ahead, behind = _apart(repo, up)
     porc = _git(repo, "status", "--porcelain", "--untracked-files=no")
     row.update(ahead=ahead, behind=behind, dirty=bool(porc), upstream_sha=_sha(repo, up, f"refs/remotes/{up}"),
                dirty_files=[ln.split(None, 1)[1].strip().strip('"') for ln in porc.splitlines() if len(ln.split(None, 1)) == 2])
@@ -447,7 +462,7 @@ def apply(row, ci=None):
     later = dict(os.environ, FIELDKIT_COMPILE_LATER="1", FIELDKIT_GENERATE_LATER="1")
     if row.get("detached"):
         # asked again now: a branch checked out or a commit made since state() read it stays untouched
-        if _git(row["repo"], "rev-parse", "--abbrev-ref", "HEAD") != "HEAD" or int(
+        if _branch(row["repo"]) != "HEAD" or int(
                 _git(row["repo"], "rev-list", "--count", f"{target}..HEAD")):
             row["why"] += "; refused: the checkout changed while CI was read"
             return row
@@ -458,7 +473,7 @@ def apply(row, ci=None):
     pip_ok, pip = reinstall(row["repo"], old, target)
     from ..pycache.core import warm_background
     warm_background(row["repo"])               # P9: new sources after a pull: compile them now, not in the next hook
-    left = int(_git(row["repo"], "rev-list", "--count", f"HEAD..{row['upstream']}"))
+    left = _apart(row["repo"], row["upstream"])[1]
     took = row["behind"] - left
     if not left:
         row.update(verdict="TAKEN", ok=True, behind=0, why=f"fast-forwarded {took} commit(s); {ev}")
