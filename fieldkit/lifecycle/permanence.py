@@ -46,9 +46,9 @@ STALE_HOURS = 2.0
 MAIN_NAMES = ("main", "master")
 
 
-def _git(root, *args, timeout=30):
+def _git(root, *args):
     """-> stdout of a git command in root, or None when it failed."""
-    return _run_git(root, args, timeout)
+    return _run_git(root, args)
 
 
 def _status(root):
