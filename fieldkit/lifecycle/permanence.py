@@ -54,23 +54,13 @@ def _git(root, *args, timeout=30):
 def _status(root):
     """-> {branch, head, up, ahead, files}: all a scan always needs, from ONE git program. It was six side by side, at
     the end of every turn and for every work folder (2026-12-30). up is None without an upstream that exists."""
-    got = {"branch": "", "head": "", "up": None, "ahead": 0, "files": []}
-    upstream = ""
-    for ln in (_git(root, "status", "--porcelain=v2", "--branch", "--ahead-behind", "-uall", "--no-renames") or "").splitlines():
-        kind, _, rest = ln.partition(" ")
-        if kind == "#":
-            name, _, value = rest.partition(" ")
-            if name == "branch.oid":
-                got["head"] = "" if value == "(initial)" else value
-            elif name == "branch.head":
-                got["branch"] = value if got["head"] and value != "(detached)" else ""
-            elif name == "branch.upstream":
-                upstream = value
-            elif name == "branch.ab":                     # said only when the upstream is still there
-                got["up"], got["ahead"] = upstream, int(value.split()[0])
-        elif kind in _BEFORE_PATH:
-            got["files"].append(rest.split(" ", _BEFORE_PATH[kind])[-1])
-    return got
+    lines = (_git(root, "status", "--porcelain=v2", "--branch", "--ahead-behind", "-uall", "--no-renames") or "").splitlines()
+    said = dict(ln[2:].split(" ", 1) for ln in lines if ln.startswith("# ") and " " in ln[2:])
+    head, branch = said.get("branch.oid", "").replace("(initial)", ""), said.get("branch.head", "")
+    counts = said.get("branch.ab")                        # said only when the upstream is still there
+    return {"branch": branch if head and branch != "(detached)" else "", "head": head,
+            "up": said.get("branch.upstream") if counts else None, "ahead": int(counts.split()[0]) if counts else 0,
+            "files": [ln[2:].split(" ", _BEFORE_PATH[ln[0]])[-1] for ln in lines if ln[:1] in _BEFORE_PATH]}
 
 
 _BEFORE_PATH = {"1": 7, "u": 9, "?": 0}                   # how many words git writes between the kind and the path
@@ -152,6 +142,15 @@ def _branches(repo):
     inside = set(merged.splitlines())
     rows = (line.split(" ", 1) for line in every.splitlines() if " " in line)
     return {name: (int(ct), name in inside) for ct, name in rows if ct.isdigit()}
+
+
+def _known(trees):
+    """-> {repository: what it says of every branch and of every commit a folder of it stands on}, asked once each."""
+    by = {}
+    for wt in trees:
+        by.setdefault(_common(wt), []).append(wt)
+    return {shared: {**_branches(at[0]), **_commits(at[0], sorted(h for h in set(map(_head, at)) if _COMMIT.fullmatch(h)))}
+            for shared, at in by.items()}
 
 
 def _should_skip_keeper(wt, now, open_branches, known=None):
@@ -409,12 +408,9 @@ def scan(repos=None, session=None, now=None, gh=None, alive=None, parked=None, g
     if gh_fn is None and session is None and open_branches is not None:
         gh_fn = lambda r, b: ([{"number": 0, "state": "OPEN", "url": ""}] if b in open_branches else [])
     found, seen = [], set()
-    checked, skipped, known = 0, 0, {}
+    checked, skipped = 0, 0
     trees = list(_candidates(repo_list, roots_scope))
-    for wt in trees if keeper and session is None else ():
-        known.setdefault(_common(wt), []).append(wt)
-    known = {shared: {**_branches(at[0]), **_commits(at[0], sorted({h for h in map(_head, at) if _COMMIT.fullmatch(h)}))}
-             for shared, at in known.items()}
+    known = _known(trees if keeper and session is None else ())
     for wt in trees:
         key = str(wt.resolve())
         if key in seen:
