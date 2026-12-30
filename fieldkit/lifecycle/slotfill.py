@@ -1815,6 +1815,15 @@ def _answered(p, led, r, rows, ended, now=0):
     return mine.get("answered_mark") == mark and now - mine.get("answered_at", now) < AGAIN_AFTER_TRIES_S
 
 
+def _due(ready, waits, now):
+    """-> the rows of `ready` whose own file names no later day and no release; the reason of the others goes into
+    `waits`. 2026-12-30: the status line said "starts row G19.132 next" at every pass while that row waits for
+    31 December; only the last look before the start knew it, so the alarm for empty places rang for nothing."""
+    late = {r["row"]: why for r in ready if (why := waits_date(r, now))}
+    waits.update(late)
+    return [r for r in ready if r["row"] not in late]
+
+
 def _gaps_still_there(p, ready, waits):
     """-> `ready` without the gap rows whose gap is gone. The look is a program and costs a second, a job costs money.
     2026-12-24: a gap repaired at 12:57 was looked at once a day, so its row stayed open and six paid jobs, one every
@@ -1909,7 +1918,7 @@ def rule_slot_fill(p, cfg, st, ctx):
         # Only when something changed since the row's last try (main, its text): the old loop gave G14.101 its tries back
         # 22 times (93 jobs, 2026-12-14..20) and nothing had changed in between.
         ready += _fresh_looks(p, ctx, exhausted, rows, waits, max(1, n_free) * per_job)
-    ready = _gaps_still_there(p, ready, waits)
+    ready = _gaps_still_there(p, _due(ready, waits, ctx["now"]), waits)
     _note_held(st, ready)
     st["slots_next"] = next_words(True, "", ready, len(open_rows_now))   # G12.3: the hook shows it every turn
     if ready and n_free > 1:                         # owner 2026-12-14: few rows are split over every free slot,
