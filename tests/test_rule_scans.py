@@ -159,3 +159,23 @@ def test_the_device_scan_sees_a_planted_row(tmp_path):
     (tmp_path / "A1.md").write_text("---\nstate: OPEN (waits for the old laptop)\nplan: A\n---\n# A1\n", encoding="utf-8")
     (tmp_path / "A2.md").write_text("---\nstate: OPEN (waits for the release)\nplan: A\n---\nan old laptop\n", encoding="utf-8")
     assert rows_waiting_for_a_device(tmp_path) == ["A1.md"]
+
+
+# Rule ci.a-stand-in-takes-what-the-real-one-takes (row G19.544): the folder of the shared state is asked with and
+# without a root; a stand-in that takes neither breaks the day a caller passes one, and only in the run of every test.
+BARE_ROOT = re.compile(r"""\bstate_root["'],\s*lambda\s*:""")
+
+
+def bare_root_stand_ins(folder):
+    return [f"{p.name}:{n}" for p in sorted(Path(folder).rglob("*.py"))
+            for n, ln in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1) if BARE_ROOT.search(ln)]
+
+
+def test_every_stand_in_for_the_state_folder_takes_a_root():
+    assert bare_root_stand_ins(HERE) == []
+
+
+def test_the_stand_in_scan_sees_a_planted_one(tmp_path):
+    line = 'monkeypatch.setattr(settings, "state_root", ' + "lambda{}: tmp_path)\n"
+    (tmp_path / "bad.py").write_text(line.format(" root=None") + line.format(""), encoding="utf-8")
+    assert bare_root_stand_ins(tmp_path) == ["bad.py:2"]

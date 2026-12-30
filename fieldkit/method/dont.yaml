@@ -1418,8 +1418,8 @@ rules:
   - id: session.after-a-merge-look-for-tests-that-vanished
     dont: "Trust a merge that ended without a conflict."
     cost: "2026-12-24: joining main into a branch dropped a test another job had added to the same file the hour before. No conflict was shown and nothing was red: a missing test never fails."
-    do: "After every merge of main into a branch, read the lines the branch now REMOVES from main (`git diff origin/main -- tests`). Each removed `def test_` must be one you meant to remove."
-    proof: "open: no gate compares the test names of the merge with those of main"
+    do: "The push check lost-tests names each test a merge dropped (`fieldkit ship preflight`). Put it back, or say why in a commit line `Weakens-tests: WHY`."
+    proof: "tests/lost_tests_mutations.yaml"
   - id: tool.a-shipped-program-is-tied-to-its-source
     dont: "Edit the source of a program whose built copies are shipped only to please a lint."
     cost: "2026-12-24: a lint table in Cargo.toml changed the fingerprint of the search program; its shipped copies no longer matched, and four new builds would have been needed for the same program."
@@ -3296,3 +3296,8 @@ rules:
     cost: "2026-12-30: `fieldkit peers link setup --first --usb` packed the branch feat/agent-link, merged and deleted in October; no stick could be written for two months and every test stayed green, because the test made the branch itself."
     do: "Pack HEAD of the checkout the running copy came from (rulesroot.rules_root), and let the test start the finished kit on a computer with and one without Fieldkit."
     proof: "tests/test_peers_link_setup.py"
+  - id: ci.a-stand-in-takes-what-the-real-one-takes
+    dont: "Replace a function in a test with a stand-in that takes fewer arguments than the real one."
+    cost: "2026-12-30: the park switch asked the shared state folder with a root; a stand-in in tests/test_wakes_named.py took none. The change was green, its bundle was green, and only the run of every test turned main red two hours later. Eight tests had the same stand-in."
+    do: "Give the stand-in the arguments of the real one (`lambda root=None: tmp_path`). A changed call is searched in every test's stand-in, not only in the tests of the changed file."
+    proof: "tests/test_rule_scans.py"

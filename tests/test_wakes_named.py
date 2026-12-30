@@ -124,7 +124,7 @@ def test_a_row_closed_on_an_unchecked_proof_gets_a_recheck_row_not_only_a_note(t
     """G19.253 step 4: a job (the re-check row) ends the wait; the note to Zero is extra."""
     from fieldkit.core import settings
     from fieldkit.lifecycle import slotfill
-    monkeypatch.setattr(settings, "state_root", lambda: tmp_path)
+    monkeypatch.setattr(settings, "state_root", lambda root=None: tmp_path)
     sent = []
     class P:
         wake_zero = staticmethod(sent.append)

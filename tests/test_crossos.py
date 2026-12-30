@@ -125,7 +125,7 @@ def test_offload_reports_the_signed_result(monkeypatch, tmp_path, status, code):
     from fieldkit.emerge import runner
     from fieldkit.core import settings
     monkeypatch.setattr(runner, "offload_target", _target())
-    monkeypatch.setattr(settings, "state_root", lambda: tmp_path)
+    monkeypatch.setattr(settings, "state_root", lambda root=None: tmp_path)
     said = []
     rc = crossos.offload(["build-harness", "capture"], "windows", say=said.append,
                          sender=lambda *a, **k: ("J1", "sent", {"digest": "d"}), waiter=lambda j, s: None,
@@ -145,6 +145,6 @@ def test_offload_with_no_signed_result_is_not_a_pass(monkeypatch, tmp_path):
     from fieldkit.emerge import runner
     from fieldkit.core import settings
     monkeypatch.setattr(runner, "offload_target", _target())
-    monkeypatch.setattr(settings, "state_root", lambda: tmp_path)
+    monkeypatch.setattr(settings, "state_root", lambda root=None: tmp_path)
     assert crossos.offload(["x"], "windows", say=lambda s: None, sender=lambda *a, **k: ("J", "sent", {}),
                            waiter=lambda j, s: None, result=lambda j, p, d: None) == 3
