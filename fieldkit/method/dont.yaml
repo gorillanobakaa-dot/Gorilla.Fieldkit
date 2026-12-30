@@ -102,6 +102,11 @@ rules:
     cost: "1,186 of 1,897 refusals in 7 days (2026-12-22) were an allowed push refused for the shape of its line; each one costs a model turn and teaches rewording."
     do: "Cut the text that cannot run (quoted notes, bodies written to a file, patterns), then ask the same question about the statement that runs. When the shell could read the quotes another way, keep the door shut."
     proof: tests/test_autopilot_hardlines.py
+  - id: gate.a-proof-row-is-not-dropped-quietly
+    dont: "Take a proof row about another cause out of a list while the code it guards still stands."
+    cost: "2026-12-30 18:12: a repair job for one memory change dropped three rows about other causes from the same list; the tests, the proofs and every push check were green, and only a person's look at the change found it."
+    do: "losttests.lost_rows names each row that went while its text still stands in its file exactly once; a row that moved, was reworded or lost its text passes, and a meant one needs the commit line `Weakens-tests: WHY`. Read a repair job's change also for what it takes out."
+    proof: "tests/lost_tests_mutations.yaml"
   - id: guard.a-verb-is-a-word-of-its-own
     dont: "Find a git verb with `git ... \\bclean\\b`: the branch name ci/clean-machine-checks read as `git clean`, and fix/rebase-note as a rebase."
     cost: "2026-12-25: a job was refused its own branch name twice, stayed on no branch, could not push and ended failed; its work folder was gone with one commit that stood on no branch."
