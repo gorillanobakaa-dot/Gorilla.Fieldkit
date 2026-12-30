@@ -24,6 +24,8 @@ import os
 import time
 from pathlib import Path
 
+from fieldkit import proc as fkproc
+
 DEFAULT = ["WhatsApp", "Telegram", "LM Studio", "LMStudio", "lms", "Codex", "ChatGPT", "Discord", "Slack", "Teams",
            "Zoom", "OneDrive", "Dropbox", "Spotify", "KDE Connect", "kdeconnect", "CrossDeviceService",
            "PhoneExperienceHost", "YourPhone", "Antigravity", "Dolby", "DAX3API", "IGCC", "IntelGraphicsSoftware",

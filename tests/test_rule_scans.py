@@ -98,3 +98,28 @@ def test_the_proof_list_scan_sees_a_planted_missing_file(tmp_path):
         "# fieldkit mutate --plan x -- python -m pytest tests/test_real.py tests/test_gone.py\n"
         "- file: a.py\n  tests: [tests/test_real.py::test_a, tests/test_nope.py::test_b]\n", encoding="utf-8")
     assert missing_tests(t) == ["x_mutations.yaml: tests/test_gone.py", "x_mutations.yaml: tests/test_nope.py"]
+
+
+# Rule code.a-missing-import-is-repaired-where-the-name-is-used (row G19.544 step 2): no program names an undefined name.
+def undefined_names(folder):
+    import io
+    from pyflakes import api, reporter
+    out, err = io.StringIO(), io.StringIO()
+    for p in sorted(Path(folder).rglob("*.py")):
+        api.checkPath(str(p), reporter.Reporter(out, err))
+    return [ln for ln in out.getvalue().splitlines() if "undefined name" in ln]
+
+
+def test_no_program_of_the_harness_names_an_undefined_name():
+    import pytest
+    pytest.importorskip("pyflakes")
+    root = HERE.parent / "fieldkit"
+    assert any(root.rglob("*.py")), "the folder scanned is the case: it must hold programs"
+    assert undefined_names(root) == []
+
+
+def test_the_undefined_name_scan_sees_a_planted_name(tmp_path):
+    import pytest
+    pytest.importorskip("pyflakes")
+    (tmp_path / "bad.py").write_text("def f():\n    return missing_thing\n", encoding="utf-8")
+    assert len(undefined_names(tmp_path)) == 1

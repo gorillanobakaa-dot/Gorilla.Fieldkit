@@ -1359,7 +1359,7 @@ rules:
     dont: "Repair 'name X is not defined' from the message alone, one name at a time."
     cost: "2026-12-24: the import went into the test instead of the program, then the program lacked a second one: three red runs of one pull request for two missing lines."
     do: "Read the file named in the traceback, then run `python -m pyflakes FILE` on it once: it lists every missing name in a second."
-    proof: "open: no check"
+    proof: "tests/test_rule_scans.py"
   - id: hook.no-knock-on-a-closed-door
     dont: "Let a hook that runs at every command ask over the network whether a program is up, with a wait written down but never measured while that program is off."
     cost: "2026-12-24: every command of every session waited 0.41 s on the closed port of the agents' room. On Windows a closed port does not answer 'no', so the whole limit is spent each time."
