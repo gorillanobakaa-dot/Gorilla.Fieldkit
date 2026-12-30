@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 from .core import heldfile
 
-from . import planrows
+from . import parkswitch, planrows
 from . import proc as fkproc
 from fieldkit.core.settings import load_yaml
 
@@ -353,6 +353,8 @@ def adopt(root=None, path=None, public=None):
             # gets a free id and remembers the one it came with (`was:`); adopting the same copy again adds nothing.
             if any(same_title(what, r["text"]) for r in have.values()):
                 continue
+            if _parked(what, root):
+                continue
             new = free_id(root, have)
             sensitive = public is False or (public is None and privacy.scan_text(f"{what}\n{state}", terms))
             _write_row(root, new, state, what, private=bool(sensitive), was=i)
@@ -362,6 +364,8 @@ def adopt(root=None, path=None, public=None):
                 res["private"].append(new)
             continue
         if old is None:
+            if _parked(what or i, root):
+                continue
             sensitive = public is False or (public is None and privacy.scan_text(f"{what}\n{state}", terms))
             _write_row(root, i, state, what, private=bool(sensitive))
             res["added"].append(i)
@@ -577,6 +581,14 @@ def check(root=None, files=None):
     return 3, lines
 
 
+def _parked(text, root):
+    """True when the park switch is on: the row is parked as an idea and said in one line (P171)."""
+    line = parkswitch.hold(text, text, root)
+    if line:
+        print(line)
+    return bool(line)
+
+
 def merge_list(root, rel):
     """The rows of a second list become plan rows (the ids it has, else new ones, X1...); the file is marked merged.
     -> the ids written."""
@@ -595,6 +607,8 @@ def merge_list(root, rel):
             if f"X{n}" not in have and f"X{n}" not in written:
                 return f"X{n}"
     for i, (what, state) in found.items():
+        if _parked(what or f"{rel} {i}", root):
+            continue
         ident = i if i not in have else fresh()
         _write_row(root, ident, state, what or rel)
         written.append(ident)
@@ -602,9 +616,11 @@ def merge_list(root, rel):
         if CHECKBOX.match(line):
             ident = fresh()
             item = re.sub(r"^\s*[-*]\s+\[ \]\s+", "", line).strip()   # outside the f-string: Python 3.11 reads no backslash there
+            if _parked(f"{item} (from {rel})", root):
+                continue
             _write_row(root, ident, "OPEN", f"{item} (from {rel})")
             written.append(ident)
-    if not written:
+    if not written and not parkswitch.is_on(root):
         _write_row(root, fresh(), "OPEN", f"read {rel}: it is a list by its name; move its items here (from {rel})")
         written.append(f"X{n}")
     mark = f"\n<!-- {MERGED_MARK} into docs/plan/rows: {' '.join(written)} -->\n"

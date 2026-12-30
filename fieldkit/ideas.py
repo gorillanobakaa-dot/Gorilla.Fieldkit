@@ -4,6 +4,7 @@ finish line kept moving because every suggestion went into the current plan).
 
     fieldkit ideas add "TITLE" --why "what it would do" [--what "2-3 plain sentences"] [--from owner|agent:NAME]
     fieldkit ideas list [--status parked|accepted|forgotten] [--json]
+    fieldkit ideas park [on|off]   today or park: while on, no command adds a plan row (on|off: the owner)
     fieldkit ideas brief           the review brief: each parked idea, its title and what it would do (read only)
     fieldkit ideas add "TITLE" --why W --from agent:NAME --defect   a DEFECT: never reaches the owner's review
     fieldkit ideas defect I-NN     move an idea that is really a defect out of the owner's review; list --defects shows them
@@ -246,11 +247,11 @@ def hook_text(session_id, root=None):
     return ln + "\n" + brief(root)
 
 
-def _owner_only():
+def _owner_only(what="accepts or forgets an idea"):
     from .buildh import task
     if not task.owner_terminal():
         why = task.owner_terminal_why() or "not a person's terminal"
-        raise Refused("only the owner, at a real terminal, accepts or forgets an idea; an assistant's shell has none, "
+        raise Refused(f"only the owner, at a real terminal, {what}; an assistant's shell has none, "
                       f"and an AI never records this answer (refused because: {why})")
 
 
@@ -279,6 +280,9 @@ def _set_status(ids, status, root=None, now=None, note=""):
     _owner_only()
     if status not in STATUSES:
         raise Refused(f"status is one of {', '.join(STATUSES)}")
+    from . import parkswitch
+    if status == "accepted" and parkswitch.is_on(root):
+        raise Refused("park switch is on: no plan row added, the idea stays parked (fieldkit ideas park off)")
     data = _load(root)
     by = {e["id"]: e for e in data["ideas"]}
     miss = [i for i in ids if i not in by]
@@ -484,6 +488,8 @@ def main(argv=None):
     pl.add_argument("--defects", action="store_true", help="list the defect queue instead of the owner's ideas")
     sub.add_parser("brief", help="each parked idea with what it would do")
     sub.add_parser("review", help="decide on the parked ideas")
+    pk = sub.add_parser("park", help="today or park: the switch that stops new plan rows")
+    pk.add_argument("switch", nargs="?", choices=("on", "off"), help="the owner only; leave out to read it")
     pv = sub.add_parser("vision-check", add_help=False, help="does an idea work against the project's goal? (fk vision)")
     pv.add_argument("rest", nargs=argparse.REMAINDER)
     pb = sub.add_parser("built", help="record that a parked idea is already built (the status stays the owner's)")
@@ -508,6 +514,13 @@ def main(argv=None):
                 for ln in cost_lines(e["title"], e.get("costs")) + list(
                         vision_check.warning_lines(hits, sys.stdout.isatty(), uilang.screen())):
                     print(ln)
+            return 0
+        if a.action == "park":
+            from . import parkswitch
+            if a.switch:
+                parkswitch.set_on(a.switch == "on")
+            print(parkswitch.say(parkswitch.is_on()))
+            print("NEXT: fieldkit ideas list")
             return 0
         if a.action == "list":
             es = listing(a.status, defects=a.defects)

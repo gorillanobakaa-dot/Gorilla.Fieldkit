@@ -1,0 +1,21 @@
+# fieldkit mutate --plan tests/park_switch_mutations.yaml -- python -m pytest -q -x tests/test_park_switch.py
+- file: fieldkit/parkswitch.py
+  swap:
+  - "    ideas._owner_only(\"sets or clears the park switch\")"
+  - "    pass"
+  why: a model can set or clear the switch
+- file: fieldkit/parkswitch.py
+  swap:
+  - "    if not is_on(root):\n        return None"
+  - "    return None"
+  why: the switch is on and rows are still added
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - "    if parkswitch.hold(name, f\"{state}: {text}\"):\n        return False"
+  - "    pass"
+  why: a keeper alarm adds a row while the switch is on
+- file: fieldkit/ideas.py
+  swap:
+  - "    if status == \"accepted\" and parkswitch.is_on(root):"
+  - "    if False:"
+  why: accepting an idea adds a row while the switch is on

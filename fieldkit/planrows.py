@@ -254,6 +254,11 @@ def put(ident, state=None, text=None, plan=None, root=None):
     old = parse(p.read_text(encoding="utf-8")) if p.is_file() else {"state": "", "plan": plan or DEFAULT, "text": "", "alias": ""}
     row = {"state": " ".join((state or old["state"] or "OPEN").split()), "plan": plan or old["plan"],
            "text": old["text"] if text is None else text, "alias": old.get("alias", ""), "was": old.get("was", "")}
+    if not p.is_file() and text is not None:
+        from . import masterplan, parkswitch
+        if parkswitch.is_on(root) and ident not in masterplan.entries(root):
+            print(parkswitch.hold(f"{ident}: {text}", text, root))
+            return None, row
     return _place(Path(root or ROOT), ident, row, p), row
 
 
@@ -608,6 +613,8 @@ def cli(verb, rest, a):
                 raise RowError("give the row id: fieldkit plan row G11.44 [--state S] [--text T]")
             if a.state or a.text:
                 p, row = put(rest, a.state, a.text, a.plan, root)
+                if p is None:
+                    return 0
                 print(f"wrote {p.relative_to(root).as_posix()}: {row['state']}\nNEXT: commit it")
                 return 0
             return _read_row(rest, root)

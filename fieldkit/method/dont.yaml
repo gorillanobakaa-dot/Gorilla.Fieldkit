@@ -3241,3 +3241,8 @@ rules:
     cost: "2026-12-28: `fieldkit peers link find` probed 10.77.0.2%17, got `getaddrinfo failed` on both ports and told the owner that no door was open; neither port had been tried."
     do: "link_find.reachable adds the card's number only to an IPv6 address; an IPv4 peer is probed as it is, on every system."
     proof: "tests/test_peers_link_find.py"
+  - id: loop.a-new-row-writer-asks-the-park-switch
+    dont: "Add a program that writes a new plan row without asking the owner's park switch first."
+    cost: "2026-12-29 (idea I-166): every new finding became a job, the list did not end, and a person on 10 to 20 dollars a month had no way to say finish what there is."
+    do: "Call parkswitch.hold(title, text, root) before writing a NEW row file; a line back means it was parked as an idea: print it and write nothing. Rows already on the list are written as before."
+    proof: "tests/test_park_switch.py"
