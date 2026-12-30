@@ -111,15 +111,11 @@ def undefined_names(folder):
 
 
 def test_no_program_of_the_harness_names_an_undefined_name():
-    import pytest
-    pytest.importorskip("pyflakes")
     root = HERE.parent / "fieldkit"
     assert any(root.rglob("*.py")), "the folder scanned is the case: it must hold programs"
     assert undefined_names(root) == []
 
 
 def test_the_undefined_name_scan_sees_a_planted_name(tmp_path):
-    import pytest
-    pytest.importorskip("pyflakes")
     (tmp_path / "bad.py").write_text("def f():\n    return missing_thing\n", encoding="utf-8")
     assert len(undefined_names(tmp_path)) == 1

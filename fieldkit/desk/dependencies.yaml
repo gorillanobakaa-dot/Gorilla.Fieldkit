@@ -149,6 +149,12 @@ packages:
     publisher: "pytest-dev"
     why_not_stdlib: "glue between pytest and coverage with xdist support"
     features: "extra test"
+  pyflakes:
+    kind: python
+    for: "the test that no program names an undefined name (extra: test)"
+    publisher: "PyCQA"
+    why_not_stdlib: "scope analysis of every module; far over 50 lines"
+    features: "extra test"
   markitdown:
     kind: python
     for: "reading office and web files as text (extra: readers)"
