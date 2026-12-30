@@ -586,6 +586,7 @@ def main(argv=None):
     off = sub.add_parser("off", help="stop capture: hooks out, scan disabled")
     off.add_argument("--json", action="store_true")
     off.add_argument("--distill", action="store_true", help="then turn what was captured into candidate tools or ledger lines")
+    off.add_argument("--every-project", action="store_true", help="with --distill: offer the lesson to every harness, not only its project")
     sw = sub.add_parser("state", help="is capture on, for which lesson, until when")
     sw.add_argument("--json", action="store_true")
     sw.add_argument("--check", action="store_true", help="exit 3 unless capture is off and no hook is left")

@@ -18,8 +18,8 @@ def untested_rules(root):
 
 def lessons_not_taken(root):
     """(c) lessons marked every_project that a project's cookbook does not name (`fieldkit lessons wire`)."""
-    from . import lessonwire, mistakes
-    tab = lessonwire.table(mistakes.load().get("entries") or [], Path(root))
+    from . import lessonwire
+    tab = lessonwire.table(lessonwire.all_entries(), Path(root))
     return float(sum(len(v["not_taken"]) for v in tab.values()))
 
 
