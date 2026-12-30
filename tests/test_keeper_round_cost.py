@@ -331,6 +331,16 @@ def _opened(monkeypatch):
     return names
 
 
+def test_a_table_of_requests_answers_only_for_the_asked_repository(monkeypatch, tmp_path):
+    """A caller with a plain table (not the kept copy): the same branch name in another repository is another request."""
+    from fieldkit.lifecycle import jobtruth
+    monkeypatch.setattr(jobtruth, "_gh", lambda argv: [])
+    brief = tmp_path / "b.md"
+    brief.write_text("https://github.com/o/r\n", encoding="utf-8")
+    row = {"number": 7, "state": "OPEN", "url": "https://github.com/o/other/pull/7", "headRefName": "b1"}
+    assert jobtruth.lookup({"id": "T", "brief": str(brief), "branch": "b1"}, {row["url"]: row}) == []
+
+
 def test_a_row_file_is_read_again_only_when_it_changed(tmp_path, monkeypatch):
     _, planrows, folder = _plan(tmp_path, monkeypatch)
     first, names = planrows.load(tmp_path), _opened(monkeypatch)
