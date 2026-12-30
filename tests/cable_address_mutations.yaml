@@ -6,3 +6,20 @@
 - file: fieldkit/peers/link_find.py
   swap: ['if ":" in host and scope else host', 'if False else host']
   why: a link-local IPv6 peer loses the number of its card and cannot be reached
+# The stick for the second computer; run with tests/test_peers_link_setup.py
+- file: fieldkit/peers/link_setup.py
+  swap: ['"bundle", "create", str(b), "HEAD"]', '"bundle", "create", str(b), "feat/agent-link"]']
+  why: the stick packs a branch that is gone and cannot be written
+  tests: tests/test_peers_link_setup.py
+- file: fieldkit/peers/link_setup.py
+  swap: ['worktree add --detach "$WT" usb/agent-link', 'worktree add -b main "$WT" usb/agent-link']
+  why: a computer that already has Fieldkit is not joined
+  tests: tests/test_peers_link_setup.py
+- file: fieldkit/peers/link_setup.py
+  swap: ['START_WINDOWS.replace("\n", "\r\n")', 'START_WINDOWS']
+  why: the Windows file has line ends its shell misreads
+  tests: tests/test_peers_link_setup.py
+- file: fieldkit/peers/link_setup.py
+  swap: ['    if rc:                                             # nobody', '    if False:                                             # nobody']
+  why: after a No the setup waits ten minutes for a log that never comes
+  tests: tests/test_peers_link_setup.py

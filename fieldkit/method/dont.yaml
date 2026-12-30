@@ -3231,6 +3231,11 @@ rules:
     cost: "2026-12-29 12:21: the keeper held 16 blocked rows; nine waited for things already there (four for release 0.12.4 published 09:27, two whose code was on main, three for merged pull requests). Zero gave their tries back by hand."
     do: "slotfill._release_over and released read the reason every pass, one published-release list per pass; a closed or merged request frees the row. Proof: tests/blocked_rows_mutations.yaml row G19.553 (list filter names test g19_553)."
     proof: "tests/blocked_rows_mutations.yaml"
+  - id: tool.a-shipped-step-needs-only-shipped-files
+    dont: "Let a step a new computer must pass call a helper from the git-ignored `local/` folder: it works on the owner's computer and nowhere else."
+    cost: "2026-12-30: the USB stick for a second computer would have stopped at the administrator step on every fresh Windows computer; found by reading, before anyone was stranded."
+    do: "Call the helper that ships (`fieldkit/kits/elevate.py`), in the same process: a child whose output is read has no terminal and the helper refuses the person. Say a No at once, never wait for a log that cannot come. Proof: tests/test_peers_link_setup.py::test_the_administrator_step_needs_only_what_fieldkit_ships."
+    proof: "tests/test_peers_link_setup.py"
   - id: loop.a-count-over-time-is-a-records-row-not-a-job-step
     dont: "Give a job a plan step that only time can fill (a count over a week, a night, a day of journal records): the job finds no code to write, ends in minutes, and the row waits for records with a job place spent on each try."
     cost: "2026-12-29: seven jobs stood blocked on counts only (G19.483, G19.486, G19.500, G19.507, G19.511, G19.545, G19.567); workers found no code to write and ended in about two minutes each; the owner asked why 57 jobs stayed on the list while workers stood free."
@@ -3251,3 +3256,8 @@ rules:
     cost: "2026-12-28: `fieldkit peers link find` probed 10.77.0.2%17, got `getaddrinfo failed` on both ports and told the owner that no door was open; neither port had been tried."
     do: "link_find.reachable adds the card's number only to an IPv6 address; an IPv4 peer is probed as it is, on every system."
     proof: "tests/test_peers_link_find.py"
+  - id: tool.a-kit-packs-the-code-that-runs-never-a-branch-by-name
+    dont: "Let a tool that writes an installer, a kit or a copy name a work branch as its source, or test it only in a made-up repository that has that branch."
+    cost: "2026-12-30: `fieldkit peers link setup --first --usb` packed the branch feat/agent-link, merged and deleted in October; no stick could be written for two months and every test stayed green, because the test made the branch itself."
+    do: "Pack HEAD of the checkout the running copy came from (rulesroot.rules_root), and let the test start the finished kit on a computer with and one without Fieldkit."
+    proof: "tests/test_peers_link_setup.py"

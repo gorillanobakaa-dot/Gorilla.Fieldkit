@@ -68,26 +68,77 @@ def test_root_is_asked_once_through_pkexec_only_when_refused():
 
 def test_the_usb_kit_holds_code_key_one_script_and_checksums(tmp_path):
     repo = tmp_path / "repo"
-    subprocess.run(["git", "init", "-q", "-b", "feat/agent-link", str(repo)], check=True)
+    subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], check=True)
     (repo / "x").write_text("x")
     subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
     subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"], check=True)
     pf = tmp_path / "link-pair-host.json"
     pf.write_text("{}")
     files = ls.write_usb_kit(tmp_path / "stick", repo, pf)
-    assert files == ["SHA256SUMS", "fieldkit-agent-link.bundle", "link-pair-host.json", "setup-linux.sh"]
+    assert files == ["SHA256SUMS", "START-LINUX.desktop", "START-WINDOWS.cmd", "fieldkit-agent-link.bundle",
+                     "link-pair-host.json", "setup-linux.sh"]
     kit = tmp_path / "stick" / "fieldkit-link"
     sh = (kit / "setup-linux.sh").read_bytes()
     assert b"\r\n" not in sh and b"sha256sum -c SHA256SUMS" in sh and b"setup --join" in sh
     assert b"worktree add" in sh                                    # never switches a busy checkout
     sums = (kit / "SHA256SUMS").read_text().splitlines()
-    assert len(sums) == 3 and all("  " in s for s in sums)
+    assert len(sums) == 5 and all("  " in s for s in sums)
     if shutil.which("sh"):
         assert subprocess.run(["sh", "-n", str(kit / "setup-linux.sh")]).returncode == 0
     if shutil.which("sha256sum"):
         assert subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=kit, capture_output=True).returncode == 0
     assert subprocess.run(["git", "bundle", "verify", str(kit / "fieldkit-agent-link.bundle")], cwd=repo,
                           capture_output=True).returncode == 0
+
+
+def _kit(tmp_path):
+    """A stick whose code is a fake Fieldkit on a detached commit (as the installed copy stands): it prints its order."""
+    repo = tmp_path / "repo"
+    (repo / "fieldkit").mkdir(parents=True)
+    (repo / "fieldkit" / "__init__.py").write_text("")
+    (repo / "fieldkit" / "__main__.py").write_text("import sys\nprint('ASKED', *sys.argv[1:5])\n")
+    for cmd in (["init", "-q", "-b", "main"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"],
+                ["checkout", "-q", "--detach"]):
+        subprocess.run(["git", "-C", str(repo), *cmd], check=True)
+    (tmp_path / "link-pair-host.json").write_text("{}")
+    ls.write_usb_kit(tmp_path / "my stick", repo, tmp_path / "link-pair-host.json")
+    return repo, tmp_path / "my stick" / "fieldkit-link"
+
+
+def _bash():
+    git = Path(os.environ.get("ProgramFiles", "")) / "Git" / "bin" / "bash.exe"
+    return str(git) if git.is_file() else None if os.name == "nt" else shutil.which("sh")
+
+
+def test_the_stick_joins_a_computer_with_and_without_fieldkit(tmp_path):
+    """2026-12-30: the kit packed a branch that was gone from every computer, so no stick could be written at all."""
+    sh = _bash()
+    if not sh:
+        pytest.skip("no Git shell on this computer")
+    repo, kit = _kit(tmp_path)
+    for home in (tmp_path / "new one", repo):                 # cloned from the stick; a worktree beside the one it has
+        for _ in range(2):                                    # double-clicked twice: the second run repairs, never fails
+            r = subprocess.run([sh, str(kit / "setup-linux.sh")], capture_output=True, text=True,
+                               env={**os.environ, "FIELDKIT_HOME": str(home)})
+            assert r.returncode == 0 and "ASKED peers link setup --join" in r.stdout, r.stdout + r.stderr
+
+
+def test_a_changed_file_on_the_stick_stops_the_join(tmp_path):
+    sh = _bash()
+    if not sh:
+        pytest.skip("no Git shell on this computer")
+    _, kit = _kit(tmp_path)
+    (kit / "link-pair-host.json").write_text('{"changed": 1}')
+    r = subprocess.run([sh, str(kit / "setup-linux.sh")], capture_output=True, text=True,
+                       env={**os.environ, "FIELDKIT_HOME": str(tmp_path / "new one")})
+    assert r.returncode == 3 and "REFUSED" in r.stdout and not (tmp_path / "new one").exists()
+
+
+def test_both_start_files_only_start_the_one_script(tmp_path):
+    _, kit = _kit(tmp_path)
+    cmd, desk = (kit / "START-WINDOWS.cmd").read_bytes(), (kit / "START-LINUX.desktop").read_text(encoding="utf-8")
+    assert b'"%SH%" setup-linux.sh' in cmd and b"%~dp0" in cmd and cmd.count(b"\n") == cmd.count(b"\r\n")
+    assert "setup-linux.sh" in desk and "Terminal=true" in desk and desk.count("\nExec=") == 1
 
 
 def test_a_pairing_file_is_found_on_the_stick(tmp_path):
@@ -121,6 +172,27 @@ def test_setup_first_skips_what_is_already_done_and_keeps_the_carried_key(tmp_pa
     assert code == 3 and v.startswith("ADMIN STEP FAILED")
     code, v, _ = ls.setup(first=True, cards_fn=lambda: (cards, "Ethernet"), elevate_fn=lambda s: 1 / 0)
     assert code == 2 and v.startswith("NO CABLE PORT")              # the internet card is never touched
+
+
+def test_the_administrator_step_needs_only_what_fieldkit_ships(tmp_path, monkeypatch):
+    """2026-12-30: the step looked for a helper in the git-ignored local/ folder, which no stick carries."""
+    from fieldkit.kits import elevate
+    monkeypatch.setattr(ls.link, "home", lambda: tmp_path)
+    seen = []
+
+    def yes(argv):
+        seen.append(argv)
+        Path(argv[argv.index("--log") + 1]).write_text("LINKSETUP: ADDRESS 10.77.0.2\nELEVATE: script finished\n", encoding="utf-8")
+        return 0
+    monkeypatch.setattr(elevate, "main", yes)
+    rc, text = ls._elevate("Write-Host hello")
+    assert rc == 0 and "LINKSETUP: ADDRESS 10.77.0.2" in text
+    assert seen[0][0] == "run" and Path(seen[0][1]).read_text(encoding="utf-8-sig") == "Write-Host hello"
+    # refused: said at once, no wait for a log that never comes
+    monkeypatch.setattr(elevate, "main", lambda argv: 4)
+    monkeypatch.setattr(elevate, "wait", lambda *a, **k: 1 / 0)
+    rc, text = ls._elevate("Write-Host hello")
+    assert rc == 4 and "not given" in text
 
 
 def test_join_end_to_end_says_hello_to_the_first_computer(tmp_path, monkeypatch):
