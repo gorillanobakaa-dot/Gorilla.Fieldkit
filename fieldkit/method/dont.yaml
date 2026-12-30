@@ -2561,6 +2561,11 @@ rules:
     cost: "2026-12-27 18:11: the look started five jobs (183 CPU-seconds, 531 programs: the jobs' work folders) and rested 25 minutes for it. The jobs ended at 18:17; one of eight places worked until 18:36. Looks that started nothing cost 6 CPU-seconds each."
     do: "keeper._resting_part bills a look that started a job under 'keeper slot look: jobs started' (hog check still sees the cost); the look itself rests only for what looking costs."
     proof: "tests/test_keeper_train_look.py"
+  - id: gate.a-number-that-stops-work-says-its-measurement
+    dont: "Add a typed number that stops or delays work (a wait, a limit, a count, an age) with no reason beside it."
+    cost: "2026-12-27 sweep (plan row G19.249): fieldkit/ holds 346 such numbers; 314 have no measurement, owner order, date or row beside them, and the keeper, merge train and autopilot waited on them with nobody able to say why."
+    do: "Write beside the number how it was measured, the owner order, a date or a plan row, or the words not measured. `fieldkit lessons brakes` lists every brake with file and line and exits 3 for a new one with no reason; the old ones are named in fieldkit/method/brakes_baseline.txt and leave it as G19.250 to G19.252 give them a reason."
+    proof: "tests/test_typed_brakes.py"
   - id: owner.an-alarm-reaches-more-than-one-sense
     dont: "Tell the person of an alarm by voice alone, or in words only a developer reads."
     cost: "Owner, 2026-12-27: the spoken alarm reaches nobody who cannot hear or has the sound off; the alarm of 20:44 was seen by the owner only because they looked. The text was the keeper's own line, not a sentence a person can act on."
@@ -2860,6 +2865,11 @@ rules:
     dont: "Build the next batch of the merge train once and leave out every change that turns green after that."
     cost: "2026-12-28 06:14 to 07:25: the next batch was built minutes after the tested one opened and never again; batches held 4, 9 and 4 changes while 11 to 18 green ones stood outside, a change waited two rounds (about 45 minutes) and one plan change kept 15 rows waiting 48 minutes, so job places stood free and the alarm fired five times."
     do: "batch.turned_green_since: each look of the preparer compares the green pull requests with what the prepared batch tried (journal field tried) and builds it again when one is new; a member left out for a conflict counts as tried."
+    proof: "tests/batch_prepare_mutations.yaml"
+  - id: loop.a-bundle-in-tests-is-not-rebuilt-for-a-late-change
+    dont: "Close the next bundle while its tests run and build it again because one more change turned green."
+    cost: "2026-12-30 03:48 to 05:09: 6 of 10 second bundles were closed in their tests, 35 minutes of tests thrown away, each with a build of 2 to 4 minutes on the laptop; the second bundle began again at almost every merge, so two bundles beside each other gained nothing."
+    do: "batch._prepared_holds keeps a bundle that has its draft pull request; later green changes go into the bundle after it. A member's own new head, a red bundle before it or another main still ends it. A bundle that is not in tests yet takes late changes as before."
     proof: "tests/batch_prepare_mutations.yaml"
   - id: loop.lines-added-at-the-end-of-one-file-are-appended-not-patched
     dont: "Carry two repairs that each add lines to the end of the same data file as place-bound patches: the second one fails with 'patch failed' and is not put on."

@@ -851,6 +851,12 @@ procedures:
       - {id: J3, does: "Read what the look for free places cost: a look that started jobs is written down as work and does not rest for it.", say: {es: "Read what the look for free places cost: a look that started jobs is written down as work and does not rest for it.", it: "Read what the look for free places cost: a look that started jobs is written down as work and does not rest for it.", pt: "Read what the look for free places cost: a look that started jobs is written down as work and does not rest for it.", ro: "Read what the look for free places cost: a look that started jobs is written down as work and does not rest for it."},
          run: "fieldkit hog check", check: "fieldkit hog check", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_keeper_train_look.py]}
 
+  - id: work-waits-for-a-number
+    title: "A typed number that stops or delays work carries its reason"
+    steps:
+      - {id: N1, does: "Run `fieldkit lessons brakes` and write beside each new typed number how it was measured, the owner order, a date or a plan row, or the words not measured.", say: {es: "Ejecuta `fieldkit lessons brakes`: un número nuevo sin razón escrita al lado se rechaza; escribe la razón o `not measured` con la fila del plan.", it: "Esegui `fieldkit lessons brakes`: un numero nuovo senza ragione accanto viene rifiutato; scrivi la ragione o `not measured` con la riga del piano.", pt: "Execute `fieldkit lessons brakes`: um número novo sem razão ao lado é recusado; escreva a razão ou `not measured` com a linha do plano.", ro: "Rulează `fieldkit lessons brakes`: un număr nou fără motiv alături este refuzat; scrie motivul sau `not measured` cu rândul din plan."},
+         uses: github/preflight, check: "fieldkit lessons brakes", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_typed_brakes.py]}
+
   - id: train-machines-idle
     title: "GitHub's machines stand idle while green pull requests wait: the next batch is built while the last is tested"
     steps:
@@ -1205,6 +1211,8 @@ procedures:
     title: "Finished changes seem to wait at the merge door"
     steps:
       - {id: W1, does: "Read the door's own record of the last hour before naming a cause: how many members each bundle took, how many minutes lie between two merges and which changes were left out and why.",
+         run: "fieldkit ship batch status", check: "fieldkit ship numbers", systems: [linux, windows, macos], next: W2, enforced_by: [ci:test_batch_prepared.py]}
+      - {id: W2, does: "Count in the same record how many bundles were dropped after they opened (prepared-open, then prepared-dropped) and after how many minutes, because a bundle dropped in its tests begins again from zero.",
          run: "fieldkit ship batch status", check: "fieldkit ship numbers", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_batch_prepared.py]}
   - id: a-green-change-turns-the-batch-red-on-a-proof-list
     title: "A batch is red on one whole-tree test that the change's own tests never ran (a new proof list)"
