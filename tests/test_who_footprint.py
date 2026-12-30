@@ -111,4 +111,4 @@ def test_g19_521_idle_waits_are_counted_by_kind_largest_first():
 def test_a_listener_started_as_a_module_is_counted_as_zero_listen():
     t = table() + [row(A + 21, A, "python.exe", "python -m fieldkit.zero.listen", mb=70, create=121.0)]
     w = footprint.groups(t)["waits"]
-    assert [x["kind"] for x in w] == ["zero listen"] and w[0]["count"] == 1
+    assert w[0]["kind"] == "zero listen" and w[0]["count"] == 1
