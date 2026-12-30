@@ -77,8 +77,17 @@ def foreman():
 
 
 def _lists():
-    from fieldkit.core.settings import load_yaml
-    return load_yaml(CFG.read_text(encoding="utf-8")) or {}
+    """-> {name: [words]}. The file holds plain lists of words only, so it is read without the YAML reader: that one
+    costs every program that stands all day 3 MB (G19.521)."""
+    out, name = {}, ""
+    for line in CFG.read_text(encoding="utf-8").splitlines():
+        line = line.partition("#")[0].rstrip()
+        if line.startswith("  - "):
+            out[name].append(line[4:].strip())
+        elif line:
+            name = line.rstrip(":")
+            out[name] = []
+    return out
 
 
 def verbs():

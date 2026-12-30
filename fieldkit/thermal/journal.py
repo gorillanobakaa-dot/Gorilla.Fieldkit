@@ -70,15 +70,18 @@ def _fresh(max_age_s=60):
         return False
 
 
-def run(d=None, interval=INTERVAL_S, read=None, sleep=time.sleep, ticks=None):
+def run(d=None, interval=INTERVAL_S, read=None, sleep=time.sleep, ticks=None, code=None):
+    from .. import standing
     from .buildguard import read_status
+    code = code or standing.Code(120)                  # once an hour, with the prune: an update replaced its code?
     d, read = d or folder(), read or (lambda: read_status() if _fresh() else None)
     n = 0
-    while ticks is None or n < ticks:
+    while code.goes_on(n, ticks):
         write(d, line(read()))
         if n % 120 == 0:
             prune(d)
         n += 1
         if ticks is None or n < ticks:
             sleep(interval)
+    code.hand_over()
     return n

@@ -29,12 +29,20 @@ def plain_crash(error):
                "Type  fk bug.report  to report it")
 
 
-def run():
+def start():
+    from . import standing
+    code = standing.run(sys.argv[1:])                  # a program that stands all day loads its own module only
+    if code is not None:
+        return code
     from .cli import main
+    return main()
+
+
+def run():
     if not os.environ.get("FIELDKIT_PLAIN_USAGE") and sys.stderr is not None:      # no output (a timer): keep the fault
-        return main()
+        return start()
     try:
-        return main()
+        return start()
     except Exception as e:  # noqa: BLE001 - every fault is told in plain words and kept in full in the file
         print(plain_crash(e), file=sys.stderr, flush=True)
         return 1
