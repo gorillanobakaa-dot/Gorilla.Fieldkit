@@ -1283,3 +1283,8 @@ procedures:
     steps:
       - {id: T1, does: "Read the note MERGE QUEUE FLAKE (journal kind flake-told) for the test and its bundles; run the test's own measurement at main and at the last release tag and lay the modules it loads side by side; fix the cause (a module loaded too early), pin the list in a test, never raise the bar or repeat the run.",
          run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_566_flake.py]}
+  - id: a-count-over-time-is-a-records-row
+    title: "A job ended in minutes on a row whose only open step is a count over a week, a night or a day"
+    steps:
+      - {id: R1, does: "Move the count to the records row G19.567 as a step that starts with `MOVED to row G19.567` (slotfill.records_step leaves it out of open_steps, so no job starts for it) and write its number with the date there when the records exist",
+         run: "fieldkit plan row G19.567", check: "fieldkit plan row G19.567", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_slotfill_stepcut.py]}
