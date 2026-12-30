@@ -134,3 +134,49 @@ def test_the_branch_is_read_from_the_briefs_the_harness_writes():
     assert worktrees.maker(keeper.conflict_brief(pr, "G1.1"), asked)("r", "T-1") == "fix/x"
     assert worktrees.maker("# another job", asked) is asked
     assert worktrees.pr_branch("# Repair PR 7 (fix/x): a\n# Repair PR 8 (fix/y): b\n") == ""       # two: the job chooses
+
+
+def test_a_borrowed_folder_goes_back_clean_and_the_next_job_gets_it(place):
+    """G19.132 2026-12-30: the keeper's plan change wrote 6,619 files and deleted them all, ten times in two hours."""
+    repo, root, git, commit = place
+    spares.stock(repo, want=1, root=root)
+    commit("two")
+    shelf, wt = spares.Shelf(repo, root=root), root / "wt"
+    assert shelf.take(wt) and (wt / "a.txt").read_text(encoding="utf-8") == "two" and not marks(root)
+    git("switch", "-q", "-c", "plan/x", cwd=wt)
+    (wt / "a.txt").write_text("half", encoding="utf-8")
+    (wt / "left.txt").write_text("x", encoding="utf-8")
+    (wt / "__pycache__").mkdir()
+    (wt / "__pycache__" / "m.pyc").write_bytes(b"1")
+    assert spares.give_back(repo, wt, root, want=1) and not wt.exists()
+    (mark,) = marks(root)
+    back = mark.with_suffix("")
+    assert (back / "a.txt").read_text(encoding="utf-8") == "two" and not (back / "left.txt").exists()
+    assert (back / "__pycache__" / "m.pyc").is_file() and len(list(root.glob(f"{back.name}.*"))) == 1
+    git("branch", "-D", "plan/x")                                             # the folder no longer holds the branch
+    assert shelf.take(root / "wt2") and not marks(root)
+
+
+def test_a_full_shelf_or_a_folder_git_will_not_move_is_left_to_the_caller(place):
+    repo, root, git, _commit = place
+    spares.stock(repo, want=1, root=root)
+    git("worktree", "add", "-q", "--detach", str(root / "wt"))
+    assert not spares.give_back(repo, root / "wt", root, want=1) and (root / "wt" / "a.txt").is_file()
+
+    def held(cmd, **kw):
+        if "move" in cmd:
+            return subprocess.CompletedProcess(cmd, 1, "", "Permission denied")
+        return worktrees.fkproc.run(cmd, **kw)
+    assert not spares.give_back(repo, root / "wt", root, run=held, want=2)
+    assert (root / "wt" / "a.txt").is_file() and len(list(root.glob(f"{spares.PREFIX}*.*"))) == 1
+
+
+def test_a_shelf_that_cannot_help_says_no_and_raises_nothing(place, tmp_path, monkeypatch, capsys):
+    repo, root, _git, _commit = place
+    assert not spares.Shelf(repo, root=root).take(root / "wt") and not spares.Shelf(repo, root=root).back(root / "wt")
+    assert not spares.Shelf(tmp_path, root=root).take(root / "wt")            # not in git
+
+    def refused(*a, **k):
+        raise worktrees.Refused("did not move to origin/main")
+    monkeypatch.setattr(spares, "take", refused)
+    assert not spares.Shelf(repo, root=root).take(root / "wt") and "did not move" in capsys.readouterr().err

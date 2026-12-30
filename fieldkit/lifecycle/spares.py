@@ -6,6 +6,7 @@ that starts every job stood still meanwhile (2026-12-23: a start cost 33 to 164 
 A folder that is already there is renamed and moved to the newest main in 2.4 s.
 
     take(main, path, base)   one spare becomes `path` at `base`; False when there is none: the caller makes the folder
+    give_back(main, path)    a folder whose short work is over becomes a spare again; False: the caller removes it
     stock_later(repo)        after a start: a detached program at low priority makes the spares up again
     python -m fieldkit.lifecycle.spares REPO     that program
 
@@ -20,7 +21,7 @@ from pathlib import Path
 
 from . import worktrees
 from .. import proc as fkproc
-from ..core import oslock, procs
+from ..core import generated, oslock, procs
 
 PREFIX, READY = "wt-spare-", ".ready"
 TRIES = 2       # git failed once on a busy Windows runner and the next test of the same second passed (2026-12-24, 01:09)
@@ -46,6 +47,58 @@ def take(main, path, base, root, run=fkproc.run, env=None):
     return False
 
 
+def give_back(main, path, root, run=fkproc.run, want=None):
+    """G19.132: the keeper's plan change wrote 6,619 files, changed one line and deleted them all: 20 of the 71 CPU-seconds
+    of one send, ten sends in two hours. Its folder is cleaned (compiled and generated files stay) and waits for the next user; with
+    enough spares there already, or at any refusal, the caller removes it as before."""
+    if len(_ready(main, root)) >= (want or wanted()):
+        return False
+    d = root / f"{PREFIX}{time.time_ns():x}"
+    mine = root / f"{d.name}.{os.getpid()}"
+    kept = [x for f in ("__pycache__", "*.pyc", *generated.FILES) for x in ("-e", f)]
+    for how in (("checkout", "--quiet", "--force", "--detach"), ("clean", "-ffdxq", *kept)):
+        if worktrees._git(path, *how, run=run, env=_later())[0]:
+            return False
+    mine.write_text(str(main), encoding="utf-8")         # claimed first: the stock run leaves it alone while it moves
+    if worktrees._git(main, "worktree", "move", str(path), str(d), run=run)[0]:
+        mine.unlink()
+        return False
+    os.rename(mine, d.with_name(d.name + READY))
+    return True
+
+
+def _later():
+    """The checkout hook neither compiles nor generates: nobody works in the folder yet, or any more."""
+    return dict(os.environ, FIELDKIT_COMPILE_LATER="1", FIELDKIT_GENERATE_LATER="1")
+
+
+class Shelf:
+    """The spares of one repository, for a short piece of work that needs a folder and gives it back. Never raises: a
+    shelf that cannot help says False and the caller makes or removes the folder itself."""
+
+    def __init__(self, repo, root=None, run=fkproc.run):
+        self.root, self.run = Path(root or worktrees.scratch_root()), run
+        self.main = worktrees.top(repo, run=run)
+
+    def take(self, path, base="origin/main"):
+        try:
+            return self.main is not None and take(self.main, path, base, self.root, run=self.run, env=_later())
+        except (OSError, worktrees.Refused) as e:
+            print(f"no spare folder: {e}", file=sys.stderr)
+            return False
+
+    def back(self, path):
+        try:
+            return self.main is not None and Path(path).is_dir() and give_back(self.main, path, self.root, run=self.run)
+        except OSError as e:
+            print(f"the folder does not go back: {e}", file=sys.stderr)
+            return False
+
+
+def _ready(main, root):
+    return [m for m in root.glob(f"{PREFIX}*{READY}") if m.read_text(encoding="utf-8") == str(main)]
+
+
 def wanted():
     """Half of the job places this computer carries now, at least one: a small, full or hot laptop keeps one."""
     from . import routing
@@ -64,7 +117,7 @@ def stock(repo, want=None, root=None, run=fkproc.run):
         _tidy(root)
         for d in _unfinished(main, root, run):
             made += _finish(main, d, run, "reset", "--quiet", "--hard", "origin/main")
-        while missed < TRIES and sum(m.read_text(encoding="utf-8") == str(main) for m in root.glob(f"{PREFIX}*{READY}")) < (want or wanted()):
+        while missed < TRIES and len(_ready(main, root)) < (want or wanted()):
             d = root / f"{PREFIX}{time.time_ns():x}"
             ok = _finish(main, d, run)
             made, missed = made + ok, missed + (not ok)

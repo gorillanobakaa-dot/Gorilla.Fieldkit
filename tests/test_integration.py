@@ -222,3 +222,48 @@ def test_the_card_list_is_parsed_once_however_many_cards_are_checked(tmp_path, m
     assert len(parsed) == 1
     tools.write_text("tools: []\n", encoding="utf-8")
     assert core.load_cards(core.Repo(tmp_path), "fieldkit/desk/tools.yaml") == {}      # the next check reads the file again
+
+
+def _asked(monkeypatch):
+    said, real = [], core.Repo.git
+    monkeypatch.setattr(core.Repo, "git", lambda self, *a: said.append(a[0]) or real(self, *a))
+    return said
+
+
+def test_a_change_that_touches_no_registry_reads_none_of_them(tmp_path, monkeypatch):
+    """G19.132 2026-12-30: a one-line plan change read the 630 KB card list of main three times in each of three checks."""
+    selftest.build(tmp_path, "fieldkit")
+    (tmp_path / "docs").mkdir(exist_ok=True)
+    (tmp_path / "docs/note.md").write_text("one\n", encoding="utf-8")
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-qm", "base")
+    (tmp_path / "docs/note.md").write_text("two\n", encoding="utf-8")
+    asked, parsed, load = _asked(monkeypatch), [], core.load_yaml
+    monkeypatch.setattr(core, "load_yaml", lambda text: parsed.append(1) or load(text))
+    assert core.run_check(tmp_path, "HEAD")["checked"] == []
+    assert sorted(set(asked)) == ["diff", "merge-base"] and "show" not in asked
+    assert len(parsed) == 1          # the check's own rules: neither the old card list nor the one of today
+
+
+def test_a_changed_card_list_is_read_from_main_once(tmp_path, monkeypatch):
+    selftest.build(tmp_path, "fieldkit")
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-qm", "base")
+    base = subprocess.run(["git", "-C", str(tmp_path), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    tools = tmp_path / "fieldkit/desk/tools.yaml"
+    tools.write_bytes(tools.read_bytes().replace(b"alpha title", b"alpha title changed"))
+    asked = _asked(monkeypatch)
+    assert core.run_check(tmp_path, base)["checked"] == ["tool:alpha"]
+    assert asked.count("show") == 1 and asked.count("merge-base") == 1
+
+
+def test_a_git_that_does_not_answer_leaves_nothing_out(tmp_path, monkeypatch):
+    monkeypatch.setattr(core.Repo, "git", lambda self, *a: (128, ""))
+    repo = core.Repo(tmp_path)
+    assert not repo.untouched("HEAD", "fieldkit") and repo.fork("main") == "main" and repo.cards_then("HEAD", "x") is None
+    monkeypatch.setattr(core.Repo, "git", lambda self, *a: (0, "fieldkit/desk/tools.yaml\nfieldkitty/x\n"))
+    repo = core.Repo(tmp_path)
+    assert not repo.untouched("HEAD", "fieldkit") and not repo.untouched("HEAD", "fieldkit/desk/tools.yaml")
+    assert repo.untouched("HEAD", "fieldkit/desk/tool") and repo.untouched("HEAD", "docs")

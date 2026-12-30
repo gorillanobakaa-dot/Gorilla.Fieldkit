@@ -37,3 +37,18 @@
 - file: fieldkit/lifecycle/worktrees.py
   swap: ['functools.partial(fn, branch=onto) if onto else fn', 'fn']
   why: the branch the brief names is read and then forgotten
+- file: fieldkit/lifecycle/spares.py
+  swap: ['if len(_ready(main, root)) >= (want or wanted()):', 'if False:']
+  why: every short piece of work leaves one more folder of 6,600 files on the disk
+- file: fieldkit/lifecycle/spares.py
+  swap: ['("clean", "-ffdxq", *kept)', '("status",)']
+  why: the next job finds the files of the last one in its folder
+- file: fieldkit/lifecycle/spares.py
+  swap: ['("checkout", "--quiet", "--force", "--detach")', '("checkout", "--quiet", "--force")']
+  why: the spare keeps the branch and nobody else can work on it
+- file: fieldkit/lifecycle/spares.py
+  swap: ["        mine.unlink()\n        return False", "        return False"]
+  why: a claim stays for a folder that never moved
+- file: fieldkit/lifecycle/spares.py
+  swap: ['        except (OSError, worktrees.Refused) as e:', '        except OSError as e:']
+  why: a spare that does not move ends the plan change instead of a new folder being made

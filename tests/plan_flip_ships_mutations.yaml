@@ -44,3 +44,9 @@
   - "        if not last.get(\"ok\"):\n            # G17.113"
   - "        if False:\n            # G17.113"
   "why": "a refused shipment leaves the rows as they were: decided and shipped again next pass"
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['    if shelf and shelf.take(wt):', '    if False:']
+  why: every plan change writes all files of the project again
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['        if not (shelf and shelf.back(wt)):', '        if True:']
+  why: the borrowed folder is deleted and the next job waits for a new one

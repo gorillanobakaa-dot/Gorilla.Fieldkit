@@ -24,6 +24,7 @@ class Repo:
         self.root = Path(root)
         self._text = {}
         self._data = {}
+        self._then = {}
 
     def text(self, rel):
         if rel not in self._text:
@@ -55,6 +56,31 @@ class Repo:
         r = fkproc.run(["git", "-C", str(self.root), *args], capture_output=True, text=True,
                            encoding="utf-8", errors="replace")
         return r.returncode, r.stdout
+
+    def _once(self, *args):
+        """A git answer that cannot change while one check runs, asked once (G19.132: 7 programs a check, 3 checks a
+        send, and the old card list of 630 KB parsed three times in each)."""
+        if args not in self._then:
+            self._then[args] = self.git(*args)
+        return self._then[args]
+
+    def fork(self, base):
+        """-> where this branch left BASE, or BASE itself when git cannot say."""
+        rc, out = self._once("merge-base", base, "HEAD")
+        return out.strip() if rc == 0 and out.strip() else base
+
+    def untouched(self, ref, rel):
+        """True only when git says that nothing at or under REL differs from REF. No answer counts as touched."""
+        rc, out = self._once("diff", "--name-only", "--no-renames", ref)
+        return rc == 0 and not any(n == rel or n.startswith(rel + "/") for n in out.splitlines())
+
+    def cards_then(self, ref, rel):
+        """-> the card list REL as it was at REF, parsed once; None when REF has no such file."""
+        key = ("cards", ref, rel)
+        if key not in self._then:
+            rc, old = self.git("show", f"{ref}:{rel}")
+            self._then[key] = [c for c in (load_yaml(old) or {}).get("tools", []) if isinstance(c, dict)] if rc == 0 else None
+        return self._then[key]
 
 
 def detect_kind(repo, rules):
@@ -158,11 +184,11 @@ def discover(repo, cfg, cap):
 def changed_names(repo, base, cap):
     """The names of this capability type that `git diff BASE` adds or changes."""
     names = set()
-    rc, fork = repo.git("merge-base", base, "HEAD")
-    if rc == 0 and fork.strip():                     # what main added after the branch point is not this change's
-        base = fork.strip()
+    base = repo.fork(base)                           # what main added after the branch point is not this change's
     for ch in cap.get("changed", []):
         k, f = ch["kind"], ch["file"]
+        if repo.untouched(base, f):
+            continue
         if k in ("sums_added", "regex_added"):
             rc, out = repo.git("diff", base, "-U0", "--", f)
             added = [l[1:] for l in out.splitlines() if l.startswith("+") and not l.startswith("+++")]
@@ -174,11 +200,7 @@ def changed_names(repo, base, cap):
                     if m:
                         names.add(m.group(1))
         elif k == "cards_changed":
-            rc, old = repo.git("show", f"{base}:{f}")
-            before = {}
-            if rc == 0:
-                before = {str(c["id"]): c for c in (load_yaml(old)
-                                                   or {}).get("tools", []) if isinstance(c, dict) and c.get("id")}
+            before = {str(c["id"]): c for c in repo.cards_then(base, f) or [] if c.get("id")}
             derived = set(ch.get("derived") or [])      # written from data by a tool (surfaces.yaml says which)
 
             def _own(c):
@@ -196,8 +218,8 @@ def changed_names(repo, base, cap):
             # A card merge ("X becomes an alias of Y; one card") can leave a package with no card at all. The PR
             # adds no package, so packages_added never looked again: gaps, who, agent-sessions and reports lost
             # their cards on 2026-12-14/17 and only the v0.11.0 release gate saw it (2026-12-19).
-            rc, old = repo.git("show", f"{base}:{f}")
-            if rc != 0:
+            old = repo.cards_then(base, f)
+            if old is None:
                 continue
             def _pkgs(cards):
                 out = set()
@@ -207,8 +229,7 @@ def changed_names(repo, base, cap):
                         out.add(m.group(1))
                     out |= {str(x) for x in (c.get("packages") or [])}
                 return out
-            before = _pkgs(c for c in (load_yaml(old)
-                                       or {}).get("tools", []) if isinstance(c, dict))
+            before = _pkgs(old)
             names |= before - _pkgs(load_cards(repo, f).values())
         elif k == "bin_changed":
             rc, out = repo.git("diff", "--name-only", base, "--", f)
@@ -563,18 +584,19 @@ def check_e2e(repo, cfg, card):
 def platforms_due(repo, base):
     """-> ids of the cards new since BASE or whose platforms changed: only those owe an e2e job (the 400 older cards
     are not blocked by a rule that did not exist when they were written)."""
+    f = "fieldkit/desk/tools.yaml"
+    if repo.untouched(base, f):
+        return set()
     refs = [base]
     rc, _ = repo.git("rev-parse", "-q", "--verify", "MERGE_HEAD")
     if rc == 0:
         refs.append("MERGE_HEAD")        # a merge commit: a card that main (the other parent) already carries is not new here
     before = {}
     for ref in refs:
-        rc, old = repo.git("show", f"{ref}:fieldkit/desk/tools.yaml")
-        if rc == 0:
-            for c in (load_yaml(old) or {}).get("tools", []):
-                if isinstance(c, dict) and c.get("id"):
-                    before.setdefault(str(c["id"]), []).append(sorted(map(str, c.get("platforms") or [])))
-    return {cid for cid, c in load_cards(repo, "fieldkit/desk/tools.yaml").items()
+        for c in repo.cards_then(ref, f) or []:
+            if c.get("id"):
+                before.setdefault(str(c["id"]), []).append(sorted(map(str, c.get("platforms") or [])))
+    return {cid for cid, c in load_cards(repo, f).items()
             if sorted(map(str, c.get("platforms") or [])) not in before.get(cid, [])}
 
 
@@ -607,9 +629,11 @@ def run_check(root, base=None, kind=None, strict=False):
     anything = False
     due = platforms_due(repo, base) if base else set()
     for ctype, cap in cfg["capabilities"].items():
+        wanted = changed_names(repo, base, cap) if base else None
+        if base and not wanted:
+            continue                                 # nothing of this type changed: its registry is not even read
         caps = discover(repo, cfg, cap)
         if base:
-            wanted = changed_names(repo, base, cap)
             caps = {n: v for n, v in caps.items() if n in wanted}
         for name, info in caps.items():
             anything = True

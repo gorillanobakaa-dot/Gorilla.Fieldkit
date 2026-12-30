@@ -114,6 +114,11 @@ rules:
     cost: "Git for Windows puts a small starter on PATH (cmd\\git.exe) that starts the real git.exe: two programs for every git call. 2026-12-30, owner's laptop: the keeper's plan shipment started 311 programs in its push step, each git command listed twice; 30 calls took 1.56 s through the starter and 1.16 s without it."
     do: "Start git through fieldkit.proc (run, Popen, check_output): proc._one_program starts the real program beside the starter and keeps the name `git` in the command. Read a storm table for the same command twice in a row: that is a starter or a shell in front."
     proof: tests/test_proc_one_program.py
+  - id: loop.a-short-job-borrows-its-folder
+    dont: "Make a whole work folder (`git worktree add`) for a change of a few lines and delete it afterwards, or read and parse a file of main before asking git whether the change touches it."
+    cost: "2026-12-30, owner's laptop: each automatic plan change wrote 6,619 files, changed one line and deleted them all: 4.0 processor-seconds and 13.4 s, ten times in two hours, and worse on an old spinning disk. Each of its three built-in checks read the 630 KB card list of main three times: 0.39 processor-seconds and 41 MB for a change that never touched it."
+    do: "Take a folder with spares.Shelf(repo).take(path) and return it with .back(path): 1.1 processor-seconds and 2.6 s. In a check ask integration.core.Repo.untouched(ref, file) first: 0.02 processor-seconds and 20 MB."
+    proof: tests/test_spares.py
   - id: loop.a-daemon-is-no-cost-of-the-loop-that-started-it
     dont: "Bill a loop for a daemon it starts (the merge queue run, a watcher), or set a Windows job flag without reading the answer."
     cost: "2026-12-25: two keeper rounds that started jobs and a merge queue run recorded 562 and 654 CPU-seconds, over 550 of them the started programs', and each rested the full hour: 'timer ACTIVE but silent' for 62 minutes while changes waited. The flag that lets a daemon leave the count was asked in the wrong class (error 87) and the answer was never read."
