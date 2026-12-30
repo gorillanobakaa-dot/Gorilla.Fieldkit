@@ -1,0 +1,17 @@
+# Background work has a hard ceiling: every guard must be CAUGHT.
+#   fieldkit mutate --plan tests/background_ceiling_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_background_work_has_a_ceiling.py
+- file: fieldkit/core/ceiling.py
+  swap: ["SHARE = 0.20 ", "SHARE = 0.90 "]
+  why: a fifth of two slow cores, never most of them
+- file: fieldkit/core/ceiling.py
+  swap: ['            self.sleep(owed)', '            pass']
+  why: on Linux and macOS a held process pauses until it is back at its share
+- file: fieldkit/core/ceiling.py
+  swap: ['    return "--scheduled" in args or any(', '    return any(']
+  why: every command a timer starts is background work
+- file: fieldkit/core/ceiling.py
+  swap: [' and not os.environ.get("CI")', '']
+  why: the tests on GitHub's computers run at full speed
+- file: fieldkit/hog/registry.py
+  swap: ["    ceiling.hold_loop() ", "    pass "]
+  why: every loop that counts its cost is held

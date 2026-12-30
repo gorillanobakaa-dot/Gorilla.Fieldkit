@@ -74,6 +74,7 @@ design:
     - ["Are the answers kept until the end of the look and shared by its parts?", loop.a-look-keeps-its-answers-like-a-round]
     - ["Does it start nothing when nothing changed?", loop.a-part-with-the-same-input-starts-nothing]
     - ["Is a program started directly, with no shell and no starter in front of it?", hook.a-hook-command-string-starts-a-shell]
+    - ["What do these processor seconds mean on two slow cores of 2010, and does it stay under the ceiling there?", code.the-developers-computer-proves-nothing]
     - ["Does work nobody waits for run quietly, on the slow clock?", loop.work-nobody-waits-for-is-not-heard]
   disk:
     - ["Does it write only what changed?", loop.an-update-writes-only-what-changed]
@@ -3404,6 +3405,11 @@ rules:
     cost: "2026-12-30, found two days before the change of the month: a job that had just ended would be unknown, its row would start again for money, and a change that was sent back would be free to merge. The list grows by about 500 jobs a day."
     do: "Take along what still counts: what runs, what ended in the last two days, and a verdict that still holds something back (tasks._carried). Prove with forty changes in a test that the start does not grow."
     proof: "tests/test_report_files.py"
+  - id: code.the-developers-computer-proves-nothing
+    dont: "Report a repair by the percentage it shows on the developer's own computer."
+    cost: "2026-12-30: the checks before a push were reported solved at 30 percent of a 2022 processor with 12 threads. On two slow cores they keep one core full for about a minute, and one keeper round for 34 seconds, at most 86. The slow clock that made them quiet does not exist on a processor of 2010."
+    do: "Count for a 2010 laptop first: two cores, 2 to 4 GB, a 5,400 rpm disk (docs/VISION.md). Pin the work to two small cores on the slow clock and give processor seconds, the longest time one core stays full, memory of all its programs together and MB read. Background work goes under the ceiling (core/ceiling.py): `--scheduled`, `held` in lowprio.yaml, or count_children()."
+    proof: "tests/test_background_work_has_a_ceiling.py"
   - id: loop.work-nobody-waits-for-is-not-heard
     dont: "Run background checks side by side at full clock, or lower only their priority and call them polite."
     cost: "2026-12-30: the checks before each push took 65 to 105 % in Task Manager for 9 seconds, many times an hour; the owner heard the fan. Averages over an hour (2 %) hid it. A low priority changed nothing: 0.41 s against 0.42 s for the same work."

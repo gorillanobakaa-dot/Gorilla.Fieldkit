@@ -221,8 +221,8 @@ def _prepare(kw: dict, args=()) -> dict:
     kw = _one_program(kw, args)
     flags = kw.get("creationflags", 0) or 0
     if flags & (CREATE_NEW_CONSOLE | DETACHED_PROCESS) or flags & BACKGROUND == BACKGROUND:
-        from fieldkit.core import lowprio
-        return _leaves(kw, lowprio.active(), _counted())
+        from fieldkit.core import ceiling, lowprio
+        return _leaves(kw, lowprio.active() or ceiling.on(), _counted())
     shared = _shared_console()
     out, err = kw.get("stdout"), kw.get("stderr")
     captured = kw.get("capture_output") or (out is not None and err is not None)
