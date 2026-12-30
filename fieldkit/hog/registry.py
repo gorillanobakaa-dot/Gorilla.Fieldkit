@@ -366,6 +366,11 @@ def spent_s():
         return 0.0
 
 
+def _grown_parts():
+    grown = {k: v for k, v in _PART_MB.items() if k and v >= 1}
+    return {"mb_parts": grown} if grown else {}
+
+
 def _named_parts():
     """The parts of this run worth a line: `parts` = the loop's own CPU seconds per part, `kids_parts` = what the
     programs each part started cost (2026-12-25: 557 CPU-seconds of started programs and no part named), `starts_parts`
@@ -374,9 +379,8 @@ def _named_parts():
     own = {k: v for k, v in _PARTS.items() if k and v >= 0.1}
     kids = {k: v for k, v in _PART_KIDS.items() if k and v >= 1}
     begun = {k: v for k, v in _PART_STARTS.items() if k and v}
-    grown = {k: v for k, v in _PART_MB.items() if k and v >= 1}
     return {**({"parts": own} if _PARTS else {}), **({"kids_parts": kids} if kids else {}),
-            **({"starts_parts": begun} if begun else {}), **({"mb_parts": grown} if grown else {}), **starts_what(), **what_parts()}
+            **({"starts_parts": begun} if begun else {}), **_grown_parts(), **starts_what(), **what_parts()}
 
 
 _WHAT_SEEN = {}

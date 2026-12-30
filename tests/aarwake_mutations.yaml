@@ -10,7 +10,7 @@
   swap: ['any("[WRITE]" in line for line in f)', 'any("" in line for line in f)']
   why: a finished review swallows the next milestone
 - file: fieldkit/lifecycle/aarwake.py
-  swap: ["    _remember(a, keys, led)\n", ""]
+  swap: ["    _remember(a, keys, led)\n    a[\"at\"] = now", "    a[\"at\"] = now"]
   why: the same milestone is noted again at every round
 - file: fieldkit/lifecycle/aarwake.py
   swap: ['for k in have if k.startswith("job_done:") and k.partition(":")[2] in led]', 'for k in have if k.startswith("job_done:") and k.partition(":")[2] in led][-500:]']
