@@ -3921,14 +3921,25 @@ def empty_why(p, st, ctx):
     return f"NO ROW CAN START, each one waits: {why or said}. No plan row starts by itself: free the rows (fk queue retry ROW --why WORDS)"
 
 
+def _rows_that_can_start(p, st, ctx):
+    """-> how many open rows a free place could serve: 0 when each one waits for the owner, the release, a day, a merge
+    or its own job (`slotfill.only_outside`). 2026-12-30: this alarm stood for 35 minutes over 17 such rows and asked
+    for a repair nobody could make."""
+    from . import slotfill
+    rows = len(slotfill.startable(p.plan_rows())) if getattr(p, "plan_rows", None) else 0
+    if rows and "cannot start a row" in str(st.get("slots_next") or ""):
+        slotfill.idle_reasons(p, st, ctx)                 # writes the counts by reason into the state
+        return 0 if slotfill.only_outside(st.get("idle_counts")) else rows
+    return rows
+
+
 def slots_alarm(p, cfg, st, ctx):
     """Keeper item 6: slots empty for over 10 minutes while startable rows or red/conflicting PRs exist is a finding that
     cannot be missed: a file `fk gh findings` exits 3 on, and a wake line first in Zero's hook file. The slot_fill and
     red_fix rules of the same tick are what fix it; the alarm stays until a slot is busy or the work is gone."""
-    from . import slotfill
     try:
         free = p.free_slots(ctx["led"]) if getattr(p, "free_slots", None) else (1 if p.admit(ctx["led"], None)[0] else 0)
-        rows = len(slotfill.startable(p.plan_rows())) if getattr(p, "plan_rows", None) else 0
+        rows = _rows_that_can_start(p, st, ctx)
     except Exception:  # noqa: BLE001 - an unreadable plan is slot_fill's own alarm
         return
     reds = sum(1 for pr in ctx["prs"] if not pr.get("isDraft") and pr["headRefName"].startswith(BRANCHES)

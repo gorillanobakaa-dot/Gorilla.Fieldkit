@@ -220,3 +220,9 @@
   - '    return WAITS_MARK if pr_state(p, n) == "MERGED" else WAITS_MERGE'
   - '    return WAITS_MERGE'
   why: a merged row still reads "waits for the merge" and the idle alarm blames the merge line, not the row pass
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    ready = _gaps_still_there(p, _due(ready, waits, ctx["now"]), waits)'
+  - '    ready = _gaps_still_there(p, ready, waits)'
+  why: G19.526 the status line names a row that waits for a later day as the next start, and the empty-places alarm rings
+  tests: [tests/test_row_rechecked_before_start.py::test_g19_526_a_row_that_waits_for_a_day_is_never_named_as_the_next_start]
