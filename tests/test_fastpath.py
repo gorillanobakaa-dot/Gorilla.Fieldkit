@@ -187,10 +187,15 @@ def test_a_missing_generated_file_is_built_once(tmp_path, monkeypatch):
     assert len(calls) == 1
 
 
-def test_a_pull_or_branch_switch_rebuilds_the_generated_files():
+def test_a_pull_or_branch_switch_rebuilds_the_generated_files(monkeypatch):
     hook = (ROOT / "hooks" / "post-merge").read_text(encoding="utf-8")
     lines = [line.strip() for line in hook.splitlines() if not line.lstrip().startswith("#")]
-    assert any(line.startswith('"$c" -m fieldkit.core.generated build ') for line in lines)
+    assert any('"$c" -m fieldkit.core.aftermerge ' in line for line in lines)
+    from fieldkit.core import aftermerge, generated
+    asked = []
+    monkeypatch.setattr(generated, "main", lambda argv: asked.append(argv) or 0)
+    monkeypatch.setenv(aftermerge.LATER, "1")
+    assert aftermerge.main() == 0 and asked == [["build"]]
 
 
 def test_a_build_lets_no_child_text_reach_the_terminal(tmp_path, monkeypatch, capfd):

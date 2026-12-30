@@ -3,15 +3,18 @@
 # merge or branch switch, so no tool compiles at start-up (owner 2026-11-14/15, rules/CORE.md BUILDS: no run-time
 # compile). `fieldkit sync --apply` already did this; a plain `git pull` did not (2026-11-15: 1 stale .pyc after a
 # manual pull). Only changed files are compiled (fieldkit compileonce is incremental). Never fails the git command.
-cd "$(git rev-parse --show-toplevel)" || exit 0
-MAIN="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)")"
-for c in ./.venv/bin/python ./.venv/Scripts/python.exe "$MAIN/.venv/bin/python" "$MAIN/.venv/Scripts/python.exe" python3 python; do
-  if command -v "$c" >/dev/null 2>&1 && "$c" -c "import fieldkit" >/dev/null 2>&1; then
-    "$c" -m fieldkit.core.generated build >/dev/null 2>&1 || echo "post-merge: generated files not built (run: fk gen)"
-    # G18.107: the caller that made this work folder compiles it itself, detached; the keeper waited here for every job
-    [ -n "$FIELDKIT_COMPILE_LATER" ] && exit 0
-    "$c" -m fieldkit compileonce build --root . >/dev/null 2>&1 || echo "post-merge: compileonce failed (run: fieldkit compileonce build)"
-    exit 0
-  fi
+# 2026-12-30 (inbox 781): both steps run in ONE Python (fieldkit/core/aftermerge.py), and the shell reads where the main
+# checkout is from the .git file itself: one program, was six. A Python that has no Fieldkit ends with an error at once
+# and the next one is tried.
+[ -e .git ] || cd "$(git rev-parse --show-toplevel)" || exit 0        # git starts a hook at the top; a person may not
+MAIN=.
+if [ -f .git ]; then                                                  # a linked worktree: "gitdir: MAIN/.git/worktrees/NAME"
+  read -r _ MAIN < .git
+  MAIN="${MAIN%/.git/worktrees/*}"
+fi
+NAMES="python3 python"
+[ "${OS:-}" = Windows_NT ] && NAMES="python python3"                  # there python3 is a starter in front of python
+for c in ./.venv/bin/python ./.venv/Scripts/python.exe "$MAIN/.venv/bin/python" "$MAIN/.venv/Scripts/python.exe" $NAMES; do
+  command -v "$c" >/dev/null 2>&1 && "$c" -m fieldkit.core.aftermerge 2>/dev/null && exit 0
 done
 exit 0
