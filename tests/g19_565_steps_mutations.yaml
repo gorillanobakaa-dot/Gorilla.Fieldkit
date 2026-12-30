@@ -12,3 +12,15 @@
   swap: ["        if done:\n            return done[0]", "        if False:\n            return done[0]"]
   why: a step marked DONE on main is overwritten by an older OPEN text
   tests: tests/test_g19_565_steps.py
+- file: fieldkit/lifecycle/stepcut.py
+  swap: ['if s == "OPEN" and slotfill.open_steps(b)', 'if s == "OPEN"']
+  why: a count only time can fill becomes a row of its own that no worker can build
+  tests: tests/test_g19_565_steps.py
+- file: fieldkit/lifecycle/stepcut.py
+  swap: ["slotfill.not_in_a_request(p, free, {}) if free else []", "free"]
+  why: a row is cut while an open change finishes its steps, and that change conflicts
+  tests: tests/test_g19_565_steps.py
+- file: fieldkit/lifecycle/stepcut.py
+  swap: ['if not r.get("waits")]', ']']
+  why: a row that only waits for the release is cut into rows
+  tests: tests/test_g19_565_steps.py
