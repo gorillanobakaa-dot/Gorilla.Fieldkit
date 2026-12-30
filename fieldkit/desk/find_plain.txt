@@ -1844,3 +1844,8 @@ tool:funcs|Shows which functions of a file or folder moved, changed, were lost o
 command:lessons proofs|Counts the rules, cookbook steps and mistake records that have a check that runs, and names each one without.|Numără regulile, pașii din carte și greșelile care au o verificare ce rulează și le numește pe cele fără.
 tool:learning-harness|Shows, for each harness, which lessons of the other harnesses it has taken and which it has not.|Arată, pentru fiecare harness, ce lecții ale celorlalte a preluat și ce nu.
 command:lessons notice|Finds a fact two records disagree on, for example approved in the inbox but still waiting in the plan.|Găsește un fapt pe care două înregistrări îl contrazic, de exemplu aprobat în inbox dar încă în așteptare în plan.
+command:goals check|Reads the live numbers and says which kept goal fell.|Citește numerele de acum și spune ce scop păstrat a scăzut.
+command:goals lift|Lets go of one kept goal you no longer want to hold.|Renunță la un scop păstrat pe care nu mai vrei să-l ții.
+command:goals reached|Says the project goal is reached and files it with today's date.|Spune că scopul proiectului e atins și îl trece cu data de azi.
+command:goals session|Says what this session is for.|Spune pentru ce e această sesiune.
+command:goals show|Shows your goal in three layers and what must stay reached.|Arată scopul tău pe trei niveluri și ce trebuie să rămână atins.

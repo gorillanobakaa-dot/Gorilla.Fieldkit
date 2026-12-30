@@ -193,7 +193,8 @@ def entries(root=None):
                 f"It is closed: plan row {row['row']} already carries it and stays as it is; no new row is made."
                 if built else "It becomes a new row in the plan, with a brief a worker can start.")
         out.append({"type": "idea", "group": "idea", "plan": row["row"] if row else "", "ref": e["id"], "title": e["title"],
-                    "what": e["what"] + (f" {built}." if built else "")
+                    "what": e["what"]
+                    + (f" {built}." if built else "")
                     + (f" PARTLY BUILT: merged PR {', '.join(partly)} names this idea." if partly else ""),
                     "if_approve": appr,
                     "if_leave": "It stays parked here; the running plan does not change.", "command": "", "words": False,
@@ -286,6 +287,12 @@ def _press(e):
     return "a", _w("press_approve")
 
 
+def _cost_line(raw):
+    """G19.551: what a parked idea costs the goal, on the item's first lines, when the cost holds a number."""
+    c = raw.get("costs") or ""
+    return ["!! Parked, and it costs the goal: " + c] if any(ch.isdigit() for ch in c) else []
+
+
 def _item_lines(k, e, titles, root=None):
     """One review item as the numbered message of G15.30 (FM 101-5-2 style): press first, then how, then every term.
     Style marks (inboxmsg) are painted on a terminal and dropped everywhere else; the numbers still carry the order."""
@@ -300,6 +307,7 @@ def _item_lines(k, e, titles, root=None):
            m.PRESS + _w("what_to_press", sel=selection), m.PRESS + "      " + said]
     if advice:
         out.append(m.PRESS + _w("advises", advice=advice))
+    out += _cost_line(raw)
     out.append(m.HOW + _w("how_h"))
     if e["command"]:
         out.append(m.HOW + _w("command", c=e["command"]))

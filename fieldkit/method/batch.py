@@ -594,9 +594,13 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
     who, start = mp.identity(work), mp.rev(work, "HEAD")
     gaps = gaps or integration_gaps
     once = len(members) > 1                              # one member: its own hook is the one run
+    t0 = time.monotonic()
     joined, left = _join(repo, work, members, base, branch, pol, who, gaps, verify=not once)
+    parts = {"join": round(time.monotonic() - t0, 1)}   # G19.571 step 1: seconds of each part, written on the built row
     if once and joined:
+        t0 = time.monotonic()
         why = hook_once(work, start, branch, who, len(joined))
+        parts["hook"] = round(time.monotonic() - t0, 1)
         journal(repo, "hook-once", branch=branch, members=len(joined), ok=not why, why=why)
         if why:                                          # the hook has an objection: one by one, so it names whose
             mp._git(work, "reset", "--hard", "--quiet", start)
@@ -605,6 +609,7 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
     if not joined:
         return dict(rep, ok=False, state="empty", next="no PR could be joined; nothing was pushed")
     fixed = []
+    t0 = time.monotonic()
     try:
         fixed = _regenerate(work, pol, set(pol.get("after_merge") or []))
     except RuntimeError as e:
@@ -620,11 +625,13 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
     if publish:                                          # tests a batch proved flaky travel with the next batch
         from . import flaky
         flaky.carry(work, who=who)
+    parts["generate"] = round(time.monotonic() - t0, 1)
     head = mp.rev(work, "HEAD")
     if not publish:
         return dict(rep, ok=True, state="prepared", head=head)
     if push is None:
         from .ship import queue_push as push
+    t0 = time.monotonic()
     p = push(work, base)
     if _out_of_time(p):                                  # G18.130: asked once more, never member by member (6 minutes)
         p = push(work, base)
@@ -640,8 +647,10 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
     if not p.get("ok"):
         return dict(rep, ok=False, state="push-refused", head=head, gate=p.get("state"), error=p.get("error") or p.get("state"),
                     reasons=_reasons(p), next=p.get("next", "nothing was forced"))
+    parts["push"] = round(time.monotonic() - t0, 1)
     refusals_over(repo)
-    journal(repo, "built", branch=branch, head=head, members=[m["pr"] for m in joined], left=[x["pr"] for x in left])
+    journal(repo, "built", branch=branch, head=head, members=[m["pr"] for m in joined], left=[x["pr"] for x in left],
+            parts_s=parts)
     return dict(rep, ok=True, state="built", head=head, next=f"fieldkit ship batch run (opens one PR from {branch})")
 
 

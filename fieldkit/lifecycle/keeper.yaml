@@ -138,6 +138,9 @@ rules:
     enabled: true
   kpi:                    # G12.2: the 9 KPIs of the 2000-merges goal, computed in a detached process (github/kpi.py, kpi.yaml); no model
     enabled: true
+  goals:                  # G19.551: live goal number for the prompt line, reached goals become floors, floor alarm (method/projectgoal.py); no model, no program
+    enabled: true
+    every_min: 15
   ci_reuse:               # G12.4: reuse stayed 0 on 3 re-pushed PR runs in a row (not "sources changed"): one alarm to Zero per reason (method/cireuse.py); no model
     enabled: true
     every_min: 30         # how often the newest runs are read (an interval between reads, never a give-up time)

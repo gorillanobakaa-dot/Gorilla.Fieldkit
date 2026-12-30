@@ -3016,6 +3016,11 @@ rules:
     cost: "2026-12-29 12:04 to 12:42: one bookkeeping request noted 17 part-done rows; for 38 minutes all 17 read as waiting for the merge and four of eight job places stood empty, on top of the hours lost the same morning to the failed row pass."
     do: "keeper._row_file_held: the keeper's branch (plan/flip-) holds only the rows it closes; a noted row that stays open is given to a worker in the same round."
     proof: "tests/keeper_note_hold_mutations.yaml"
+  - id: loop.one-job-builds-every-step-it-can
+    dont: "Tell a job to build the first stage of a row and stop, or give a row of independent steps to one worker a step at a time."
+    cost: "2026-12-29: every job built one step and said partly; each step then waited 20 to 40 minutes for its merge; a six-step row took six rounds; job places used 23 to 47 percent with 57 rows open. The owner: parallel work was possible in 2000."
+    do: "slotfill.ALL_STEPS in the job order: every open step in one job, one pull request; a step is left only for what no job can get, with its reason. Big independent steps become rows of their own so each gets a worker."
+    proof: "tests/job_builds_every_step_mutations.yaml"
   - id: tool.a-file-every-repair-appends-to-merges-entry-by-entry
     dont: "Leave a file that every repair adds an entry to (mistake records, rules, cookbook) to git's plain merge."
     cost: "2026-12-29: 16 times in one day a bundle left a pull request out for a real conflict in fieldkit/method/mistakes.yaml; each waited a further bundle of 15 to 40 minutes or a repair job, with finished work standing at the merge door."
@@ -3121,11 +3126,21 @@ rules:
     cost: "2026-12-29: rule plan_flip failed 15 rounds in three hours and no alarm said so (plan row G19.563)."
     do: "keeper.note_rule_run counts the rounds in a row per rule (state rule_fails); at three one wake rulefail names the rule and the error's first line; a pass sets the count to zero."
     proof: tests/test_g19_563_rule_fails_thrice.py
+  - id: owner.say-the-cost-before-parking-or-obeying
+    dont: "Park a finding, or follow an order, that slows the goal without saying its cost in numbers first."
+    cost: "2026-12-29: the finding 'one bundle is tested at a time' was parked as an idea and nobody said it caps the merge door at about 430 merges a day against a goal of 1,000 to 2,000; the owner found out by asking (G19.551)."
+    do: "`fieldkit ideas add ... --defect` refuses (exit 2) without --costs TEXT (a number: merges a day, minutes, hours, money) or the words nothing-measured WHY; a cost with a number prints '!! Parked, and it costs the goal' for the chat and shows in `fk review`. Say the cost, then push back."
+    proof: tests/test_g19_551_parked_costs.py
   - id: loop.a-prepared-bundle-takes-the-changes-green-before-it-opens
     dont: "Open a prepared bundle with only the members it was built with while other changes turned green after it was prepared."
     cost: "2026-12-29 15:20-18:20: 57 changes in 9 bundles, about 6 each; at 18:20 19 green changes stood at the door beside a prepared bundle of 7; one bundle opened with ONE member at 15:29."
     do: "batch.prepared_for joins the green changes the prepared bundle never tried onto its branch at the moment it is opened (batch._join_late, up to the size limit); one that conflicts is left out and named. `fieldkit ship batch status` says per file how many were left out today."
     proof: "tests/test_g19_569_late_green_joins.py"
+  - id: owner.the-goal-is-the-projects-own-and-is-said-by-code
+    dont: "Keep a project's goal in a promise or a text the model may forget, put one project's goal (merges a day) into code, or let a reached goal drop out of sight."
+    cost: "2026-12-29: the AI kept forgetting the goal; a measure that capped merges at about 430 a day against 1,000 to 2,000 was parked unsaid; the owner: protect the user from themselves (G19.551)."
+    do: "projects/NAME/project.yaml `goals:` holds vision, project goal (number, unit, source) and session goal; fieldkit/method/projectgoal.py reads it: one GOAL line (30 words) to the model at a session start and every 10 turns, a reached goal filed done and kept as a floor the keeper alarms on, `--costs` naming the project's own unit. `fieldkit goals show`."
+    proof: tests/g19_551_goals_mutations.yaml
   - id: loop.a-free-place-starts-a-used-up-job-when-main-moved
     dont: "Leave a job place empty for a day because a row used its four tries, when main moved since its last try; or burn a try on a row nothing changed for."
     cost: "2026-12-29 20:07: alarm SLOTS IDLE, 4 of 8 places free, 17 of 56 open rows had all tries used and waited a day; Zero gave the tries back by hand."
@@ -3141,3 +3156,8 @@ rules:
     cost: "2026-12-29 21:54 to 21:59: 5174 programs in 5 minutes (1530 in the worst), one keeper tick 501 programs and 222 CPU-seconds, one merge queue run 260 to 450 programs; the owner could not take a screenshot."
     do: "Take the cheapest listing that holds the answer and hand it to every part of the rule: one `schtasks /Query /XML ONE` (0.2 CPU-seconds) for the texts of all timers, then `/TN NAME /V` for our own only; the `/V` table of every task of the computer is ONE program and costs 3.7 CPU-seconds, so count programs AND CPU-seconds over the whole rule, never one function. What git keeps in a plain file (branch, commit, git folder) is read there: installed.branch_of, commit_of, common_of. GitHub is asked about many requests in one question: batch.now_of. Count with `fieldkit who storm --minutes 15` before and after. Cookbook: computer-slow-after-start, step W2b."
     proof: "tests/test_g19_132_one_round_asks_once.py"
+  - id: loop.a-blocked-reason-that-names-a-release-or-request-is-read-every-pass
+    dont: "Leave a blocked row waiting for a release or a pull request its reason names, when GitHub already shows that release published or that request closed."
+    cost: "2026-12-29 12:21: the keeper held 16 blocked rows; nine waited for things already there (four for release 0.12.4 published 09:27, two whose code was on main, three for merged pull requests). Zero gave their tries back by hand."
+    do: "slotfill._release_over and released read the reason every pass, one published-release list per pass; a closed or merged request frees the row. Proof: tests/blocked_rows_mutations.yaml row G19.553 (list filter names test g19_553)."
+    proof: "tests/blocked_rows_mutations.yaml"

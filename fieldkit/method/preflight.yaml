@@ -579,6 +579,8 @@ ci_steps:
 - {run: fieldkit.method.codelimits size, exempt: "reads the size of the release binary the CI job has just built; no built binary exists at the push (tests/test_codelimits.py proves the cap)"}
 - {run: fieldkit free README.md, exempt: "asks Windows, Linux and macOS in turn who holds a file; one computer is one system (tests/test_heldfile.py proves the answer here)"}
 - {run: fieldkit.method.planonly, exempt: "decides which CI steps are skipped for a plan-only diff; it checks nothing itself"}
+- {run: fieldkit goals show, exempt: "prints the goal of the checkout it runs in; the end-to-end job proves the verb starts on each system, tests/test_g19_551_goals.py proves the answer"}
+- {run: fieldkit goals check, exempt: "reads the live numbers of the project it runs in and writes state/goals; the end-to-end job proves it starts on each system, tests/test_g19_551_goals.py proves the answer"}
 - {run: fieldkit ci generated check, gate: generated-untracked}
 - {run: fieldkit ci generated build, gate: cmdtree}
 - {run: fieldkit plan rows --check, gate: plan-rows}
