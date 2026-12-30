@@ -99,6 +99,28 @@ def _from_clean_folder(r, a, say=print):
     return Recipe.load(a.recipe, overrides=dict(_vars(a.var), src=work), strict=True)
 
 
+def _run(r, a):
+    """emerge run: the release from a clean folder when clutter stands (G19.544), then the stages."""
+    from ..lifecycle import onestart
+    onestart.at_start("emerge", job=a.recipe)
+    from . import cleanfolder
+    try:
+        r = _from_clean_folder(r, a)
+    except cleanfolder.CleanFolderError as e:
+        print(f"fieldkit emerge: {e}")
+        return 2
+    from ..core import prepare                     # prepare first, execute second (P9): the recipe's tools, before stage 1
+    if not prepare.gate(a.recipe):
+        return 3
+    e = Emerge(r, mode=a.mode, allow_fix=not a.no_fix, local_only=a.local, guard=not a.no_guard, hold=True,
+               local_tests=a.local_tests,
+               say=lambda m: print(m, flush=True))
+    rep = e.run(only=a.only or None)
+    if a.json:
+        print(json.dumps(rep, indent=1, default=str))
+    return 0 if rep["ok"] else (2 if rep.get("refused") else 3)
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
     ap = argparse.ArgumentParser(prog="fieldkit emerge", description=__doc__,
@@ -152,24 +174,7 @@ def main(argv=None):
         print(json.dumps(pl, indent=1, default=str) if a.json else "\n".join(plan_lines(pl)))
         return 2 if pl["preflight_status"] == "stop" else 0
     if a.action == "run":
-        from ..lifecycle import onestart
-        onestart.at_start("emerge", job=a.recipe)
-        from . import cleanfolder
-        try:
-            r = _from_clean_folder(r, a)
-        except cleanfolder.CleanFolderError as e:
-            print(f"fieldkit emerge: {e}")
-            return 2
-        from ..core import prepare                     # prepare first, execute second (P9): the recipe's tools, before stage 1
-        if not prepare.gate(a.recipe):
-            return 3
-        e = Emerge(r, mode=a.mode, allow_fix=not a.no_fix, local_only=a.local, guard=not a.no_guard, hold=True,
-                   local_tests=a.local_tests,
-                   say=lambda m: print(m, flush=True))
-        rep = e.run(only=a.only or None)
-        if a.json:
-            print(json.dumps(rep, indent=1, default=str))
-        return 0 if rep["ok"] else (2 if rep.get("refused") else 3)
+        return _run(r, a)
     if a.action == "status":
         return _status(r.state_dir)
     if a.action == "manifest":

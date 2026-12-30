@@ -100,6 +100,27 @@ def _tree_dirs(dirpath, dirnames, root):
             and not _linked_worktree(os.path.join(dirpath, d), root)]
 
 
+def _scan_text(text, rel):
+    """-> (found, marked) rows of one file's text: default-on uses with no switch-off, and source patterns."""
+    found, marked = [], []
+    for kind, uses, cure in DEFAULT_ON:
+        m = uses.search(text)
+        if m and not cure.search(text):
+            i = text.count("\n", 0, m.start()) + 1
+            line = text.splitlines()[i - 1]
+            row = {"file": rel, "line": i, "kind": kind, "match": m.group(0).strip(),
+                   "text": line.strip()[:160] + "  (telemetry on by default, not turned off in this file)"}
+            (marked if OK_MARK.search(line) else found).append(row)
+    for i, line in enumerate(text.splitlines(), 1):
+        for kind, pat in SOURCE_PATTERNS:
+            m = pat.search(line)
+            if m:
+                row = {"file": rel, "line": i, "kind": kind, "match": m.group(0), "text": line.strip()[:160]}
+                (marked if OK_MARK.search(line) else found).append(row)
+                break
+    return found, marked
+
+
 def scan(root, max_bytes=2_000_000, only=None):
     """-> {"findings": [{file, line, kind, text}], "marked": [...], "files": n}. Lockfiles count (a dependency that
     ships telemetry is telemetry); vendored and generated folders are skipped by name, and this repository's own
@@ -122,22 +143,9 @@ def scan(root, max_bytes=2_000_000, only=None):
             except OSError:
                 continue
             n += 1
-            for kind, uses, cure in DEFAULT_ON:
-                m = uses.search(text)
-                if m and not cure.search(text):
-                    i = text.count("\n", 0, m.start()) + 1
-                    line = text.splitlines()[i - 1]
-                    row = {"file": p.relative_to(root).as_posix(), "line": i, "kind": kind, "match": m.group(0).strip(),
-                           "text": line.strip()[:160] + "  (telemetry on by default, not turned off in this file)"}
-                    (marked if OK_MARK.search(line) else found).append(row)
-            for i, line in enumerate(text.splitlines(), 1):
-                for kind, pat in SOURCE_PATTERNS:
-                    m = pat.search(line)
-                    if m:
-                        row = {"file": p.relative_to(root).as_posix(), "line": i, "kind": kind,
-                               "match": m.group(0), "text": line.strip()[:160]}
-                        (marked if OK_MARK.search(line) else found).append(row)
-                        break
+            got_found, got_marked = _scan_text(text, p.relative_to(root).as_posix())
+            found += got_found
+            marked += got_marked
     return {"findings": found, "marked": marked, "files": n}
 
 

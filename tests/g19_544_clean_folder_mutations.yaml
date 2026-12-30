@@ -17,7 +17,7 @@
   why: the telemetry stage reads untracked folders on the disk
   tests: [tests/test_g19_544_clean_release_folder.py::test_telemetry_stage_reads_only_tracked_files]
 - file: fieldkit/emerge/__init__.py
-  swap: ["    if not found:\n        return r", "    if True:\n        return r"]
+  swap: ["if not found:", "if True:"]
   why: release mode never builds from the clean folder
   tests: [tests/test_g19_544_clean_release_folder.py::test_release_mode_builds_from_the_clean_folder_and_other_modes_do_not]
 - file: fieldkit/emerge/runner.py
@@ -29,6 +29,6 @@
   why: a failed git read is read as a clean folder
   tests: [tests/test_g19_544_clean_release_folder.py::test_a_plain_folder_is_no_repository_and_has_no_clutter_answer]
 - file: fieldkit/emerge/cleanfolder.py
-  swap: ["    if not lines or any(not (ln.startswith(\"found: \") or ln.startswith(\"stored check \")) for ln in lines):\n        return []", "    pass"]
+  swap: ["if _only_findings(tail) else []", "if True else []"]
   why: a real failure with a stray found line is read as clutter
   tests: [tests/test_g19_544_clean_release_folder.py::test_a_failure_with_a_real_line_beside_the_findings_is_no_clutter]

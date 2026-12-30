@@ -69,21 +69,27 @@ def clean_folder(src, say=print):
     return str(work)
 
 
+def _only_findings(tail):
+    """True when every non-blank line of a failure's output is a finding line (never a failed test or an assertion)."""
+    lines = [ln.strip() for ln in (tail or "").splitlines() if ln.strip()]
+    return bool(lines) and all(ln.startswith(("found: ", "stored check ")) for ln in lines)
+
+
+def _relative(name, root):
+    """The finding's file as a path under `root` (forward slashes), or the name as it was written."""
+    try:
+        return Path(name).resolve().relative_to(root).as_posix()
+    except (ValueError, OSError):
+        return name.replace("\\", "/")
+
+
 def outside_tree(src, tail):
     """-> the files a failure names when its whole output is findings and none of them is tracked (clutter, not the
     release); else []. A line that is not a finding (a failed test, an assertion) makes it a real failure."""
-    lines = [ln.strip() for ln in (tail or "").splitlines() if ln.strip()]
-    if not lines or any(not (ln.startswith("found: ") or ln.startswith("stored check ")) for ln in lines):
-        return []
-    names = _FOUND.findall(tail)
-    have = tracked(src)
+    names = _FOUND.findall(tail or "") if _only_findings(tail) else []
+    have = tracked(src) if names else None
     if not names or have is None:
         return []
     root = Path(src).resolve()
-    rel = []
-    for n in names:
-        try:
-            rel.append(Path(n).resolve().relative_to(root).as_posix())
-        except (ValueError, OSError):
-            rel.append(n.replace("\\", "/"))
+    rel = [_relative(n, root) for n in names]
     return [] if any(r in have for r in rel) else sorted(set(rel))[:5]

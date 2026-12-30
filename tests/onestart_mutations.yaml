@@ -27,6 +27,6 @@
   why: the mid-job guard is wired into the inbox add command
 - file: fieldkit/emerge/__init__.py
   swap:
-  - '        onestart.at_start("emerge", job=a.recipe)'
-  - '        pass'
+  - '    onestart.at_start("emerge", job=a.recipe)'
+  - '    pass'
   why: emerge run runs the start check
