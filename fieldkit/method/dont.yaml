@@ -3261,6 +3261,11 @@ rules:
     cost: "2026-12-28: `fieldkit peers link find` probed 10.77.0.2%17, got `getaddrinfo failed` on both ports and told the owner that no door was open; neither port had been tried."
     do: "link_find.reachable adds the card's number only to an IPv6 address; an IPv4 peer is probed as it is, on every system."
     proof: "tests/test_peers_link_find.py"
+  - id: loop.a-new-row-writer-asks-the-park-switch
+    dont: "Add a program that writes a new plan row without asking the owner's park switch first."
+    cost: "2026-12-29 (idea I-166): every new finding became a job, the list did not end, and a person on 10 to 20 dollars a month had no way to say finish what there is."
+    do: "Call parkswitch.hold(title, text, root) before writing a NEW row file; a line back means it was parked as an idea: print it and write nothing. Rows already on the list are written as before."
+    proof: "tests/test_park_switch.py"
   - id: tool.a-kit-packs-the-code-that-runs-never-a-branch-by-name
     dont: "Let a tool that writes an installer, a kit or a copy name a work branch as its source, or test it only in a made-up repository that has that branch."
     cost: "2026-12-30: `fieldkit peers link setup --first --usb` packed the branch feat/agent-link, merged and deleted in October; no stick could be written for two months and every test stayed green, because the test made the branch itself."

@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 from .core import heldfile
 
-from . import planrows
+from . import parkswitch, planrows
 from . import proc as fkproc
 from fieldkit.core.settings import load_yaml
 
@@ -355,18 +355,12 @@ def adopt(root=None, path=None, public=None):
                 continue
             new = free_id(root, have)
             sensitive = public is False or (public is None and privacy.scan_text(f"{what}\n{state}", terms))
-            _write_row(root, new, state, what, private=bool(sensitive), was=i)
+            _add_row(root, res, "collisions", (i, new), new, state, what, bool(sensitive), was=i)
             have[new] = {"state": state, "text": what, "plan": planrows.DEFAULT, "private": bool(sensitive), "alias": ""}
-            res["collisions"].append((i, new))
-            if sensitive:
-                res["private"].append(new)
             continue
         if old is None:
             sensitive = public is False or (public is None and privacy.scan_text(f"{what}\n{state}", terms))
-            _write_row(root, i, state, what, private=bool(sensitive))
-            res["added"].append(i)
-            if sensitive:
-                res["private"].append(i)
+            _add_row(root, res, "added", i, i, state, what, bool(sensitive))
         elif base is not None:
             was = base.get(i)
             if was is not None and _flat(was[1]) == _flat(state) and _flat(was[0]) == _flat(what):
@@ -577,6 +571,19 @@ def check(root=None, files=None):
     return 3, lines
 
 
+def _add_row(root, res, key, value, ident, state, text, private=False, was=None):
+    """Write one NEW row and note it in res[key]; with the park switch on, park it as an idea instead (P171)."""
+    line = parkswitch.hold(text or ident, text or ident, root)
+    if line:
+        print(line)
+        res.setdefault("parked", []).append(ident)
+        return
+    _write_row(root, ident, state, text, private=private, was=was)
+    res[key].append(value)
+    if private:
+        res["private"].append(ident)
+
+
 def merge_list(root, rel):
     """The rows of a second list become plan rows (the ids it has, else new ones, X1...); the file is marked merged.
     -> the ids written."""
@@ -585,6 +592,7 @@ def merge_list(root, rel):
     text = f.read_text(encoding="utf-8")
     have = entries(root)
     written = []
+    res = {"written": written, "private": [], "parked": []}
     found = table_entries(text)
     n = 0
 
@@ -596,17 +604,16 @@ def merge_list(root, rel):
                 return f"X{n}"
     for i, (what, state) in found.items():
         ident = i if i not in have else fresh()
-        _write_row(root, ident, state, what or rel)
-        written.append(ident)
+        _add_row(root, res, "written", ident, ident, state, what or rel)
     for line in text.splitlines():
         if CHECKBOX.match(line):
             ident = fresh()
             item = re.sub(r"^\s*[-*]\s+\[ \]\s+", "", line).strip()   # outside the f-string: Python 3.11 reads no backslash there
-            _write_row(root, ident, "OPEN", f"{item} (from {rel})")
-            written.append(ident)
-    if not written:
-        _write_row(root, fresh(), "OPEN", f"read {rel}: it is a list by its name; move its items here (from {rel})")
-        written.append(f"X{n}")
+            _add_row(root, res, "written", ident, ident, "OPEN", f"{item} (from {rel})")
+    if not (written or res["parked"]):
+        ident = fresh()
+        _add_row(root, res, "written", ident, ident, "OPEN",
+                 f"read {rel}: it is a list by its name; move its items here (from {rel})")
     mark = f"\n<!-- {MERGED_MARK} into docs/plan/rows: {' '.join(written)} -->\n"
     heldfile.write_text(f, text.rstrip("\n") + mark, newline="\n")
     return written
