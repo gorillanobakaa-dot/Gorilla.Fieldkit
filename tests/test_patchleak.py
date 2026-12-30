@@ -1,4 +1,5 @@
 """tests/_patchleak.py: a fake state_root never outlives the test that set it."""
+import shutil
 import sys
 import types
 from unittest import mock
@@ -45,6 +46,21 @@ def test_a_default_bound_to_a_fake_program_start_gets_the_real_one_back(monkeypa
             self.run = run
     Reader.__module__ = "fieldkit._leak_run"
     mod.ask, mod.Reader = ask, Reader
-    assert _patchleak.rebind_run(before, real) == ["fieldkit._leak_run.ask", "fieldkit._leak_run.__init__"]
+    assert _patchleak.rebind_run(before, {"run": real}) == ["fieldkit._leak_run.ask", "fieldkit._leak_run.__init__"]
     assert ask("r") is real and Reader().run is real and ask.__defaults__[1] == 3
-    assert _patchleak.rebind_run(before, real) == []
+    assert _patchleak.rebind_run(before, {"run": real}) == []
+
+
+def test_each_slot_gets_its_own_function_back_and_an_unknown_one_is_left(monkeypatch):
+    """2026-12-30: `which=shutil.which` got proc.run back, so looking for claude tried to start it and main went red."""
+    fake = mock.MagicMock()
+    before = set(sys.modules)
+    mod = _module(monkeypatch, "fieldkit._leak_slots", settings.state_root)
+
+    def find(name, which=fake, runner=fake, popen=fake, clock=fake):
+        return which, runner, popen, clock
+    mod.find = find
+    reals = {"run": proc.run, "which": shutil.which, "popen": proc.Popen}
+    assert _patchleak.rebind_run(before, reals) == ["fieldkit._leak_slots.find"]
+    assert find("claude") == (shutil.which, proc.run, proc.Popen, fake)
+    assert _patchleak.rebind_run(before, reals) == []

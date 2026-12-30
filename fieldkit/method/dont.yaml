@@ -2483,8 +2483,8 @@ rules:
     proof: "tests/test_standing.py"
   - id: code.a-fake-program-start-never-outlives-its-test
     dont: "Patch proc.run in a test while the tested command imports modules for the first time and leave it at that."
-    cost: "2026-12-30: `def f(run=proc.run)` in a module first imported under the patch of tests/test_cards_one.py kept the fake; the keeper's reading of GitHub got it later and two joined test runs went red, about 30 minutes each."
-    do: "tests/conftest.py gives every newly imported module the real start back after each test (tests/_patchleak.py rebind_run); nothing to do by hand."
+    cost: "2026-12-30: `def f(run=proc.run)` in a module first imported under the patch of tests/test_cards_one.py kept the fake; the keeper's reading of GitHub got it later and two joined test runs went red, about 30 minutes each. The first repair put proc.run in every slot that held a fake, also in `which=`: a lookup of claude tried to start it and main went red the same afternoon."
+    do: "tests/conftest.py gives every newly imported module the real start back after each test (tests/_patchleak.py rebind_run), each slot by its own name: run, which, popen. A new kind of slot is one more word in tests/conftest.py _REALS."
     proof: "tests/test_patchleak.py"
   - id: message.a-load-is-said-in-megabytes-not-a-share-of-this-computer
     dont: "Say what Fieldkit costs as a per cent of the computer it happens to run on (11 % processor, 30 % memory of a 64 GB laptop)."

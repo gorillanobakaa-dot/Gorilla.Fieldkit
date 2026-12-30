@@ -1301,3 +1301,11 @@ signatures:
   source: "main run 52734014063, 2026-12-30 11:03: tests/test_wakes_named.py, a stand-in for settings.state_root took no root"
   cause: "A caller began to pass an argument the test's stand-in does not take; the change's own selection of tests did not hold that test."
   fix: "Give the stand-in the arguments of the real function (`lambda root=None: ...`). tests/test_rule_scans.py refuses the bare form for the state folder."
+
+- id: ci-lookup-starts-the-program
+  pattern: "FileNotFoundError: \\[Errno 2\\] No such file or directory: 'claude'"
+  whole_log: true
+  gate: tests/test_patchleak.py
+  source: "main run 52764024689, 2026-12-30 14:00, shard (ubuntu-latest, 21), tests/test_peers_link_winitems.py"
+  cause: "tests/_patchleak.py gave proc.run back to every default that held a fake, also to which=, so agentfind.find_one started claude in place of looking for it."
+  fix: "Each slot gets the real function of its own name (tests/conftest.py _REALS: run, which, popen); an unknown name is left alone."
