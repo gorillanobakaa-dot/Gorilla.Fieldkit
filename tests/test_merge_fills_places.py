@@ -38,6 +38,7 @@ def test_the_row_pass_runs_after_a_merge_though_it_rests(kdir, monkeypatch):
     monkeypatch.setattr(registry, "rest_left", lambda name, *a, **k: 900)
     monkeypatch.setattr(registry, "count_children", lambda *a, **k: None)
     monkeypatch.setattr(registry, "note_loop", lambda *a, **k: None)
+    monkeypatch.setattr(keeper, "Ports", lambda: None)
     for look in ("main_look", "train_look", "red_look", "slot_look"):
         monkeypatch.setattr(keeper, look, lambda *a, **k: [])
     monkeypatch.setattr(keeper, "flip_look", lambda *a, **k: ran.append("flip") or [])
