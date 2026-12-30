@@ -1252,28 +1252,31 @@ def _main_file_texts(repo, rel):
     import subprocess
     from fieldkit import proc as fkproc
     try:
-        ls = fkproc.run(["git", "-C", str(repo), "ls-tree", "origin/main", str(rel).replace("\\", "/").rstrip("/") + "/"],
-                        capture_output=True, text=True, stdin=subprocess.DEVNULL)   # no clock: a slow disk only takes longer
-        if ls.returncode != 0:
-            return None
-        want = []
-        for line in ls.stdout.splitlines():
-            meta, _, name = line.partition("\t")
-            kind, stem = meta.split(), Path(name).stem
-            if len(kind) == 3 and kind[1] == "blob" and name.endswith(".md") and (ROW_ID.match(stem) or GAP_ROW_ID.match(stem)):
-                want.append((stem, kind[2]))
+        want = _main_row_blobs(repo, rel, fkproc.run)
         if not want:
-            return []
+            return want
         r = fkproc.run(["git", "-C", str(repo), "cat-file", "--batch"], input="".join(f"{sha}\n" for _, sha in want).encode(),
                        capture_output=True)
-        if r.returncode != 0:
-            return None
     except (OSError, subprocess.SubprocessError):
         return None
-    texts = _batch_texts(r.stdout, len(want))
-    if texts is None:
+    texts = _batch_texts(r.stdout, len(want)) if r.returncode == 0 else None
+    return None if texts is None else [[stem, text] for (stem, _), text in zip(want, texts)]
+
+
+def _main_row_blobs(repo, rel, run):
+    """-> [(row id, blob id)] of the row files origin/main has, None when git did not answer."""
+    import subprocess
+    ls = run(["git", "-C", str(repo), "ls-tree", "origin/main", str(rel).replace("\\", "/").rstrip("/") + "/"],
+             capture_output=True, text=True, stdin=subprocess.DEVNULL)   # no clock: a slow disk only takes longer
+    if ls.returncode != 0:
         return None
-    return [[stem, text] for (stem, _), text in zip(want, texts)]
+    want = []
+    for line in ls.stdout.splitlines():
+        meta, _, name = line.partition("\t")
+        kind, stem = meta.split(), Path(name).stem
+        if len(kind) == 3 and kind[1] == "blob" and name.endswith(".md") and (ROW_ID.match(stem) or GAP_ROW_ID.match(stem)):
+            want.append((stem, kind[2]))
+    return want
 
 
 def _batch_texts(data, count):
