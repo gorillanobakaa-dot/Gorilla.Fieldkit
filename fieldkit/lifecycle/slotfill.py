@@ -1266,16 +1266,19 @@ def _main_file_texts(repo, rel):
 def _main_row_blobs(repo, rel, run):
     """-> [(row id, blob id)] of the row files origin/main has, None when git did not answer."""
     import subprocess
-    ls = run(["git", "-C", str(repo), "ls-tree", "origin/main", str(rel).replace("\\", "/").rstrip("/") + "/"],
-             capture_output=True, text=True, stdin=subprocess.DEVNULL)   # no clock: a slow disk only takes longer
-    if ls.returncode != 0:
+    try:
+        ls = run(["git", "-C", str(repo), "ls-tree", "origin/main", str(rel).replace("\\", "/").rstrip("/") + "/"],
+                 capture_output=True, text=True, stdin=subprocess.DEVNULL)   # no clock: a slow disk only takes longer
+        if ls.returncode != 0:
+            return None
+        want = []
+        for line in ls.stdout.splitlines():
+            meta, _, name = line.partition("\t")
+            kind, stem = meta.split(), Path(name).stem
+            if len(kind) == 3 and kind[1] == "blob" and name.endswith(".md") and (ROW_ID.match(stem) or GAP_ROW_ID.match(stem)):
+                want.append((stem, kind[2]))
+    except (OSError, subprocess.SubprocessError):
         return None
-    want = []
-    for line in ls.stdout.splitlines():
-        meta, _, name = line.partition("\t")
-        kind, stem = meta.split(), Path(name).stem
-        if len(kind) == 3 and kind[1] == "blob" and name.endswith(".md") and (ROW_ID.match(stem) or GAP_ROW_ID.match(stem)):
-            want.append((stem, kind[2]))
     return want
 
 
