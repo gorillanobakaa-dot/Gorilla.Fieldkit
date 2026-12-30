@@ -65,6 +65,7 @@ design:
     - ["Does it open a kept file only when something needs it?", loop.a-kept-file-is-opened-only-when-it-is-needed]
     - ["Does it load only the modules this run uses?", tool.a-standing-program-loads-its-own-module-only]
     - ["Does it let go of what has ended?", loop.a-list-lets-go-of-the-dead]
+    - ["Does it copy only what can still change?", data.what-has-ended-is-handed-out-not-copied]
   processor:
     - ["Is one question asked once for all, never once per folder, row or job?", loop.many-folders-are-asked-about-in-one-question]
     - ["Are the answers kept until the end of the look and shared by its parts?", loop.a-look-keeps-its-answers-like-a-round]
@@ -87,7 +88,7 @@ rules:
   - id: code.a-new-design-starts-from-the-list
     dont: "Design a program, tool, loop or harness from an empty page, or repair one caller of a cause and leave the others."
     cost: "2026-12-30: reading a whole history for a few facts was repaired on 24 December in one caller; two others kept it for six days, one of them held 177 MB in a keeper round. The same causes stood in new code because the list was read only after a fault."
-    do: "Answer the fifteen questions of `fk dont design` before the first line is written (the shared cookbook step github/design). After a repair, search every other caller for the same cause, and add a new cause to the design list the same day."
+    do: "Answer the questions of `fk dont design` before the first line is written (the shared cookbook step github/design). After a repair, search every other caller for the same cause, and add a new cause to the design list the same day."
     proof: "tests/test_dont.py"
   # ---- guards: a guard that refuses the wrong thing teaches models to go around guards ---------------------------
   - id: guard.judge-the-action
@@ -3043,6 +3044,11 @@ rules:
     cost: "2026-12-28 12:19: one keeper round's job check made 37 GitHub questions (19 gh pr view, 18 gh pr list --head) for requests closed days ago and branches that never had one; nine rounds that morning started 2,737 programs and rested the full hour with job places free."
     do: "lifecycle/prmirror.py keeps the repository's pull requests on disk and asks ONE question a round, which ones changed since the last look (0.7 s measured); a whole copy answers none for a branch by itself. The whole list is read once, and again when a page of changes is full or the copy lost rows."
     proof: "tests/prmirror_mutations.yaml"
+  - id: data.what-has-ended-is-handed-out-not-copied
+    dont: "Copy every record of a list for each caller because a few of them can still change."
+    cost: "2026-12-30: one of 2,263 jobs was running; each question about a job copied all of them (1.8 MB), a keeper round held three copies, and with 500 new jobs a day the copies grow every day of the month."
+    do: "tasks._handed copies only the jobs that have not ended; an ended one is one record for all. A new line makes a new record, so a list read before keeps what it said."
+    proof: "tests/keeper_memory_mutations.yaml"
   - id: loop.a-batch-refused-as-a-whole-leaves-out-the-change-the-refusal-names
     dont: "Build the same batch again when its send-off check refuses the joined changes and no change is refused alone."
     cost: "2026-12-28 12:11 to 12:34: one change moved a plan row that a rule on main named as proof; each of 16 changes was green alone, the batch was refused three times, 56 minutes passed with no merge and 34 finished rows waited."

@@ -60,6 +60,20 @@ def test_cached_ledger_equals_a_full_read_after_growth_cut_and_rewrite(life):
     assert tasks.ledger() == _reference(life)
 
 
+def test_an_ended_job_is_held_once_and_a_running_one_is_the_callers_own(life):
+    """2026-12-30: a round held three copies of 2,263 job records; one of them was running."""
+    _write(life, 6)                                         # 0 and 3 run, the others are done
+    old = time.time() - 60
+    os.utime(life, (old, old))
+    one, two = tasks.ledger(), tasks.ledger()
+    assert [k for k in one if one[k] is two[k]] == ["T-0001", "T-0002", "T-0004", "T-0005"]
+    one["T-0000"]["status"] = "died"                        # settle writes in place
+    assert tasks.ledger()["T-0000"]["status"] == "started"
+    with open(life, "a", encoding="utf-8") as f:
+        f.write('{"id": "T-0001", "status": "started"}\n')  # started again: the list read before says what it said
+    assert tasks.ledger()["T-0001"]["status"] == "started" and one["T-0001"]["status"] == "done"
+
+
 def test_a_half_written_last_line_waits_for_its_end(life):
     _write(life, 5)
     with open(life, "a", encoding="utf-8") as f:

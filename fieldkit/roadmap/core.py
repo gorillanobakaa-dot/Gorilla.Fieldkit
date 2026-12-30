@@ -312,9 +312,10 @@ def job_read(ids):
         book, now = tasks.ledger(), time.time()
         lost = [j for j in ids if j not in book]
         for f in (tasks.ledger_files() if lost else []):       # an ended job is not carried into a new month's file: read the old ones
-            raw = f.read_bytes()
-            if any(j.encode() in raw for j in lost):
-                tasks._fold(book, raw.decode("utf-8", "replace"))
+            old = {}
+            with open(f, "rb") as fh:                          # line by line; the newest file's word about a job stands
+                tasks._fold(old, (raw for raw in fh if any(j.encode() in raw for j in lost)), ended=True)
+            book.update({j: old[j] for j in lost if j in old})
     except Exception:
         return {}, sorted(ids)
     out, unread = {}, []
