@@ -73,6 +73,7 @@ design:
   processor:
     - ["Is one question asked once for all, never once per folder, row or job?", loop.many-folders-are-asked-about-in-one-question]
     - ["Are the answers kept until the end of the look and shared by its parts?", loop.a-look-keeps-its-answers-like-a-round]
+    - ["Does it go by the list of what runs, never through the folders of everything that ever ran?", loop.a-step-goes-by-the-list-of-what-runs]
     - ["Does it start nothing when nothing changed?", loop.a-part-with-the-same-input-starts-nothing]
     - ["Is a program started directly, with no shell and no starter in front of it?", hook.a-hook-command-string-starts-a-shell]
     - ["What do these processor seconds mean on two slow cores of 2010, and does it stay under the ceiling there?", code.the-developers-computer-proves-nothing]
@@ -3396,6 +3397,11 @@ rules:
     cost: "2026-12-30: the scan for unsent work asked 127 folders that stand on no branch three things each: 568 programs and 27 s every half hour, the most repeated question on the computer. The end of every turn started six programs where one answers. Each program costs processor AND memory."
     do: "Read what a folder stands on from its .git files, then ask the repository once for all of them (`git rev-list A B C --not origin/main`), and read branch, upstream, commits ahead and changes from one `git status --porcelain=v2 --branch`. The test counts the programs with 2 folders and with 12: the count is the same."
     proof: "tests/test_permanence.py"
+  - id: loop.a-step-goes-by-the-list-of-what-runs
+    dont: "Search the folder of every job that ever ran to find what the few running ones wrote."
+    cost: "2026-12-30: each keeper round opened 3,770 job folders for six old question files: 0.7 processor seconds on the slow clock and thousands of places to visit on a spinning disk, every five minutes, about 200 folders more each day."
+    do: "Take the running jobs from the ledger, and those that ran in the round before, and open only their folders. The test makes many finished folders and counts what is opened."
+    proof: "tests/test_needs_artifact.py"
   - id: loop.a-look-keeps-its-answers-like-a-round
     dont: "Run a rule of the round from a small look of its own without opening a round for it."
     cost: "2026-12-30: the plan look of a resting keeper started 19 programs each time, 8 of them the same question and 7 of them one file each, because answers are kept only inside a round and nobody had opened one."
