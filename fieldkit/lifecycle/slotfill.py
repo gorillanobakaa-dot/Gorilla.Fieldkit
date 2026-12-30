@@ -1093,6 +1093,16 @@ def round_end():
     _ROUND = None
 
 
+@contextlib.contextmanager
+def one_round():
+    """The answers of git and GitHub are kept from here to the end of the block, and dropped then, also after an error."""
+    round_begin()
+    try:
+        yield
+    finally:
+        round_end()
+
+
 def _once(key, fn):
     if _ROUND is None:
         return fn()
