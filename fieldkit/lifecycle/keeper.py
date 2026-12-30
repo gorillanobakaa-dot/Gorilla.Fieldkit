@@ -1818,7 +1818,8 @@ def started_a_job(actions):
 
 
 def _resting_part(name, look, work="", rests=True):
-    """One look of a resting keeper, billed and rested under its own name. Never raises.
+    """One look of a resting keeper, billed and rested under its own name. -> True when it ran and found nothing to do.
+    Never raises.
 
     `work`: the name a look that STARTED JOBS is billed under. 2026-12-27 18:11: the look for free places started five
     jobs; that cost 183 CPU-seconds in 531 programs (the work folders of the jobs), and the look then rested 25
@@ -1831,16 +1832,18 @@ def _resting_part(name, look, work="", rests=True):
     empty. What still limits it: the cost allowance of the starts (cost_stop_s) and the machine's full line."""
     from ..hog import registry as _hog
     if rests and _hog.rest_left(name):
-        return
+        return False
     _hog.count_children()
-    did = []
+    did, answered = [], False
     try:
         did = list(look())
+        answered = True
         for a in did:
             print(f"keeper {a['rule']}: {a['what']}")
     except Exception as e:  # noqa: BLE001 - GitHub or git did not answer: the next timer run asks again
         print(f"{name}: failed ({type(e).__name__}: {str(e)[:160]})")
     _hog.note_loop(work if work and started_a_job(did) else name, part=True)     # its own cost only
+    return answered and not did
 
 
 MERGE_MARK = "merge-asked"       # written by the merge train at a merge, taken once by the next resting look
@@ -1873,12 +1876,21 @@ def merge_asked():
 
 def _resting_look():
     """The scheduled run of a resting keeper: a red main, green pull requests, merged plan rows and free job places never
-    wait for the rest to end."""
+    wait for the rest to end. When nothing moved since a pass that found nothing to do, one question is all it asks
+    (quietlook.py)."""
+    from . import quietlook
     _resting_part(MAIN_LOOK, lambda: main_look())
-    _resting_part(TRAIN_LOOK, lambda: train_look())
-    _resting_part(FLIP_LOOK, lambda: flip_look(), rests=not merge_asked())     # a merge never waits; a row it frees starts in this same run
-    _resting_part(RED_LOOK, lambda: red_look())       # before the free-place look: a finished change's repair goes first
-    _resting_part(SLOT_LOOK, lambda: slot_look(), SLOT_START, rests=False)
+    p, now = quietlook.Shared(Ports()), time.time()
+    sig = quietlook.moved(p, now)
+    if not sig:
+        return
+    quiet = [
+        _resting_part(TRAIN_LOOK, lambda: p.after(train_look(p))),
+        _resting_part(FLIP_LOOK, lambda: p.after(flip_look(p)), rests=not merge_asked()),     # a merge never waits; a row it frees starts in this same run
+        _resting_part(RED_LOOK, lambda: p.after(red_look(p))),       # before the free-place look: a finished change's repair goes first
+        _resting_part(SLOT_LOOK, lambda: slot_look(p), SLOT_START, rests=False)]
+    if all(quiet):
+        quietlook.nothing_to_do(sig, now)
 
 
 def _green_unmerged(cfg, st, ctx, waiting):

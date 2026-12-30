@@ -1,0 +1,20 @@
+# G19.518: every mutation must be CAUGHT:
+#   python -m fieldkit mutate --plan tests/quietlook_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_quietlook.py
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["    if not sig:\n        return\n    quiet = [", "    quiet = ["]
+  why: "the four looks run every five minutes though nothing moved (60 programs a pass)"
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["    if all(quiet):", "    if True:"]
+  why: "a look that rested or did something is taken as proof that nothing is to do"
+- file: fieldkit/lifecycle/quietlook.py
+  swap: ["        if self._listed is None:", "        if True:"]
+  why: "each look asks GitHub for the same list again"
+- file: fieldkit/lifecycle/quietlook.py
+  swap: ["        if did:\n            self._listed = None", "        if False:\n            self._listed = None"]
+  why: "after a change the next look decides on the old list"
+- file: fieldkit/lifecycle/quietlook.py
+  swap: ["0 <= now - last.get(\"at\", 0) < AGAIN_S", "True"]
+  why: "a row whose date came or whose pause ended is never looked at"
+- file: fieldkit/lifecycle/quietlook.py
+  swap: ["            p.free_slots(p.ledger())]", "            0]"]
+  why: "a job place that got free is not seen"
