@@ -71,3 +71,32 @@ def test_eighty_rows_start_under_a_hundred_programs_with_the_real_ports(monkeypa
     assert len(got) == 160 and got[:80] == ["OPEN"] * 80   # the case was there: 160 questions asked
     assert len(started) < 100
     assert started == []                                      # the list answered them all: no `gh pr view` at all
+
+
+def test_the_plan_look_asks_each_question_once_and_drops_the_answers_after(monkeypatch):
+    """2026-12-30: this look kept nothing: 15 of its 19 programs asked git the same thing again, 16 looks in 3 hours."""
+    asked = []
+
+    class P:
+        def ledger(self):
+            return {}
+
+    monkeypatch.setattr(keeper, "lock", _lock)
+    monkeypatch.setattr(keeper, "load_state", lambda: {})
+    monkeypatch.setattr(slotfill, "_row_gone", lambda repo, path: False)
+    monkeypatch.setattr(slotfill, "_git_main_text", lambda repo, path: asked.append(path) or "text")
+
+    def rule(p, rc, st, ctx):
+        assert [slotfill.git_main_text("r", "a.md") for _ in range(5)] == ["text"] * 5
+        if len(asked) > 1:
+            raise RuntimeError("a rule that fails")
+        return []
+
+    monkeypatch.setattr(keeper, "rule_plan_flip", rule)
+    cfg = {"rules": {"plan_flip": {"enabled": True}}}
+    assert keeper.flip_look(P(), cfg, 1.0) == []
+    assert asked == ["a.md"]
+    with contextlib.suppress(RuntimeError):
+        keeper.flip_look(P(), cfg, 2.0)
+    assert asked == ["a.md"] * 2, "the next look asks again: main may have moved"
+    assert slotfill._ROUND is None, "also after an error"
