@@ -64,6 +64,7 @@ design:
     - ["Does it read a growing file from its end or in portions, never whole?", loop.a-history-is-read-in-portions]
     - ["Does it open a kept file only when something needs it?", loop.a-kept-file-is-opened-only-when-it-is-needed]
     - ["Does it load only the modules this run uses?", tool.a-standing-program-loads-its-own-module-only]
+    - ["Is its start alone measured, with no system service asked for what the process already knows?", code.the-start-of-a-command-asks-no-service]
     - ["Does it let go of what has ended?", loop.a-list-lets-go-of-the-dead]
   processor:
     - ["Is one question asked once for all, never once per folder, row or job?", loop.many-folders-are-asked-about-in-one-question]
@@ -84,10 +85,15 @@ rules:
     cost: "2026-12-30: a keeper round held 94 MB of an 80 MB budget because five steps loaded whole files that had grown to megabytes; nobody saw it on a computer with 64 GB. Fourteen older places still do it."
     do: "Calculate for this laptop, all at once: a processor below an i5 (Celeron, i3), 2 slow cores, DDR2 or DDR3 memory of 4 GB, old PCIe lanes, a 5400 rpm disk, a dusty fan. State the most megabytes, processor seconds and started programs of ONE run before writing (a loop: 80 MB, 5 s, 25 programs, hog/budget.yaml). Read a growing file from its end with filecache.tail_lines or line by line."
     proof: "tests/test_rule_scans.py"
+  - id: code.the-start-of-a-command-asks-no-service
+    dont: "Ask a system service (WMI, PowerShell, a second program) at the start of every command for a fact the process already holds."
+    cost: "2026-12-30: `platform.system()` of Python 3.12 asks WMI on Windows, and core/host.py called it in every fieldkit command: 31.3 MB and 0.33 s to start, 27.6 MB and 0.22 s without it."
+    do: "Read sys.platform, sys.getwindowsversion() and the environment first; ask the service only when they cannot answer. Measure the start of the smallest command alone: its peak memory and its seconds."
+    proof: "tests/test_host_start.py"
   - id: code.a-new-design-starts-from-the-list
     dont: "Design a program, tool, loop or harness from an empty page, or repair one caller of a cause and leave the others."
     cost: "2026-12-30: reading a whole history for a few facts was repaired on 24 December in one caller; two others kept it for six days, one of them held 177 MB in a keeper round. The same causes stood in new code because the list was read only after a fault."
-    do: "Answer the fifteen questions of `fk dont design` before the first line is written (the shared cookbook step github/design). After a repair, search every other caller for the same cause, and add a new cause to the design list the same day."
+    do: "Answer the questions of `fk dont design` before the first line is written (the shared cookbook step github/design). After a repair, search every other caller for the same cause, and add a new cause to the design list the same day."
     proof: "tests/test_dont.py"
   # ---- guards: a guard that refuses the wrong thing teaches models to go around guards ---------------------------
   - id: guard.judge-the-action
