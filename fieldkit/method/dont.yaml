@@ -2121,6 +2121,11 @@ rules:
     cost: "2026-12-26: part 20 of 24 of the test audit lost its machine after 2 h 08 min. Its seven lists (costguard, heldfile, liveness, parity_map, releasecandidate, ship_overlap_live, triage_kind) had no result; the verdict said '173 run' of 180 picked and would have turned green without them once the weak tests were repaired. The repair of the same day (stop what a test started) was in that run and the machine was still lost."
     do: "The verdict lays the picked list beside the results: a picked plan with no result is 'lost', red, and named (ci_proofs.lost). Each plan prints START and its name before it runs. Cookbook: release-held-by-a-red-run, step H4."
     proof: "tests/test_ci_proofs.py"
+  - id: ci.a-hang-is-not-a-dead-row
+    dont: "Say one word (refused) for a proof row whose text is gone from the code and for one whose test never ended."
+    cost: "2026-12-27: the whole proofs run (52164713056, 87 minutes) ended red on two rows that looped until their time limit. Both read REFUSED, the word for a dead swap text, and Zero had to read the list's own log and the code to learn which it was."
+    do: "The verdict looks whether the swap text is in the file: when it is, the line says TIMED OUT, names the row and what to do (ci_proofs.timed_out)."
+    proof: "tests/test_ci_proofs.py"
   - id: ci.a-red-run-is-read-to-its-last-line-before-anyone-is-told-when
     dont: "Find one cause of a red run, repair it, and tell the owner the release follows the next run, without reading what the run's own verdict printed."
     cost: "2026-12-26: the release check refused 0.12.4 because the nightly test audit (proofs) was red. Zero found that one job lost its machine each night, the owner approved the repair, it merged, and Zero promised the release after the next run. The verdict of each red night had also printed 17 test lists with a line no test notices; nobody had read it. Three hours later the new run showed 24 of them. The owner had been told a time that could not be kept."
