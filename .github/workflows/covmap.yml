@@ -30,7 +30,7 @@ jobs:
         shell: bash
         run: |
           printf '[run]\nsource = fieldkit,.github\nbranch = False\n' > .covmap.rc
-          python -m pytest -q -p no:cacheprovider --timeout=300 -n 3 --cov --cov-config=.covmap.rc --cov-context=test || echo "suite-red: map still written from what ran"
+          python -m pytest -q -p no:cacheprovider --timeout=300 -n 3 --cov --cov-config=.covmap.rc --cov-context=test 2>&1 | tee "$RUNNER_TEMP/fieldkit-pytest-covmap.log" || echo "suite-red: map still written from what ran"
       - name: Build the map
         shell: bash
         run: python -m fieldkit ci covmap build .coverage covmap.json --root .
@@ -39,3 +39,6 @@ jobs:
           name: ci-covmap-${{ runner.os }}
           path: covmap.json
           retention-days: 14
+      - if: always()   # G19.535: keep what this job printed, also after a failure (owner yes, inbox 771 and 773)
+        uses: ./.github/actions/keep-output
+        with: {tag: "covmap-map-${{ strategy.job-index }}"}

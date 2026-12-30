@@ -1,4 +1,10 @@
 """W8: a PR that changes only plan text is admitted while main is red; one .py file in the diff is not."""
+import os
+import subprocess
+import sys
+
+import pytest
+
 from fieldkit.method import planonly, train
 
 
@@ -79,3 +85,29 @@ def test_g19_547_the_wait_ends_unproven_so_the_train_reruns_the_failed_jobs(monk
     assert "re-run the failed jobs" in got["next"]
     from fieldkit.method import batch
     assert got["state"] in batch.NOBODYS, "the merge train re-runs a red it calls nobody's"
+
+
+def _skip_step():
+    import yaml
+    from pathlib import Path
+    wf = yaml.safe_load((Path(__file__).resolve().parents[1] / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8"))
+    return next(s for s in wf["jobs"]["selection"]["steps"] if s.get("id") == "unchanged")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the step runs in bash on GitHub's Linux machine")
+@pytest.mark.parametrize("event, answer, skip", [("pull_request", "true", "1"), ("merge_group", "true", "1"),
+                                                 ("pull_request", "false", "0"), ("pull_request", "", "0"),
+                                                 ("push", "true", "0")])
+def test_g19_547_only_plan_text_starts_no_test_machine(tmp_path, event, answer, skip):
+    """2026-12-30: 20 of the last 132 merges changed plan text alone, each ran the tests on three systems (owner yes, inbox 769)."""
+    out = tmp_path / "out"
+    fake = f"python() {{ echo '{answer}'; }}\ngh() {{ :; }}\n"
+    step = _skip_step()["run"].replace("${{ github.repository }}", "a/b")
+    r = subprocess.run(["bash", "-eo", "pipefail", "-c", fake + step], capture_output=True, text=True,
+                       env={**os.environ, "GITHUB_EVENT_NAME": event, "GITHUB_OUTPUT": str(out), "PR_BASE": "x", "GITHUB_SHA": "y"})
+    assert r.returncode == 0, r.stderr
+    assert out.read_text(encoding="utf-8").strip() == f"skip={skip}"
+
+
+def test_g19_547_the_skip_asks_the_plan_reader_about_this_change():
+    assert 'python -m fieldkit.method.planonly "$PR_BASE"' in _skip_step()["run"]
