@@ -317,6 +317,18 @@ pages:
     see:
     - fk rows
     - fk progress
+  park:
+    examples:
+    - args:
+      - park
+      - --show
+      out: 'park = today or park: is the switch on that stops new jobs (fk park on|off is the owner''s) (full command: fieldkit ideas park)'
+    errors:
+    - when: an AI shell types fk park on
+      next: fk man park
+    see:
+    - fk ideas
+    - fk review
   rows:
     examples:
     - args:

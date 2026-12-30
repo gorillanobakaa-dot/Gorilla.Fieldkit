@@ -4,6 +4,7 @@ finish line kept moving because every suggestion went into the current plan).
 
     fieldkit ideas add "TITLE" --why "what it would do" [--what "2-3 plain sentences"] [--from owner|agent:NAME]
     fieldkit ideas list [--status parked|accepted|forgotten] [--json]
+    fieldkit ideas park [on|off]   today or park: while on, no command adds a plan row (on|off: the owner)
     fieldkit ideas brief           the review brief: each parked idea, its title and what it would do (read only)
     fieldkit ideas add "TITLE" --why W --from agent:NAME --defect   a DEFECT: never reaches the owner's review
     fieldkit ideas defect I-NN     move an idea that is really a defect out of the owner's review; list --defects shows them
@@ -246,11 +247,11 @@ def hook_text(session_id, root=None):
     return ln + "\n" + brief(root)
 
 
-def _owner_only():
+def _owner_only(what="accepts or forgets an idea"):
     from .buildh import task
     if not task.owner_terminal():
         why = task.owner_terminal_why() or "not a person's terminal"
-        raise Refused("only the owner, at a real terminal, accepts or forgets an idea; an assistant's shell has none, "
+        raise Refused(f"only the owner, at a real terminal, {what}; an assistant's shell has none, "
                       f"and an AI never records this answer (refused because: {why})")
 
 
@@ -270,6 +271,9 @@ def _next_plan_id(data, root):
 def set_status(ids, status, root=None, now=None, note=""):
     """Owner terminal only; journaled for `fk undo` (the brief file and the store go back together)."""
     _owner_only()
+    from . import parkswitch
+    if status == "accepted" and parkswitch.is_on(root):
+        raise Refused("park switch is on: no plan row added, the idea stays parked (fieldkit ideas park off)")
     with _journal("idea-decide", root, status=status, ids=" ".join(ids)):
         return _set_status(ids, status, root, now, note)
 
@@ -465,6 +469,18 @@ def review(root=None, ask=asking.read, say=print, now=None):
         raise Refused(str(ex)) from None
 
 
+def _print_list(a):
+    es = listing(a.status, defects=a.defects)
+    if a.json:
+        print(json.dumps(es, indent=1))
+    else:
+        for e in es:
+            print(f"{e['id']}  {e['status']:<9}  {e['title']}")
+        print("NEXT: fieldkit review (the owner, at a terminal)" if any(e["status"] == "parked" for e in es)
+              else "NEXT: nothing parked")
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="fieldkit ideas", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -484,6 +500,8 @@ def main(argv=None):
     pl.add_argument("--defects", action="store_true", help="list the defect queue instead of the owner's ideas")
     sub.add_parser("brief", help="each parked idea with what it would do")
     sub.add_parser("review", help="decide on the parked ideas")
+    pk = sub.add_parser("park", help="today or park: the switch that stops new plan rows")
+    pk.add_argument("switch", nargs="?", choices=("on", "off"), help="the owner only; leave out to read it")
     pv = sub.add_parser("vision-check", add_help=False, help="does an idea work against the project's goal? (fk vision)")
     pv.add_argument("rest", nargs=argparse.REMAINDER)
     pb = sub.add_parser("built", help="record that a parked idea is already built (the status stays the owner's)")
@@ -509,16 +527,15 @@ def main(argv=None):
                         vision_check.warning_lines(hits, sys.stdout.isatty(), uilang.screen())):
                     print(ln)
             return 0
-        if a.action == "list":
-            es = listing(a.status, defects=a.defects)
-            if a.json:
-                print(json.dumps(es, indent=1))
-            else:
-                for e in es:
-                    print(f"{e['id']}  {e['status']:<9}  {e['title']}")
-                print("NEXT: fieldkit review (the owner, at a terminal)" if any(e["status"] == "parked" for e in es)
-                      else "NEXT: nothing parked")
+        if a.action == "park":
+            from . import parkswitch
+            if a.switch:
+                parkswitch.set_on(a.switch == "on")
+            print(parkswitch.say(parkswitch.is_on()))
+            print("NEXT: fieldkit ideas list")
             return 0
+        if a.action == "list":
+            return _print_list(a)
         if a.action == "defect":
             e = mark_defect(a.id)
             print(f"{e['id']} is a defect now: it leaves the owner's review and waits as a fix job\nNEXT: fix it, then "
