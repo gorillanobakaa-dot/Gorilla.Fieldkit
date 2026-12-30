@@ -12,8 +12,8 @@
   why: a login read outside a round is kept (and fails with no round)
 - file: fieldkit/analytics/ghclient.py
   swap:
-  - '    kept = slotfill.round_kept(("gh-login",)) or'
-  - '    kept = None and'
+  - '    kept = slotfill.round_kept(("gh-login",))'
+  - '    kept = None'
   why: every reader starts its own login program
 - file: fieldkit/analytics/ghclient.py
   swap:
