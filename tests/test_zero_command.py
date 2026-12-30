@@ -767,17 +767,15 @@ def test_github_is_asked_once_per_interval_for_a_done_station(tmp_path):
     assert len(asked) == 2
 
 
-# G19.566: the Fieldkit modules the decision of an allowed call may load (the 29 of release 0.12.3). A new one fails the
-# test with its name on every machine, busy or not; add a name only with the reason beside it.
+# G19.566: the Fieldkit modules the decision of an allowed call may load (29 in release 0.12.3, 19 since 2026-12-30: the
+# job module and the nine it brings are not loaded to ask who holds a folder). A new one fails the test with its name on
+# every machine, busy or not; add a name only with the reason beside it.
 ALLOWED_CALL_MODULES = {
     "fieldkit", "fieldkit.autopilot", "fieldkit.autopilot.breaker", "fieldkit.autopilot.toolrouter", "fieldkit.core",
-    "fieldkit.core.filecache", "fieldkit.core.gitenv", "fieldkit.core.heldfile", "fieldkit.core.nowindow",
-    "fieldkit.core.rulesroot", "fieldkit.core.settings", "fieldkit.lifecycle", "fieldkit.lifecycle.desktop",
-    "fieldkit.lifecycle.friction", "fieldkit.lifecycle.jobcard", "fieldkit.lifecycle.joblease",
-    "fieldkit.lifecycle.protocol", "fieldkit.lifecycle.roles", "fieldkit.lifecycle.tasks", "fieldkit.mandate",
-    "fieldkit.mandate.quiet", "fieldkit.proc", "fieldkit.tokens", "fieldkit.tokens.brain",
-    "fieldkit.tokens.rotate_stop", "fieldkit.zero", "fieldkit.zero.checkout_guard", "fieldkit.zero.claims",
-    "fieldkit.zero.retire"}
+    "fieldkit.core.gitenv", "fieldkit.core.rulesroot", "fieldkit.core.settings", "fieldkit.lifecycle",
+    "fieldkit.lifecycle.joblease", "fieldkit.mandate", "fieldkit.mandate.quiet", "fieldkit.tokens",
+    "fieldkit.tokens.brain", "fieldkit.tokens.rotate_stop", "fieldkit.zero", "fieldkit.zero.checkout_guard",
+    "fieldkit.zero.claims", "fieldkit.zero.retire"}
 
 
 def test_an_allowed_call_loads_only_the_pinned_modules(tmp_path):

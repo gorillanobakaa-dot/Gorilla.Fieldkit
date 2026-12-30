@@ -944,6 +944,7 @@ entries:
   - id: hook.an-allowed-call-loaded-modules-it-did-not-need
     seen:
     - '2026-12-29 15:37 and 15:43 main red, bundles 01:39 04:06 12:40 13:53 13:59: the whole-hook timing test took 121 ms against 100 ms'
+    - '2026-12-30 07:25 main red at c12ffb2d2 on the same test, 114.7 ms on one slow machine: 62 of 95 profiled ms went on loading the job module to ask who holds a folder; now not loaded (28 modules to 18)'
     what_happened: 'answerfirst imported hardlines (which reads the plan and asks) just to learn a folder name, and core.heldfile imported asking at the top, so an allowed call loaded 34 modules against 29'
     cost: 'main red for 37 minutes with nothing merged, five red bundles, several split and retested'
     rule_that_existed: 'hook.no-walk-before-every-command (cost only)'
