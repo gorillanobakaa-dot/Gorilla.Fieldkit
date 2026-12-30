@@ -336,7 +336,7 @@ def test_a_seat_change_has_an_ack_deadline_and_the_listeners_ack_clears_it(monke
     net.append("handover", TWO, data={"relayed": True, "ack_by": by}, now=T0 + 1)      # another computer's own change
     net.append("ack", TWO, ref="E-another", data={"executed": True}, now=T0 + 1)
     assert fo.unexecuted(by + 1)["id"] == e["id"]
-    index = net.coord() / "NET.ackindex.json"                      # an index written before it kept the seat change
+    index = net.coord() / "NET.acks.json"                      # an index written before it kept the seat change
     index.write_text(json.dumps({k: v for k, v in json.loads(index.read_text(encoding="utf-8")).items()
                                  if k not in ("move", "moved_to")}),
                      encoding="utf-8")

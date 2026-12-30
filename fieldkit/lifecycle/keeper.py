@@ -1141,11 +1141,15 @@ class Ports(HookPorts):
     _fetched_at = 0.0
 
     def fetch_main(self):
-        """W8: one `git fetch origin main` per keeper tick (at most one a minute); a failure leaves the last known origin/main."""
+        """W8: one `git fetch origin main` per keeper tick (at most one a minute), and none while GitHub's main is the one
+        fetched last; a failure leaves the last known origin/main."""
         if time.time() - self._fetched_at < 60:
             return
         self._fetched_at = time.time()
+        from ..core import installed
         with contextlib.suppress(Exception):
+            if installed.nothing_new_on_main(self.repo):
+                return
             fkproc.run(["git", "-C", str(self.repo), "fetch", "origin", "main"], capture_output=True, text=True,
                        stdin=subprocess.DEVNULL, timeout=300)
 
