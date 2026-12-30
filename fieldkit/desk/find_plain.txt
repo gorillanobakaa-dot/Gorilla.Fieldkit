@@ -1446,10 +1446,12 @@ command:liveness check|Says whether long jobs are working, stuck or abandoned.|S
 command:liveness doctor|Checks that the job watching works here.|Verifică dacă supravegherea lucrărilor merge aici.
 command:liveness modes|Lists the ways a job can fail and how each is caught.|Arată cum poate eșua o lucrare și cum e prinsă.
 command:liveness status|Shows the state of the long jobs.|Arată starea lucrărilor lungi.
+command:machine again|Measures this computer again after you change a part.|Măsoară din nou acest calculator după ce schimbi o piesă.
 command:machine hook|Tells a new AI session which computer it is on.|Spune unei sesiuni AI noi pe ce calculator este.
 command:machine list|Lists your computers and when they were last seen.|Arată calculatoarele tale și când au fost văzute ultima oară.
 command:machine name|Shows this computer's short name tag.|Arată eticheta scurtă a acestui calculator.
 command:machine reach|Tries to reach each of your computers.|Încearcă să ajungă la fiecare calculator al tău.
+command:machine show|Shows how strong this computer is and how much of it Fieldkit uses.|Arată cât de puternic este acest calculator și cât folosește Fieldkit din el.
 tool:mcp|Offers Fieldkit's tools to other AI programs.|Pune uneltele Fieldkit la dispoziția altor programe AI.
 command:mcp-remote call|Runs one tool on a remote server, without installing anything.|Rulează o unealtă de pe un server din internet, fără instalare.
 command:mcp-remote inspect|Shows what a remote tool server offers.|Arată ce oferă un server de unelte din internet.
