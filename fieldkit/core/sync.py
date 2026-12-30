@@ -346,11 +346,12 @@ def required_green(slug, sha, names, gh=None):
 
 
 def unproven_heads(slug, gh, branch="main"):
-    """-> {sha: word} for the commits among the newest 100 runs of `branch` of which no run came to a result: every one is
+    """-> {sha: word} for the commits among the newest 30 runs of `branch` of which no run came to a result: every one is
     waiting, running or cancelled. One question. While many merges land, only the newest commit is tested and the
     others are cancelled: the walk asked for each of them again in every round of the keeper (16 questions,
-    2026-12-24). A commit that is not in the answer, or has any result, is asked by itself as before."""
-    d, _ = gh.json("api", f"repos/{slug}/actions/runs?branch={branch}&per_page=100")
+    2026-12-24). A commit that is not in the answer, or has any result, is asked by itself as before. 30 runs name 25
+    commits in 0.4 MB; 100 were an answer of 1.5 MB that raised the keeper's memory by 5 MB (2026-12-30)."""
+    d, _ = gh.json("api", f"repos/{slug}/actions/runs?branch={branch}&per_page=30")
     words = {}
     for run in (d.get("workflow_runs") or []) if isinstance(d, dict) else []:
         words.setdefault(run.get("head_sha"), []).append(run.get("conclusion") or run.get("status") or "waiting")

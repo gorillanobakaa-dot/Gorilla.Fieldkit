@@ -264,6 +264,7 @@ def test_one_question_answers_for_every_commit_without_a_result(monkeypatch):
     said = {sha: ci("acme/App", sha) for sha in ("new", "mid", "red", "old", "not-listed")}
     assert [sha for sha, (ok, _) in said.items() if ok] == ["red", "old", "not-listed"]
     assert "no result (pending)" in said["new"][1] and "no result (cancelled)" in said["mid"][1]
+    assert [a for a in gh.asked if "actions/runs?" in a][0].endswith("per_page=30"), "100 runs are 1.5 MB in every round"
     assert len(readers) == 1 and len([a for a in gh.asked if "check-runs" in a]) == 3
 
 

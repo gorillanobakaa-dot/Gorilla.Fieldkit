@@ -105,3 +105,13 @@ def test_the_end_of_the_diary_is_read_without_the_rest(tmp_path, monkeypatch):
         limit = diary.stat().st_size / 4
         assert memhelp.peak(read, limit) < limit, "the whole diary is held for five lines"
     assert watch.tail(tmp_path / "none.jsonl") == []
+
+
+def test_the_module_for_run_jobs_is_loaded_only_when_one_waits(monkeypatch):
+    """2026-12-30: every round loaded 4.5 MB of modules to look at jobs nobody had started."""
+    import sys
+
+    from fieldkit.lifecycle import tasks
+    monkeypatch.setitem(sys.modules, "fieldkit.orchestrate_work", None)       # an import of it now raises
+    monkeypatch.delattr(sys.modules["fieldkit"], "orchestrate_work", raising=False)
+    assert tasks.collect_jobs({"T1": {"id": "T1", "status": "done", "job": "J1"}, "T2": {"id": "T2", "status": "started"}}) == []
