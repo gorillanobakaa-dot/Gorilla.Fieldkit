@@ -8025,3 +8025,39 @@ tools:
     twice: "a second run reads the same numbers again and changes nothing"
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_g19_551_goals.py"]
   notes: "Owner 2026-12-29 (G19.551): the goal is the project's own, said by code. State in state/goals/."
+
+- id: rsi
+  title: 'The harness that learns from its mistakes: capture and learning as one tree'
+  harness: fieldkit
+  doors: {tui: null, tui_why: "it prints a short tree; each name opens the command that has its own screen"}
+  entry:
+  - python
+  - -m
+  - fieldkit
+  - rsi
+  path: ${FIELDKIT}/fieldkit/method/rsi.py
+  e2e: {linux: e2e-rsi-linux, windows: e2e-rsi-windows}
+  inputs: []
+  effects:
+  - writes-files
+  safety: reversible
+  output: own
+  platforms:
+  - windows
+  - linux
+  cost: quick
+  test:
+  - python
+  - -m
+  - pytest
+  - -q
+  - ${FIELDKIT}/tests/test_p170_rsi.py
+  person:
+    holds:
+    - the word rsi
+    - 'one of four names: capture, mistakes, share, floors'
+    twice: a second run shows the same tree and changes nothing
+  modes:
+    undo:
+    - fieldkit
+    - undo

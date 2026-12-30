@@ -1,0 +1,17 @@
+# P170: each row breaks one thing in fieldkit/method/rsi.py; the tests must see it.
+#   fieldkit guard -- python -m fieldkit mutate --plan tests/p170_rsi_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_p170_rsi.py
+- file: fieldkit/method/rsi.py
+  swap:
+  - '"share": (["lessons", "wire"], [],'
+  - '"share": (["lessons", "check"], [],'
+  why: share runs the wrong command
+- file: fieldkit/method/rsi.py
+  swap:
+  - return [*cmd, *(args[1:] or first)]
+  - return [*cmd, *first]
+  why: typed words are dropped
+- file: fieldkit/method/rsi.py
+  swap:
+  - 'if args[0] not in NAMES:'
+  - 'if not args:'
+  why: an unknown name crashes instead of naming the four
