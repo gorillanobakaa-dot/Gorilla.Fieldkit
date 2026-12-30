@@ -15,3 +15,17 @@ def peak(fn, limit, tries=3):
         finally:
             tracemalloc.stop()
     return min(peaks)
+
+
+def held(fn, limit, tries=3):
+    """The memory still held by what fn returns, measured again like peak() while it is over `limit`; the least one counts."""
+    sizes = []
+    while len(sizes) < tries and (not sizes or sizes[-1] >= limit):
+        tracemalloc.start()
+        try:
+            kept = fn()
+            sizes.append(tracemalloc.get_traced_memory()[0])
+            del kept
+        finally:
+            tracemalloc.stop()
+    return min(sizes)

@@ -74,7 +74,7 @@ gates:
   timeout: 20
 
 - id: lost-tests
-  what: a merge of main into the branch lost no test (read by name; the count of `weaken` cannot see it when a test is added too)
+  what: no test was lost in a merge of main, and no proof row (tests/*mutations*.yaml) was taken out while the text it swaps still stands
   fn: fieldkit.method.losttests:gate
   when: ["tests/*"]
   fix: "put each named test back (`git show origin/main:FILE`), commit; if it is meant, add a commit line `Weakens-tests: WHY`"

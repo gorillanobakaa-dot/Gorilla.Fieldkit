@@ -97,6 +97,15 @@ def test_zero_reuse_says_why():
     assert "other runner image" in cireuse.line(s)
 
 
+def test_a_reason_the_shards_repeat_is_said_once_with_its_sum():
+    """2026-12-30: one run kept 87,000 characters of the same sentence in the keeper's state."""
+    same = "every passed file changed since that head (%d of %d covered by the change map): %d"
+    many = "; ".join(same % (i, i, 2) for i in range(50)) + "; " + "; ".join(f"other image {i}: 9" for i in range(50))
+    s = cireuse.summarize([{"reason": many}, {"reason": many}, {"reason": "no receipt"}])
+    assert "every passed file changed since that head: 200" in s["reason"] and len(s["reason"]) < 300
+    assert cireuse.summarize([{"reason": "no receipt"}])["reason"] == "no receipt"
+
+
 def _zero(reason):
     return {"shards": 2, "files_reused": 0, "reason": reason}
 

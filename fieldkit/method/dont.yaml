@@ -103,6 +103,11 @@ rules:
     cost: "1,186 of 1,897 refusals in 7 days (2026-12-22) were an allowed push refused for the shape of its line; each one costs a model turn and teaches rewording."
     do: "Cut the text that cannot run (quoted notes, bodies written to a file, patterns), then ask the same question about the statement that runs. When the shell could read the quotes another way, keep the door shut."
     proof: tests/test_autopilot_hardlines.py
+  - id: gate.a-proof-row-is-not-dropped-quietly
+    dont: "Take a proof row about another cause out of a list while the code it guards still stands."
+    cost: "2026-12-30 18:12: a repair job for one memory change dropped three rows about other causes from the same list; the tests, the proofs and every push check were green, and only a person's look at the change found it."
+    do: "losttests.lost_rows names each row that went while its text still stands in its file exactly once; a row that moved, was reworded or lost its text passes, and a meant one needs the commit line `Weakens-tests: WHY`. Read a repair job's change also for what it takes out."
+    proof: "tests/lost_tests_mutations.yaml"
   - id: guard.a-verb-is-a-word-of-its-own
     dont: "Find a git verb with `git ... \\bclean\\b`: the branch name ci/clean-machine-checks read as `git clean`, and fix/rebase-note as a rebase."
     cost: "2026-12-25: a job was refused its own branch name twice, stayed on no branch, could not push and ended failed; its work folder was gone with one commit that stood on no branch."
@@ -3056,6 +3061,11 @@ rules:
     cost: "2026-12-30: one of 2,263 jobs was running; each question about a job copied all of them (1.8 MB), a keeper round held three copies, and with 500 new jobs a day the copies grow every day of the month."
     do: "tasks._handed copies only the jobs that have not ended; an ended one is one record for all. A new line makes a new record, so a list read before keeps what it said."
     proof: "tests/keeper_memory_mutations.yaml"
+  - id: data.a-long-list-is-kept-as-text-not-as-tables
+    dont: "Load a list of thousands of finished things as one table in memory for each thing, and write the whole file again in every round though nothing changed."
+    cost: "2026-12-30 17:45: the 4,792 kept pull requests took 6.4 MB of each keeper round's 94 (budget 80), and 1.4 MB were written again in each round, on a disk that may be a 5400 rpm one."
+    do: "prmirror.Copy keeps ONE text with a line for each request: a question finds its line, no table is built, and the file is written only when a line changed. Its test measures the memory against the size of the text."
+    proof: "tests/prmirror_mutations.yaml"
   - id: loop.a-batch-refused-as-a-whole-leaves-out-the-change-the-refusal-names
     dont: "Build the same batch again when its send-off check refuses the joined changes and no change is refused alone."
     cost: "2026-12-28 12:11 to 12:34: one change moved a plan row that a rule on main named as proof; each of 16 changes was green alone, the batch was refused three times, 56 minutes passed with no merge and 34 finished rows waited."
@@ -3391,6 +3401,11 @@ rules:
     cost: "2026-12-30, found two days before the change of the month: a job that had just ended would be unknown, its row would start again for money, and a change that was sent back would be free to merge. The list grows by about 500 jobs a day."
     do: "Take along what still counts: what runs, what ended in the last two days, and a verdict that still holds something back (tasks._carried). Prove with forty changes in a test that the start does not grow."
     proof: "tests/test_report_files.py"
+  - id: data.a-mark-goes-with-the-thing-it-is-about
+    dont: "Write a done mark, a seen mark or a job note into a state file with nothing that ever takes it out."
+    cost: "2026-12-30: the keeper's state held 6,611 marks and 2,953 job notes from three weeks, 1.6 MB; every round read, held and wrote all of them, about 8 MB of memory. One field alone repeated the same sentence for 87,000 characters."
+    do: "Take the mark out when nothing can ask for it any more: its job is in no list, its commit heads no open pull request (lifecycle/forget.py). A list that was not read whole proves nothing, so then nothing goes."
+    proof: "tests/test_keeper_forgets.py"
   - id: data.ask-only-for-the-fields-you-read
     dont: "Download whole records from a service when the program reads a few fields of each."
     cost: "2026-12-30: the roadmap read 200 full pull request records for five fields: 18 to 26 MB more at the peak of a keeper round with a budget of 80 MB, and twice the processor time."
