@@ -611,7 +611,7 @@ class Ports(HookPorts):
 
     def prs(self):
         g = self.gh()
-        self._runs_now = self._unfinished = self._newest = self._known_of = None      # a new list of PRs is a new pass: the rest is asked again
+        self._runs_now = self._unfinished = self._newest = self._known_of = self._last_runs = None      # a new list of PRs is a new pass: the rest is asked again
         from . import slotfill
         for name in ("open_prs", "row_requests"):        # worked out from an older list
             slotfill.round_forget(name)
@@ -716,10 +716,43 @@ class Ports(HookPorts):
         if known:                                  # the list answer settles red and pending
             return known
         runs = train.rollup_runs(lists.get(sha))   # green only when no run of this commit is under way again
-        again = self.unfinished_runs() if runs and len(lists) > self.FEW else None
+        again = self._runs_of(sha, len(lists)) if runs else None
         if again is None:
             return g.ci_state(sha)                 # not in the list, or few requests: two questions about this one
-        return train.ci_verdict(runs, sha, workflows=[r for r in again if r.get("headSha") == sha], slug=g.slug)
+        return train.ci_verdict(runs, sha, workflows=again, slug=g.slug)
+
+    LAST_RUNS = 200                # runs of every kind that one question brings: about eleven hours on 2026-12-30
+    _RUN_ID = re.compile(r"/actions/runs/(\d+)")
+    _last_runs = None
+
+    def _newest_runs(self):
+        """-> the newest LAST_RUNS runs, finished or not, by one question a round; a list that failed is empty."""
+        g = self.gh()
+        with self._asking:
+            if self._last_runs is None:
+                self._last_runs = []
+                with contextlib.suppress(Exception):     # not read: nothing is proven by it, the older questions are asked
+                    self._last_runs = g._json("run", "list", "-R", g.slug, "--limit", str(self.LAST_RUNS), "--json",
+                                              "databaseId,name,status,createdAt,headSha") or []
+            return self._last_runs
+
+    def _listed_runs(self, sha):
+        """-> the runs of head `sha` among the newest ones. None when that list does not hold EVERY run named by the
+        checks of this head: an older run started again would be missing from it, so it proves nothing."""
+        checks = (getattr(self, "_rollups", None) or {}).get(sha) or ()
+        ids = {i for c in checks for i in self._RUN_ID.findall(str(c.get("detailsUrl") or ""))}
+        if not ids:
+            return None
+        mine = [r for r in self._newest_runs() if r.get("headSha") == sha]
+        return mine if ids <= {str(r.get("databaseId")) for r in mine} else None
+
+    def _runs_of(self, sha, requests):
+        """-> the runs of `sha` that say whether one is under way again; None: ask about this head alone."""
+        mine = self._listed_runs(sha)
+        if mine is not None or requests <= self.FEW:
+            return mine
+        again = self.unfinished_runs()
+        return None if again is None else [r for r in again if r.get("headSha") == sha]
 
     def update_branch(self, n, head):
         return self.gh().update_branch(n, head)
@@ -861,7 +894,8 @@ class Ports(HookPorts):
         from ..method import batchwatch
         now = time.time() if now is None else now
         after = batchwatch.STUCK_AFTER_MIN if after_min is None else after_min
-        mine = [r for r in self.runs_in_progress()
+        listed = self._listed_runs(pr["headRefOid"])
+        mine = [r for r in (self.runs_in_progress() if listed is None else listed)
                 if r.get("headSha") == pr["headRefOid"] and r.get("status") == "in_progress"]
         ids = batchwatch.stuck(mine, now=now, after_min=after)
         wait = None
