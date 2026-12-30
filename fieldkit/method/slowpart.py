@@ -6,7 +6,13 @@ Stage 2: `batch.progress_wait` starts one second copy per slow part (`GH.start_c
 """
 import re
 from datetime import datetime
-from statistics import median
+
+
+def median(values):
+    # statistics.median imports fractions and decimal (13 ms, ~2 MB) for a list of a few numbers
+    v = sorted(values)
+    n = len(v)
+    return v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2
 
 FACTOR = 3
 MIN_SISTERS = 3          # fewer finished sisters say nothing about what is normal
