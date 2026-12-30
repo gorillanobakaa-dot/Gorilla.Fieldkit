@@ -2246,8 +2246,10 @@ def rule_job_folders(p, cfg, st, ctx):
 
 
 def rule_job_needs(p, cfg, st, ctx):
-    """G19.265: the keeper makes the GitHub reads a job wrote into its needs.txt (lifecycle/needs.py)."""
-    from . import needs
+    """G19.265: the keeper makes the GitHub reads a job wrote into its needs.txt (lifecycle/needs.py). Asked are the jobs
+    that run and those that ran in the round before (a question written in the last minute); 2026-12-30: 3,770 folders
+    of finished jobs were opened in every round for the same six old files."""
+    from . import needs, tasks
     from ..core import settings
     g = p.gh()
 
@@ -2260,9 +2262,11 @@ def rule_job_needs(p, cfg, st, ctx):
             return g._json("run", "view", n, "-R", g.slug, "--json", "status,conclusion,name,headBranch")
         return g._json("pr", "view", n, "-R", g.slug, "--json", "state,mergeCommit,title,headRefName")
     cur = [None]
-    for f in (Path(settings.state_root()) / "state" / "jobs").glob("*/needs.txt"):
-        cur[0] = f.parent
-        needs.answer_folder(f.parent, ask)
+    running = sorted(k for k, t in p.ledger().items() if t.get("status") in tasks.LIVE)
+    for job in sorted({*running, *st.get("needs_of", [])}):
+        cur[0] = Path(settings.state_root()) / "state" / "jobs" / job
+        needs.answer_folder(cur[0], ask)
+    st["needs_of"] = running
     return []
 
 
