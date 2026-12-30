@@ -248,6 +248,7 @@ def _zero_switch_on(monkeypatch, tmp_path_factory):
 
 from fieldkit.core import settings as _settings  # noqa: E402
 _real_state_root = _settings.state_root
+from fieldkit.proc import run as _real_run  # noqa: E402
 
 
 @pytest.fixture
@@ -277,6 +278,7 @@ def _no_leaked_state_root():
     if len(_sys.modules) != len(before):
         import _patchleak
         _patchleak.rebind(before, _real_state_root)
+        _patchleak.rebind_run(before, _real_run)
 
 
 def _stop_file_left(was_there, path=None):

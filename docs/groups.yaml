@@ -226,6 +226,7 @@ groups:
       - rules_repos.py
       - rules_song.py
       - second_opinion.py
+      - standing.py
       - suite_offload.py
       - typedyes.py
       - vision_check.py
@@ -381,11 +382,11 @@ groups:
   - name: methods
     title: "How the work gets done, as tools (wait, mutate, regress, drift, mcp-probe, survey, i18n, ship, handover)"
     sources: ["method/*.py", "tidy/*.py", "integration/*.py", "capture/*.py", "pins/*.py"]
-    exclude: ["method/mcp_remote.py", "method/lessons.py", "method/lessonwire.py", "method/notice.py", "method/learned.py", "method/mistakes.py", "method/repairlesson.py", "method/projectgoal.py", "method/learncounts.py"]
+    exclude: ["method/mcp_remote.py", "method/lessons.py", "method/lessonwire.py", "method/notice.py", "method/learned.py", "method/mistakes.py", "method/repairlesson.py", "method/projectgoal.py", "method/learncounts.py", "method/rsi.py"]
 
   - name: learning
     title: "The recursive self-learning harness: lessons, mistakes, the don't list and the wiring that offers each lesson to every other harness, what it has taken, and the notice scan that finds disagreeing records"
-    sources: ["method/lessons.py", "method/lessonwire.py", "method/notice.py", "method/learned.py", "method/mistakes.py", "method/repairlesson.py"]
+    sources: ["method/lessons.py", "method/lessonwire.py", "method/notice.py", "method/learned.py", "method/mistakes.py", "method/repairlesson.py", "method/rsi.py"]
 
   - name: goals
     title: "A project's own goal in three layers (vision, project, session): the line the model is reminded of, a reached goal kept as a floor, the four floors of the learning harness"

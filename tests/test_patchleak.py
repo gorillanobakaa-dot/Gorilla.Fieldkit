@@ -1,9 +1,11 @@
 """tests/_patchleak.py: a fake state_root never outlives the test that set it."""
 import sys
 import types
+from unittest import mock
 
 import _patchleak
 
+from fieldkit import proc
 from fieldkit.core import settings
 
 
@@ -28,3 +30,21 @@ def test_a_real_function_and_an_older_module_are_left_alone(monkeypatch):
     new = _module(monkeypatch, "fieldkit._leak_new", settings.state_root)
     assert _patchleak.rebind(before, settings.state_root) == []
     assert old._state_root is fake and new._state_root is settings.state_root
+
+
+def test_a_default_bound_to_a_fake_program_start_gets_the_real_one_back(monkeypatch):
+    fake, real = mock.MagicMock(), proc.run
+    before = set(sys.modules)
+    mod = _module(monkeypatch, "fieldkit._leak_run", settings.state_root)
+
+    def ask(repo, run=fake, times=3):
+        return run
+
+    class Reader:
+        def __init__(self, run=fake):
+            self.run = run
+    Reader.__module__ = "fieldkit._leak_run"
+    mod.ask, mod.Reader = ask, Reader
+    assert _patchleak.rebind_run(before, real) == ["fieldkit._leak_run.ask", "fieldkit._leak_run.__init__"]
+    assert ask("r") is real and Reader().run is real and ask.__defaults__[1] == 3
+    assert _patchleak.rebind_run(before, real) == []
