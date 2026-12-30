@@ -617,6 +617,15 @@ def not_asked(result):
             "owes it"] if n else []
 
 
+def caps_to_check(repo, cfg, cap, base):
+    """-> {name: info} of this type: all of them, or with BASE those the change touches. Nothing of the type changed: {}
+    and its registry is not even read."""
+    if not base:
+        return discover(repo, cfg, cap)
+    wanted = changed_names(repo, base, cap)
+    return {n: v for n, v in discover(repo, cfg, cap).items() if n in wanted} if wanted else {}
+
+
 def run_check(root, base=None, kind=None, strict=False):
     """-> {"ok", "kind", "checked", "gaps": [{kind, capability, surface, what, fix}]}"""
     repo = Repo(root)
@@ -629,13 +638,7 @@ def run_check(root, base=None, kind=None, strict=False):
     anything = False
     due = platforms_due(repo, base) if base else set()
     for ctype, cap in cfg["capabilities"].items():
-        wanted = changed_names(repo, base, cap) if base else None
-        if base and not wanted:
-            continue                                 # nothing of this type changed: its registry is not even read
-        caps = discover(repo, cfg, cap)
-        if base:
-            caps = {n: v for n, v in caps.items() if n in wanted}
-        for name, info in caps.items():
+        for name, info in caps_to_check(repo, cfg, cap, base).items():
             anything = True
             checked.append(f"{ctype}:{name}")
             card = info.get("card")

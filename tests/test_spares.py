@@ -168,7 +168,8 @@ def test_a_full_shelf_or_a_folder_git_will_not_move_is_left_to_the_caller(place)
             return subprocess.CompletedProcess(cmd, 1, "", "Permission denied")
         return worktrees.fkproc.run(cmd, **kw)
     assert not spares.give_back(repo, root / "wt", root, run=held, want=2)
-    assert (root / "wt" / "a.txt").is_file() and len(list(root.glob(f"{spares.PREFIX}*.*"))) == 1
+    assert (root / "wt" / "a.txt").is_file()
+    assert [p for p in root.glob(f"{spares.PREFIX}*.*") if p.suffix != ".lock"] == marks(root)      # no claim is left
 
 
 def test_a_shelf_that_cannot_help_says_no_and_raises_nothing(place, tmp_path, monkeypatch, capsys):

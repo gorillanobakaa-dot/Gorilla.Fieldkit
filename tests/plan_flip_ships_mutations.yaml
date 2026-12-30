@@ -6,13 +6,13 @@
   "why": "the folder has this run's name: one left by an earlier run refuses nothing"
 - "file": "fieldkit/lifecycle/keeper.py"
   "swap":
-  - "        run(\"git\", \"worktree\", \"remove\", \"--force\", wt)\n        with contextlib.suppress(Exception):\n            scratch.clean([str(base)], claim=True, r=root)"
-  - "        run(\"git\", \"worktree\", \"remove\", \"--force\", wt)"
+  - "    with contextlib.suppress(Exception):\n        scratch.clean([str(base)], claim=True, r=root)\n\n\ndef flip_pr("
+  - "\n\ndef flip_pr("
   "why": "the folder is removed when the run ends, pushed or refused"
 - "file": "fieldkit/lifecycle/keeper.py"
   "swap":
-  - "    finally:\n        run(\"git\", \"worktree\", \"remove\", \"--force\", wt)\n"
-  - "    finally:\n"
+  - "        _flip_folder_ends(run, wt, base, shelf, root)"
+  - "        pass"
   "why": "git forgets the worktree: no dead entry per run in its list"
 - "file": "fieldkit/lifecycle/keeper.py"
   "swap":
@@ -48,5 +48,5 @@
   swap: ['    if shelf and shelf.take(wt):', '    if False:']
   why: every plan change writes all files of the project again
 - file: fieldkit/lifecycle/keeper.py
-  swap: ['        if not (shelf and shelf.back(wt)):', '        if True:']
+  swap: ['    if not (shelf and shelf.back(wt)):', '    if True:']
   why: the borrowed folder is deleted and the next job waits for a new one

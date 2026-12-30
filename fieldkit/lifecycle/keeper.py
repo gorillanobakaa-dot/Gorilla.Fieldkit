@@ -389,6 +389,15 @@ def _flip_folder(run, wt, branch, shelf):
     return run("git", "worktree", "add", "-b", branch, wt, "origin/main")
 
 
+def _flip_folder_ends(run, wt, base, shelf, root):
+    """The folder goes back to the spares, or git forgets it and it is removed; its scratch place always goes."""
+    from .. import scratch
+    if not (shelf and shelf.back(wt)):
+        run("git", "worktree", "remove", "--force", wt)
+    with contextlib.suppress(Exception):
+        scratch.clean([str(base)], claim=True, r=root)
+
+
 def flip_pr(run, files, rows, stamp, root=None, shelf=None):
     """G15.19: the plan-file changes {repo-relative path: text} become ONE pull request ("Plan: ROWS DONE by their merged
     PRs") from a scratch worktree of origin/main; the main checkout is never written. -> (ok, plain line).
@@ -426,10 +435,7 @@ def flip_pr(run, files, rows, stamp, root=None, shelf=None):
         r = run(sys.executable, "-m", "fieldkit", "ship", "push", "--auto", cwd=wt)
         return r.returncode == 0, ("PR opened: " + title) if r.returncode == 0 else "ship push: " + said(r)
     finally:
-        if not (shelf and shelf.back(wt)):
-            run("git", "worktree", "remove", "--force", wt)
-        with contextlib.suppress(Exception):
-            scratch.clean([str(base)], claim=True, r=root)
+        _flip_folder_ends(run, wt, base, shelf, root)
 
 
 
