@@ -26,7 +26,7 @@ def command(args):
     return [*cmd, *(args[1:] or first)]
 
 
-def main(args=None, run=None):
+def main(args=None, run=None, prog="fieldkit rsi"):
     args = list(sys.argv[1:] if args is None else args)
     if not args or args[0] in ("-h", "--help", "tree"):
         print(tree())
