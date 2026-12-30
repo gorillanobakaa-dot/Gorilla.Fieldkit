@@ -141,9 +141,10 @@ def repaired(t):
 
 def _of_branch(known, repo, branch):
     """-> the requests of `branch` in `repo`, from the list or, when it has none, from GitHub; None: not readable."""
+    kept = getattr(known, "of_branch", None)                      # the keeper's copy (prmirror.Copy); else a table {url: row}
     home = f"https://github.com/{repo}/pull/"
-    return [r for u, r in known.items() if r.get("headRefName") == branch and u.startswith(home)] or _ask_branch(
-        known, repo, branch)
+    return (kept(repo, branch) if kept else [r for u, r in known.items() if r.get("headRefName") == branch and
+                                             u.startswith(home)]) or _ask_branch(known, repo, branch)
 
 
 def _ask_branch(known, repo, branch):
@@ -158,7 +159,7 @@ def lookup(t, known=None):
     None for a repo gh cannot read (unknown is not 'no PR').
     `known`: {url: row} of a list the caller has read already; only what is not in it is asked (2026-12-24: 61 of the
     181 programs of one keeper round were these questions, two for each job whose PR was closed unmerged)."""
-    rows = _found(t, known or {})
+    rows = _found(t, {} if known is None else known)
     out = {}
     for repo, r in rows:
         if r is not None:

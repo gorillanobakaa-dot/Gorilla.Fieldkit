@@ -197,7 +197,9 @@ procedures:
       - {id: W2j, does: "Add the repaired part to the endurance test: forty rounds, where round 40 holds and writes no more than round 10, and never answer growth by stopping a program that runs long, because that is only reported.",
          run: "fieldkit lessons dont loop", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: W2k, enforced_by: [ci:test_rounds_do_not_grow.py]}
       - {id: W2k, does: "When one git question is asked a hundred times, find the loop that asks it of each folder and ask the repository once for all folders, then compare the number of programs and the findings before and after.",
-         run: "fieldkit who storm --minutes 15", check: "fieldkit who storm --minutes 15", systems: [linux, windows, macos], next: W2l, enforced_by: [ci:test_permanence.py]}
+         run: "fieldkit who storm --minutes 15", check: "fieldkit who storm --minutes 15", systems: [linux, windows, macos], next: W2r, enforced_by: [ci:test_permanence.py]}
+      - {id: W2r, does: "When a kept list has thousands of finished things, keep it as one text with a line for each and let a question find its line, and write the file only when a line changed.",
+         run: "fieldkit lessons dont list", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W2l, enforced_by: [ci:test_prmirror.py]}
       - {id: W2l, does: "When the memory rises at a question to GitHub, compare the fields the program reads with the fields it downloads and ask only for the ones it reads, then check that both answers are the same.",
          run: "fieldkit lessons dont data", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W3, enforced_by: [ci:test_roadmap_fresh.py]}
       - {id: W3, does: "Repair the cause in the source with a test, then count again: it is repaired only when the number fell, and then it is merged with the procedure named change.", say: {es: "Repara la causa en el código con una prueba y cuenta otra vez: está reparado solo cuando el número bajó, y entonces se fusiona con el procedimiento llamado change.", it: "Ripara la causa nel codice con un test e conta di nuovo: è riparato solo quando il numero è sceso, e allora si unisce con la procedura chiamata change.", pt: "Repare a causa no código com um teste e conte outra vez: está reparado só quando o número desceu, e então é integrado com o procedimento chamado change.", ro: "Repară cauza în cod cu un test și numără din nou: este reparat doar când numărul a scăzut, apoi se unește cu procedura numită change."},
@@ -1094,7 +1096,7 @@ procedures:
   - id: the-job-check-asks-github-about-every-job
     title: "A keeper round makes dozens of GitHub questions for jobs that ended days ago"
     steps:
-      - {id: J1, does: "Read what_parts of the newest keeper line in state/hog/loops.jsonl, because job_truth should show one gh pr list and no gh pr view: lifecycle/prmirror.py keeps the pull requests in state/keeper/pr-mirror.json and asks only what changed since the last look.",
+      - {id: J1, does: "Read what_parts of the newest keeper line in state/hog/loops.jsonl, because job_truth should show one gh pr list and no gh pr view: lifecycle/prmirror.py keeps the pull requests in state/keeper/pr-lines.json and asks only what changed since the last look.",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_prmirror.py]}
 
   - id: a-blocked-row-is-freed-by-the-release-or-the-request-it-names

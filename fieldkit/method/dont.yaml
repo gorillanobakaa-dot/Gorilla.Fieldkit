@@ -3012,6 +3012,11 @@ rules:
     cost: "2026-12-28 12:19: one keeper round's job check made 37 GitHub questions (19 gh pr view, 18 gh pr list --head) for requests closed days ago and branches that never had one; nine rounds that morning started 2,737 programs and rested the full hour with job places free."
     do: "lifecycle/prmirror.py keeps the repository's pull requests on disk and asks ONE question a round, which ones changed since the last look (0.7 s measured); a whole copy answers none for a branch by itself. The whole list is read once, and again when a page of changes is full or the copy lost rows."
     proof: "tests/prmirror_mutations.yaml"
+  - id: data.a-long-list-is-kept-as-text-not-as-tables
+    dont: "Load a list of thousands of finished things as one table in memory for each thing, and write the whole file again in every round though nothing changed."
+    cost: "2026-12-30 17:45: the 4,792 kept pull requests took 6.4 MB of each keeper round's 94 (budget 80), and 1.4 MB were written again in each round, on a disk that may be a 5400 rpm one."
+    do: "prmirror.Copy keeps ONE text with a line for each request: a question finds its line, no table is built, and the file is written only when a line changed. Its test measures the memory against the size of the text."
+    proof: "tests/prmirror_mutations.yaml"
   - id: loop.a-batch-refused-as-a-whole-leaves-out-the-change-the-refusal-names
     dont: "Build the same batch again when its send-off check refuses the joined changes and no change is refused alone."
     cost: "2026-12-28 12:11 to 12:34: one change moved a plan row that a rule on main named as proof; each of 16 changes was green alone, the batch was refused three times, 56 minutes passed with no merge and 34 finished rows waited."
