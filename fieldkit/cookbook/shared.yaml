@@ -27,6 +27,17 @@ steps:
     check: "git rev-parse --verify --quiet refs/heads/feat/{name}"
     systems: [linux, windows, macos]
     enforced_by: [gate:ship-push]
+  github/design:
+    does: "Before you write anything new, answer the design list: memory, processor, disk and months of running on the old laptop."
+    say:
+      es: "Antes de escribir algo nuevo, responde la lista de diseño: memoria, procesador, disco y meses de trabajo en el portátil viejo."
+      it: "Prima di scrivere qualcosa di nuovo, rispondi alla lista di progetto: memoria, processore, disco e mesi di lavoro sul vecchio portatile."
+      pt: "Antes de escrever algo novo, responda à lista de projeto: memória, processador, disco e meses de trabalho no portátil antigo."
+      ro: "Înainte să scrii ceva nou, răspunde la lista de proiectare: memorie, procesor, disc și luni de lucru pe laptopul vechi."
+    run: "fieldkit lessons dont design"
+    check: "fieldkit lessons dont design"
+    systems: [linux, windows, macos]
+    enforced_by: [ci:test_dont.py]
   github/commit:
     does: "Make the change, then commit it with its message in a file."
     say:

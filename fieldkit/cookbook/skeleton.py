@@ -36,7 +36,8 @@ def files(pid, name, purpose, github, recipe, platforms=("linux", "windows"), lo
     book = {
         "schema": 1, "project": pid,
         "procedures": [{"id": "change", "title": f"Change {name} and get it merged", "steps": [
-            {"id": "C1", "uses": "github/start", "systems": plats, "next": "C2"},
+            {"id": "C1", "uses": "github/start", "systems": plats, "next": "C1b"},
+            {"id": "C1b", "uses": "github/design", "systems": plats, "next": "C2"},
             {"id": "C2", "does": "Build and test it the way a release does.", "run": f"fieldkit emerge run {recipe}",
              "check": f"fieldkit emerge status {recipe}", "systems": plats, "next": "C3", "enforced_by": ["gate:emerge-stages"]},
             {"id": "C3", "uses": "github/merge", "systems": plats, "next": None}]},
