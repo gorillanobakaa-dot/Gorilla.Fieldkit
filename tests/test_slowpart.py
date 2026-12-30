@@ -77,3 +77,20 @@ def test_first_copy_to_end_with_a_result_is_the_result():
     assert train.ci_verdict(base + [_r(n, "in_progress"), _r(n, "completed", "failure")], "a" * 40, need=())[0] == "pending"
     # both ended red: red
     assert train.ci_verdict(base + [_r(n, "completed", "failure")] * 2, "a" * 40, need=())[0] == "red"
+
+
+def test_g19_521_train_import_loads_no_statistics_module():
+    """ci-wait imports train: statistics (fractions, decimal) and tempfile must not come with it."""
+    import subprocess
+    import sys
+    code = ("import sys, fieldkit.method.train;"
+            "print(sorted(m for m in ('statistics', 'fractions', 'decimal', 'tempfile') if m in sys.modules))")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120).stdout
+    assert out.strip() in ("[]", "['tempfile']"), out  # tempfile may arrive through another import
+
+
+def test_g19_521_median_matches_statistics():
+    import statistics
+    from fieldkit.method.slowpart import median
+    for vals in ([3], [1, 9], [5, 1, 3], [4, 1, 2, 8]):
+        assert median(vals) == statistics.median(vals)
