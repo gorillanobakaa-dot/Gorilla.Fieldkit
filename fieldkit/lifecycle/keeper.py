@@ -656,9 +656,7 @@ class Ports(HookPorts):
         cut = [r for r in rows if len(r.get("statusCheckRollup") or ()) >= Ports.CUT]
         if not cut:
             return
-        kept = Ports._kept_whole()
-        before, still = list(kept), {str(r.get("headRefOid") or "") for r in rows}
-        kept = {oid: checks for oid, checks in kept.items() if oid in still}
+        kept, before = Ports._still_open(Ports._kept_whole(), rows)
         for r in cut:
             oid = str(r.get("headRefOid") or "")
             r["statusCheckRollup"] = kept.pop(oid, None) or Ports._read_whole(None, g, r)
@@ -668,6 +666,12 @@ class Ports(HookPorts):
             with contextlib.suppress(OSError):
                 (state_dir() / "rollups-whole.json").write_text(
                     json.dumps(dict(list(kept.items())[-Ports.WHOLE_KEEP:])), encoding="utf-8", newline="\n")
+
+    @staticmethod
+    def _still_open(kept, rows):
+        """-> (the kept answers whose head is still in the open list, the heads that stand on disk)."""
+        still = {str(r.get("headRefOid") or "") for r in rows}
+        return {oid: checks for oid, checks in kept.items() if oid in still}, list(kept)
 
     @staticmethod
     def _kept_whole():
