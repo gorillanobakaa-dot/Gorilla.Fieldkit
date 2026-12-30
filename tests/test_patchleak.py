@@ -2,6 +2,7 @@
 import shutil
 import sys
 import types
+from pathlib import Path
 from unittest import mock
 
 import _patchleak
@@ -64,3 +65,11 @@ def test_each_slot_gets_its_own_function_back_and_an_unknown_one_is_left(monkeyp
     assert _patchleak.rebind_run(before, reals) == ["fieldkit._leak_slots.find"]
     assert find("claude") == (shutil.which, proc.run, proc.Popen, fake)
     assert _patchleak.rebind_run(before, reals) == []
+
+
+def test_the_helper_is_loaded_before_any_test_can_pretend_another_system():
+    """2026-12-30: conftest loaded it in a teardown while sys.platform was still "win32"; on Linux asyncio then asked for
+    a Windows-only module and main went red."""
+    text = (Path(__file__).parent / "conftest.py").read_text(encoding="utf-8")
+    lines = [ln for ln in text.splitlines() if "import _patchleak" in ln]
+    assert len(lines) == 1 and lines[0].startswith("import _patchleak")
