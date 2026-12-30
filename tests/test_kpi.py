@@ -193,6 +193,22 @@ def test_a_free_place_is_counted_only_for_a_row_that_can_start_today():
     assert kpi.read_free_slots(port, now) == 0
 
 
+def test_a_built_row_that_waits_for_its_merge_is_not_a_free_place(monkeypatch, tmp_path):
+    """2026-12-30 17:21: "1 open rows wait for a free slot" while the starter had found nothing to start."""
+    from fieldkit.lifecycle import keeper, slotfill, tasks
+    monkeypatch.setattr(tasks, "ledger", lambda: {})
+    monkeypatch.setattr(keeper.Ports, "plan_rows", lambda self: [{"row": "G1.1", "state": "TODO", "what": "build it"}])
+    monkeypatch.setattr(keeper.Ports, "admit", lambda self, led, on=None: (True, ""))
+    said = {"slots_next": slotfill.next_words(True, "", [], 0)}
+    monkeypatch.setattr(keeper, "load_state", lambda: said)
+    ports = kpi.Ports(kpi.config(), str(tmp_path))
+    assert ports.free_slots(1_800_000_000) == 0
+    said["slots_next"] = slotfill.next_words(True, "", [], 1)                   # one row is open and stuck: still said
+    assert ports.free_slots(1_800_000_000) == 1
+    said.clear()                                                               # no look yet: the rows are counted
+    assert ports.free_slots(1_800_000_000) == 1
+
+
 def test_a_finding_open_over_a_day_is_an_alarm_that_names_it_and_a_real_one_is_read(monkeypatch):
     bad = by_id(run(Ports(findings=["F40"])))["findings"]
     assert bad["status"] == "alarm" and "F40" in bad["text"]
