@@ -70,10 +70,10 @@
   - '    later = dict(os.environ, FIELDKIT_COMPILE_LATER="1", FIELDKIT_GENERATE_LATER="1")'
   - '    later = dict(os.environ)'
   why: a new job worktree tells the checkout hook that the one compile comes from the warm (G18.107)
-- file: hooks/post-merge
+- file: fieldkit/core/aftermerge.py
   swap:
-  - '    [ -n "$FIELDKIT_COMPILE_LATER" ] && exit 0'
-  - '    [ -n "$FIELDKIT_COMPILE_LATER" ] && true'
+  - '[] if os.environ.get(LATER) else'
+  - '[] if False else'
   why: the hook leaves the compile to a caller that says it compiles later
 - file: fieldkit/pycache/core.py
   swap:

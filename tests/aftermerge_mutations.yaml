@@ -1,0 +1,17 @@
+# hooks/post-merge starts one program and does the same work: every guard must be CAUGHT (inbox 781, 2026-12-30).
+#   fieldkit mutate --plan tests/aftermerge_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_hooks_compile_after_pull.py tests/test_fastpath.py tests/test_pycache.py
+- file: hooks/post-merge
+  swap: ['[ -e .git ] || cd', 'cd']
+  why: the hook asks git where it stands only when it does not stand at the top
+- file: hooks/post-merge
+  swap: ['aftermerge 2>/dev/null && exit 0', 'aftermerge 2>/dev/null; exit 0']
+  why: a Python that has no Fieldkit is not the last one asked
+- file: hooks/post-merge
+  swap: ['  MAIN="${MAIN%/.git/worktrees/*}"', '  MAIN=.']
+  why: a linked worktree uses the main checkout's own Python
+- file: fieldkit/core/aftermerge.py
+  swap: ['        except (Exception, SystemExit):', '        except KeyError:']
+  why: a step that breaks never fails git and never stops the next step
+- file: fieldkit/core/aftermerge.py
+  swap: ['compileonce.main(["build", "--root", "."])', '0']
+  why: the changed Python is compiled after a pull

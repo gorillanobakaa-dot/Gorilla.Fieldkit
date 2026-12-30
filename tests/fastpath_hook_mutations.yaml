@@ -1,6 +1,6 @@
 #   fieldkit mutate --plan tests/fastpath_hook_mutations.yaml -- python -m pytest -q -x tests/test_ci_gh_budget.py tests/test_ci_tests.py tests/test_fastpath.py
 - file: hooks/post-merge
   swap:
-  - '"$c" -m fieldkit.core.generated build '
+  - '"$c" -m fieldkit.core.aftermerge '
   - '"$c" -m fieldkit.core.generated check '
   why: a pull no longer rebuilds the generated files

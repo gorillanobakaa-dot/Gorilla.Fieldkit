@@ -30,7 +30,7 @@
   why: heal leaves the file tracked
 - file: hooks/post-merge
   swap:
-  - '"$c" -m fieldkit.core.generated build '
+  - '"$c" -m fieldkit.core.aftermerge '
   - '"$c" -m fieldkit.core.generated check '
   why: a pull no longer rebuilds the generated files
 - file: fieldkit/core/generated.py
