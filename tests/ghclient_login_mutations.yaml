@@ -15,3 +15,18 @@
   - '    kept = slotfill.round_kept(("gh-login",))'
   - '    kept = None'
   why: every reader starts its own login program
+- file: fieldkit/analytics/ghclient.py
+  swap:
+  - '        _RUN = None'
+  - '        pass'
+  why: the login stays in memory after the run
+- file: fieldkit/method/batch.py
+  swap:
+  - '        with one_sign_in():'
+  - '        if True:'
+  why: the merge queue reads the login for every question
+- file: fieldkit/analytics/ghclient.py
+  swap:
+  - '    if _RUN is not None and token:'
+  - '    if _RUN is not None:'
+  why: a failed read is kept for the whole run
