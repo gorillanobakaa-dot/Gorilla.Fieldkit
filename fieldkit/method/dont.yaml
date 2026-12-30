@@ -2486,7 +2486,7 @@ rules:
     cost: "2026-12-30: `def f(run=proc.run)` in a module first imported under the patch of tests/test_cards_one.py kept the fake; the keeper's reading of GitHub got it later and two joined test runs went red, about 30 minutes each."
     do: "tests/conftest.py gives every newly imported module the real start back after each test (tests/_patchleak.py rebind_run); nothing to do by hand."
     proof: "tests/test_patchleak.py"
-  - id: plan.the-first-plan-in-the-anchor-feeds-the-jobs
+  - id: loop.the-first-plan-in-the-anchor-feeds-the-jobs
     dont: "Drop and add plans in the Zero anchor one at a time: `add` puts a plan last, the one that moves up to first place is the list the keeper starts jobs from."
     cost: "2026-12-30 14:18: two moved folders were corrected that way, the plan closed on 26 December stood first for 7 minutes, and the keeper started 18 jobs on finished rows. No code changed; 9 jobs were stopped by hand."
     do: "After any change read `fieldkit zero anchor show`: the current master plan stands first. The keeper leaves out every row a closed plan holds (slotfill.still_open_plan)."
