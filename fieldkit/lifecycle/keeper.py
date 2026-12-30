@@ -39,6 +39,7 @@ of each one:
                     activity, no live ci-wait), or whose auto-report (fieldkit/zero/autoreport.py, the Stop hook) says
                     `rotating` -> wake Zero: "STATION silent since HH:MM, last words: ..." / the successor brief path,
                     to start VISIBLE (budget.py WHY_VISIBLE); never a headless model, never a card.
+    notice_pairs    G19.558: a merged pull request whose row still waits, a closed job the anchor still lists -> a mistake record each
     approved_stale  an inbox item the owner APPROVED, not done after after_h (1) -> a job in Zero's anchor ledger with a
                     brief, and one net note to Zero; closed there when the item is done
     roadmap         each page of state/roadmaps.yaml older than 15 min is rewritten (fieldkit roadmap tick, G17.34); reads only
@@ -739,14 +740,19 @@ class Ports(HookPorts):
                                       "worktrees.reap_pass(sys.argv[1])", str(self.repo)]
         return detached(argv, updated_folder(self.repo))
 
+    _timer_texts = None
+
     def timers_failing(self):                            # rule timer_failed
         from ..zero import schedule
-        return schedule.failing()
+        texts, self._timer_texts = self._timer_texts, None     # G19.132: the listing timers_move just read, used once
+        return schedule.failing(texts=texts)
 
     def timers_move(self):                               # rule timer_failed: first onto the updated copy
         from ..core.installed import updated_folder
         from ..zero import schedule
-        return schedule.move_timers(self.repo, updated_folder(), scratch=Path(self.repo) / "state" / "coordination")
+        self._timer_texts = schedule.timer_texts()
+        return schedule.move_timers(self.repo, updated_folder(), scratch=Path(self.repo) / "state" / "coordination",
+                                    texts=self._timer_texts)
 
     def rules_follow(self):
         """New code is in the main checkout: the rules, hooks and skills of every agent follow in a process of their own.
@@ -1065,8 +1071,12 @@ class Ports(HookPorts):
 
         repo = str(self.repo)
 
+        # G19.132: the shipment's folder lives a few minutes: its checkout hook does not compile all 1,271 files of it
+        env = dict(os.environ, FIELDKIT_COMPILE_LATER="1")
+
         def run(*a, cwd=repo):
-            return fkproc.run(list(a), cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=600)
+            return fkproc.run(list(a), cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                              timeout=600, moving=True, env=env)
         g = self.gh()
         open_prs = g._json("pr", "list", "-R", g.slug, "--state", "open", "--search", "Plan: in:title", "--json", "title,headRefName") or []
         blob = " ".join(str(x.get("title")) for x in open_prs if isinstance(x, dict))
@@ -3413,6 +3423,38 @@ def _unnamed_approved(p, items, st, ctx):
                             "next": f"write a plan row that names inbox {n}, or `fieldkit inbox done {n} NOTE`"})
 
 
+def rule_notice_pairs(p, cfg, st, ctx):
+    """G19.558 step 2: two records that disagree, found in the keeper's pass with no model and no new question to GitHub.
+    The merged pull requests come from the kept copy (prmirror, cfg slug); the open and ended jobs from Zero's anchor
+    ledger; the rows from the row files. Each pair found opens its mistake record once (notice.record)."""
+    from ..method import notice
+    from ..core.rulesroot import rules_root
+    slug = str(cfg.get("slug") or "")
+    if not slug:
+        return [_act("notice_pairs", "slug", "no slug in keeper.yaml: merged-pull-request pairs not read", False)]
+    found = _notice_findings(notice.rows_of(rules_root(Path(__file__).resolve().parents[2])), _merged_in_copy(slug))
+    opened = notice.record(found)
+    return [_act("notice_pairs", f["id"], f["what_happened"], False) for f in found if f["id"] in opened]
+
+
+def _merged_in_copy(slug):
+    """Pull request numbers the kept copy of `slug` says are MERGED (no question to GitHub)."""
+    from . import prmirror
+    copy = (prmirror.load(prmirror.path()).get(slug) or {}).get("prs") or {}
+    return {int(k) for k, r in copy.items() if str(r.get("state") or "").upper() == "MERGED"}
+
+
+def _notice_findings(rows, merged):
+    """The two pair kinds, from the row states, the merged set and Zero's anchor ledger."""
+    from ..method import notice
+    from ..zero import anchor
+    data = anchor.load()
+    ended = [k for k, v in (data.get("job") or {}).items()
+             if str(v.get("state") or "").split(" ")[0].rstrip(":;,.").lower() in anchor.ENDED]
+    open_ids = list(anchor.open_jobs(anchor.jobs(data, {})).keys())
+    return notice.merged_waiting(rows, merged) + notice.job_closed_open(open_ids, ended)
+
+
 def rule_approved_stale(p, cfg, st, ctx):
     """An inbox item the owner APPROVED and nobody marked done after after_h hours becomes a Zero job (anchor ledger,
     with a brief) and one net note to Zero. 2026-12-10: items 414 and 415 were approved, had no command, so `a` ran
@@ -3707,6 +3749,7 @@ RULES = {
     "silent_child": rule_silent_child,
     "prompt_hung": rule_prompt_hung,
     "approved_stale": rule_approved_stale,
+    "notice_pairs": rule_notice_pairs,
     "permanence": rule_permanence,
     "pr_events": rule_pr_events,
     "zero_heartbeat": rule_zero_heartbeat,

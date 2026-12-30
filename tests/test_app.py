@@ -102,7 +102,7 @@ def match(kind, target, **kw):
 
 
 class P:
-    pid = 99
+    pid = 2_000_000_099
 
 
 @pytest.fixture(autouse=True)
@@ -112,11 +112,11 @@ def _gui_env_put_back(env_restored):
 
 def test_start_exe_verified_by_pid_and_never_elevated():
     calls = []
-    table = [[(1, "init", "")], [(1, "init", ""), (99, "thing", "/bin/thing")]]
+    table = [[(1, "init", "")], [(1, "init", ""), (2_000_000_099, "thing", "/bin/thing")]]
     r = S.start(match("exe", "/bin/thing"), ("--x",), osname="linux", popen=lambda a, **k: calls.append((a, k)) or P(),
                 procs=lambda: table.pop(0) if len(table) > 1 else table[0], sleep=lambda s: None,
                 is_elevated=lambda o: False)
-    assert r["ok"] and r["pid"] == 99 and r["verified"] and calls[0][0] == ["/bin/thing", "--x"]
+    assert r["ok"] and r["pid"] == 2_000_000_099 and r["verified"] and calls[0][0] == ["/bin/thing", "--x"]
     assert calls[0][1]["start_new_session"] is True
     called = []
     r = S.start(match("exe", "/bin/thing"), osname="linux", popen=lambda *a, **k: called.append(1),
@@ -153,11 +153,11 @@ def test_start_methods_per_system():
 
 def test_start_lnk_uses_shellexecute_and_finds_the_new_process():
     opened = []
-    table = [[(1, "init", "")], [(1, "init", ""), (50, "Thing.exe", "")]]
+    table = [[(1, "init", "")], [(1, "init", ""), (2_000_000_051, "Thing.exe", "")]]
     r = S.start(match("lnk", "C:/Thing.lnk"), osname="win32", startfile=opened.append, popen=None,
                 procs=lambda: table.pop(0) if len(table) > 1 else table[0], sleep=lambda s: None,
                 is_elevated=lambda o: False)
-    assert opened == ["C:/Thing.lnk"] and r["ok"] and r["pid"] == 50
+    assert opened == ["C:/Thing.lnk"] and r["ok"] and r["pid"] == 2_000_000_051
 
 
 def test_start_real_harmless_program(tmp_path):
@@ -183,15 +183,15 @@ def test_start_real_harmless_program(tmp_path):
 
 def test_start_reports_its_own_child_before_another_new_process_of_the_same_exe():
     exe = "/usr/bin/thing"
-    table = [[(1, "init", "")], [(1, "init", ""), (40, "thing", exe), (50, "thing", exe)]]
+    table = [[(1, "init", "")], [(1, "init", ""), (2_000_000_041, "thing", exe), (2_000_000_051, "thing", exe)]]
 
     class P:
-        pid = 50
+        pid = 2_000_000_051
     m = match("exe", exe)
     m["name"] = "thing"
     r = S.start(m, osname="linux", popen=lambda argv, **k: P(), procs=lambda: table.pop(0), sleep=lambda s: None,
                 is_elevated=lambda o: False, which=lambda n: None)
-    assert r["ok"] and r["pid"] == 50 and r["pids"] == [50, 40]
+    assert r["ok"] and r["pid"] == 2_000_000_051 and r["pids"] == [2_000_000_051, 2_000_000_041]
 
 
 def test_link_start_app_allowlist():
@@ -262,10 +262,10 @@ def test_task_launcher_plan_and_start_verifies_the_real_exe():
     method, argv, direct = S.plan(m, [], "win32")
     assert argv == ["schtasks", "/run", "/tn", "TPFanControl fans on"] and not direct
     assert S.plan(m, [], "linux")[0] == ""
-    seq = iter([[(1, "x", "x")], [(1, "x", "x"), (77, "TPFanControl.exe", EXE)]])
+    seq = iter([[(1, "x", "x")], [(1, "x", "x"), (2_000_000_077, "TPFanControl.exe", EXE)]])
     r = S.start(m, osname="win32", popen=lambda *a, **k: type("P", (), {"pid": 5})(), procs=lambda: next(seq),
                 sleep=lambda s: None, is_elevated=lambda o: False)
-    assert r["ok"] and r["pid"] == 77
+    assert r["ok"] and r["pid"] == 2_000_000_077
 
 
 def test_parentheses_allowed_in_names_but_no_shell_characters():

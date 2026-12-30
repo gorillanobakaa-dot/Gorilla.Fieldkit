@@ -1,0 +1,21 @@
+"""G19.473: a row whose test ran past its limit reads TIMED OUT, never the word of a swap text that is missing."""
+from fieldkit.method import mutate as mu
+
+
+def test_a_timed_out_row_is_named_timed_out(tmp_path, monkeypatch):
+    f = tmp_path / "a.py"
+    f.write_text("x = 1\n", encoding="utf-8")
+    slow = (None, "with this swap the test never ends (stopped after 7 s): write a swap")
+    monkeypatch.setattr(mu, "run_test", lambda *a, **k: slow)
+    r = mu.mutate_once(str(f), "x = 1", "x = 2", ["t"], timeout=7)
+    assert r["verdict"] == "refused" and r["timed_out"] is True
+    line = mu._lines({"results": [r], "caught": 0, "survived": 0, "refused": 1})[0]
+    assert line.startswith("TIMED OUT") and "REFUSED" not in line
+
+
+def test_a_missing_swap_text_stays_refused(tmp_path):
+    f = tmp_path / "a.py"
+    f.write_text("x = 1\n", encoding="utf-8")
+    r = mu.mutate_once(str(f), "nothing here", "y", ["t"])
+    line = mu._lines({"results": [r], "caught": 0, "survived": 0, "refused": 1})[0]
+    assert line.startswith("REFUSED")
