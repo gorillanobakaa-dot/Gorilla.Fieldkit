@@ -1223,7 +1223,7 @@ def _show_main(repo, path):
                            stdin=subprocess.DEVNULL)
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
-    said = [x if isinstance(x, str) else (x or b"").decode("utf-8", "replace") for x in (r.stdout, r.stderr)]
+    said = [x if isinstance(x, str) else (x or b"").decode("utf-8", "replace") for x in (r.stdout, getattr(r, "stderr", ""))]
     if r.returncode != 0:                          # a stand-in for git may already hand back text
         return [None] if GONE.search(said[1]) else None
     return [said[0]]
