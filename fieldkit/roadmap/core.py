@@ -305,17 +305,22 @@ def pr_states(repo, numbers, facts=None):
     """{number: state} for the numbers that could be read (pr_read says which could not)."""
     return pr_read(repo, numbers, facts)[0]
 
+def _in_older_files(tasks, lost):
+    """-> {id: job} of the jobs in `lost` that an older month's file holds (an ended job is not carried into the new one).
+    Line by line; what the newest file says about any other job stands."""
+    old = {}
+    for f in tasks.ledger_files() if lost else ():
+        with open(f, "rb") as fh:
+            tasks._fold(old, (raw for raw in fh if any(j.encode() in raw for j in lost)), ended=True)
+    return {j: old[j] for j in lost if j in old}
+
 def job_read(ids):
     """-> ({job id: why it is not running}, [ids the ledger could not say anything about]). Unread is never "still running"."""
     try:
         from fieldkit.lifecycle import tasks
         book, now = tasks.ledger(), time.time()
         lost = [j for j in ids if j not in book]
-        for f in (tasks.ledger_files() if lost else []):       # an ended job is not carried into a new month's file: read the old ones
-            old = {}
-            with open(f, "rb") as fh:                          # line by line; the newest file's word about a job stands
-                tasks._fold(old, (raw for raw in fh if any(j.encode() in raw for j in lost)), ended=True)
-            book.update({j: old[j] for j in lost if j in old})
+        book.update(_in_older_files(tasks, lost))
     except Exception:
         return {}, sorted(ids)
     out, unread = {}, []
