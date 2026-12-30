@@ -1302,12 +1302,35 @@ def _said_word(k, mine):
 HELD_FOR = ((re.compile(r"(?i)owner|inbox"), "every try used: waits for the owner"),
             (re.compile(r"(?i)release"), "every try used: waits for the public release"),
             (re.compile(r"(?i)records? count|\b\d+ records\b"), "every try used: waits for a records count"))
-OUTSIDE_DOORS = tuple(w for _, w in BLOCKED_ON + HELD_FOR) + ("waits for the release",)
+OUTSIDE_DOORS = tuple(w for _, w in BLOCKED_ON + HELD_FOR) + (
+    "waits for the release", WAITS_MERGE, WAITS_MARK, WAITS_RUNNING, "has a job")   # a merge or a job that stands has its own alarm
+DATED = "the row waits for "                             # waits_date: the public release, or a day
 
 
 def only_outside(c):
-    """G19.527 step 3: True when every counted row waits for the owner, the release or a proofs run: no job can work on one."""
-    return bool(c) and all(k in OUTSIDE_DOORS for k in c)
+    """G19.527 step 3: True when every counted row waits for the owner, the release, a day, a merge or its own running
+    job: no job can work on one."""
+    return bool(c) and all(k in OUTSIDE_DOORS or k.startswith(DATED) for k in c)
+
+
+def _door(said, r, m, now):
+    """-> the reason the rule wrote down for a row, else the day or release its own file names, else ''. A file that says
+    `waits: release` is read before the tries: a finished row that waits is not one that failed (2026-12-30)."""
+    word = said.get(r["row"]) or waits_date(r, now)
+    return _said_word(word, m) if word else ""
+
+
+def _state_word(r, m, ctx):
+    """-> why a row nobody wrote a reason for could not start, from what the keeper holds about it."""
+    if m.get("closed"):
+        return {"nopr": "closed: done with no PR", "done": "closed: already done"}.get(m.get("kind"), "closed: plan_flip")
+    if m.get("tries", 0) >= MAX_TRIES:
+        return _tries_word(ctx["led"], r["row"], m)
+    if _live(ctx["led"], r["row"]) or (ctx["led"].get(m.get("job") or "") or {}).get("status") == "started":
+        return "has a job"
+    if ctx["now"] - m.get("refused", -REFUSED_AGAIN_S) < REFUSED_AGAIN_S:
+        return _refused_word(m)
+    return _waits_release(r)
 
 
 def idle_reasons(p, st, ctx):
@@ -1320,19 +1343,7 @@ def idle_reasons(p, st, ctx):
     said = st.get("slot_waits") or {}
     for r in startable(p.plan_rows()):
         m = (st.get("rows") or {}).get(r["row"]) or {}
-        if said.get(r["row"]):
-            k = _said_word(said[r["row"]], m)
-        elif m.get("closed"):
-            k = {"nopr": "closed: done with no PR", "done": "closed: already done"}.get(m.get("kind"), "closed: plan_flip")
-        elif m.get("tries", 0) >= MAX_TRIES:
-            k = _tries_word(ctx["led"], r["row"], m)
-        elif _live(ctx["led"], r["row"]) or (ctx["led"].get(m.get("job") or "") or {}).get("status") == "started":
-            k = "has a job"
-        elif ctx["now"] - m.get("refused", -REFUSED_AGAIN_S) < REFUSED_AGAIN_S:
-            k = _refused_word(m)
-        else:
-            k = _waits_release(r)
-        k = _reason_group(k)
+        k = _reason_group(_door(said, r, m, ctx["now"]) or _state_word(r, m, ctx))
         c[k] = c.get(k, 0) + 1
         marked.append((r, k))
     st["idle_counts"] = c                                # G19.527 step 3: _idle reads the groups
@@ -1386,8 +1397,8 @@ def _why_passed_over(p, ctx, r, mine, live):
 
 
 def _reason_group(k):
-    """One count for every running job on the SLOTS IDLE line; the ids stay in slot_waits."""
-    return k.partition(f"{WAITS_RUNNING}: ")[0] + WAITS_RUNNING if k.startswith(WAITS_RUNNING) else k
+    """One count for every running job, and one for every waiting merge, on the SLOTS IDLE line; the ids stay in slot_waits."""
+    return next((w for w in (WAITS_RUNNING, WAITS_MERGE) if k.startswith(w)), k)
 
 
 def waits_date(r, now):
