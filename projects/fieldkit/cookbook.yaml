@@ -1315,3 +1315,10 @@ procedures:
     steps:
       - {id: S1, does: "Read which row was cut and compare its pieces with what a worker can start: a count over time or a step an open change finishes is never cut out (stepcut.cut and stepcut._wanted ask slotfill)",
          run: "fieldkit keeper status", check: "fieldkit plan row G19.565", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_565_steps.py]}
+  - id: a-load-is-said-in-megabytes
+    title: "Say how much Fieldkit itself loads in megabytes and programs, not as a share of this computer"
+    steps:
+      - {id: M1, does: "Read Fieldkit's own load: the programs Fieldkit's own group runs, the AI programs and the commands they started, in megabytes and programs, set against the written budget for a 4 GB laptop (fieldkit/hog/budget.yaml total_background_mb); never a per cent of this computer (fieldkit/who/footprint.py).",
+         run: "fieldkit who memory", check: "fieldkit who memory --json", systems: [linux, windows], next: M2, enforced_by: [ci:test_who_footprint.py]}
+      - {id: M2, does: "When Fieldkit's own group is over its budget, read the three largest programs the keeper names and repair the one that stands idle (a listener, a wait, a server copy); write the before and after megabytes in the row.",
+         run: "fieldkit keeper status", check: "fieldkit plan row G19.521", systems: [linux, windows], next: null, enforced_by: [ci:test_who_footprint.py]}
