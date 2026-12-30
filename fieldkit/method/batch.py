@@ -125,6 +125,16 @@ def journal(repo, kind, **kw):
     return row
 
 
+def _of_kinds(lines, kinds):
+    """The rows of these kinds; a line without the words of one is passed by, never parsed."""
+    marks = [f'"kind": "{k}"' for k in kinds]
+    for line in lines:
+        if any(m in line for m in marks):
+            row = json.loads(line)
+            if row.get("kind") in kinds:      # the words can stand inside another value too
+                yield row
+
+
 def journal_rows(repo, last=0, kinds=()):
     """The rows of the journal one at a time, oldest first: `last` = only that many from its end, `kinds` = only rows of
     these kinds. A line of another kind is never parsed, so a reader pays for the rows it asked for. Measured
@@ -133,12 +143,8 @@ def journal_rows(repo, last=0, kinds=()):
     p = mp.state_dir(repo) / JOURNAL
     if not p.is_file():
         return
-    marks = [f'"kind": "{k}"' for k in kinds]
-    for line in filecache.tail_lines(p, last) if last else filecache.iter_lines(p):
-        if line.strip() and (not marks or any(m in line for m in marks)):
-            row = json.loads(line)
-            if not marks or row.get("kind") in kinds:      # the words can stand inside another value too
-                yield row
+    lines = filecache.tail_lines(p, last) if last else filecache.iter_lines(p)
+    yield from _of_kinds(lines, kinds) if kinds else (json.loads(x) for x in lines if x.strip())
 
 
 def read_journal(repo, last=0, kinds=()):
