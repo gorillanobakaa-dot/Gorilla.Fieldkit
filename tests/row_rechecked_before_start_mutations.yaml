@@ -215,3 +215,8 @@
   - '    return len({_part_no(t, row) for t in jobs if merged_a_part(t, row, merged)})'
   - '    return len([_part_no(t, row) for t in jobs if merged_a_part(t, row, merged)])'
   why: G19.501 a row that only waits got four model jobs in 16 minutes, each naming the same merged part (2026-12-28)
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    return WAITS_MARK if pr_state(p, n) == "MERGED" else WAITS_MERGE'
+  - '    return WAITS_MERGE'
+  why: a merged row still reads "waits for the merge" and the idle alarm blames the merge line, not the row pass

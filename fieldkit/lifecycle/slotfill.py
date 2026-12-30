@@ -669,6 +669,13 @@ def pr_waits(p, n):
     return pr_state(p, n) != "CLOSED"
 
 
+def _request_word(p, n):
+    """Why a finished row waits: for the merge, or, once pull request `n` is merged, for the pass that marks the row.
+    G19.552, 2026-12-29 11:54: 20 rows read "waits for the merge" up to seven hours after their merges; the row pass had
+    failed 15 times and the idle alarm sent everybody to the merge line."""
+    return WAITS_MARK if pr_state(p, n) == "MERGED" else WAITS_MERGE
+
+
 def _states(p):
     """-> {number: state} of the list this pass read; {} outside a pass, where one question about one is cheaper."""
     every = getattr(p, "pr_states", None)
@@ -1849,7 +1856,7 @@ def rule_slot_fill(p, cfg, st, ctx):
         n, plain_done = own_request(jt, r["row"])     # G19.461: what the job said about THIS row, not about its others
         if jt.get("status") == "started" or (n and pr_waits(p, n)):
             if jt.get("status") == "done":
-                waits[r["row"]] = WAITS_MERGE
+                waits[r["row"]] = _request_word(p, n)
             continue                                 # running, or its PR waits for the merge (rule plan_flip)
         if plain_done and not mine.get("verify"):
             rows[r["row"]] = {**mine, "closed": ctx["now"], "kind": "nopr", "why": "job done with no PR: already on main"}
