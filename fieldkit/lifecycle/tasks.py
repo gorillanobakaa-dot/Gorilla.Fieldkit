@@ -889,6 +889,8 @@ def collect_jobs(tasks, result_of=None, check=None):
     """Each started run task whose job has a result here -> a done or failed report, once. done needs a result
     signed by a pinned worker key, status pass, and every artefact here with the sha256 the worker signed (the boss
     checks the artefact, not the exit code). -> [report records]."""
+    if not any(t.get("status") == "started" and t.get("job") for t in tasks.values()):
+        return []                          # nothing waits for a result: the worker's modules (4.5 MB) are not loaded
     from .. import orchestrate_work as ow
     from ..mandate import jobs
     result_of = result_of or ow.verified_result

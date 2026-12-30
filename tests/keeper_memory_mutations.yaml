@@ -1,4 +1,4 @@
-#   fieldkit mutate --plan tests/keeper_memory_mutations.yaml -- python -m pytest -q -x tests/test_cut_check_list.py tests/test_roadmap.py
+#   fieldkit mutate --plan tests/keeper_memory_mutations.yaml -- python -m pytest -q -x tests/test_cut_check_list.py tests/test_roadmap.py tests/test_keeper_round_cost.py tests/test_sync_and_platforms.py
 - file: fieldkit/lifecycle/keeper.py
   swap: ["        if not cut:\n            return\n", ""]
   why: a file of megabytes is read at every look, with no pull request that needs it
@@ -15,3 +15,15 @@
   swap: ['_once(("plan_at", str(repo)), lambda: rows_at(repo))', 'rows_at(repo)']
   why: each page of a round reads the whole plan again
   tests: [tests/test_roadmap.py::test_the_pages_of_one_keeper_round_read_the_plan_once]
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['if not any(t.get("status") == "started" and t.get("job") for t in tasks.values()):', 'if False:']
+  why: every round loads modules nobody needs
+  tests: [tests/test_cut_check_list.py::test_the_module_for_run_jobs_is_loaded_only_when_one_waits]
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["if self._known_of != (id(rows), self._newest_whole):", "if True:"]
+  why: each job of a round builds its own table of every pull request
+  tests: [tests/test_keeper_round_cost.py::test_forty_jobs_are_answered_by_one_list]
+- file: fieldkit/core/sync.py
+  swap: ["&per_page=30", "&per_page=100"]
+  why: an answer of 1.5 MB is held for a question about a few commits
+  tests: [tests/test_sync_and_platforms.py]
