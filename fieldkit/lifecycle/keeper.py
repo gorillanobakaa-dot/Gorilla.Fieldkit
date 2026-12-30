@@ -1195,39 +1195,30 @@ class Ports(HookPorts):
     _newest = None
 
     def newest_prs(self):
-        """-> the newest 1,000 pull requests, whatever their state: one question for a whole pass. An older one, or every
-        one when the list cannot be read, is asked alone."""
+        """-> the kept copy of the pull requests, whatever their state (prmirror.Copy): one question for a whole pass.
+        When the list cannot be read it is empty and not whole, and each one is asked alone."""
         g = self.gh()
         with self._asking:
             if self._newest is None:
-                self._newest, self._newest_whole = self._prs_changed(g)
+                self._newest = self._prs_changed(g)
             return self._newest
-
-    _newest_whole = False
-    _known_of = _known = None
 
     @staticmethod
     def _prs_changed(g):
-        """-> (rows, whole): the kept copy after ONE question for what changed (lifecycle/prmirror.py)."""
+        """-> the kept copy after ONE question for what changed (lifecycle/prmirror.py)."""
         from . import prmirror
         try:
             return prmirror.refresh(g._json, g.slug)
         except Exception:  # noqa: BLE001 - gh down or the copy unreadable: each is asked alone, as before
-            return [], False
+            return prmirror.Copy(g.slug)
 
     def pr_states(self):
         """-> {number: OPEN, MERGED or CLOSED} of `newest_prs`."""
-        return {r["number"]: r["state"] for r in self.newest_prs()}
+        return self.newest_prs().states()
 
     def truth_lookup(self, t):                           # rule job_truth
         from . import jobtruth
-        from . import prmirror
-        rows = self.newest_prs()
-        with self._asking:                               # one table for every job of the round, not one of 4,700 rows each
-            if self._known_of != (id(rows), self._newest_whole):
-                self._known = prmirror.known(rows, self.gh().slug, self._newest_whole)
-                self._known_of = (id(rows), self._newest_whole)
-        return jobtruth.lookup(t, self._known)
+        return jobtruth.lookup(t, self.newest_prs())      # one text for every job of the round, not a table of 4,700 rows
 
     def row_requests(self):
         """-> {plan row: number of the open pull request that changes its file}; one question (1.1 s for 39 of them),
@@ -3487,8 +3478,7 @@ def rule_notice_pairs(p, cfg, st, ctx):
 def _merged_in_copy(slug):
     """Pull request numbers the kept copy of `slug` says are MERGED (no question to GitHub)."""
     from . import prmirror
-    copy = (prmirror.load(prmirror.path()).get(slug) or {}).get("prs") or {}
-    return {int(k) for k, r in copy.items() if str(r.get("state") or "").upper() == "MERGED"}
+    return {n for n, state in prmirror.kept(slug).states().items() if state == "MERGED"}
 
 
 def _notice_findings(rows, merged):

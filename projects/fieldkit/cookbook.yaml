@@ -203,7 +203,9 @@ procedures:
       - {id: W2p, does: "When a list starts a new file each month, check what the new file takes along: what runs, what has just ended, and what a verdict still holds back.",
          run: "fieldkit lessons dont month", check: "fieldkit task status", systems: [linux, windows, macos], next: W2k, enforced_by: [ci:test_report_files.py]}
       - {id: W2k, does: "When one git question is asked a hundred times, find the loop that asks it of each folder and ask the repository once for all folders, then compare the number of programs and the findings before and after.",
-         run: "fieldkit who storm --minutes 15", check: "fieldkit who storm --minutes 15", systems: [linux, windows, macos], next: W2l, enforced_by: [ci:test_permanence.py]}
+         run: "fieldkit who storm --minutes 15", check: "fieldkit who storm --minutes 15", systems: [linux, windows, macos], next: W2r, enforced_by: [ci:test_permanence.py]}
+      - {id: W2r, does: "When a kept list has thousands of finished things, keep it as one text with a line for each and let a question find its line, and write the file only when a line changed.",
+         run: "fieldkit lessons dont list", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W2l, enforced_by: [ci:test_prmirror.py]}
       - {id: W2l, does: "When the memory rises at a question to GitHub, compare the fields the program reads with the fields it downloads and ask only for the ones it reads, then check that both answers are the same.",
          run: "fieldkit lessons dont data", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W2m, enforced_by: [ci:test_roadmap_fresh.py]}
       - {id: W2m, does: "When a small look holds megabytes before it did anything, list the modules it loaded and move each one that serves a rare case into the function that needs it.",
@@ -1108,7 +1110,7 @@ procedures:
   - id: the-job-check-asks-github-about-every-job
     title: "A keeper round makes dozens of GitHub questions for jobs that ended days ago"
     steps:
-      - {id: J1, does: "Read what_parts of the newest keeper line in state/hog/loops.jsonl, because job_truth should show one gh pr list and no gh pr view: lifecycle/prmirror.py keeps the pull requests in state/keeper/pr-mirror.json and asks only what changed since the last look.",
+      - {id: J1, does: "Read what_parts of the newest keeper line in state/hog/loops.jsonl, because job_truth should show one gh pr list and no gh pr view: lifecycle/prmirror.py keeps the pull requests in state/keeper/pr-lines.json and asks only what changed since the last look.",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_prmirror.py]}
 
   - id: a-blocked-row-is-freed-by-the-release-or-the-request-it-names

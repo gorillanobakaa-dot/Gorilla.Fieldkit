@@ -7,6 +7,9 @@ from fieldkit.lifecycle import prmirror
 from fieldkit.zero import anchor
 
 
+LINE = "\n7\tMERGED\th7\tb7\t2026-12-28T10:00:00Z\tmain\t0"
+
+
 class _P:
     repo = "unused"
 
@@ -15,8 +18,8 @@ def _run(monkeypatch, tmp_path, rows, book, ledger, open_ids, cfg=None):
     recorded = []
     monkeypatch.setattr(notice, "rows_of", lambda root: rows)
     monkeypatch.setattr(notice, "record", lambda found, path=None: recorded.extend(f["id"] for f in found) or [f["id"] for f in found])
-    monkeypatch.setattr(prmirror, "path", lambda: tmp_path / "pr-mirror.json")
-    monkeypatch.setattr(prmirror, "load", lambda p: book)
+    monkeypatch.setattr(prmirror, "path", lambda: tmp_path / "pr-lines.json")
+    monkeypatch.setattr(prmirror, "load", lambda p: {s: {"lines": LINE, "whole": True} for s in book})
     monkeypatch.setattr(anchor, "load", lambda: ledger)
     monkeypatch.setattr(anchor, "open_jobs", lambda all_jobs, status=None: {k: all_jobs[k] for k in open_ids if k in all_jobs})
     acts = keeper.rule_notice_pairs(_P(), cfg if cfg is not None else {"slug": "o/r"}, {}, {})
