@@ -104,6 +104,11 @@ rules:
     cost: "2026-12-25: after a logon one keeper round started 1,194 git calls (about 2,400 processes) in five minutes and about 300 at every later round, and recorded '6 CPU-seconds, 71 MB'. The rest rule read that number, so the loop never rested; a 2010 laptop with 4 GB would have stood still."
     do: "registry.count_children() before the first child, registry.note_loop at the end: cpu_s holds the children, starts counts them, and `hog check` says a loop that starts over 25 programs a run. A detached pass is a loop of its own with its own name (worktrees.reap_pass)."
     proof: "tests/test_watcher_budget.py"
+  - id: loop.a-child-is-told-what-we-already-know
+    dont: "Start a program that starts others only to learn what our own files say, or a windowless Python helper that makes a console of its own."
+    cost: "2026-12-30: 10 of 16 gh calls in one plan shipment started git twice each to learn the repository (four programs a call through the starter), and six Python helpers opened a hidden console each: about 50 of 201 programs."
+    do: "Every start goes through fieldkit.proc: ghrepo.told names the repository in GH_REPO, and _in_our_console lets a helper whose output is read share our console. Look for the next one with `fieldkit who storm`."
+    proof: "tests/ghrepo_mutations.yaml"
   - id: loop.git-on-windows-is-started-through-its-starter
     dont: "Start `git` on Windows by its bare name with a raw subprocess call, or count a loop's programs without looking for pairs of the same command."
     cost: "Git for Windows puts a small starter on PATH (cmd\\git.exe) that starts the real git.exe: two programs for every git call. 2026-12-30, owner's laptop: the keeper's plan shipment started 311 programs in its push step, each git command listed twice; 30 calls took 1.56 s through the starter and 1.16 s without it."
