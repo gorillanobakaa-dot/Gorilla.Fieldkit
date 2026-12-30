@@ -1122,7 +1122,7 @@ class Ports(HookPorts):
         from ..core import settings
         found = settings.state_root() / "state" / "gaps" / "rows"
         extra = slotfill.file_rows(found) if found.is_dir() else []
-        return slotfill.merge_rows(slotfill.master_rows(text), extra + file_rows)
+        return slotfill.merge_rows(slotfill.still_open_plan(self.repo, slotfill.master_rows(text)), extra + file_rows)
 
     _fetched_at = 0.0
 
