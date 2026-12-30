@@ -1116,7 +1116,7 @@ def test_a_started_run_leaves_what_it_said_and_status_shows_the_end_of_it(monkey
     run = batchwatch.last_run(alive=lambda pid: False)
     assert run["pid"] == 2_000_000_077 and run["alive"] is False and run["tail"][-1] == "Traceback: the reason"
     assert sum(len(x) for x in run["tail"]) <= 2000, "the end of the file, never all of it"
-    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0: [])
+    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0, kinds=(): [])
     said = batch.status_lines(dict(batch.status("."), run=run))
     assert said[0] == "no batch yet" and "pid 2000000077, ended" in said[1] and said[-1] == "  Traceback: the reason"
     assert batch.status_lines({"last": [], "run": None}) == ["no batch yet"]
@@ -1546,7 +1546,7 @@ def test_status_says_how_old_the_run_words_are_and_the_minutes_left_now(monkeypa
     run = batchwatch.last_run(alive=lambda p: False)
     assert run["tail"] == ["whole line"], "the cut first piece of the seek is dropped"
     assert _t.time() - run["wrote"] < 60
-    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0: [
+    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0, kinds=(): [
         {"kind": "company-wait", "pr": 7, "seen": 1000.0}, {"kind": "company-wait", "pr": 8, "seen": 1000.0},
         {"kind": "merged", "pr": 8}])
     assert batch.company_left(".", now=1000.0 + 240) == {7: 6}

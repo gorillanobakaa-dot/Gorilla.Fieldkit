@@ -287,7 +287,7 @@ rules:
   - id: loop.never-read-a-growing-log-whole
     dont: "Read an append-only log from its first line in a loop, a hook or a check, to find the newest entry or a count."
     cost: "2026-12-24: every comms check read the net log whole for one answer: 160 MB, 2.7 s and 753 MB of memory, more each day; a 4 GB laptop swaps."
-    do: "Keep the answer in a small index with the byte offset it was read to, and read only the lines added since."
+    do: "Keep the answer in a small index with the byte offset it was read to, and read only the lines added since. A reader that needs old rows names the kinds it wants and parses only those (batch.read_journal(repo, kinds=...): 19.9 MB to 1.2 MB, 2026-12-30)."
     proof: tests/test_zero_failover.py
   - id: loop.known-news-is-not-written-again
     dont: "Write a line, a note or an alarm for the same unchanged fact at every round of a loop."

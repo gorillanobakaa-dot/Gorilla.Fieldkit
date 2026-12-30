@@ -378,7 +378,7 @@
   why: a member the gates dropped is journaled with no gate list, so it is asked again at every run
 - file: fieldkit/method/batch.py
   swap:
-  - '    bad = _held_heads(read_journal(repo), repo)'
+  - '    bad = _held_heads(read_journal(repo, kinds=HELD_KINDS), repo)'
   - '    bad = _dropped_heads(read_journal(repo))'
   why: the rebuilt batch never asks a gate-dropped member again after the gate list changed
 - file: fieldkit/method/batch.py
@@ -413,3 +413,15 @@
   - '        pass'
   why: a red or conflicting tested batch throws the prepared one away
   tests: [tests/test_batch_prepared.py::test_a_red_tested_batch_throws_the_prepared_one_away_and_it_is_built_again]
+- file: fieldkit/method/batch.py
+  swap:
+  - '            if not marks or row.get("kind") in kinds:      # the words can stand inside another value too'
+  - '            if True:'
+  why: the words of a kind can stand inside another value; the row's own kind decides
+  tests: [tests/test_batch_journal_kinds.py::test_the_words_of_a_kind_inside_another_value_are_not_a_row_of_it]
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if line.strip() and (not marks or any(m in line for m in marks)):'
+  - '        if line.strip():'
+  why: a line of another kind is never parsed, so a reader pays only for the rows it asked for
+  tests: [tests/test_batch_journal_kinds.py::test_a_line_of_another_kind_is_not_parsed]
