@@ -279,15 +279,55 @@ def _fold(out, lines, ended=False):
             r = json.loads(raw.decode("utf-8", "replace"))
         except ValueError:
             continue
-        out.setdefault(r["id"], {}).update({seen.setdefault(k, k): seen.setdefault(v, v) if type(v) is str and len(v) < 40
-                                            else v for k, v in r.items() if v not in (None, "")})
+        # a new record for each line, never the old one changed: who holds the list of before keeps what it read (_handed)
+        out[r["id"]] = {**_as_read(out.get(r["id"], {})), **{seen.setdefault(k, k): seen.setdefault(v, v) if type(v) is str and len(v) < 40
+                                                   else v for k, v in r.items() if v not in (None, "")}}
     return size, True
+
+
+class _Ended(dict):
+    """An ended job, one record for every caller. A caller that writes into it keeps what it wrote, and the record as
+    it was read is put aside (`was`): the next caller gets that one, never the changed one."""
+    was = None
+
+
+def _noting(name):
+    def change(self, *args, **kwargs):
+        if self.was is None:
+            self.was = dict(self)
+        return getattr(dict, name)(self, *args, **kwargs)
+    return change
+
+
+for _name in ("__setitem__", "__delitem__", "__ior__", "clear", "pop", "popitem", "setdefault", "update"):
+    setattr(_Ended, _name, _noting(_name))
+
+
+def _as_read(rec):
+    """-> the record as the file says it, without what a caller wrote into it."""
+    return rec.was if type(rec) is _Ended and rec.was is not None else rec
+
+
+def _handed(out):
+    """-> the list a caller gets. Its own copy of each job that can still change (settle writes into it); an ended job is
+    handed as it is kept, because nothing ends it twice. 2026-12-30: 2,262 of 2,263 jobs had ended and a keeper round held
+    each of them three times, 1.8 MB a copy."""
+    handed = {}
+    for k, kept in out.items():
+        v = _as_read(kept)
+        if v.get("status") in _ENDED:
+            if type(kept) is not _Ended or v is not kept:          # new from the file, or a caller wrote into it
+                kept = out[k] = _Ended(v)
+            handed[k] = kept
+        else:
+            handed[k] = dict(v)
+    return handed
 
 
 def ledger():
     """-> {id: the task, its later reports merged in order}. The file only grows: what was read is kept (by size, time
     and the last bytes read) and only the new tail is parsed; a changed or shorter file is read whole again. The caller
-    gets its own copy of each task (settle changes them in place)."""
+    gets its own copy of each task that has not ended (_handed)."""
     path = ledger_path()
     try:
         _carry_over(path)                                              # a new month: the running jobs come along
@@ -297,7 +337,7 @@ def ledger():
         key = (str(path), st.st_size, st.st_mtime_ns)
         c = _CACHE
         if c.get("key") == key and st.st_mtime_ns < c["read_ns"] - _FRESH_NS:
-            return {k: dict(v) for k, v in c["out"].items()}
+            return _handed(c["out"])
         with open(path, "rb") as f:
             pos = c.get("pos", 0)
             fresh = True
@@ -316,7 +356,7 @@ def ledger():
             _CACHE.update(path=str(path), pos=base + end, tail=tail, out=out)
             if whole:
                 _CACHE.update(key=key, read_ns=read_ns)
-        return {k: dict(v) for k, v in out.items()}
+        return _handed(out)
     except OSError:
         return {}
 

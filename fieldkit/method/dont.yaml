@@ -66,6 +66,7 @@ design:
     - ["Does it load only the modules this run uses?", tool.a-standing-program-loads-its-own-module-only]
     - ["Is its start alone measured, with no system service asked for what the process already knows?", code.the-start-of-a-command-asks-no-service]
     - ["Does it let go of what has ended?", loop.a-list-lets-go-of-the-dead]
+    - ["Does it copy only what can still change?", data.what-has-ended-is-handed-out-not-copied]
   processor:
     - ["Is one question asked once for all, never once per folder, row or job?", loop.many-folders-are-asked-about-in-one-question]
     - ["Are the answers kept until the end of the look and shared by its parts?", loop.a-look-keeps-its-answers-like-a-round]
@@ -3060,6 +3061,11 @@ rules:
     cost: "2026-12-30 17:45: the 4,792 kept pull requests took 6.4 MB of each keeper round's 94 (budget 80), and 1.4 MB were written again in each round, on a disk that may be a 5400 rpm one."
     do: "prmirror.Copy keeps ONE text with a line for each request: a question finds its line, no table is built, and the file is written only when a line changed. Its test measures the memory against the size of the text."
     proof: "tests/prmirror_mutations.yaml"
+  - id: data.what-has-ended-is-handed-out-not-copied
+    dont: "Copy every record of a list for each caller because a few of them can still change."
+    cost: "2026-12-30: one of 2,263 jobs was running; each question about a job copied all of them (1.8 MB), a keeper round held three copies, and with 500 new jobs a day the copies grow every day of the month."
+    do: "tasks._handed copies only the jobs that have not ended; an ended one is one record for all. A new line makes a new record, so a list read before keeps what it said."
+    proof: "tests/keeper_memory_mutations.yaml"
   - id: loop.a-batch-refused-as-a-whole-leaves-out-the-change-the-refusal-names
     dont: "Build the same batch again when its send-off check refuses the joined changes and no change is refused alone."
     cost: "2026-12-28 12:11 to 12:34: one change moved a plan row that a rule on main named as proof; each of 16 changes was green alone, the batch was refused three times, 56 minutes passed with no merge and 34 finished rows waited."
