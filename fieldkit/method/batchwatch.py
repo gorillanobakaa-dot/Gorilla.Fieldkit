@@ -84,11 +84,16 @@ def _process_reads(alive, born):
     return alive, born or (lambda pid: None)
 
 
+def _tested(prs):
+    """G19.569: a DRAFT batch pull request is the next bundle, tested beside the open one: it is no train in the way."""
+    return [p for p in prs if not (isinstance(p, dict) and p.get("isDraft"))]
+
+
 def inflight(prs, now=None, alive=None, red=None, born=None):
     """-> why a batch is already running ('' when none): an open batch PR, or our own marker with a live process."""
     now = time.time() if now is None else now
     from . import batch
-    for p in prs:
+    for p in _tested(prs):
         if not isinstance(p, dict) or not str(p.get("headRefName") or "").startswith("night/batch-"):
             continue
         # a train batch that FAILED (red, or in conflict) blocks nothing: `batch run` closes it. A queued one waits.

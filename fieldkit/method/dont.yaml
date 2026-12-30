@@ -3131,6 +3131,11 @@ rules:
     cost: "2026-12-29: rule plan_flip failed 15 rounds in three hours and no alarm said so (plan row G19.563)."
     do: "keeper.note_rule_run counts the rounds in a row per rule (state rule_fails); at three one wake rulefail names the rule and the error's first line; a pass sets the count to zero."
     proof: tests/test_g19_563_rule_fails_thrice.py
+  - id: loop.the-next-bundle-is-tested-beside-the-first
+    dont: "Test one bundle at a time while GitHub has machines free: a bundle uses about half of the working level, and the next bundle waits for its merge before its own tests start."
+    cost: "2026-12-29 15:20-18:20: 9 bundles, 57 changes, one bundle every 20 minutes (about 430 merges a day) with 34 working machines and 17 used; the owner's goal is 1,000 to 2,000 a day."
+    do: "While bundle A is in tests, the prepared bundle B (built on A's branch) is opened at once as a DRAFT pull request (batch._open_prepared): tested beside A, never merged by itself. `run` marks it ready only after A merged and main is A's tree; A red closes it (drop_prepared) and its members are rebuilt. At most batch.BUNDLES_IN_TESTS (2) bundles: 2 x 17 machines = the working level 34 of `fieldkit gh limits`. Cookbook: a-red-batch-is-searched-one-round-after-the-other, step H3."
+    proof: "tests/batch_two_bundles_mutations.yaml"
   - id: owner.say-the-cost-before-parking-or-obeying
     dont: "Park a finding, or follow an order, that slows the goal without saying its cost in numbers first."
     cost: "2026-12-29: the finding 'one bundle is tested at a time' was parked as an idea and nobody said it caps the merge door at about 430 merges a day against a goal of 1,000 to 2,000; the owner found out by asking (G19.551)."
