@@ -49,7 +49,7 @@ def test_economy_is_the_default_and_jobs_start_on_sonnet(env):
     assert profiles.default_mode(D) == "economy"
     assert profiles.worker_default() is None
     assert roles.worker_model() == roles.load()["worker"]["default"]
-    assert modelpolicy.worker_choice()["model"] == "claude-sonnet-5-5"
+    assert modelpolicy.worker_choice()["model"] == "claude-sonnet-5-6"
 
 
 def test_crunch_needs_a_terminal_and_then_jobs_start_on_opus_with_no_question(env):
@@ -66,7 +66,7 @@ def test_leaving_crunch_closes_what_it_opened(env):
     profiles.use("crunch", say=lambda *_: None, isatty=True)
     assert profiles.use("economy", say=lambda *_: None, isatty=False) == 0
     assert modelexception.active("claude-opus-5-6") is None
-    assert profiles.worker_default() == "claude-sonnet-5-5"
+    assert profiles.worker_default() == "claude-sonnet-5-6"
 
 
 def test_budget_runs_jobs_on_haiku_without_any_approval(env):

@@ -12,7 +12,7 @@ from fieldkit.lifecycle import jobmodel, modelexception as me, profiles, session
 
 D = profiles.load()
 AGENTS = list(D["agents"])
-OPUS, SONNET, FABLE = "claude-opus-5-6", "claude-sonnet-5-5", "claude-fable-5-2"   # owner 2026-12-23 (inbox 650)
+OPUS, SONNET, FABLE = "claude-opus-5-6", "claude-sonnet-5-6", "claude-fable-5-2"   # owner 2026-12-23 (inbox 650)
 
 
 @pytest.fixture(autouse=True)
