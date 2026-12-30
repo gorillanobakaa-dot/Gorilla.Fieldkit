@@ -49,6 +49,14 @@ def hold(title, text, root=None):
     return f"park switch is on: no plan row added, parked as {e['id']} (fieldkit ideas list)"
 
 
+def kept_ideas(ids, root=None, say=print):
+    """The review's approve: -> the ideas that may become rows. With the switch on none may; it says so and goes on."""
+    if not ids or not is_on(root):
+        return ids
+    say(f"park switch is on: {', '.join(ids)} stays parked (fieldkit ideas park off)")
+    return []
+
+
 def say(on):
     return ("PARK SWITCH: ON - new findings are parked as ideas; jobs already on the list go on" if on
             else "PARK SWITCH: off - commands add plan rows as usual")

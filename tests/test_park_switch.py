@@ -70,6 +70,28 @@ def test_on_accepting_an_idea_leaves_it_parked(root):
     assert _rows(root) == []
 
 
+def test_on_an_approve_all_still_approves_the_other_items(root, monkeypatch):
+    """Zero's reading of the change, 2026-12-30: the first idea stopped the whole approval."""
+    from fieldkit import review
+    e = ideas.add("t", "w", root=root)
+    parkswitch.set_on(True, root)
+    done, said = [], []
+
+    class Box:
+        option_answer = staticmethod(lambda raw, words: "")
+        done = staticmethod(lambda n, note: done.append(n))
+        keep_approved = staticmethod(lambda n, answer="": done.append(n))
+    monkeypatch.setattr(review, "_inbox", lambda: Box)
+    monkeypatch.setattr(review, "held", lambda raw: "no command")
+    monkeypatch.setattr(review, "owner_hand", lambda raw: False)
+    chosen = [{"type": "idea", "raw": {"id": e["id"]}, "ref": e["id"], "words": False},
+              {"type": "inbox", "raw": {"n": 7}, "ref": "#7", "words": False}]
+    review.apply(chosen, "a", "", root, say=said.append)
+    assert done == [7]
+    assert e["id"] in said[0] and "park switch is on" in said[0]
+    assert ideas.listing("parked", root=root)[0]["id"] == e["id"]
+
+
 def test_only_the_owner_sets_it_and_anybody_reads_it(root, monkeypatch):
     from fieldkit.buildh import task
     monkeypatch.setattr(task, "owner_terminal", lambda: False)
