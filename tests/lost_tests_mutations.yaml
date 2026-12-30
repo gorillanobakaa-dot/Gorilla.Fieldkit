@@ -9,3 +9,12 @@
 - file: fieldkit/method/losttests.py
   swap: ['return seen["-"] - seen["+"]', 'return seen["-"]']
   why: a test moved to another file is called lost
+- file: fieldkit/method/losttests.py
+  swap: ["return sorted(r for r in old - new if _still_there(root, *r))", "return []"]
+  why: a proof row about another cause is dropped and nothing says so
+- file: fieldkit/method/losttests.py
+  swap: ["r for r in old - new if _still_there", "r for r in old if _still_there"]
+  why: a row that only moved to another list is called lost
+- file: fieldkit/method/losttests.py
+  swap: ["r for r in old - new if _still_there(root, *r)", "r for r in old - new"]
+  why: a row whose text left the code is called lost, and an honest branch is refused

@@ -84,3 +84,35 @@ def test_a_test_put_back_later_or_a_stated_reason_passes(repo):
     assert "test_b" in losttests.gate(repo)
     git(repo, "commit", "-q", "--allow-empty", "-m", "why\n\nWeakens-tests: test_b judged a removed part")
     assert losttests.gate(repo) is None
+
+
+ROW = '- file: prog.py\n  swap: ["limit = 5", "limit = 6"]\n  why: "%s"\n'
+OTHER = '- file: prog.py\n  swap: ["name = 1", "name = 2"]\n  why: other\n'
+
+
+@pytest.fixture
+def proofs(tmp_path):
+    git(tmp_path, "init", "-q", "-b", "main")
+    (tmp_path / "prog.py").write_text("limit = 5\nname = 1\n", encoding="utf-8")
+    put(tmp_path, ROW % "the limit" + OTHER, "base", "tests/a_mutations.yaml")
+    git(tmp_path, "update-ref", "refs/remotes/origin/main", "main")
+    git(tmp_path, "checkout", "-q", "-b", "work")
+    return tmp_path
+
+
+def test_a_proof_row_taken_out_while_its_text_stands_is_named(proofs):
+    # 2026-12-30: a repair job dropped three rows about other causes; every gate and every test was green
+    put(proofs, OTHER, "smaller", "tests/a_mutations.yaml")
+    found = losttests.gate(proofs)
+    assert "1 proof row(s)" in found and "prog.py: 'limit = 5'" in found
+    git(proofs, "commit", "-q", "--allow-empty", "-m", "said\n\nWeakens-tests: the limit is proven elsewhere")
+    assert losttests.gate(proofs) is None
+
+
+def test_a_row_that_moved_was_reworded_or_lost_its_text_is_not_named(proofs):
+    put(proofs, OTHER, "out", "tests/a_mutations.yaml")
+    put(proofs, ROW % "in other words", "moved", "tests/b_mutations.yaml")
+    assert losttests.gate(proofs) is None
+    (proofs / "tests" / "b_mutations.yaml").unlink()
+    put(proofs, "name = 1\n", "the limit is gone from the code", "prog.py")
+    assert losttests.gate(proofs) is None

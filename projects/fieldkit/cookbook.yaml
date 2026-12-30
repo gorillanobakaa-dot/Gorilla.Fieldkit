@@ -292,6 +292,12 @@ procedures:
       - {id: J1, does: "List what the guard refused the job, try the refused line against the guard's pattern, and repair the pattern with a test that holds that line word for word.", say: {es: "Lista lo que la guardia rechazó al trabajo, prueba la línea rechazada contra el patrón de la guardia y repara el patrón con una prueba que contenga esa línea palabra por palabra.", it: "Elenca ciò che la guardia ha rifiutato al lavoro, prova la riga rifiutata contro il modello della guardia e ripara il modello con un test che contiene quella riga parola per parola.", pt: "Liste o que a guarda recusou ao trabalho, teste a linha recusada contra o padrão da guarda e conserte o padrão com um teste que contenha essa linha palavra por palavra.", ro: "Listează ce a refuzat paza lucrării, încearcă linia refuzată pe tiparul pazei și repară tiparul cu un test care conține acea linie cuvânt cu cuvânt."},
          run: "fieldkit refusals list", check: "fieldkit refusals list", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_autopilot_hardlines.py]}
 
+  - id: read-a-repair-before-it-merges
+    title: "Read what a repair job took out before its change merges"
+    steps:
+      - {id: V1, does: "Read the lines the repair removed before the lines it added, and put back every test, proof row or rule that belongs to another cause.",
+         run: "git diff origin/main...HEAD --stat", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_lost_tests.py]}
+
   - id: release
     title: "Release Fieldkit"
     steps:
