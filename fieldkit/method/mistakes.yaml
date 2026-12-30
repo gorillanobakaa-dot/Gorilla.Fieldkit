@@ -1103,6 +1103,24 @@ entries:
     - fieldkit
     ships_in: 'the version after 0.12.4'
     status: barrier-built
+  - id: loop.a-finished-red-fix-refused-every-later-one
+    seen:
+    - '2026-12-30 06:21 keeper red_fix: pull requests 4695 and 4696 not started, already done: T-20261224-083224 (the fix of pull request 3135)'
+    what_happened: 'the starter compares the titles of two jobs of one plan row and lets a repair pass. It knew a repair by the word repair, and the brief for a red request says Fix the red CI. The same fault was repaired on 2026-12-24 for one other title only.'
+    cost: '16 refused repairs in three days; each red request stood until a session repaired it by hand'
+    rule_that_existed: 'none for titles; the repair of 2026-12-24 had no test over the real brief makers'
+    why_it_was_skipped: no-check
+    barriers:
+      in_command: 'tasks._is_repair knows every title the keeper writes; keeper.fix_brief puts the head in the title'
+      hook: 'n/a: no hook is involved'
+      fail_fast: 'n/a: the refusal of a real repeat stays'
+      ci_test: 'tests/test_false_green_blocks.py'
+      mutation: 'tests/false_green_blocks_mutations.yaml'
+      signature: 'n/a: the keeper journal names the refused job'
+    every_project:
+    - fieldkit
+    ships_in: 'the version after 0.12.5'
+    status: barrier-built
   - id: loop.every-git-call-on-windows-started-two-programs
     seen:
     - '2026-12-30 02:43 keeper plan flip shipment: 349 programs, 311 in its push step, each git command twice (cmd\git.exe, then git.exe)'

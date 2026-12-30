@@ -331,3 +331,28 @@ def test_one_finished_repair_never_stops_the_next_decision_of_the_keeper(tmp_pat
     assert twin(ask % 2919, ask % 2900) is None
     assert twin(ask % 2919, "[L15-WIN] Row G11.44") is None
     assert twin(ask % 2900, ask % 2900), "the same decision is asked once"
+
+
+def test_every_repair_brief_of_the_keeper_is_a_job_of_its_own(tmp_path, monkeypatch):
+    """2026-12-28 to 30: "Fix the red CI of PR 3135" finished on 24 December, and the red requests 4447, 4589, 4695 and
+    4696 were refused as already done: the check knew a repair only by the word "repair". The titles come from the real
+    brief makers, so a new wording of one of them fails here."""
+    from fieldkit.lifecycle import jobcard
+    from fieldkit.method import throughput
+    monkeypatch.setattr(tasks, "row_still_open", lambda plan, root=None: False)
+    b = tmp_path / "b.md"
+    b.write_text("x", encoding="utf-8")
+
+    def titles(n, head):
+        pr = {"number": n, "headRefName": f"fix/x{n}", "headRefOid": head * 10}
+        return [jobcard.plain_title(t)[0] for t in (
+            keeper.fix_brief(pr, "G1.1", [], []), keeper.conflict_brief(pr, "G1.1"),
+            throughput.brief("o/r", {"min": n, "queue": [n]}, "G1.1", "The merge train:"))]
+
+    def twin(before, now):
+        done = {"T1": {"status": "done", "hash": "old", "plan": "G1.1", "title": before}}
+        return tasks.finished_twin("new", b, "G1.1", tasks=done, title=now)
+    for before, now in zip(titles(3135, "aaaa"), titles(4696, "bbbb")):
+        assert before and now and twin(before, now) is None, now
+        assert twin(now, now), "the same repair is not started twice"
+    assert twin(titles(7, "aaaa")[0], titles(7, "bbbb")[0]) is None, "red again on a newer head is new work"

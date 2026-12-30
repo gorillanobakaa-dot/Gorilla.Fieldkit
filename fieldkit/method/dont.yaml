@@ -1835,6 +1835,11 @@ rules:
     cost: "2026-12-25: batch 3344 closed pull request 3343 as merged without its newest commit b560cbaee (head read 22 s too early)."
     do: "batch.build merges each member at the head read at build time and records both heads; _land leaves a member whose head moved open with one comment; `ship batch status` lists LOST closed pull requests, and NOT CHECKED for what it could not read."
     proof: "tests/test_batch.py"
+  - id: loop.a-finished-repair-stops-no-other-repair
+    dont: "Know a kind of job by a word in its title when the titles are written somewhere else."
+    cost: "2026-12-24 and again 2026-12-28 to 30: the starter knew a repair by the word 'repair'; jobs titled 'Fix the red CI of PR N' were refused as already done, 16 times in three days, and the red requests stood until a person repaired them."
+    do: "A repair is the same work only when its whole title is the same, and the title names the pull request and its head. The test takes the titles from the real brief makers, so a new wording fails the test and not the queue."
+    proof: "tests/test_false_green_blocks.py"
   - id: loop.two-jobs-never-build-one-row
     dont: "Start a job whose brief text names a plan row that --plan leaves out, or fill a place with a row a running job names; or hold a sent-back pull request after a commit came since the verdict."
     cost: "2026-12-25 22:38: two jobs built the same three repairs of rows G19.160 and G19.156 (about 15 minutes, one job stopped); a change sent back once waited for ever."
