@@ -19,3 +19,7 @@
   swap: ['START_WINDOWS.replace("\n", "\r\n")', 'START_WINDOWS']
   why: the Windows file has line ends its shell misreads
   tests: tests/test_peers_link_setup.py
+- file: fieldkit/peers/link_setup.py
+  swap: ['    if rc:                                             # nobody', '    if False:                                             # nobody']
+  why: after a No the setup waits ten minutes for a log that never comes
+  tests: tests/test_peers_link_setup.py

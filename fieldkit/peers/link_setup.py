@@ -385,21 +385,19 @@ def setup(first=False, join=None, usb=None, iface=None, run=fkproc.run, popen=fk
 
 
 def _elevate(script):
-    import importlib.util
-    root = Path(__file__).resolve().parents[2]
-    for kit in (root / "local" / "kits" / "Elevate" / "elevate.py",
-                Path.home() / "Documents" / "Scripts" / "Fieldkit" / "local" / "kits" / "Elevate" / "elevate.py"):
-        if kit.is_file():
-            res = link.home() / "admin"
-            res.mkdir(parents=True, exist_ok=True)
-            stamp = time.strftime("%Y%m%d-%H%M%S")
-            sp, log = res / f"setup-{stamp}.ps1", res / f"setup-{stamp}.log"
-            sp.write_text(script, encoding="utf-8-sig")
-            fkproc.run([sys.executable, str(kit), "run", str(sp), "--log", str(log), "--close"], capture_output=True)
-            w = fkproc.run([sys.executable, str(kit), "wait", str(log), "--marker", "ELEVATE: script finished",
-                                "--timeout", "10"], capture_output=True, text=True)
-            return w.returncode, log.read_text(encoding="utf-8", errors="replace") if log.is_file() else w.stdout
-    return 3, "the elevate kit is not on this computer (local/kits/Elevate)"
+    """The administrator step through the helper Fieldkit ships, in this process: a child whose output is read has no
+    terminal, so the helper would refuse the very person who started the setup."""
+    from fieldkit.kits import elevate
+    res = link.home() / "admin"
+    res.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    sp, log = res / f"setup-{stamp}.ps1", res / f"setup-{stamp}.log"
+    sp.write_text(script, encoding="utf-8-sig")
+    rc = elevate.main(["run", str(sp), "--log", str(log), "--close"])
+    if rc:                                             # nobody was asked, or the answer was No: no log will ever come
+        return rc, "administrator rights were not given, so nothing was changed"
+    ok, text = elevate.wait(log, "ELEVATE: script finished", 10, poll=2.0)
+    return (0, text) if ok else (3, "no answer to the administrator question in 10 minutes")
 
 
 def main(argv):

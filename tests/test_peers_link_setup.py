@@ -174,6 +174,27 @@ def test_setup_first_skips_what_is_already_done_and_keeps_the_carried_key(tmp_pa
     assert code == 2 and v.startswith("NO CABLE PORT")              # the internet card is never touched
 
 
+def test_the_administrator_step_needs_only_what_fieldkit_ships(tmp_path, monkeypatch):
+    """2026-12-30: the step looked for a helper in the git-ignored local/ folder, which no stick carries."""
+    from fieldkit.kits import elevate
+    monkeypatch.setattr(ls.link, "home", lambda: tmp_path)
+    seen = []
+
+    def yes(argv):
+        seen.append(argv)
+        Path(argv[argv.index("--log") + 1]).write_text("LINKSETUP: ADDRESS 10.77.0.2\nELEVATE: script finished\n", encoding="utf-8")
+        return 0
+    monkeypatch.setattr(elevate, "main", yes)
+    rc, text = ls._elevate("Write-Host hello")
+    assert rc == 0 and "LINKSETUP: ADDRESS 10.77.0.2" in text
+    assert seen[0][0] == "run" and Path(seen[0][1]).read_text(encoding="utf-8-sig") == "Write-Host hello"
+    # refused: said at once, no wait for a log that never comes
+    monkeypatch.setattr(elevate, "main", lambda argv: 4)
+    monkeypatch.setattr(elevate, "wait", lambda *a, **k: 1 / 0)
+    rc, text = ls._elevate("Write-Host hello")
+    assert rc == 4 and "not given" in text
+
+
 def test_join_end_to_end_says_hello_to_the_first_computer(tmp_path, monkeypatch):
     """Computer A serves for real (a subprocess); computer B runs setup --join from the 'stick'."""
     import socket as _s
