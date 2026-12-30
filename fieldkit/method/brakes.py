@@ -70,3 +70,10 @@ def lines(rows, known):
     out.append("NEXT: fieldkit lessons brakes --json" if not fresh
                else "NEXT: add the reason comment, then fieldkit lessons brakes")
     return out
+
+
+def gate(root):
+    """The push check: one line naming each new brake with no reason, or None. 2026-12-30: one such number passed its own
+    change's tests, which did not pick this scan, and turned the bundle red it was merged with."""
+    fresh = new_bare(scan(root), baseline(Path(root) / "fieldkit" / "method" / BASELINE.name))
+    return "; ".join(f"{r['file']}:{r['line']} {r['name']} = {r['value']} has no reason beside it" for r in fresh) or None

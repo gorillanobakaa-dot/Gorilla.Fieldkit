@@ -83,3 +83,14 @@ def test_probe_reads_an_ssh_banner_and_tells_refused_from_timed_out():
     assert lf.classify_probe(r).startswith("OPEN (SSH-2.0-OpenSSH_9.2p1 Debian")
     assert lf.classify_probe({"error_kind": "ConnectionRefusedError"}).startswith("refused")
     assert lf.classify_probe({"error_kind": "TimeoutError"}).startswith("timed out")
+
+
+def test_an_ipv4_cable_peer_is_probed_without_the_number_of_the_card(monkeypatch):
+    """2026-12-28: `find` probed 10.77.0.2%17, no name server knew it, and the verdict said no door was open."""
+    seen = []
+    monkeypatch.setattr(lf, "probe", lambda h, p, timeout=4, connect=None: seen.append((h, p)) or {"banner": ""})
+    peer = [{"ip": "10.77.0.2", "mac": "3C-07-71-A2-9F-D0", "state": "Reachable"}]
+    for scope in (17, 0):
+        seen.clear()
+        lf.facts("Ethernet", raw={"received": 5, "scope": scope, "cable": peer, "lan": [], "gw": ""})
+        assert seen == [("10.77.0.2", 22), ("10.77.0.2", 47077)]

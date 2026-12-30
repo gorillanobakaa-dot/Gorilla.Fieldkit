@@ -24,4 +24,5 @@ def gate(root):
     for r in rep["failed"]:
         cmd = str(r.get("command", "")).split(" -m fieldkit ", 1)[-1]
         return f"e2e smoke `fieldkit {cmd}` is {r['status']} (exit {r.get('rc')}); CI runs it in e2e.yml"
+    many.read_out(rep)                                 # after a failure the output stays, to be read
     return None

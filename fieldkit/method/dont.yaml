@@ -119,6 +119,11 @@ rules:
     cost: "2026-12-30, owner's laptop: each automatic plan change wrote 6,619 files, changed one line and deleted them all: 4.0 processor-seconds and 13.4 s, ten times in two hours, and worse on an old spinning disk. Each of its three built-in checks read the 630 KB card list of main three times: 0.39 processor-seconds and 41 MB for a change that never touched it."
     do: "Take a folder with spares.Shelf(repo).take(path) and return it with .back(path): 1.1 processor-seconds and 2.6 s. In a check ask integration.core.Repo.untouched(ref, file) first: 0.02 processor-seconds and 20 MB."
     proof: tests/test_spares.py
+  - id: loop.a-check-removes-the-output-it-read
+    dont: "Take a new output folder in a check that runs by itself and end without removing it."
+    cost: "2026-12-30, owner's laptop: two checks of every push left one folder each: 7,509 folders with 60,000 files in a week. Their owner was a session that never ends, so no cleanup could call them old."
+    do: "Read the answers, then many.read_out(report); after a failure the output stays, to be read. Count what lies in the scratch folder by the first word of its name: a name with thousands is a check that never tidies."
+    proof: tests/test_many.py
   - id: loop.an-update-writes-only-what-changed
     dont: "Build and compile a whole package again because a few of its files changed."
     cost: "2026-12-30, owner's laptop: after each merge pip built, wrote and compiled all 2,289 files of the installed copy: about 90 of the 127 processor-seconds of such a keeper round, 5 to 29 times a day, and minutes each time on an old disk."
@@ -3236,3 +3241,8 @@ rules:
     cost: "2026-12-23 to 2026-12-30: the owner allowed Opus 5.5 until 11 January, the word opus moved to 5.6, and 0 of 1281 jobs of the last three days climbed; stuck jobs were tried on Sonnet up to four times each and then waited for Zero."
     do: "Turn the short name into the allowed model first (jobmodel.typed_model), then ask the spend guard about that one: slotfill.opus_allowed, tasks.start and escalate.run do. When the model list changes, read `fieldkit models allowed` beside `fieldkit models jobmodel --difficulty hard`: both must name the same model."
     proof: tests/test_jobmodel.py
+  - id: tool.only-a-link-local-address-carries-the-card-number
+    dont: "Glue the number of the network card (%17) onto an IPv4 address, or read the name error that follows as 'the other computer has no door open'."
+    cost: "2026-12-28: `fieldkit peers link find` probed 10.77.0.2%17, got `getaddrinfo failed` on both ports and told the owner that no door was open; neither port had been tried."
+    do: "link_find.reachable adds the card's number only to an IPv6 address; an IPv4 peer is probed as it is, on every system."
+    proof: "tests/test_peers_link_find.py"
