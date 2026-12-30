@@ -417,14 +417,19 @@ def profile_main(action, as_json=False):
     return 0
 
 
+def _elsewhere(argv):
+    """The actions another module answers: `reach` (household.py), `show` and `again` (core/machine.py)."""
+    if argv[0] == "reach":
+        from . import household
+        return household.main(argv[1:])
+    return profile_main(argv[0], "--json" in argv)
+
+
 def main(argv=None):
     import argparse
     argv = sys.argv[1:] if argv is None else list(argv)
-    if argv[:1] == ["reach"]:
-        from . import household
-        return household.main(argv[1:])
-    if argv[:1] in (["show"], ["again"]):
-        return profile_main(argv[0], "--json" in argv)
+    if argv[:1] in (["reach"], ["show"], ["again"]):
+        return _elsewhere(argv)
     ap = argparse.ArgumentParser(prog="fieldkit machine", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["name", "list", "reach", "hook", "show", "again"],
