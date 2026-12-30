@@ -9,7 +9,7 @@ import hashlib
 import re
 from pathlib import Path
 
-from .. import planrows
+from .. import parkswitch, planrows
 from ..core import heldfile, settings
 
 PREFIX = "G11.45-roadblock-"
@@ -41,6 +41,8 @@ def write(text, by, where=None):
         n += 1
     f = Path(where or folder()) / f"{ident}.md"
     if f.is_file() or (ROWS / f.name).is_file():
+        return ident, False
+    if parkswitch.hold(ident, f"A roadblock found by {by}: {text}"):
         return ident, False
     f.parent.mkdir(parents=True, exist_ok=True)
     heldfile.write_text(f, public_text(planrows.render({"state": "OPEN (a roadblock said in a note, NOT started)",
