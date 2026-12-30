@@ -59,7 +59,7 @@ def mark_no_sensor(folder=None, now=None):
         pass
 
 
-CODE_EVERY = 100                    # ticks of 3 s: a look every 5 minutes, as often as the keeper task looks (keeper.EVERY_MIN)
+CODE_EVERY = 100                    # G19.521: ticks of 3 s, so a look every 5 minutes, as often as the keeper task's
 STATUS_EVERY = 10                   # ticks of 3 s: a status line with the temperature every 30 s
 
 

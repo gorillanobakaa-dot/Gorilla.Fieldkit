@@ -247,7 +247,7 @@ _FRESH_NS = 2 * 10 ** 9   # a file changed this short a time before it was read 
 
 def _fold(out, lines):
     """Merge the ledger's lines into `out`, one line in memory at a time (G19.521: the 6 MB file read in one piece cost
-    every program that asks about a job 24 MB). A name or value many jobs share is kept once.
+    every program that asks about a job 24 MB). A name or short value many jobs share is kept once.
     -> (bytes read up to the last whole line, True when no half-written line waits after it)."""
     seen, size = {}, 0
     for raw in lines:
@@ -259,8 +259,8 @@ def _fold(out, lines):
             r = json.loads(raw.decode("utf-8", "replace"))
         except ValueError:
             continue
-        out.setdefault(r["id"], {}).update({seen.setdefault(k, k): seen.setdefault(v, v) if isinstance(v, str) else v
-                                            for k, v in r.items() if v not in (None, "")})
+        out.setdefault(r["id"], {}).update({seen.setdefault(k, k): seen.setdefault(v, v) if type(v) is str and len(v) < 40
+                                            else v for k, v in r.items() if v not in (None, "")})
     return size, True
 
 
