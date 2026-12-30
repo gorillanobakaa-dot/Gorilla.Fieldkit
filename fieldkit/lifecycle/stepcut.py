@@ -36,26 +36,31 @@ def cut(row_id, text, release_words=("public release", "a night or a week", "own
     return text, new
 
 
-def _wanted(repo, seen):
-    """-> {path: text} of the rows on origin/main that are cut now, and their ids; a row text already sent is skipped."""
+def _one(repo, row, seen):
+    """-> {path: text} for one row of origin/main when it is cut now, else {}; a text already sent is skipped."""
     import hashlib
+    from . import slotfill
+    rid, rel = row["row"], f"{slotfill.ROWS_REL}/{row['row']}.md"
+    if row.get("state") not in ("OPEN", "PARTLY") or len(row.get("open") or []) < MIN_OPEN:
+        return {}
+    text = slotfill.git_main_text(repo, Path(repo) / rel)
+    digest = hashlib.sha256((text or "").encode()).hexdigest()[:16]
+    if text is None or seen.get(rid) == digest:
+        return {}
+    seen[rid] = digest
+    new_text, new = cut(rid, text)
+    return {rel: new_text, **{f"{slotfill.ROWS_REL}/{n}": t for n, t in new.items()}} if new else {}
+
+
+def _wanted(repo, seen):
+    """-> ({path: text}, [row ids]) of the rows on origin/main that are cut now."""
     from . import slotfill
     files, rows = {}, []
     for row in slotfill.main_file_rows(repo) or []:
-        rid = row["row"]
-        if row.get("state") not in ("OPEN", "PARTLY") or len(row.get("open") or []) < MIN_OPEN:
-            continue
-        rel = f"{slotfill.ROWS_REL}/{rid}.md"
-        text = slotfill.git_main_text(repo, Path(repo) / rel)
-        digest = hashlib.sha256((text or "").encode()).hexdigest()[:16]
-        if text is None or seen.get(rid) == digest:
-            continue
-        seen[rid] = digest
-        new_text, new = cut(rid, text)
-        if new:
-            files[rel] = new_text
-            files.update({f"{slotfill.ROWS_REL}/{n}": t for n, t in new.items()})
-            rows.append(rid)
+        got = _one(repo, row, seen)
+        if got:
+            files.update(got)
+            rows.append(row["row"])
     return files, rows
 
 
