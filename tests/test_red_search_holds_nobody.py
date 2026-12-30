@@ -110,3 +110,21 @@ def test_open_halves_opens_groups_of_every_level_not_only_the_first_level(monkey
     queue = [(_members(4, 5, 6), 1), (_members(7, 8, 9), 2), (_members(1), 2), (_members(2, 3), 2)]
     batch.open_halves(None, None, {}, queue, 1, None, "main", POL, {})
     assert opened == [((4, 5, 6), 1), ((7, 8, 9), 2), ((1,), 2), ((2, 3), 2)], opened
+
+
+def test_open_half_goes_by_the_groups_own_level_not_by_the_level_just_popped(monkeypatch):
+    """A group at level 2 is opened ahead even when the search just popped level 1: its own level decides."""
+    monkeypatch.setattr(batch, "_half_built", lambda repo, gh, mk, group, pol: ({"branch": "night/b", "head": "abc", "tests": []}, ""))
+    monkeypatch.setattr(batch, "pr_of", lambda gh, b, base, body: (77,))
+    monkeypatch.setattr(batch, "body_of", lambda *a, **k: "")
+    monkeypatch.setattr(batch, "_base_head", lambda gh, base: "base")
+    monkeypatch.setattr(batch, "note_opened", lambda *a: None)
+    monkeypatch.setattr(batch, "journal", lambda *a, **k: None)
+
+    class Gh:
+        def auto_merge(self, n, head, base):
+            pass
+
+    ahead = {}
+    n = batch.open_half(None, Gh(), ahead, [(_members(7, 8, 9), 2)], 1, None, "main", POL, {"left": []})
+    assert n == 77 and ahead[(7, 8, 9)]["ahead_pr"] == 77, (n, ahead)
