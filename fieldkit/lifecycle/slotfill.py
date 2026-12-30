@@ -34,6 +34,7 @@ QUEUE_REL = "state/coordination/QUEUE.yaml"
 # Every open row is startable unless its state word parks it (Zero 2026-12-16: a list of startable words left 20 of the
 # oldest rows - PLANNED, PARTIAL, IN PROGRESS, BUILT, TEST - unstarted for a week, because no job could ever pick them).
 PARKED = ("OWNER", "HELD", "WAITING", "NOTED", "PARKED", "BLOCKED", "DONE", "DROPPED")
+FINISHED = ("DONE", "DROPPED", "PARKED")      # nobody works on these and nobody is asked: a row that waits for the owner is not one
 
 
 def _open(state):
@@ -2137,9 +2138,9 @@ def _only_outside_now(p, st, ctx):
 
 
 def plan_finished(rows):
-    """Rows were read and none is open: there is nothing to start (2026-12-30: 0 rows left, the alarm came every hour).
+    """Rows were read and each is done, dropped or parked: there is nothing to start (2026-12-30: 0 rows left, the alarm came every hour).
     No row at all is not a finished plan: it may be one that could not be read."""
-    return bool(rows) and not any(_open(r["state"]) for r in rows)
+    return bool(rows) and all(r["state"] in FINISHED for r in rows)
 
 
 def _idle(p, st, ctx, cfg=None):

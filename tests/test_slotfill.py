@@ -1806,4 +1806,5 @@ def test_a_finished_plan_raises_no_idle_alarm_and_an_unread_one_still_does():
         return slotfill._quiet(P(), {}, {"led": {}, "now": NOW}, 3600)
     assert quiet(["DONE", "PARKED"])
     assert not quiet(["DONE", "TODO"])
+    assert not quiet(["DONE", "OWNER"]), "a row that waits for the owner is not finished"
     assert not quiet([])
