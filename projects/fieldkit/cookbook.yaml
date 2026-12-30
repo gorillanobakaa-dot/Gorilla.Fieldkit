@@ -1178,6 +1178,12 @@ procedures:
       - {id: H1, does: "Read which request each waiting row names, because a row held by the keeper's own bookkeeping request is work that nobody is doing.",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_named_holds.py]}
 
+  - id: a-job-of-several-steps-takes-all-day
+    title: "A job of several steps is built one step per round and takes all day"
+    steps:
+      - {id: S1, does: "Read the job's reports in the task list, and when each says partly after one step make the order ask for every open step in one change, because each change waits for its own merge.",
+         run: "fieldkit keeper status", check: "fieldkit plan master", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_job_builds_every_step.py]}
+
   - id: a-bundle-leaves-changes-out-for-a-conflict-in-one-shared-file
     title: "A bundle leaves finished changes out for a conflict in one shared file"
     steps:
@@ -1248,11 +1254,22 @@ procedures:
     steps:
       - {id: F1, does: "Read state rule_fails in `fieldkit keeper status` (rounds in a row per rule) and the wake line rulefail that names the rule and the error's first line; repair the rule's code, the count restarts at its first passing round (keeper.note_rule_run).",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_563_rule_fails_thrice.py]}
+  - id: a-parked-finding-says-what-it-costs
+    title: "A finding is parked for the next version and the owner is not told what it costs the goal"
+    steps:
+      - {id: C1, does: "Park a defect with its cost in numbers (merges a day, minutes, hours, money) or with the words nothing-measured WHY, then show the printed lines in the chat as they are",
+         run: "fieldkit ideas add --help", check: "fieldkit ideas list --defects", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_551_parked_costs.py]}
   - id: a-prepared-bundle-leaves-green-changes-behind
     title: "Green changes stand at the merge door while a prepared bundle is opened without them"
     steps:
       - {id: B1, does: "Read `fieldkit ship batch status`: the line left out today names each file and how many changes it cost; a prepared bundle joins the changes green at the moment it opens (batch._join_late), so a change still waiting is one that conflicts.",
          run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_569_late_green_joins.py]}
+
+  - id: the-goal-is-the-projects-own
+    title: "The model forgets the goal, or a reached goal falls again and nobody says"
+    steps:
+      - {id: G1, does: "Read the three layers and the floors (what was reached and stays), then read the live numbers once; a floor that fell is alarmed by the keeper, lift it only by the person's word",
+         run: "fieldkit goals show", check: "fieldkit goals check", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19_551_goals.py]}
   - id: a-test-failed-then-passed-in-two-bundles
     title: "A timing test failed and passed again in several merge bundles of one day"
     steps:

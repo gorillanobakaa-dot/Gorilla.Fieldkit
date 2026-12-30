@@ -268,8 +268,8 @@ def test_c7_an_idea_already_built_is_shown_built_and_stays_parked(root):
 
 def test_a_defect_needs_an_agent_and_stays_out_of_every_owner_list(root):
     with pytest.raises(ideas.Refused):
-        ideas.add("x", "y", defect=True, root=root)               # an owner suggestion is an idea, not a defect
-    ideas.add("Broken thing", "it breaks", source="agent:zero", defect=True, root=root)
+        ideas.add("x", "y", defect=True, costs="nothing-measured test fixture", root=root)   # refused for the owner alone, not for a missing cost
+    ideas.add("Broken thing", "it breaks", source="agent:zero", defect=True, costs="nothing-measured test fixture", root=root)
     assert ideas.listing("parked", root) == [] and ideas.parked_count(root) == 0 and ideas.line(root) == ""
     assert ideas.brief(root) == "No parked ideas."
     assert [e["id"] for e in ideas.defects(root)] == ["I-01"]

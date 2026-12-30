@@ -117,7 +117,44 @@ def _save(data, root=None):
         pass
 
 
-def add(title, why, what=None, source="owner", root=None, now=None, defect=False):
+class NeedsCosts(Refused):
+    """A defect parked without saying what leaving it unbuilt costs the goal (exit 2)."""
+    code = 2
+
+
+COSTS_FIX = ('fix: add --costs "what leaving it unbuilt costs, with a number (merges a day, minutes, hours, money)" '
+             'or the exact words --costs "nothing-measured WHY"')
+
+
+def cost_lines(title, costs):
+    """The three plain lines to show in the chat when the cost holds a number; [] for nothing-measured."""
+    if not re.search(r"\d", costs or ""):
+        return []
+    return ["!! Parked, and it costs the goal", f"   {title}: {costs}",
+            "   Say to the AI: build it today, or: leave it parked."]
+
+
+def _check_costs(costs):
+    costs = _clean(costs)
+    if costs.startswith("nothing-measured") and len(costs.split()) > 1:
+        return costs
+    if costs and re.search(r"\d", costs):
+        return costs
+    from .method import projectgoal
+    raise NeedsCosts("--defect needs --costs: what leaving this unbuilt costs the goal, "
+                     + projectgoal.cost_ask(Path.cwd()) + ", or the words nothing-measured WHY\n" + COSTS_FIX)
+
+
+def _defect_fields(defect, source, costs):
+    """The extra record fields of a defect (empty for an idea); refuses an owner defect and a defect with no cost."""
+    if not defect:
+        return {"costs": _clean(costs)} if costs else {}   # an idea may carry its cost too: fk review shows it
+    if source == "owner":
+        raise Refused("--defect is for what an agent found broken: --from agent:NAME (an owner suggestion is an idea)")
+    return {"defect": True, "costs": _check_costs(costs)}
+
+
+def add(title, why, what=None, source="owner", root=None, now=None, defect=False, costs=None):
     """Park an idea, or with defect=True queue a defect an agent found (never shown to the owner; a fix job under the
     plan row it breaks). -> the new entry. The store is created here, by an add and by nothing else."""
     title, why = _clean(title), _clean(why)
@@ -125,13 +162,12 @@ def add(title, why, what=None, source="owner", root=None, now=None, defect=False
         raise Refused("an idea needs a title and --why (what it would do)")
     if not re.fullmatch(r"owner|agent:[\w.@-]+", source):
         raise Refused("--from is owner or agent:NAME")
-    if defect and source == "owner":
-        raise Refused("--defect is for what an agent found broken: --from agent:NAME (an owner suggestion is an idea)")
+    extra = _defect_fields(defect, source, costs)
     ensure_md(root)
     data = _load(root)
     n = max([int(m.group(1)) for e in data["ideas"] if (m := re.fullmatch(r"I-(\d+)", e["id"]))] or [0]) + 1
     e = {"id": f"I-{n:02d}", "date": _stamp(now), "title": title, "why": why, "what": _clean(what) or why,
-         "source": source, "status": "parked", **({"defect": True} if defect else {})}
+         "source": source, "status": "parked", **extra}
     data["ideas"].append(e)
     with _journal("idea-add", root, id=e["id"], title=title):
         _save(data, root)
@@ -439,6 +475,8 @@ def main(argv=None):
     pa.add_argument("--what")
     pa.add_argument("--from", dest="source", default="owner")
     pa.add_argument("--defect", action="store_true", help="a defect an agent found: never shown in the owner's review")
+    pa.add_argument("--costs", help="with --defect: what leaving it unbuilt costs the goal, with a number "
+                    "(merges a day, minutes, hours, money), or: nothing-measured WHY")
     pd = sub.add_parser("defect", help="move an idea that is really a defect out of the owner's review")
     pd.add_argument("id")
     pl = sub.add_parser("list", help="list the parked and decided ideas")
@@ -459,7 +497,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     try:
         if a.action == "add":
-            e = add(a.title, a.why, a.what, a.source, defect=a.defect)
+            e = add(a.title, a.why, a.what, a.source, defect=a.defect, costs=a.costs)
             from . import vision_check
             from .core import uilang
             hits = vision_check.gate(e)
@@ -467,7 +505,8 @@ def main(argv=None):
                 print(json.dumps({**e, "vision_hits": hits}, indent=1))
             else:
                 print(f"parked as {e['id']}")
-                for ln in vision_check.warning_lines(hits, sys.stdout.isatty(), uilang.screen()):
+                for ln in cost_lines(e["title"], e.get("costs")) + list(
+                        vision_check.warning_lines(hits, sys.stdout.isatty(), uilang.screen())):
                     print(ln)
             return 0
         if a.action == "list":
@@ -496,7 +535,7 @@ def main(argv=None):
         return 0
     except Refused as ex:
         print(f"fieldkit ideas: {ex}", file=sys.stderr)
-        return 1
+        return getattr(ex, "code", 1)
     except (OSError, ValueError) as ex:
         print(f"fieldkit ideas: the store could not be read or written: {ex}", file=sys.stderr)
         return 1

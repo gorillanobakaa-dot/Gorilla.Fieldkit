@@ -1,0 +1,18 @@
+# G19.565 a job builds every open step in one go: each mutation must make tests/test_job_builds_every_step.py fail
+#   python -m fieldkit mutate --plan tests/job_builds_every_step_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_job_builds_every_step.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["   A large row is never skipped. \"\"\" + ALL_STEPS + \"\"\"", "   A large row is never skipped: do its first stage that fits in one PR."]
+  why: every job builds one step again and the row takes one merge round per step
+  tests: tests/test_job_builds_every_step.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["Do ALL of these steps in this job, in one pull request.", "Do these steps."]
+  why: the list of open steps no longer says they go together
+  tests: tests/test_job_builds_every_step.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["name each step you left and why in your report note", "say so in your report note"]
+  why: a step left behind has no reason and nobody knows what it waits for
+  tests: tests/test_job_builds_every_step.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["Add NO new plan row (owner 2026-12-29", "A new plan row is fine (owner 2026-12-29"]
+  why: every finding becomes a job again and the list never ends
+  tests: tests/test_job_builds_every_step.py
