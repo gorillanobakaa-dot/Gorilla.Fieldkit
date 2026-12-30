@@ -96,7 +96,7 @@ def _carry_over(path):
     out = {}
     try:
         with open(older[-1], "rb") as fh:
-            _fold(out, fh.read().decode("utf-8", "replace"))
+            _fold(out, fh, ended=True)
     except OSError:
         return
     lines = "".join(json.dumps(t, ensure_ascii=False) + "\n" for t in out.values() if t.get("status") not in _ENDED)
@@ -145,11 +145,11 @@ def _take_late_lines(path):
             fh.seek(start)
             data = fh.read(size - start)
         with open(path, "rb") as fh:
-            _fold(now, fh.read().decode("utf-8", "replace"))
+            _fold(now, fh, ended=True)
     except OSError:
         return
     end = data.rfind(b"\n") + 1                                       # a half-written last line waits for its end
-    _fold(late, data[:end].decode("utf-8", "replace"))
+    _fold(late, data[:end].splitlines(True))
     out = []
     for tid, t in late.items():
         cur, ended = now.get(tid), t.get("status") in _ENDED
@@ -173,7 +173,8 @@ def find(tid):
             continue
         out = {}
         try:
-            _fold(out, f.read_text(encoding="utf-8", errors="replace"))
+            with open(f, "rb") as fh:
+                _fold(out, fh, ended=True)
         except OSError:
             continue
         if tid in out:
@@ -245,13 +246,14 @@ _TAIL = 64
 _FRESH_NS = 2 * 10 ** 9   # a file changed this short a time before it was read can change again with the same size and time
 
 
-def _fold(out, lines):
+def _fold(out, lines, ended=False):
     """Merge the ledger's lines into `out`, one line in memory at a time (G19.521: the 6 MB file read in one piece cost
     every program that asks about a job 24 MB). A name or short value many jobs share is kept once.
+    `ended`: nobody writes to this file any more, so its last line counts without its line end too.
     -> (bytes read up to the last whole line, True when no half-written line waits after it)."""
     seen, size = {}, 0
     for raw in lines:
-        if not raw.endswith(b"\n"):
+        if not (ended or raw.endswith(b"\n")):
             return size, False                                         # a half-written last line waits for its end
         size += len(raw)
         PARSED[0] += 1

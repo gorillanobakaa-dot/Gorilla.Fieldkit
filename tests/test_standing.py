@@ -5,10 +5,10 @@ import os
 import subprocess
 import sys
 import time
-import tracemalloc
 import types
 from pathlib import Path
 
+import memhelp
 import pytest
 
 from fieldkit import standing
@@ -107,12 +107,11 @@ def test_the_job_list_is_never_whole_in_memory(tmp_path, monkeypatch):
                  encoding="utf-8")
     os.utime(f, (time.time() - 60,) * 2)
     monkeypatch.setattr(tasks, "ledger_path", lambda: f)
-    monkeypatch.setattr(tasks, "_CACHE", {})
-    tracemalloc.start()
-    try:
-        led = tasks.ledger()
-        peak = tracemalloc.get_traced_memory()[1]
-    finally:
-        tracemalloc.stop()
+    limit = f.stat().st_size / 4
+
+    def read():
+        tasks._CACHE.clear()
+        return tasks.ledger()
+    peak, led = memhelp.peak(read, limit), read()
     assert len(led) == 5 and led["T-4"]["note"].startswith("2999x")
-    assert peak < f.stat().st_size / 4, f"{peak} bytes for a file of {f.stat().st_size}"
+    assert peak < limit, f"{peak} bytes for a file of {f.stat().st_size}"
