@@ -3141,3 +3141,8 @@ rules:
     cost: "2026-12-29 21:54 to 21:59: 5174 programs in 5 minutes (1530 in the worst), one keeper tick 501 programs and 222 CPU-seconds, one merge queue run 260 to 450 programs; the owner could not take a screenshot."
     do: "Take the cheapest listing that holds the answer and hand it to every part of the rule: one `schtasks /Query /XML ONE` (0.2 CPU-seconds) for the texts of all timers, then `/TN NAME /V` for our own only; the `/V` table of every task of the computer is ONE program and costs 3.7 CPU-seconds, so count programs AND CPU-seconds over the whole rule, never one function. What git keeps in a plain file (branch, commit, git folder) is read there: installed.branch_of, commit_of, common_of. GitHub is asked about many requests in one question: batch.now_of. Count with `fieldkit who storm --minutes 15` before and after. Cookbook: computer-slow-after-start, step W2b."
     proof: "tests/test_g19_132_one_round_asks_once.py"
+  - id: loop.a-blocked-reason-that-names-a-release-or-request-is-read-every-pass
+    dont: "Leave a blocked row waiting for a release or a pull request its reason names, when GitHub already shows that release published or that request closed."
+    cost: "2026-12-29 12:21: the keeper held 16 blocked rows; nine waited for things already there (four for release 0.12.4 published 09:27, two whose code was on main, three for merged pull requests). Zero gave their tries back by hand."
+    do: "slotfill._release_over and released read the reason every pass, one published-release list per pass; a closed or merged request frees the row. Proof: tests/blocked_rows_mutations.yaml row G19.553 (list filter names test g19_553)."
+    proof: "tests/blocked_rows_mutations.yaml"
