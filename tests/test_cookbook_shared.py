@@ -57,8 +57,7 @@ def test_a_product_walks_through_the_shared_steps_to_the_end(tmp_path, monkeypat
     ran = []
     for _ in range(5):
         v = steps.done("firefox", "change", given={"name": "x", "message": "m.txt"}, runner=lambda cmd, **k: ran.append(cmd) or (0, ""))
-    assert v["finished"] and len(ran) == 5 and ran[0].endswith("feat/x") and ran[-1] == "fieldkit ship status"
-    assert ran[1] == "fieldkit lessons dont design"
+    assert v["finished"] and len(ran) == 5 and ran[0].endswith("feat/x") and ran[1] == "fieldkit lessons dont design" and ran[-1] == "fieldkit ship status"
 
 
 def test_a_red_shared_step_stops_the_product_there(tmp_path, monkeypatch):
