@@ -131,7 +131,8 @@ def dont_check(rules=None, root=None, projects=None):
     """-> findings [{"id", "why"}]: a rule with a blank field, an area nobody knows, a proof file that is not there,
     and every project record that does not link the list (the experience must reach every harness)."""
     root = Path(root or Path(__file__).resolve().parent.parent.parent)
-    rules = dont_load() if rules is None else rules
+    own = rules is None
+    rules = dont_load() if own else rules
     out, seen = [], set()
     for r in rules:
         i = str(r.get("id") or "")
@@ -146,6 +147,8 @@ def dont_check(rules=None, root=None, projects=None):
         proof = str(r.get("proof") or "").strip()
         if proof and not proof.lower().startswith("open:") and not proof_there(root, proof):
             out.append({"id": i, "why": f"proof {proof} is not a file here (write 'open: WHAT IS MISSING' until it is)"})
+    if own:
+        out += design_check()
     if projects is None:
         projects = sorted((root / "projects").glob("*/project.yaml"))
         for d in DONT_LINKED:
@@ -172,13 +175,35 @@ def dont_gate(root):
     f = root / DONT_REF
     if not f.is_file():
         return ""
-    return "; ".join(f"{x['id']}: {x['why']}" for x in dont_check(dont_load(f), root=root))
+    return "; ".join(f"{x['id']}: {x['why']}" for x in dont_check(dont_load(f), root=root) + design_check(f))
 
 
 def _dont_head(path=None):
     """The small first block of the list (when_editing, when_words), without parsing the rules: the hook's fast path."""
     text = Path(path or DONT).read_text(encoding="utf-8")
     return load_yaml(text.split("\nrules:\n", 1)[0]) or {}
+
+
+def design(path=None):
+    """-> [(group, question, rule id, rule)]: what a new program answers before its first line (`design:` in the list). The rule is
+    None when the list names one that is not there."""
+    known = {str(r.get("id")): r for r in dont_load(path)}
+    return [(g, q, i, known.get(i)) for g, rows in (_dont_head(path).get("design") or {}).items() for q, i in rows]
+
+
+def design_check(path=None):
+    """-> findings: a design question whose rule is not in the list."""
+    return [{"id": i, "why": f"the design list asks {q!r} and names a rule that is not there"} for _, q, i, r in design(path) if not r]
+
+
+def design_lines(path=None, short=False):
+    """The design list as a person or a model reads it; `short` for a job's brief."""
+    out, last = ["BEFORE YOU DESIGN: answer each question for the old laptop (4 GB, 2 slow cores, a slow disk)"], None
+    for g, q, i, r in design(path):
+        out += [] if g == last else [g.upper()]
+        out += [f"  [ ] {q} ({i})"] + ([] if short or not r else [f"      DO  {r['do']}"])
+        last = g
+    return out + ["NEXT: write the numbers into the plan or the pull request, then build; one rule in full: fk dont RULE"]
 
 
 def _dont_block(areas, rules, lead):
@@ -230,8 +255,10 @@ def dont_brief(text, path=None):
     head = _dont_head(path)
     areas = [a for a in AREAS if any(w in low for w in (head.get("when_words") or {}).get(a) or [])
              or any(x.lower() in low for x in (head.get("when_editing") or {}).get(a) or [])]
-    return _dont_block(areas, dont_load(path), "DON'T / DO for this job (" + ", ".join(areas) + "; measured roadblocks of "
-                       "this harness; a change that does one of these is sent back):") if areas else ""
+    block = _dont_block(areas, dont_load(path), "DON'T / DO for this job (" + ", ".join(areas) + "; measured roadblocks of "
+                        "this harness; a change that does one of these is sent back):") if areas else ""
+    new = any(w in low for w in head.get("design_words") or [])
+    return "\n".join([*filter(None, [block]), *design_lines(path, short=True)]) if new else block
 
 
 _FILE_WORD = re.compile(r"[\w./-]+\.(?:py|yaml|yml|md|sh|ps1|rs|json)\b")
@@ -267,6 +294,8 @@ def dont_lines(words=(), rules=None):
     from fieldkit.ui import layout
     rules = dont_load() if rules is None else rules
     words = [w.lower() for w in words]
+    if words == ["design"]:
+        return design_lines()
     hit = [r for r in rules if all(w in " ".join(str(v) for v in r.values()).lower() for w in words)]
     if not hit:
         return [f"no rule holds: {' '.join(words)}", "NEXT: fk dont"]

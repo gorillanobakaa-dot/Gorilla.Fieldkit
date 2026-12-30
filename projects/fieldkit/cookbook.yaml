@@ -28,7 +28,8 @@ procedures:
   - id: change
     title: "Change Fieldkit and get it merged"
     steps:
-      - {id: C1, uses: github/start, systems: [linux, windows], next: C2}
+      - {id: C1, uses: github/start, systems: [linux, windows], next: C1b}
+      - {id: C1b, uses: github/design, systems: [linux, windows], next: C2}
       - {id: C2, does: "Change the data (YAML) before the code, and add a test that proves each new check can fail.", say: {es: "Cambia primero los datos (YAML) y luego el código, y añade una prueba que demuestre que cada comprobación nueva puede fallar.", it: "Cambia prima i dati (YAML) e poi il codice, e aggiungi un test che provi che ogni nuovo controllo può fallire.", pt: "Mude primeiro os dados (YAML) e depois o código, e adicione um teste que prove que cada verificação nova pode falhar.", ro: "Schimbă întâi datele (YAML), apoi codul, și adaugă un test care arată că fiecare verificare nouă poate eșua."},
          run: "fieldkit testcost staged", check: "fieldkit testcost staged", systems: [linux, windows], next: C3, enforced_by: [hook:pre-commit, gate:testcost]}
       - {id: C3, uses: github/built-in, systems: [linux, windows], next: C4}
@@ -44,6 +45,7 @@ procedures:
   - id: new-command
     title: "Add a command a person and a model can find"
     steps:
+      - {id: N0, uses: github/design, systems: [linux, windows], next: N1}
       - {id: N1, does: "Write the command's parser and regenerate the command tree.", say: {es: "Escribe el analizador del comando y regenera el árbol de comandos.", it: "Scrivi il parser del comando e rigenera l'albero dei comandi.", pt: "Escreva o analisador do comando e regenere a árvore de comandos.", ro: "Scrie parserul comenzii și regenerează arborele de comenzi."}, run: "fieldkit cmd write",
          check: "fieldkit cmd stale", systems: [linux, windows], next: N2, enforced_by: [gate:ship-preflight]}
       - {id: N2, does: "Give the command a short name and a man page with every section.", say: {es: "Dale al comando un nombre corto y una página man con todas las secciones.", it: "Dai al comando un nome breve e una pagina man con tutte le sezioni.", pt: "Dê ao comando um nome curto e uma página man com todas as seções.", ro: "Dă comenzii un nume scurt și o pagină man cu toate secțiunile."}, run: "python -m fieldkit.aliases --generate",
@@ -199,7 +201,11 @@ procedures:
       - {id: W2k, does: "When one git question is asked a hundred times, find the loop that asks it of each folder and ask the repository once for all folders, then compare the number of programs and the findings before and after.",
          run: "fieldkit who storm --minutes 15", check: "fieldkit who storm --minutes 15", systems: [linux, windows, macos], next: W2l, enforced_by: [ci:test_permanence.py]}
       - {id: W2l, does: "When the memory rises at a question to GitHub, compare the fields the program reads with the fields it downloads and ask only for the ones it reads, then check that both answers are the same.",
-         run: "fieldkit lessons dont data", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W3, enforced_by: [ci:test_roadmap_fresh.py]}
+         run: "fieldkit lessons dont data", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W2m, enforced_by: [ci:test_roadmap_fresh.py]}
+      - {id: W2m, does: "When a small look holds megabytes before it did anything, list the modules it loaded and move each one that serves a rare case into the function that needs it.",
+         run: "fieldkit lessons dont module", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W2n, enforced_by: [ci:test_hog.py]}
+      - {id: W2n, does: "After each of these repairs search every other caller for the same cause, and add a cause that is new to the design list the same day, so the next program does not start with it.",
+         run: "fieldkit lessons dont design", check: "fieldkit lessons dont design", systems: [linux, windows, macos], next: W3, enforced_by: [ci:test_dont.py]}
       - {id: W3, does: "Repair the cause in the source with a test, then count again: it is repaired only when the number fell, and then it is merged with the procedure named change.", say: {es: "Repara la causa en el código con una prueba y cuenta otra vez: está reparado solo cuando el número bajó, y entonces se fusiona con el procedimiento llamado change.", it: "Ripara la causa nel codice con un test e conta di nuovo: è riparato solo quando il numero è sceso, e allora si unisce con la procedura chiamata change.", pt: "Repare a causa no código com um teste e conte outra vez: está reparado só quando o número desceu, e então é integrado com o procedimento chamado change.", ro: "Repară cauza în cod cu un test și numără din nou: este reparat doar când numărul a scăzut, apoi se unește cu procedura numită change."},
          run: "fieldkit who storm --minutes 15", check: "fieldkit ship preflight", systems: [linux, windows], next: null, enforced_by: [ci:test_who.py]}
 

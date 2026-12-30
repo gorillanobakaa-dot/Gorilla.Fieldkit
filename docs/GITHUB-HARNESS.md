@@ -6,6 +6,9 @@ before a push, merging, what runs by itself, releases, settings, limits, cookboo
 GitHub command that is not in the tree fails `tests/test_harness_tree.py`. `fk tree` shows every harness. The product
 harnesses (Firefox, OpenCode, kernel) call the GitHub steps from their cookbooks: `fk github shared` says which.
 
+**A new GitHub command or loop** starts with `fk dont design`: what already cost memory and processor time here, as
+questions to answer first (ask once for all, only the fields you read, nothing when nothing changed).
+
 Release must-include gate (plan item W8): the release commands read the must-include list
 (`state/coordination/RELEASE-MUST-INCLUDE.md`, or `"release": {"must_include": PATH}` in `fieldkit.local.json`).
 Each row's PR must be merged, and its merge commit (or the named commit) must be an ancestor of the release commit;

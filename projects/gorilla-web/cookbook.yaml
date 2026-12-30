@@ -17,7 +17,8 @@ procedures:
   - id: change
     title: "Change Gorilla.Web and get it merged"
     steps:
-      - {id: C1, uses: github/start, systems: [linux, windows], next: C2}
+      - {id: C1, uses: github/start, systems: [linux, windows], next: C1b}
+      - {id: C1b, uses: github/design, systems: [linux, windows], next: C2}
       - {id: C2, does: "Write the change and build it with the locked crates.", say: {es: "Escribe el cambio y compílalo con los crates fijados.", it: "Scrivi la modifica e compilala con i crate bloccati.", pt: "Escreva a mudança e compile com os crates travados.", ro: "Scrie schimbarea și compilează-o cu crate-urile fixate."}, run: "cargo build --release --offline --locked",
          check: "cargo test --offline --locked", systems: [linux, windows], next: C3, enforced_by: [gap:G15.4]}
       - {id: C3, does: "Build it the way a release does: the binaries, the checksums and the telemetry scan.", say: {es: "Compílalo como una versión: los binarios, las sumas y el escaneo de telemetría.", it: "Compilalo come un rilascio: i binari, le somme e la scansione della telemetria.", pt: "Compile como uma versão: os binários, as somas e a varredura de telemetria.", ro: "Compilează ca la o lansare: binarele, sumele și scanarea telemetriei."},

@@ -12,6 +12,11 @@ old PCIe lanes, a 5400 rpm disk, no AVX2, no network, all at once. Every program
 that laptop before it is written, never for the computer it is written on. Every wasted
 megabyte, dependency, layer and CI minute is paid on that laptop or in that queue.
 
+**Before anything new is designed** (a program, tool, loop, hook or a whole harness): `fk dont design`. It holds every
+cause of high memory and processor use found here, as questions in four groups, each with its rule and what to do
+instead. The shared cookbook step `github/design` puts it into the procedures of every project, a new project starts
+with it, and a job order that says "new program" carries it. A cause found later is added there the same day.
+
 What holds merges back, in this order (measured 2026-12-23):
 
 1. **CI machine-minutes.** One merge costs 148 machine-minutes; one run of a small pull request costs 36 to 39.
@@ -46,6 +51,7 @@ words. Read them with `fk dont code`. By name:
 | `code.memory-has-a-stated-bound` | stream or cap, never whole |
 | `code.switched-off-code-leaves` | off means removed; rewrite deletes |
 | `code.every-program-fits-the-old-laptop` | calculate for 4 GB first |
+| `code.a-new-design-starts-from-the-list` | `fk dont design` before line one |
 | `code.a-function-fits-one-head` | 10 branches, judged by diff |
 | `code.tests-are-code-too` | no doubled or dead tests |
 | `code.a-gate-counts-it-does-not-time` | exact counts, never a timing |
