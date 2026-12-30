@@ -230,6 +230,14 @@ def merge_rows(master, files):
     return out + list(by.values())
 
 
+def still_open_plan(repo, table):
+    """The rows of a plan table without those a closed master plan holds (docs/plan/closed/*/rows). 2026-12-30: an old
+    table came first in the Zero anchor, still said TODO for rows done weeks ago, and 18 jobs started on them in 7
+    minutes. A row that lives on has its own file in docs/plan/rows, which merge_rows adds."""
+    held = {f.stem for f in (Path(repo) / ROWS_REL).parent.glob("closed/*/rows/*.md")} if table else set()
+    return [r for r in table if r["row"] not in held]
+
+
 def plan_problem(master_path, rows):
     """-> '' or one plain line: the master plan file is missing/moved, or nothing in it reads as a row (format moved)."""
     if not master_path:
