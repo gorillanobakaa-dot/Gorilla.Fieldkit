@@ -89,7 +89,7 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["            waits[r[\"row\"]] = waits_for", "            pass"]
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["        if said.get(r[\"row\"]):\n            k = _said_word(said[r[\"row\"]], m)\n        elif m.get(\"closed\"):", "        if m.get(\"closed\"):"]
+  swap: ['_door(said, r, m, ctx["now"]) or _state_word(r, m, ctx)', '_state_word(r, m, ctx)']
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["    if known:\n        return known", "    if False:\n        return known"]
   why: G18.107 - a pass asks GitHub about every pull request alone again
