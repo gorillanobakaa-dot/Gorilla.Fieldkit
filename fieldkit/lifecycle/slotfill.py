@@ -2133,7 +2133,13 @@ def _quiet(p, st, ctx, every):
 def _only_outside_now(p, st, ctx):
     """G19.527 step 3: no alarm when every open row waits for the owner, the release or a proofs run; said once in the state."""
     st["slots_idle_outside"] = idle_reasons(p, st, ctx)
-    return only_outside(st["idle_counts"])
+    return only_outside(st["idle_counts"]) or plan_finished(p.plan_rows())
+
+
+def plan_finished(rows):
+    """Rows were read and none is open: there is nothing to start (2026-12-30: 0 rows left, the alarm came every hour).
+    No row at all is not a finished plan: it may be one that could not be read."""
+    return bool(rows) and not any(_open(r["state"]) for r in rows)
 
 
 def _idle(p, st, ctx, cfg=None):
