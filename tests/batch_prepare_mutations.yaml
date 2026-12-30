@@ -11,12 +11,12 @@
   why: a member dropped at its head is not prepared again
 - file: fieldkit/method/batch.py
   swap:
-  - '        drop_prepared(repo, f"the prepared branch cannot be used: {str(e)[:120]}")'
+  - '        drop_prepared(repo, f"the prepared branch cannot be used: {str(e)[:120]}", gh)'
   - '        raise'
   why: an unusable prepared branch is dropped and the batch is built as before
 - file: fieldkit/method/batch.py
   swap:
-  - '            drop_prepared(repo, "the tested batch was red by the runner")'
+  - '            drop_prepared(repo, "the tested batch was red by the runner", gh)'
   - '        pass'
   why: a tested batch found red by the runner inside run drops the prepared one (G19.495, the row named a line its test never reached and survived)
 - file: fieldkit/method/batchwatch.py

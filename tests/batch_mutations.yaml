@@ -409,7 +409,7 @@
   tests: [tests/test_batch_prepared.py::test_main_that_is_not_the_tested_tree_discards_the_prepared_batch]
 - file: fieldkit/method/batch.py
   swap:
-  - '        drop_prepared(repo, f"the tested batch is out: {why}")'
+  - '        drop_prepared(repo, f"the tested batch is out: {why}", gh)'
   - '        pass'
   why: a red or conflicting tested batch throws the prepared one away
   tests: [tests/test_batch_prepared.py::test_a_red_tested_batch_throws_the_prepared_one_away_and_it_is_built_again]

@@ -40,7 +40,8 @@ def test_next_batch_is_built_during_the_test_and_sent_at_once_when_main_is_the_t
     before = set(gh.prs_)
     r = batch.prepare_next(repo, gh, POL, push=w["push"])
     assert r["state"] == "prepared" and sorted(r["members"]) == [3, 4], r
-    assert set(gh.prs_) == before, "preparing opens no pull request"
+    assert r["pr"] and set(gh.prs_) - before == {r["pr"]} and gh.prs_[r["pr"]]["isDraft"], "B is open at once, as a draft"
+    assert not gh.prs_[r["pr"]]["autoMergeRequest"], "a draft bundle has no auto-merge: it cannot merge by itself"
     assert batch.prepare_next(repo, gh, POL, push=w["push"])["state"] == "already-prepared"
     gh.merge(n, b["head"])                                  # the tested batch merged: main is its tree
     out = batch.run(repo, gh, pol=RUN, push=w["push"], builder=_no_build, waiter=lambda m: {"ok": True})
@@ -154,7 +155,7 @@ def test_a_red_batch_found_inside_run_drops_the_prepared_one(world):
     gh.merge(n, b["head"])
     rows = []
     real = batch.drop_prepared
-    batch.drop_prepared = lambda r, why: rows.append(why) or real(r, why)
+    batch.drop_prepared = lambda r, why, gh=None: rows.append(why) or real(r, why, gh)
     try:
         batch.run(repo, gh, pol=RUN, push=w["push"], waiter=lambda m: {"ok": False, "state": "red", "log": []},
                   finder=lambda *a: {"state": "infra", "why": "runner"})
@@ -204,3 +205,58 @@ def test_g19_569_left_out_files_are_counted_per_day_and_told_once():
     assert batch.left_out_by_file(rows) == {"a.yaml": 5, "b": 1}
     said = []
     assert batch.tell_shared_files(".", rows, tell=lambda t: said.append(t) or False) == ["a.yaml"] and len(said) == 1
+
+
+def test_g19_569_next_bundle_is_opened_while_the_first_is_on_ci_and_only_two_are_in_tests(world):
+    """Step 1 and 3: B (built on A's branch) has its pull request open beside A's; a third is never opened."""
+    w, gh, repo = world, world["gh"], world["repo"]
+    n, b = _tested_batch(w)
+    r = batch.prepare_next(repo, gh, POL, push=w["push"])
+    assert r["pr"] and gh.prs_[r["pr"]]["headRefName"] == r["branch"] and gh.prs_[n]["state"] == "OPEN"
+    assert batch.prepared_row(repo)["pr"] == r["pr"]
+    assert batch._open_prepared(repo, gh, POL, "main", in_tests=batch.BUNDLES_IN_TESTS) == 0
+    assert batch._open_batch(repo, gh, POL) != "", "A is still the open batch; the draft is not"
+
+
+def test_g19_569_a_red_first_bundle_closes_the_next_one_and_it_is_rebuilt_unmerged(world):
+    """Step 2: A turns red -> B (draft, tested on A) is closed, never merged; its members are built again."""
+    w, gh, repo = world, world["gh"], world["repo"]
+    n, b = _tested_batch(w)
+    pr_b = batch.prepare_next(repo, gh, POL, push=w["push"])["pr"]
+    gh.ci[n] = "red"
+    assert batch._open_batch(repo, gh, POL) == ""
+    assert gh.prs_[pr_b]["state"] == "CLOSED" and pr_b not in gh.merged
+    assert batch.prepared_row(repo) is None
+    assert any(x["kind"] == "prepared-dropped" and x.get("pr") == pr_b for x in batch.read_journal(repo))
+
+
+def test_g19_569_after_a_merged_the_draft_is_made_ready_and_merged_without_a_second_build(world):
+    w, gh, repo = world, world["gh"], world["repo"]
+    n, b = _tested_batch(w)
+    pr_b = batch.prepare_next(repo, gh, POL, push=w["push"])["pr"]
+    gh.merge(n, b["head"])
+    out = batch.run(repo, gh, pol=RUN, push=w["push"], builder=_no_build, waiter=lambda m: {"ok": True})
+    assert out["ok"] and sorted(out["merged"]) == [3, 4] and out["rounds"][0]["pr"] == pr_b, out
+    assert not gh.prs_[pr_b]["isDraft"]
+
+
+def test_a_prepared_branch_at_another_head_is_dropped_not_raised(world):
+    """The pull request is open and the branch is there, but not at the prepared head: dropped, the run goes on."""
+    w, gh, repo = world, world["gh"], world["repo"]
+    _tested_batch(w)
+    batch.prepare_next(repo, gh, POL, push=w["push"])
+    x = dict(batch.prepared_row(repo), head="0" * 40)
+    assert batch._checked_out(repo, x, gh) is False
+    assert batch.prepared_row(repo) is None
+    assert any("cannot be used" in (r.get("why") or "") for r in batch.read_journal(repo) if r["kind"] == "prepared-dropped")
+
+
+def test_g19_569_a_draft_next_bundle_alone_never_makes_the_run_wait(world):
+    """A merged; only the draft B is open, named like a batch: it is not the tested batch, so nothing waits on it."""
+    w, gh, repo = world, world["gh"], world["repo"]
+    n, b = _tested_batch(w)
+    r = batch.prepare_next(repo, gh, POL, push=w["push"])
+    gh.prs_[r["pr"]]["title"] = f"batch {r['branch'].split('/')[-1]}: 2 PRs"   # the fake leaves it out
+    gh.merge(n, b["head"])
+    assert batch.is_batch_pr(gh.prs_[r["pr"]]) and gh.prs_[r["pr"]]["isDraft"]
+    assert batch._open_batch(repo, gh, POL) == ""
