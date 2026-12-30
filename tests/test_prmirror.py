@@ -2,6 +2,7 @@
 import pytest
 
 from fieldkit.lifecycle import jobtruth, prmirror
+import memhelp
 
 
 def _row(n, state="OPEN", at="2026-12-28T10:00:00Z", branch=None, base="main", fork=False):
@@ -58,17 +59,15 @@ def test_a_round_that_brought_nothing_new_writes_nothing(tmp_path, monkeypatch):
 
 
 def test_five_thousand_requests_are_one_text_and_not_five_thousand_tables(tmp_path):
-    import tracemalloc
     p = tmp_path / "m.json"
     prmirror.refresh(Gh([_row(n, "MERGED", branch=f"fix/a-long-branch-name-{n}") for n in range(5000)]), "o/r", p)
-    tracemalloc.start()
-    try:
+    limit = 2 * len(prmirror.kept("o/r", p).text)
+
+    def read():
         copy = prmirror.kept("o/r", p)
         assert copy.get("https://github.com/o/r/pull/4999")["number"] == 4999
-        held = tracemalloc.get_traced_memory()[0]
-    finally:
-        tracemalloc.stop()
-    assert held < 2 * len(copy.text), "the copy costs its text and little more (as tables: about ten times that)"
+        return copy
+    assert memhelp.held(read, limit) < limit, "the copy costs its text and little more (as tables: about ten times that)"
 
 
 def test_a_full_page_of_changes_may_be_cut_so_the_whole_list_is_read(tmp_path, monkeypatch):
