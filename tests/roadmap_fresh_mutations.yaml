@@ -164,3 +164,18 @@
   - "_list(s.get(\"row\")) and facts[\"live_rows\"] is None"
   - "False"
   why: "not started looks sure while the ledger was not read"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "    if got is not None:\n        return got\n    got = []"
+  - "    got = []"
+  why: "the whole records are read again for five fields, megabytes in each round"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "if not prs or d.get(\"errors\"):"
+  - "if not prs:"
+  why: "a cut list is shown as the whole list"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "if not prs[\"pageInfo\"][\"hasNextPage\"]:"
+  - "if True:"
+  why: "the second hundred is never read, and its pull requests look unknown"

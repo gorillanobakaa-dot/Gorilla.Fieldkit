@@ -14,7 +14,6 @@ from fieldkit import proc as fkproc
 import sys
 import time
 import urllib.parse
-import urllib.request
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -247,9 +246,12 @@ def loopback(url):
     return url.rstrip("/")
 
 
-def ollama(rows, cfg, opener=urllib.request.urlopen):
+def ollama(rows, cfg, opener=None):
     if not running(rows, ("ollama",)):
         return {"ok": True, "models": [], "why": "Ollama not running"}
+    if opener is None:
+        import urllib.request                        # here only: it brings ssl, http and email, 4 MB in every look at the heat
+        opener = urllib.request.urlopen
     try:
         with opener(loopback(cfg["ollama_url"]) + "/api/ps", timeout=3) as r:
             data = json.loads(r.read().decode("utf-8"))
