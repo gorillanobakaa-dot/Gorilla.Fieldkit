@@ -7,7 +7,10 @@ When the branch has none of the lines such a change put in, and all of the lines
 
 A change that is really meant to be undone says so in a commit line: `Takes-back: WHY`.
 """
+import contextlib
 import re
+import subprocess
+import tempfile
 from pathlib import Path
 
 from .. import proc as fkproc
@@ -18,8 +21,8 @@ MIN_LINE = 12          # a shorter line (`else:`, `return x`) is in every versio
 SKIP = ("docs/plan/rows/", "docs/plan/done/")          # a row's state line moves on; it is judged by `plan rows --check`
 
 
-def _git(root, *args, run=fkproc.run, **kw):
-    r = run(["git", "-C", str(root), *args], capture_output=True, **kw)
+def _git(root, *args, run=fkproc.run):
+    r = run(["git", "-C", str(root), *args], capture_output=True)
     if r.returncode:
         raise RuntimeError(f"git {args[0]}: {(r.stderr or b'').decode('utf-8', 'replace').strip()[:200]}")
     return r.stdout
@@ -29,18 +32,28 @@ def _text(root, *args, run=fkproc.run):
     return _git(root, *args, run=run).decode("utf-8", "replace")
 
 
-def blobs(root, names, run=fkproc.run):
-    """`COMMIT:FILE` names -> {name: set of its lines}; one git program for all of them. A name git has not: no lines."""
-    out, data, at = {}, _git(root, "cat-file", "--batch", run=run, input="".join(n + "\n" for n in names).encode()), 0
-    for name in names:
-        end = data.index(b"\n", at)
-        head, at = data[at:end].split(), end + 1
-        out[name] = set()
-        if head[-1] != b"missing":
-            size = int(head[-1])
-            lines = data[at:at + size].decode("utf-8", "replace").splitlines()
-            out[name], at = {x.strip() for x in lines if len(x.strip()) >= MIN_LINE}, at + size + 1
-    return out
+@contextlib.contextmanager
+def blobs(root):
+    """-> lines(`COMMIT:FILE`): the set of its lines, asked one at a time of one git program. A name git has not: no
+    lines. 2026-12-30: every version of every changed file was read at once, 200 MB more for a moment (dont.yaml alone
+    is changed several times an hour), too much for a laptop of 2 GB."""
+    with tempfile.TemporaryFile() as said, fkproc.Popen(["git", "-C", str(root), "cat-file", "--batch"],
+                                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=said) as git:
+        def lines(name):
+            try:
+                git.stdin.write(name.encode() + b"\n")
+                git.stdin.flush()
+                head = git.stdout.readline().split()
+            except OSError:
+                head = []
+            if not head:                                   # git ended: its own words, never "no lines" (a silent pass)
+                said.seek(0)
+                raise RuntimeError(f"git cat-file: {said.read().decode('utf-8', 'replace').strip()[:200]}")
+            if head[-1] == b"missing":
+                return set()
+            text = git.stdout.read(int(head[-1]) + 1).decode("utf-8", "replace")
+            return {x for x in map(str.strip, text.splitlines()) if len(x) >= MIN_LINE}
+        yield lines
 
 
 def recent(root, base, files, run=fkproc.run):
@@ -71,10 +84,12 @@ def finding(root, base_ref, run=fkproc.run):
     looks = recent(root, base, files, run=run) if files else []
     if not looks:
         return []
-    want = {f"{r}:{f}" for c, f in looks for r in (c, c + "^", base, "HEAD")}
-    text = blobs(root, sorted(want), run=run)
-    return [(f, c) for c, f in looks
-            if undone(text[f"{c}^:{f}"], text[f"{c}:{f}"], text[f"{base}:{f}"], text[f"HEAD:{f}"])]
+    found = []
+    with blobs(root) as lines:
+        for f in dict.fromkeys(f for _, f in looks):       # one file at a time: only its own versions are in memory
+            now, mine = lines(f"{base}:{f}"), lines(f"HEAD:{f}")
+            found += [(f, c) for c, g in looks if g == f and undone(lines(f"{c}^:{f}"), lines(f"{c}:{f}"), now, mine)]
+    return found
 
 
 def gate(root, base="main", run=fkproc.run):

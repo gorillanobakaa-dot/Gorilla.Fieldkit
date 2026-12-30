@@ -65,6 +65,7 @@ design:
     - ["Does it open a kept file only when something needs it?", loop.a-kept-file-is-opened-only-when-it-is-needed]
     - ["Does it load only the modules this run uses?", tool.a-standing-program-loads-its-own-module-only]
     - ["Is its start alone measured, with no system service asked for what the process already knows?", code.the-start-of-a-command-asks-no-service]
+    - ["Does it keep only the facts it needs of each file it reads, and work on one file at a time?", code.keep-the-facts-of-a-file-not-the-file]
     - ["Does it let go of what has ended?", loop.a-list-lets-go-of-the-dead]
     - ["Is a list of thousands kept as one text, with one line read at a time?", data.a-long-list-is-kept-as-text-not-as-tables]
     - ["Does each mark leave the file together with the thing it is about?", data.a-mark-goes-with-the-thing-it-is-about]
@@ -3422,6 +3423,11 @@ rules:
     cost: "2026-12-30: the checks before a push were reported solved at 30 percent of a 2022 processor with 12 threads. On two slow cores they keep one core full for about a minute, and one keeper round for 34 seconds, at most 86. The slow clock that made them quiet does not exist on a processor of 2010."
     do: "Count for a 2010 laptop first: two cores, 2 to 4 GB, a 5,400 rpm disk (docs/VISION.md). Pin the work to two small cores on the slow clock and give processor seconds, the longest time one core stays full, memory of all its programs together and MB read. Background work goes under the ceiling (core/ceiling.py): `--scheduled`, `held` in lowprio.yaml, or count_children()."
     proof: "tests/test_background_work_has_a_ceiling.py"
+  - id: code.keep-the-facts-of-a-file-not-the-file
+    dont: "Keep the syntax tree or the full text of every file a check reads until the check ends."
+    cost: "2026-12-30: two checks before every push held 256 and 274 MB for seconds, an eighth of a 2 GB laptop each; the first kept the tree of each file, the second every version of every changed file. With the same findings they hold 52 and 27 MB."
+    do: "Take from each file the names, calls or lines the question needs and drop the rest before the next file is read. Ask one git program for one version at a time (takesback.blobs). Measure the most memory of the check and of all its programs together; prove in a test that ten files hold little more than one."
+    proof: "tests/test_hog_churn.py"
   - id: loop.work-nobody-waits-for-is-not-heard
     dont: "Run background checks side by side at full clock, or lower only their priority and call them polite."
     cost: "2026-12-30: the checks before each push took 65 to 105 % in Task Manager for 9 seconds, many times an hour; the owner heard the fan. Averages over an hour (2 %) hid it. A low priority changed nothing: 0.41 s against 0.42 s for the same work."

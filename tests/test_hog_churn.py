@@ -162,3 +162,20 @@ def test_the_hook_probe_reads_children_only_when_the_process_list_changes(monkey
     monkeypatch.setattr(psutil, "pids", pids)
     churn._watch(1, {}, stop, every=0)
     assert len(reads) == 2                      # first look, and the one change; the other passes read nothing
+
+
+def test_the_scan_keeps_what_it_needs_of_a_file_not_its_tree(tmp_path):
+    """2026-12-30: the syntax trees of every file read were kept to the end, 259 MB for one check before a push, on a
+    laptop of 2 GB. Ten files may hold little more than one: what is kept is names and calls."""
+    from memhelp import peak
+    body = "".join(f"def f{n}(a, b, c):\n    x = [a + {n}, b * 2, c - 1, a, b, c, a * b, b * c]\n    y = {{'a': x, 'b': a}}\n"
+                   f"    return (x, y, a + b + c, a - b - c, a * b * c)\n" for n in range(150))
+
+    def pkg(name, count):
+        files = {f"m{i}": (f"from pkg import m{i + 1}\n" if i + 1 < count else "") + body for i in range(count)}
+        (tmp_path / name).mkdir()
+        return _pkg(tmp_path / name, dict(files, room="from pkg import m0\ndef hook():\n    m0.f1(1, 2, 3)\n"))
+
+    one, ten = pkg("one", 1), pkg("ten", 10)
+    alone = peak(lambda: _keys(one), 1)
+    assert peak(lambda: _keys(ten), 2 * alone) < 2 * alone
