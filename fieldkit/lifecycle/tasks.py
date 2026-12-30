@@ -262,16 +262,48 @@ def _fold(out, lines, ended=False):
         except ValueError:
             continue
         # a new record for each line, never the old one changed: who holds the list of before keeps what it read (_handed)
-        out[r["id"]] = {**out.get(r["id"], {}), **{seen.setdefault(k, k): seen.setdefault(v, v) if type(v) is str and len(v) < 40
+        out[r["id"]] = {**_as_read(out.get(r["id"], {})), **{seen.setdefault(k, k): seen.setdefault(v, v) if type(v) is str and len(v) < 40
                                                    else v for k, v in r.items() if v not in (None, "")}}
     return size, True
+
+
+class _Ended(dict):
+    """An ended job, one record for every caller. A caller that writes into it keeps what it wrote, and the record as
+    it was read is put aside (`was`): the next caller gets that one, never the changed one."""
+    was = None
+
+
+def _noting(name):
+    def change(self, *args, **kwargs):
+        if self.was is None:
+            self.was = dict(self)
+        return getattr(dict, name)(self, *args, **kwargs)
+    return change
+
+
+for _name in ("__setitem__", "__delitem__", "__ior__", "clear", "pop", "popitem", "setdefault", "update"):
+    setattr(_Ended, _name, _noting(_name))
+
+
+def _as_read(rec):
+    """-> the record as the file says it, without what a caller wrote into it."""
+    return rec.was if type(rec) is _Ended and rec.was is not None else rec
 
 
 def _handed(out):
     """-> the list a caller gets. Its own copy of each job that can still change (settle writes into it); an ended job is
     handed as it is kept, because nothing ends it twice. 2026-12-30: 2,262 of 2,263 jobs had ended and a keeper round held
     each of them three times, 1.8 MB a copy."""
-    return {k: v if v.get("status") in _ENDED else dict(v) for k, v in out.items()}
+    handed = {}
+    for k, kept in out.items():
+        v = _as_read(kept)
+        if v.get("status") in _ENDED:
+            if type(kept) is not _Ended or v is not kept:          # new from the file, or a caller wrote into it
+                kept = out[k] = _Ended(v)
+            handed[k] = kept
+        else:
+            handed[k] = dict(v)
+    return handed
 
 
 def ledger():

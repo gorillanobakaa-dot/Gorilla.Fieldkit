@@ -16,22 +16,14 @@
   why: each page of a round reads the whole plan again
   tests: [tests/test_roadmap.py::test_the_pages_of_one_keeper_round_read_the_plan_once]
 - file: fieldkit/lifecycle/tasks.py
-  swap: ["    if not waits:\n        return []", "    if False:\n        return []"]
-  why: every round loads modules nobody needs
-  tests: [tests/test_cut_check_list.py::test_the_module_for_run_jobs_is_loaded_only_when_one_waits]
-- file: fieldkit/lifecycle/keeper.py
-  swap: ["if self._known_of != (id(rows), self._newest_whole):", "if True:"]
-  why: each job of a round builds its own table of every pull request
-  tests: [tests/test_keeper_round_cost.py::test_forty_jobs_are_answered_by_one_list]
-- file: fieldkit/core/sync.py
-  swap: ["&per_page=30", "&per_page=100"]
-  why: an answer of 1.5 MB is held for a question about a few commits
-  tests: [tests/test_sync_and_platforms.py]
-- file: fieldkit/lifecycle/tasks.py
-  swap: ['v if v.get("status") in _ENDED else dict(v)', 'dict(v)']
+  swap: ['if type(kept) is not _Ended or v is not kept:', 'if True:']
   why: each question about a job copies every job of the month again
   tests: [tests/test_keeper_round_cost.py::test_an_ended_job_is_held_once_and_a_running_one_is_the_callers_own]
 - file: fieldkit/lifecycle/tasks.py
-  swap: ['v if v.get("status") in _ENDED else dict(v)', 'v']
+  swap: ['handed[k] = dict(v)', 'handed[k] = v']
   why: what one caller writes into a running job is read by all others as the job list
   tests: [tests/test_keeper_round_cost.py::test_an_ended_job_is_held_once_and_a_running_one_is_the_callers_own]
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['            self.was = dict(self)', '            pass']
+  why: what one caller writes into an ended job is read by all others as the job list
+  tests: [tests/test_keeper_round_cost.py::test_the_caller_may_change_what_it_gets]
