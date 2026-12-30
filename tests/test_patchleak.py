@@ -5,6 +5,7 @@ from unittest import mock
 
 import _patchleak
 
+from fieldkit import proc
 from fieldkit.core import settings
 
 
@@ -32,7 +33,7 @@ def test_a_real_function_and_an_older_module_are_left_alone(monkeypatch):
 
 
 def test_a_default_bound_to_a_fake_program_start_gets_the_real_one_back(monkeypatch):
-    fake, real = mock.MagicMock(), lambda: "real"
+    fake, real = mock.MagicMock(), proc.run
     before = set(sys.modules)
     mod = _module(monkeypatch, "fieldkit._leak_run", settings.state_root)
 

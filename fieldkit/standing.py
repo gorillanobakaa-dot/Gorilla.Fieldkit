@@ -75,3 +75,22 @@ def renew(spawn=None, argv=None):
     if spawn is None:
         from .thermal.keeper import spawn
     return spawn([sys.executable, "-m", "fieldkit", *(sys.argv[1:] if argv is None else argv)], os.getcwd())
+
+
+class Code:
+    """How long a loop goes on with the code it started with: every `every` rounds it looks whether an update replaced it."""
+
+    def __init__(self, every, outdated=outdated, renew=renew):
+        self.every, self.outdated, self.renew = every, outdated, renew
+        self.started, self.old = time.time(), False
+
+    def goes_on(self, n, ticks=None):
+        """-> False when `ticks` rounds are over (tests) or the loop runs old code."""
+        if n and n % self.every == 0:
+            self.old = self.outdated(self.started)
+        return not self.old and (ticks is None or n < ticks)
+
+    def hand_over(self, say=lambda line: None):
+        """After the loop: start the same command on the new code when that is why it ended."""
+        if self.old:
+            say(f"Fieldkit was updated: started again on the new code (pid {self.renew()})")

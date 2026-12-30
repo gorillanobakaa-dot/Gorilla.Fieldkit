@@ -59,13 +59,13 @@ def mark_no_sensor(folder=None, now=None):
         pass
 
 
-CODE_EVERY = 100                    # ticks of 3 s: every 5 minutes a look whether its own code was replaced
+CODE_EVERY = 100                    # ticks of 3 s: a look every 5 minutes, as often as the keeper task looks (keeper.EVERY_MIN)
 STATUS_EVERY = 10                   # ticks of 3 s: a status line with the temperature every 30 s
 
 
-def forever(target=None, say=None, sensor=None, ticks=None, sleep=time.sleep, folder=None, outdated=None, renew=None):
-    """-> exit code. When an update replaced its code it ends and starts again (fieldkit/standing.py).
-    `sensor` = (fn, surface) for tests; `ticks` ends the loop after that many lease writes."""
+def forever(target=None, say=None, sensor=None, ticks=None, sleep=time.sleep, folder=None, code=None):
+    """-> exit code. `sensor` = (fn, surface) for tests; `ticks` ends the loop after that many lease writes.
+    When an update replaced its code it ends and starts again (`code`, fieldkit/standing.py)."""
     say = say or _logger(folder)
     from ..buildh import buildrun
     if brake.machine_alive(folder):
@@ -106,10 +106,9 @@ def forever(target=None, say=None, sensor=None, ticks=None, sleep=time.sleep, fo
     brake.lease_write(folder)
     say(f"thermal watch: watching {name} (target {target:.0f} C); the power plan is never changed")
     gov.start()
-    n, started, old = 0, time.time(), False
-    outdated, renew = outdated or standing.outdated, renew or standing.renew
+    n, code = 0, code or standing.Code(CODE_EVERY)
     try:
-        while gov.is_alive() and (ticks is None or n < ticks) and not old:
+        while gov.is_alive() and code.goes_on(n, ticks):
             brake.lease_write(folder, temp=gov.last_temp)
             lever.tick(gov.last_temp, target)
             brake.restore_stale_boost(folder, say=say)
@@ -117,7 +116,6 @@ def forever(target=None, say=None, sensor=None, ticks=None, sleep=time.sleep, fo
                 say(f"thermal watch: {name} {gov.last_temp:.1f} C (peak {gov.peak:.1f}), cap {gov.cap}%, "
                     f"{len(brake.holds(folder))} guarded job(s) held")
             n += 1
-            old = n % CODE_EVERY == 0 and outdated(started)
             sleep(3)
     finally:
         gov.stop()
@@ -125,6 +123,5 @@ def forever(target=None, say=None, sensor=None, ticks=None, sleep=time.sleep, fo
         lever.resume()                                    # never leave a guarded job paused
         brake.lease_clear(folder)
         say(f"thermal watch: stopped, peak {gov.peak} C")
-    if old:                                               # after the lease is free, so the new one may take it
-        say(f"thermal watch: Fieldkit was updated; started again on the new code (pid {renew()})")
+    code.hand_over(say)                                   # after the lease is free, so the new one may take it
     return 0

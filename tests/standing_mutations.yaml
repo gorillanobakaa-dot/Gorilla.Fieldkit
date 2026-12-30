@@ -10,10 +10,10 @@
   swap: ["    return spawn([sys.executable, \"-m\", \"fieldkit\", *", "    return spawn([sys.executable, *"]
   why: "the new program is not Fieldkit"
 - file: fieldkit/thermal/watch.py
-  swap: ["(ticks is None or n < ticks) and not old:", "(ticks is None or n < ticks):"]
-  why: "the heat guard runs on old code for days"
+  swap: ["    code.hand_over(say)", "    pass"]
+  why: "after an update nothing watches the heat until the keeper looks"
 - file: fieldkit/thermal/journal.py
-  swap: ["            if n and outdated(started):", "            if False:"]
+  swap: ["    while code.goes_on(n, ticks):", "    while ticks is None or n < ticks:"]
   why: "the heat journal runs on old code for days"
 - file: fieldkit/lifecycle/tasks.py
   swap: ["            end, whole = _fold(out, f)", "            end, whole = _fold(out, f.read().splitlines(True))"]

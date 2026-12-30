@@ -70,29 +70,35 @@ def test_it_starts_the_same_command_again():
     assert sent == [([sys.executable, "-m", "fieldkit", "thermal", "journal"], os.getcwd())]
 
 
-def test_the_heat_guard_frees_its_lease_before_the_new_one_starts(tmp_path, monkeypatch):
-    monkeypatch.setattr(watch, "CODE_EVERY", 2)
+def _code(every, old, renew):
+    return standing.Code(every, outdated=lambda started: old, renew=renew)
+
+
+def test_the_heat_guard_frees_its_lease_before_the_new_one_starts(tmp_path):
     seen = []
 
     def renew():
         seen.append(brake.machine_alive(tmp_path))
         return 7
-    watch.forever(target=80, say=seen.append, sensor=(lambda: 50.0, False), ticks=9, sleep=lambda s: None,
-                  folder=tmp_path, outdated=lambda started: True, renew=renew)
+
+    def guard(code, say):
+        watch.forever(target=80, say=say, sensor=(lambda: 50.0, False), ticks=5, sleep=lambda s: None, folder=tmp_path,
+                      code=code)
+    guard(_code(2, True, renew), seen.append)
     assert seen.count(False) == 1 and True not in seen and "(pid 7)" in seen[-1]
     said = []
-    watch.forever(target=80, say=said.append, sensor=(lambda: 50.0, False), ticks=5, sleep=lambda s: None,
-                  folder=tmp_path, outdated=lambda started: False, renew=lambda: said.append("RENEWED"))
+    guard(_code(2, False, lambda: said.append("RENEWED")), said.append)
     assert "RENEWED" not in said
 
 
 def test_the_heat_journal_goes_on_as_a_new_program(tmp_path):
     new = []
-    n = journal.run(tmp_path, read=lambda: None, sleep=lambda s: None, ticks=500, outdated=lambda s: True,
-                    renew=lambda: new.append(1))
-    assert (n, new) == (120, [1])
-    assert journal.run(tmp_path, read=lambda: None, sleep=lambda s: None, ticks=130, outdated=lambda s: False,
-                       renew=lambda: new.append(1)) == 130 and new == [1]
+
+    def written(old, ticks):
+        return journal.run(tmp_path, read=lambda: None, sleep=lambda s: None, ticks=ticks,
+                           code=_code(3, old, lambda: new.append(1)))
+    assert (written(True, 9), new) == (3, [1])
+    assert (written(False, 9), new) == (9, [1])
 
 
 def test_the_job_list_is_never_whole_in_memory(tmp_path, monkeypatch):
