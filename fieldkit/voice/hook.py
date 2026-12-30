@@ -588,7 +588,7 @@ def _rewrite(conf, w, wanted, bare, add):
         if w["format"] == "events":
             hooks = conf.get("hooks") if isinstance(conf.get("hooks"), dict) else {}
             old = hooks.get(native, [])
-            groups = [dict(g, hooks=[h for h in g.get("hooks", []) if not is_barehookline.line(h)])
+            groups = [dict(g, hooks=[h for h in g.get("hooks", []) if not is_bare(hookline.line(h))])
                       for g in old]
             had_bare = groups != old
             groups = [g for g in groups if g["hooks"]]
@@ -605,7 +605,7 @@ def _rewrite(conf, w, wanted, bare, add):
             for name, g in list(conf.items()):
                 if not isinstance(g, dict) or not isinstance(g.get(native), list):
                     continue
-                kept = [h for h in g[native] if not is_barehookline.line(h)]
+                kept = [h for h in g[native] if not is_bare(hookline.line(h))]
                 had_bare = had_bare or kept != g[native]
                 had_ours = had_ours or any(mark in hookline.line(h) for h in kept)
                 conf[name] = dict(g, **{native: kept})
@@ -615,7 +615,7 @@ def _rewrite(conf, w, wanted, bare, add):
                 continue
         elif w["format"] == "list":
             old = conf.get("hooks") if isinstance(conf.get("hooks"), list) else []
-            kept = [h for h in old if not (h.get("event") == native and is_barehookline.line(h))]
+            kept = [h for h in old if not (h.get("event") == native and is_bare(hookline.line(h)))]
             had_bare = kept != old
             had_ours = any(mark in hookline.line(h) for h in kept)
             if (had_bare or add) and not had_ours:
