@@ -154,7 +154,12 @@ def check(sessions_prs, state_fn, session=None, alive=pid_alive):
 UNREAD_S = 3600          # a result nobody took for this long has no live reader: one finding (G19.271). Only a finding: nothing is ended
 
 
-def _unread_wakes(now, min_age_s):
+def _still_open(num, state_fn):
+    """A finished pull request owes nobody its CI result; an unknown state counts as open."""
+    return (state_fn(num) if state_fn else None) in (None, "OPEN")
+
+
+def _unread_wakes(now, min_age_s, state_fn):
     out = []
     for f in sorted((waits_dir() / "wake").glob("*.txt")):
         try:
@@ -165,7 +170,7 @@ def _unread_wakes(now, min_age_s):
             continue
         nums = [(ln, ln.split("#", 1)[-1].split(" ", 1)[0]) for ln in lines]
         out += [(int(n), f"{ln.strip()} - nobody reads it: the session that waited has not taken the line")
-                for ln, n in nums if n.isdigit()]
+                for ln, n in nums if n.isdigit() and _still_open(int(n), state_fn)]
     return out
 
 
@@ -177,17 +182,17 @@ def _unread_handed(now, min_age_s, state_fn):
             young = now - f.stat().st_mtime < min_age_s
         except (OSError, ValueError):
             continue
-        if not young and (state_fn(num) if state_fn else None) in (None, "OPEN"):
+        if not young and _still_open(num, state_fn):
             out.append((num, f"CI ended for pull request {num}, handed to the verdict, still open and nobody waits"))
     return out
 
 
 def orphans(now=None, min_age_s=UNREAD_S, state_fn=None):
-    """-> [(pr, text)]: CI results with no reader. (1) a wake line the session never took for min_age_s; (2) a PR handed
-    to the verdict (handed/pr-N.json) older than min_age_s whose PR is still OPEN (state_fn(num); unknown counts as
-    open). Reads only. The keeper's pass turns each into a finding (report)."""
+    """-> [(pr, text)]: CI results with no reader, of pull requests still OPEN (state_fn(num); unknown counts as open).
+    (1) a wake line the session never took for min_age_s; (2) a PR handed to the verdict (handed/pr-N.json) older than
+    min_age_s. Reads only. The keeper's pass turns each into a finding (report)."""
     now = time.time() if now is None else now
-    return _unread_wakes(now, min_age_s) + _unread_handed(now, min_age_s, state_fn)
+    return _unread_wakes(now, min_age_s, state_fn) + _unread_handed(now, min_age_s, state_fn)
 
 
 def report(found, add=None):

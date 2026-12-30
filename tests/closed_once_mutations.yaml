@@ -1,0 +1,8 @@
+# G19.132: a row closed by its merged pull request stays closed:
+#   fieldkit mutate --plan tests/closed_once_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_plan_flip_ships.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - 'rec.update(closed=ctx["now"], kind="done")     # a kept'
+  - 'rec.update(closed=ctx["now"])     # a kept'
+  why: the keeper closes the same row again in every round and calls it missing from the plan
+  tests: [tests/test_plan_flip_ships.py::test_a_row_closed_by_its_merged_request_is_closed_once]

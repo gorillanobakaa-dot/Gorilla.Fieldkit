@@ -104,6 +104,11 @@ rules:
     cost: "2026-12-25: after a logon one keeper round started 1,194 git calls (about 2,400 processes) in five minutes and about 300 at every later round, and recorded '6 CPU-seconds, 71 MB'. The rest rule read that number, so the loop never rested; a 2010 laptop with 4 GB would have stood still."
     do: "registry.count_children() before the first child, registry.note_loop at the end: cpu_s holds the children, starts counts them, and `hog check` says a loop that starts over 25 programs a run. A detached pass is a loop of its own with its own name (worktrees.reap_pass)."
     proof: "tests/test_watcher_budget.py"
+  - id: loop.a-child-is-told-what-we-already-know
+    dont: "Start a program that starts others only to learn what our own files say, or a windowless Python helper that makes a console of its own."
+    cost: "2026-12-30: 10 of 16 gh calls in one plan shipment started git twice each to learn the repository (four programs a call through the starter), and six Python helpers opened a hidden console each: about 50 of 201 programs."
+    do: "Every start goes through fieldkit.proc: ghrepo.told names the repository in GH_REPO, and _in_our_console lets a helper whose output is read share our console. Look for the next one with `fieldkit who storm`."
+    proof: "tests/ghrepo_mutations.yaml"
   - id: loop.git-on-windows-is-started-through-its-starter
     dont: "Start `git` on Windows by its bare name with a raw subprocess call, or count a loop's programs without looking for pairs of the same command."
     cost: "Git for Windows puts a small starter on PATH (cmd\\git.exe) that starts the real git.exe: two programs for every git call. 2026-12-30, owner's laptop: the keeper's plan shipment started 311 programs in its push step, each git command listed twice; 30 calls took 1.56 s through the starter and 1.16 s without it."
@@ -1364,7 +1369,7 @@ rules:
     dont: "Repair 'name X is not defined' from the message alone, one name at a time."
     cost: "2026-12-24: the import went into the test instead of the program, then the program lacked a second one: three red runs of one pull request for two missing lines."
     do: "Read the file named in the traceback, then run `python -m pyflakes FILE` on it once: it lists every missing name in a second."
-    proof: "open: no check"
+    proof: "tests/test_rule_scans.py"
   - id: hook.no-knock-on-a-closed-door
     dont: "Let a hook that runs at every command ask over the network whether a program is up, with a wait written down but never measured while that program is off."
     cost: "2026-12-24: every command of every session waited 0.41 s on the closed port of the agents' room. On Windows a closed port does not answer 'no', so the whole limit is spent each time."
@@ -1835,6 +1840,11 @@ rules:
     cost: "2026-12-25: batch 3344 closed pull request 3343 as merged without its newest commit b560cbaee (head read 22 s too early)."
     do: "batch.build merges each member at the head read at build time and records both heads; _land leaves a member whose head moved open with one comment; `ship batch status` lists LOST closed pull requests, and NOT CHECKED for what it could not read."
     proof: "tests/test_batch.py"
+  - id: loop.a-finished-repair-stops-no-other-repair
+    dont: "Know a kind of job by a word in its title when the titles are written somewhere else."
+    cost: "2026-12-24 and again 2026-12-28 to 30: the starter knew a repair by the word 'repair'; jobs titled 'Fix the red CI of PR N' were refused as already done, 16 times in three days, and the red requests stood until a person repaired them."
+    do: "A repair is the same work only when its whole title is the same, and the title names the pull request and its head. The test takes the titles from the real brief makers, so a new wording fails the test and not the queue."
+    proof: "tests/test_false_green_blocks.py"
   - id: loop.two-jobs-never-build-one-row
     dont: "Start a job whose brief text names a plan row that --plan leaves out, or fill a place with a row a running job names; or hold a sent-back pull request after a commit came since the verdict."
     cost: "2026-12-25 22:38: two jobs built the same three repairs of rows G19.160 and G19.156 (about 15 minutes, one job stopped); a change sent back once waited for ever."
@@ -2994,7 +3004,7 @@ rules:
   - id: ci.a-new-proof-row-is-run-before-the-merge
     dont: "Merge a new or changed proof row that only the whole proofs run on main will try, hours later."
     cost: "2026-12-28 22:55: the row added with pull request 4156 (the pack runs its scripts with the pass the step holds) merged green; the whole proofs run on main of 22:57 went red on it at 00:30 (158 of 160 clean), and six plan rows that wait for a green proofs run waited one more round."
-    do: "fieldkit ship push --auto starts the proofs workflow on the pushed branch for the proof lists the branch changed (proofpush.after_push) and says PROOFS started; read that run before the merge."
+    do: "fieldkit ship push --auto starts the proofs workflow on the pushed branch for the proof lists the branch changed and those that swap text in a function it edited (proofpush.after_push) and says PROOFS started; read that run before the merge."
     proof: "tests/proofpush_mutations.yaml"
   - id: loop.an-approval-opens-its-row-without-a-hand-edit
     dont: "Leave the fact that the owner answered in one file and the wait for that answer in another, joined only by a hand edit."
@@ -3046,6 +3056,11 @@ rules:
     cost: "2026-12-29: every job built one step and said partly; each step then waited 20 to 40 minutes for its merge; a six-step row took six rounds; job places used 23 to 47 percent with 57 rows open. The owner: parallel work was possible in 2000."
     do: "slotfill.ALL_STEPS in the job order: every open step in one job, one pull request; a step is left only for what no job can get, with its reason. Big independent steps become rows of their own so each gets a worker."
     proof: "tests/job_builds_every_step_mutations.yaml"
+  - id: loop.a-splitter-cuts-only-what-a-worker-can-build
+    dont: "Let a program that splits a job into smaller ones take every line marked open, without asking the filler which lines a worker could start and which jobs an open change already finishes."
+    cost: "2026-12-30 05:26: nineteen new jobs in one plan change: sixteen were counts over time no worker can build, three were steps whose finished change was waiting to merge; that change was left out of the next bundle for the conflict."
+    do: "stepcut.cut asks slotfill.open_steps for each step, and stepcut._wanted leaves out a row that waits for the release or a date, one an open pull request changes and one Zero works on."
+    proof: "tests/g19_565_steps_mutations.yaml"
   - id: tool.a-file-every-repair-appends-to-merges-entry-by-entry
     dont: "Leave a file that every repair adds an entry to (mistake records, rules, cookbook) to git's plain merge."
     cost: "2026-12-29: 16 times in one day a bundle left a pull request out for a real conflict in fieldkit/method/mistakes.yaml; each waited a further bundle of 15 to 40 minutes or a repair job, with finished work standing at the merge door."

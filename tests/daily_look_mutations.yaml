@@ -1,0 +1,38 @@
+# G19.132: the keeper's daily look at unread CI results, and the row texts of a round, come from lists it already read:
+#   fieldkit mutate --plan tests/daily_look_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19_271_rule_wired.py tests/test_g19_271_orphan_wake.py tests/test_slotfill.py
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'state_fn=lambda num: "OPEN" if num in open_now else "ENDED"))'
+  - 'state_fn=lambda num: "OPEN"))'
+  why: a finished pull request is not reported as unread every day
+  tests: [tests/test_g19_271_rule_wired.py::test_g19_271_the_daily_rule_writes_one_finding_per_orphan]
+- file: fieldkit/method/ci_wake.py
+  swap:
+  - 'if n.isdigit() and _still_open(int(n), state_fn)]'
+  - 'if n.isdigit()]'
+  why: an old wake line of a finished pull request is no finding
+  tests: [tests/test_g19_271_orphan_wake.py::test_g19_271_a_ci_result_with_no_live_waiter_becomes_a_keeper_finding]
+- file: fieldkit/method/ci_wake.py
+  swap:
+  - 'return (state_fn(num) if state_fn else None) in (None, "OPEN")'
+  - 'return (state_fn(num) if state_fn else None) == "OPEN"'
+  why: a pull request whose state is not known is said, never dropped
+  tests: [tests/test_g19_271_orphan_wake.py::test_g19_271_a_ci_result_with_no_live_waiter_becomes_a_keeper_finding]
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '        _ROUND.setdefault(("text", str(repo), str(Path(repo) / rel / f"{stem}.md")), text)'
+  - '        pass'
+  why: the text of a row read a moment ago is not asked again with one git start each
+  tests: [tests/test_slotfill.py::test_in_a_round_the_text_of_a_row_comes_from_the_one_read_of_all_rows]
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - 'lambda: None if _row_gone(repo, path) else _git_main_text(repo, path))'
+  - 'lambda: _git_main_text(repo, path))'
+  why: a row main no longer lists is not asked for with a git start that can only fail
+  tests: [tests/test_slotfill.py::test_in_a_round_the_text_of_a_row_comes_from_the_one_read_of_all_rows]
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - 'and p.suffix == ".md" and bool(ROW_ID.match(p.stem)))'
+  - ')'
+  why: a file that is no row is never called gone
+  tests: [tests/test_slotfill.py::test_in_a_round_the_text_of_a_row_comes_from_the_one_read_of_all_rows]
