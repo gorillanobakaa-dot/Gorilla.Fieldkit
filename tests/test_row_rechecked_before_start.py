@@ -535,3 +535,13 @@ def test_g19_548_a_row_whose_inbox_item_the_owner_approved_is_open_work(monkeypa
     assert no["state"] == "OWNER" and slotfill.startable([no]) == []
     parked = slotfill.row_of_text("F4", text.format(n=719).replace("OWNER:", "PARKED: owner said not now,"))
     assert parked["state"] == "PARKED", "only an OWNER row is opened by an approval"
+
+
+def test_g19_526_a_row_that_waits_for_a_day_is_never_named_as_the_next_start(env):
+    plain = env.plan_rows
+    env.plan_rows = lambda: [dict(r, waits="2099-12-31") for r in plain()]
+    st = run(env, {}, {})
+    assert env.started == [] and st["slots_next"].startswith("slot_fill cannot start a row"), st["slots_next"]
+    assert "2099-12-31" in st["slot_waits"]["F4"]
+    env.plan_rows = lambda: [dict(r, waits="2099-12-31") if r["row"] == "F4" else r for r in plain()]
+    assert run(env, {}, {})["slots_next"] == "slot_fill starts row F5 next", "the row behind it starts"

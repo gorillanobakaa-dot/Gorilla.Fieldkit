@@ -60,3 +60,9 @@
   - '    if False:'
   why: a status that never says why the repair waits
   tests: [tests/test_keeper_refill_rows.py::test_g19_456_status_says_why_the_repair_was_refused]
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        return 0 if slotfill.only_outside(st.get("idle_counts")) else rows'
+  - '        return rows'
+  why: G19.526 the alarm stood over 17 rows that all waited for a merge, a day or the release, and asked for a repair
+  tests: [tests/test_keeper_refill_rows.py::test_g19_526_no_alarm_when_every_open_row_waits_for_somebody_else]
