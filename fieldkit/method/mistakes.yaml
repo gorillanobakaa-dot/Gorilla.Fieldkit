@@ -96,7 +96,7 @@ entries:
       fail_fast: "run from a temporary HOME before sending"
       ci_test: "tests/test_p37_streamline_guard.py (test_unknown_command_never_reaches_the_owner)"
       mutation: "tests/inbox_unknown_command_mutations.yaml"
-      signature: "pending: a plan job builds it (G15.4 follow-up)"
+      signature: "fieldkit cmd check: unknown command in an inbox item -> fieldkit/autopilot/inbox.py command_unknown refuses it"
     every_project: [fieldkit]
     status: barrier-built
   - id: plan.row-trusted-not-checked
@@ -427,7 +427,7 @@ entries:
       fail_fast: "n/a"
       ci_test: "tests/test_hidden.py"
       mutation: "tests/sessions_idle_mutations.yaml"
-      signature: "pending: plan row"
+      signature: "fieldkit sessions hidden: an idle session still open -> stop_lines names the app's stop_session"
     every_project: [fieldkit]
     status: barrier-built
   - id: order.kept-in-brief-not-plan
