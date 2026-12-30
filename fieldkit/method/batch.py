@@ -1660,8 +1660,16 @@ def turned_green_since(have, take):
 
 
 def _prepared_holds(have, a, take):
-    """The prepared batch is kept: it stands on the tested batch `a` and no green pull request is new to it."""
-    return bool(have) and have.get("a_head") == a["headRefOid"] and not turned_green_since(have, take)
+    """The prepared batch is kept: it stands on the tested batch `a` and no green pull request is new to it. One in
+    tests already (it has its draft pull request) is kept for the changes of others too: they go into the next batch.
+    Only a member's own new head ends it. 2026-12-30 03:48 to 05:09: 6 of 10 drafts were closed for one more green
+    change, 35 minutes of tests thrown away, so the second batch never finished beside the first."""
+    if not have or have.get("a_head") != a["headRefOid"]:
+        return False
+    new = turned_green_since(have, take)
+    if have.get("pr"):
+        new = [x for x in new if x[0] in {m["pr"] for m in have["members"]}]
+    return not new
 
 
 def prepare_next(repo, gh, pol=None, base="main", max_n=None, only=None, builder=None, push=None, work=None):
