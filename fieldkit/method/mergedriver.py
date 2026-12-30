@@ -256,12 +256,54 @@ def _head_and_notes(text):
     return dict(ln.split(":", 1) for ln in head.splitlines()[1:]), notes
 
 
+_STEP = re.compile(r"^(\d+)\. (OPEN|DONE|CUT):", re.M)
+
+
+def _step_blocks(text):
+    """-> [(key, text)]: each numbered step with its indented lines is one block, the lines between are text blocks."""
+    out = []
+    for ln in text.split("\n"):
+        m = _STEP.match(ln)
+        if m:
+            out.append([m.group(1), ln])
+        elif out and out[-1][0] != "" and ln.startswith((" ", "\t")):
+            out[-1][1] += "\n" + ln
+        elif out and out[-1][0] == "":
+            out[-1][1] += "\n" + ln
+        else:
+            out.append(["", ln])
+    return out
+
+
+def _pick_step(b, o, t):
+    """One step both sides changed: the side that marks it DONE wins; two different DONE texts keep ours."""
+    try:
+        return pick(b, o, t)
+    except Conflict:
+        done = [x for x in (o, t) if re.match(r"\d+\. DONE:", x)]
+        if done:
+            return done[0]
+        raise
+
+
+def _join_steps(base, ours, theirs):
+    """Steps of one row file merged step by step; the same steps in the same order on all three sides, else Conflict."""
+    bb, ob, tb = map(_step_blocks, (base, ours, theirs))
+    keys = [k for k, _ in ob]
+    if [k for k, _ in bb] != keys or [k for k, _ in tb] != keys:
+        raise Conflict
+    return "\n".join(_pick_step(b[1], o, t) for b, (_, o), (_, t) in zip(bb, ob, tb))
+
+
 def _pick_notes(base, ours, theirs):
     """Both sides added at the end, or both wrote their verdict over the empty one: both texts stay, ours first."""
     stem = re.sub(r"Verdict: not judged yet\s*\Z", "", base)
     if base not in (ours, theirs) and ours != theirs and ours.startswith(stem) and theirs.startswith(stem):
         return ours.rstrip("\n") + "\n\n" + theirs[len(stem):].lstrip("\n")
-    return pick(base, ours, theirs)
+    try:
+        return pick(base, ours, theirs)
+    except Conflict:
+        return _join_steps(base, ours, theirs)
 
 
 def _join_partly(ours, theirs):

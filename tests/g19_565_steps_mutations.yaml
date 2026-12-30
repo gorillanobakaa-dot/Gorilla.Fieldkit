@@ -1,0 +1,14 @@
+# G19.565 steps 4 and 5: each mutation must make tests/test_g19_565_steps.py fail
+#   python -m fieldkit mutate --plan tests/g19_565_steps_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19_565_steps.py
+- file: fieldkit/lifecycle/stepcut.py
+  swap: ["MIN_OPEN = 3", "MIN_OPEN = 1"]
+  why: a row of two steps is cut up and its one job loses the whole row
+  tests: tests/test_g19_565_steps.py
+- file: fieldkit/method/mergedriver.py
+  swap: ["        return _join_steps(base, ours, theirs)", "        raise"]
+  why: two changes to different steps of one row file conflict and the train leaves one out
+  tests: tests/test_g19_565_steps.py
+- file: fieldkit/method/mergedriver.py
+  swap: ["        if done:\n            return done[0]", "        if False:\n            return done[0]"]
+  why: a step marked DONE on main is overwritten by an older OPEN text
+  tests: tests/test_g19_565_steps.py
