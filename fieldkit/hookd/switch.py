@@ -1,9 +1,12 @@
-"""python -m fieldkit.hookd.switch on|off|status|rust|proof [--settings FILE] [--binary PATH]: point Claude Code's
+"""python -m fieldkit.hookd.switch on|off|status|rust|proof|noshell|shell [--settings FILE] [--binary PATH]: point Claude Code's
 hooks (client.HOOKS) at the thin client, or back to `-m`. Only those commands change; the file before the
 change is kept beside it.
   rust   the same hooks through the Rust client (rust/gorilla-hook), only after the proof passes: every call of the
          corpus gives the same verdict through the Python hook and the Rust client (the Python client stays its fallback)
-  proof  run that proof alone (fieldkit/hookd/rustproof.py); exit 3 on any difference"""
+  proof  run that proof alone (fieldkit/hookd/rustproof.py); exit 3 on any difference
+  noshell  every Fieldkit hook is stored as a program and its argument list, so Claude Code starts it itself and no
+         shell is started for it (two programs fewer per hook call; hookline.py). Only on a Claude Code version it was
+         proven on; `shell` puts the command lines back"""
 import json
 import os
 import re
@@ -12,6 +15,7 @@ import sys
 from pathlib import Path
 
 from .. import proc as fkproc
+from . import hookline
 from .client import HOOKS, argv_of
 
 CLIENT = Path(__file__).resolve().with_name("client.py")
@@ -58,7 +62,7 @@ def chosen_rust(data):
     """-> the Rust client the settings already name and that is there, or None. Never one the settings did not name."""
     for groups in (data.get("hooks") or {}).values():
         for h in (h for g in groups for h in g.get("hooks", [])):
-            m = re.match(r'"([^"]*gorilla-hook(?:\.exe)?)"\s', h.get("command") or "")
+            m = re.match(r'"([^"]*gorilla-hook(?:\.exe)?)"\s', hookline.line(h))
             if m and Path(m[1]).is_file():
                 return Path(m[1])
     return None
@@ -70,13 +74,14 @@ def convert_data(data, on=True, client=CLIENT, rust=None, keep_working=False):
     changed = 0
     for groups in (data.get("hooks") or {}).values():
         for h in (h for g in groups for h in g.get("hooks", [])):
-            command = h.get("command") or ""
+            command = hookline.line(h)
             if keep_working and "client.py" in command and not broken(command):
                 continue                      # an update never moves a hook that works
             old_rust = not full and not any(f" {m} --hook" in command for m in OLD_RUST)
             new = convert(command, on, client, None if old_rust else rust)
             if new != command:
-                h["command"], changed = new, changed + 1
+                hookline.put(h, new)
+                changed += 1
     return changed
 
 def apply(settings, on, client=CLIENT, rust=None, keep_working=False):
@@ -89,6 +94,25 @@ def apply(settings, on, client=CLIENT, rust=None, keep_working=False):
         settings.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     return changed
 
+def noshell(settings, on, version=None):
+    """`noshell` / `shell`: store the Fieldkit hooks as program + argument list, or as command lines again. The file before
+    the change is kept beside it. Refused on a Claude Code version the exec form was not proven on: there a hook with an
+    argument list might not run, and a guard that does not run guards nothing."""
+    version = version or (hookline.claude_version() if on else None)
+    if on and not hookline.proven(version):
+        print(f"nothing changed: Claude Code {'.'.join(map(str, version)) if version else '(version not read)'} is not a "
+              f"version this was proven on ({'.'.join(map(str, hookline.PROVEN))} or newer)")
+        return 3
+    text = settings.read_text(encoding="utf-8")
+    data = json.loads(text)
+    changed = hookline.shellless(data) if on else hookline.shelled(data)
+    if changed:
+        settings.with_name(settings.name + ".before-noshell").write_text(text, encoding="utf-8")
+        settings.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    print(f"{changed} hook(s) changed in {settings}")
+    print("NEXT: undo with: python -m fieldkit.hookd.switch shell" if on else "NEXT: nothing to do")
+    return 0
+
 def permanent(client=CLIENT):
     """A hook must not point into a job's worktree: it is recycled, and then every hook fails. (.git is a file there.)
     The installed copy (INSTALLED) is a worktree too and stays: it is what the hooks and the command run."""
@@ -99,7 +123,7 @@ def chosen_client(data):
     """-> the client.py the settings already name (this machine's chosen copy), or this one."""
     for groups in (data.get("hooks") or {}).values():
         for h in (h for g in groups for h in g.get("hooks", [])):
-            m = re.search(r'(?:--client|-S)\s+"([^"]*client\.py)"', h.get("command") or "")
+            m = re.search(r'(?:--client|-S)\s+"([^"]*client\.py)"', hookline.line(h))
             if m and Path(m[1]).is_file():
                 return Path(m[1])
     return CLIENT
@@ -237,7 +261,7 @@ def main(argv=None):
         i = argv.index("--binary")
         binary = Path(argv[i + 1])
         del argv[i:i + 2]
-    if argv not in (["on"], ["off"], ["status"], ["rust"], ["proof"]):
+    if argv not in (["on"], ["off"], ["status"], ["rust"], ["proof"], ["noshell"], ["shell"]):
         print(__doc__)
         return 2
     if argv == ["status"]:
@@ -247,6 +271,8 @@ def main(argv=None):
         print(cpu_line())
         print(lives_line())
         return lives_exit()
+    if argv in (["noshell"], ["shell"]):
+        return noshell(settings, argv == ["noshell"])
     if argv in (["rust"], ["proof"]):
         from . import rustproof
         binary = binary or rustproof.binary_path()

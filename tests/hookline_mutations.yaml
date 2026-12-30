@@ -1,0 +1,31 @@
+# Proof that tests/test_hookline.py can fail (2026-12-30: a hook stored as a string starts two shells per call).
+- file: fieldkit/hookd/hookline.py
+  swap:
+  - '            if words and Path(words[0]).is_file():'
+  - '            if words:'
+  why: a hook whose program is not there is moved to the exec form, where nothing reports that it never runs
+  tests: tests/test_hookline.py
+- file: fieldkit/hookd/hookline.py
+  swap:
+  - '    if not command or SHELL_ONLY.search(command) or command.count(''"'') % 2:'
+  - '    if not command or command.count(''"'') % 2:'
+  why: a line with a pipe or a redirect is split into words and handed to the program as arguments
+  tests: tests/test_hookline.py
+- file: fieldkit/hookd/hookline.py
+  swap:
+  - '    return bool(version) and tuple(version) >= PROVEN'
+  - '    return True'
+  why: the hooks are switched on a Claude Code that may not run a hook with an argument list, so a guard stops guarding
+  tests: tests/test_hookline.py
+- file: fieldkit/hookd/hookline.py
+  swap:
+  - '            if h.get("type") != "command" or isinstance(h.get("args"), list) or not ours(h):'
+  - '            if h.get("type") != "command" or isinstance(h.get("args"), list):'
+  why: somebody else's hook is rewritten by Fieldkit
+  tests: tests/test_hookline.py
+- file: fieldkit/hookd/switch.py
+  swap:
+  - '                hookline.put(h, new)'
+  - '                h["command"] = new'
+  why: the switch writes a whole command line into a hook that has an argument list, and that hook no longer starts
+  tests: tests/test_hookline.py
