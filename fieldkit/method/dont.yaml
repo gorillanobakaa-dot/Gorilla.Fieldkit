@@ -202,8 +202,8 @@ rules:
     proof: "tests/proc_gh_zone_mutations.yaml"
   - id: loop.a-history-is-read-in-portions
     dont: "Read a whole log or every version of a file into memory at once; a caller that wants one fact never loads the history."
-    cost: "2026-12-24: one look for the newest seat change took 790 MB (a log of 161 MB), and the plan count took 300 MB inside the keeper, in 19 of 29 rounds. A laptop with 4 GB stands still."
-    do: "Read line by line or in portions and let each go; remember the place reached and read only what is new. Measure the peak, not only the time: the budget of a loop is 80 MB."
+    cost: "2026-12-24: one look for the newest seat change took 790 MB (a log of 161 MB), and the plan count took 300 MB inside the keeper, in 19 of 29 rounds. A laptop with 4 GB stands still. 2026-12-30: the hourly line was repaired and the status report was not: it read the whole history for the same numbers, and a keeper round held 177 MB."
+    do: "Read line by line or in portions and let each go; remember the place reached and read only what is new. Measure the peak, not only the time: the budget of a loop is 80 MB. After the repair, search every other caller of the same reader."
     proof: tests/test_plan_progress.py
   - id: loop.no-paper-nobody-reads
     dont: "Let a loop write a draft, report or note at every event while the last one lies unread."

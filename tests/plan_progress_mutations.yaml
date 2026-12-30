@@ -39,3 +39,9 @@
 - file: fieldkit/plan_progress.py
   swap: ['if c[0] <= since and i > start], default=start)', 'if c[0] <= since and i > start][:1], default=start)']
   why: the line compares with a moment that is not the start of the last 24 hours
+- file: fieldkit/plan_progress.py
+  swap: ['None if every else now - DAY if start is None else start)', 'None)']
+  why: one line of a status report reads every old version of the plan, 79 MB inside the keeper
+- file: fieldkit/sitrep/gather.py
+  swap: ['plan_progress.report(root, every=None)', 'plan_progress.report(root)']
+  why: the status report asks for a table it never shows
