@@ -455,8 +455,8 @@ def _cmd_learned(a):
 
 
 def _cmd_wire(a):
-    from . import lessonwire, mistakes
-    entries = mistakes.load().get("entries") or []
+    from . import lessonwire
+    entries = lessonwire.all_entries()
     tab = lessonwire.table(entries, ROOT)
     if a.json:
         print(json.dumps({"table": tab, "offers": lessonwire.offers(entries, ROOT)}))
