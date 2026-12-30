@@ -335,9 +335,9 @@ def level_with_remote(tree):
 
 def remote_main(tree, cd):
     """-> the commit GitHub's main is on, "" when it did not say. Asked once per keeper round for all folders of one
-    repository (`cd` is its shared .git)."""
+    GitHub address (two clones of it asked twice until 2026-12-30), or of one shared .git (`cd`) when no address is read."""
     from fieldkit.lifecycle import slotfill
-    key = ("remote_main", os.path.normcase(str(cd)))
+    key = ("remote_main", (origin_of(tree) or os.path.normcase(str(cd))).lower())
     remote = slotfill.round_kept(key)
     if not remote:
         code, out, _ = _git(tree, *STALL, "ls-remote", "origin", f"refs/heads/{BRANCH}")
