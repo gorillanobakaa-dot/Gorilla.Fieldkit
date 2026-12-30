@@ -1,0 +1,26 @@
+# An update writes only what changed, all or nothing: each fault must make tests/test_wheelfiles.py fail
+#   fieldkit mutate --plan tests/wheelfiles_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_wheelfiles.py
+- file: fieldkit/core/wheelfiles.py
+  swap: ['return {*since, *have["loose"], *loose(src, run)}', 'return {*since, *loose(src, run)}']
+  why: a live repair that was taken back stays in the copy for ever
+- file: fieldkit/core/wheelfiles.py
+  swap: ['return {*since, *have["loose"], *loose(src, run)}', 'return {*since, *have["loose"]}']
+  why: a new file that no commit has yet never reaches the copy
+- file: fieldkit/core/wheelfiles.py
+  swap: ['            _undo(rows)', '            pass']
+  why: a copy that does not start stays in place and every command fails
+- file: fieldkit/core/wheelfiles.py
+  swap: ['        if not _starts(src, run):', '        if False:']
+  why: files that cannot start are put into the copy in use before anyone tries them
+- file: fieldkit/core/wheelfiles.py
+  swap: ['    if _git(src, "diff", "--name-only", "-z", have["commit"], "--", *PACKAGING, run=run):', '    if False:']
+  why: a new version or a new command never reaches the installed package
+- file: fieldkit/core/wheelfiles.py
+  swap: ['        record.pop(rel, None)', '        pass']
+  why: the record names files that are gone
+- file: fieldkit/core/wheelfiles.py
+  swap: ['    if r.returncode:', '    if False:']
+  why: a git that gave no answer reads as nothing changed
+- file: fieldkit/core/editable.py
+  swap: ['wheelfiles.update(src, have) if have else', 'wheelfiles.update(src, have) if False else']
+  why: every update builds the whole package again, 90 processor-seconds

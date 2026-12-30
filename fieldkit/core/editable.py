@@ -27,7 +27,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from fieldkit import proc as fkproc
-from fieldkit.core import nowindow, wheelswap
+from fieldkit.core import nowindow, wheelfiles, wheelswap
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -322,11 +322,15 @@ def _pip_reason(stderr):
     return ((errs or lines or [""])[-1])[:200]
 
 
-def _put(argv, src, run, scripts):
-    """Change places in one step, else let pip replace the copy in place. -> an object with returncode and stderr."""
+def _put(argv, src, run, scripts, have=None):
+    """Write the changed files alone (`have`: the stamp of the copy in use; None asks for a whole build), else change
+    places in one step, else let pip replace the copy in place. -> an object with returncode and stderr."""
     if run is not fkproc.run:                          # a test's run: no real copy to change places with
         return _pip_in_place(argv, run, _park_launchers(scripts) if scripts is not None else [])
-    why = wheelswap.install(src)
+    why = wheelfiles.update(src, have) if have else "a whole build was asked for"
+    if why:
+        print(f"fk wheel: the whole copy is built again ({why})")
+        why = wheelswap.install(src)
     if not why:
         return SimpleNamespace(returncode=0, stderr="")
     print(f"fk wheel: the new copy was not built beside the old one ({why}); pip replaces it in place")
@@ -372,7 +376,8 @@ def _same_inputs(src, have, run):
 def _runs_already(src, stamp, run):
     """The copy in use was built from what `src` holds now, by this Python, and it starts."""
     have = read_stamp(stamp)
-    if (have.get("source"), have.get("python")) != (str(src), sys.executable) or not have.get("commit"):
+    if have.get("source") != str(src) or not wheelfiles.same_python(have.get("python"), sys.executable) \
+            or not have.get("commit"):
         return False
     if have["commit"] != _commit(src, "HEAD", run) and not _same_inputs(src, have, run):
         return False
@@ -413,7 +418,7 @@ def wheel(src=None, run=fkproc.run, stamp=None, scripts=None, force=False):
             if read_stamp(stamp).get("commit") != _commit(src, "HEAD", run):
                 _write_stamp(src, stamp, run)          # the same files under a newer commit: only the note moves
             return 0
-        r = _put(argv, src, run, scripts)
+        r = _put(argv, src, run, scripts, None if force else read_stamp(stamp))
     if r.returncode:
         last = _pip_reason(r.stderr)
         print(f"fk wheel: install FAILED ({last or 'pip gave no reason'}); fk may be unusable until it is installed. "
@@ -425,6 +430,8 @@ def wheel(src=None, run=fkproc.run, stamp=None, scripts=None, force=False):
 def _write_stamp(src, stamp, run):
     """-> what was written: folder, commit, Python, and whether the folder was clean (else the next update rebuilds)."""
     data = {"source": str(src), "commit": _commit(src, "HEAD", run), "python": sys.executable, "clean": _untouched(src, run)}
+    with contextlib.suppress(OSError, ValueError):     # no answer, no key: the next update then builds the whole copy
+        data["loose"] = wheelfiles.loose(src, run)
     try:
         Path(stamp or stamp_path()).write_text(json.dumps(data, indent=1), encoding="utf-8")
     except OSError as e:

@@ -119,6 +119,11 @@ rules:
     cost: "2026-12-30, owner's laptop: each automatic plan change wrote 6,619 files, changed one line and deleted them all: 4.0 processor-seconds and 13.4 s, ten times in two hours, and worse on an old spinning disk. Each of its three built-in checks read the 630 KB card list of main three times: 0.39 processor-seconds and 41 MB for a change that never touched it."
     do: "Take a folder with spares.Shelf(repo).take(path) and return it with .back(path): 1.1 processor-seconds and 2.6 s. In a check ask integration.core.Repo.untouched(ref, file) first: 0.02 processor-seconds and 20 MB."
     proof: tests/test_spares.py
+  - id: loop.an-update-writes-only-what-changed
+    dont: "Build and compile a whole package again because a few of its files changed."
+    cost: "2026-12-30, owner's laptop: after each merge pip built, wrote and compiled all 2,289 files of the installed copy: about 90 of the 127 processor-seconds of such a keeper round, 5 to 29 times a day, and minutes each time on an old disk."
+    do: "Ask git which files changed, write those beside the copy and rename them into place, all or none, with the start test before and after (core/wheelfiles.py: 12 changed files in 0.7 s). A changed packaging file still gets the whole build."
+    proof: tests/test_wheelfiles.py
   - id: loop.a-daemon-is-no-cost-of-the-loop-that-started-it
     dont: "Bill a loop for a daemon it starts (the merge queue run, a watcher), or set a Windows job flag without reading the answer."
     cost: "2026-12-25: two keeper rounds that started jobs and a merge queue run recorded 562 and 654 CPU-seconds, over 550 of them the started programs', and each rested the full hour: 'timer ACTIVE but silent' for 62 minutes while changes waited. The flag that lets a daemon leave the count was asked in the wrong class (error 87) and the answer was never read."
