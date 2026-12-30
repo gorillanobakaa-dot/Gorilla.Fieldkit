@@ -94,7 +94,7 @@ def counted(table):
     return got, mine
 
 
-WAITS = (("zero listen", "zero listen"), ("ci-wait", "ci-wait"), ("task watch", "task watch"), ("hook server", "hookd"))
+WAITS = (("zero listen", "zero listen"), ("zero listen", "zero.listen"), ("ci-wait", "ci-wait"), ("task watch", "task watch"), ("hook server", "hookd"))
 
 
 def idle_waits(mine) -> list:

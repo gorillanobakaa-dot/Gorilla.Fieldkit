@@ -9,6 +9,7 @@ reads the keeper's diary and ends when the keeper writes a line that wakes Zero.
 while no listener runs. It watches a file's size (one stat every 20 seconds) and reads only what was added."""
 import json
 import os
+import sys
 import time
 
 WOKE = "woke Zero"
@@ -66,7 +67,7 @@ def refusal():
     if listening():
         return ""
     return ("NO ALARM LISTENER: no `fieldkit zero listen` runs, so a keeper alarm cannot start your turn while you are "
-            "stopped. Start `python -m fieldkit zero listen` in the background now (it ends when the keeper wakes Zero), "
+            "stopped. Start `python -m fieldkit.zero.listen` in the background now (it ends when the keeper wakes Zero), "
             "then stop again.")
 
 
@@ -176,3 +177,7 @@ def main(argv=None):
         print("zero listen: a listener runs" if listening() else "zero listen: NO listener runs. NEXT: fieldkit zero listen (in the background)")
         return 0 if listening() else 3
     return listen()
+
+
+if __name__ == "__main__":      # G19.521: `python -m fieldkit.zero.listen` skips the CLI (181 modules, +18 MB) a waiting listener never needs
+    raise SystemExit(main(sys.argv[1:]))

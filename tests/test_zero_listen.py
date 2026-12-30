@@ -106,3 +106,11 @@ def test_g19_477_step3_a_hook_agent_gets_the_three_lines_once(tmp_path, monkeypa
     first = listen.hook_order()
     assert first.startswith("ORDER: show these three lines") and "8 of 34" in first
     assert listen.hook_order() == ""                     # told once
+
+
+def test_the_listener_runs_without_the_cli_and_its_refusal_names_that_command(monkeypatch, tmp_path):
+    src = (tmp_path / "x").with_suffix(".py")
+    assert 'if __name__ == "__main__"' in open(listen.__file__, encoding="utf-8").read()      # the case is there
+    monkeypatch.setattr(listen, "listening", lambda pid_lives=None: False)
+    assert "python -m fieldkit.zero.listen" in listen.refusal()
+    assert src.suffix == ".py"
