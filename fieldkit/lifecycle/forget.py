@@ -8,6 +8,8 @@ job is in no list, or its commit is the head of no open pull request.
 import re
 import time
 
+from ..core import stamp
+
 _JOB = re.compile(r"T-\d{8}-\d{6}-[0-9a-f]+")
 _HEAD = re.compile(r":([0-9a-f]{40})$")
 DAY = 86400
@@ -22,7 +24,7 @@ def _older(value, days, now):
         value = value.get("at")
     if isinstance(value, str):
         try:
-            value = time.mktime(time.strptime(value[:19], "%Y-%m-%d %H:%M:%S"))
+            value = stamp.seconds(value[:19])
         except ValueError:
             return False
     return isinstance(value, (int, float)) and now - value > days * DAY

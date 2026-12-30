@@ -5,6 +5,8 @@ real: hook:NAME / gate:NAME is in fieldkit/cookbook/enforcement.yaml AND its fil
 loop:NAME is an enabled rule of fieldkit/lifecycle/keeper.yaml; ci:TEST is a file under tests/. gap:ROW is allowed (a
 plan row builds it) but listed, so the gap count is always visible. Exit 3 on any step that names nothing or names
 something that does not exist; a test runs this in CI, so a new procedure without enforcement cannot merge."""
+import hashlib
+import json
 import re
 from pathlib import Path
 
@@ -145,6 +147,21 @@ def audit(root=ROOT, books=None, reg=None, rules=None):
                     if why:
                         problems.append(f"{where}: {why}")
     return {"problems": problems, "gaps": gaps, "steps": n}
+
+
+def _read_by_audit(root):
+    """-> every file `audit` reads or looks for, so its answer is kept until one of them changes."""
+    here = Path(__file__).parent
+    named = re.findall(r"file: *['\"]?([\w./-]+)", here.joinpath("enforcement.yaml").read_text(encoding="utf-8"))
+    return [*sorted(here.glob("*.py")), *sorted(here.glob("*.yaml")), root / "fieldkit" / "lifecycle" / "keeper.yaml",
+            root / "tests", root / "projects", *sorted((root / "projects").glob("*/cookbook.yaml")), *(root / n for n in named)]
+
+
+def kept(rules, root=ROOT):
+    """`audit` for the keeper, which asks every five minutes: worked out again when a file it reads changed, or a rule."""
+    from ..lifecycle import filekept
+    mark = hashlib.sha256(json.dumps(rules, sort_keys=True, default=str).encode()).hexdigest()[:16]
+    return filekept.ask(f"cookbook-audit:{mark}", _read_by_audit(Path(root)), lambda: audit(root, rules=rules))
 
 
 def gate(root=ROOT):

@@ -34,6 +34,7 @@ import re
 import time
 from pathlib import Path
 
+from ..core import stamp
 from . import tasks
 
 STALLED_MIN = 10
@@ -48,7 +49,7 @@ CLOSED = re.compile(r"\bclosed\b", re.I)
 @functools.lru_cache(maxsize=20000)          # a ledger of thousands asks for the same stamps over and over
 def _t(s):
     try:
-        return time.mktime(time.strptime(s, "%Y-%m-%d %H:%M:%S"))
+        return stamp.seconds(s)
     except (TypeError, ValueError):
         return 0.0
 

@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 from .. import proc
-from ..core import installed
+from ..core import installed, stamp
 from . import tasks
 
 SINCE = "2026-12-19 10:00"
@@ -26,7 +26,7 @@ _FAIL = re.compile(r"^\s*(fail|failed|red|refused)", re.I)
 @functools.lru_cache(maxsize=20000)          # a ledger of thousands asks for the same stamps over and over
 def _t(s):
     try:
-        return time.mktime(time.strptime(str(s)[:19], "%Y-%m-%d %H:%M:%S" if len(str(s)) > 16 else "%Y-%m-%d %H:%M"))
+        return stamp.seconds(str(s)[:19]) if len(str(s)) > 16 else time.mktime(time.strptime(str(s), "%Y-%m-%d %H:%M"))
     except (ValueError, TypeError):
         return 0.0
 
