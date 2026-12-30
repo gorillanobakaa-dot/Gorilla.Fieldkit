@@ -92,7 +92,7 @@
   why: "main's head is asked once per request"
 - file: fieldkit/core/sync.py
   swap:
-  - "slotfill._once((\"origin\", str(repo)), lambda: _git(repo, \"remote\", \"get-url\", \"origin\"))"
+  - "slotfill.origin_url(repo, lambda: _git(repo, \"remote\", \"get-url\", \"origin\"))"
   - "_git(repo, \"remote\", \"get-url\", \"origin\")"
   why: "the repository name is asked by every part"
 - file: fieldkit/hog/registry.py

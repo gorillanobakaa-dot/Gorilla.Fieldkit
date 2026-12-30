@@ -193,10 +193,46 @@ def windows_timers(run=fkproc.run):
     return sorted(n for n in names if n.lower().startswith("fieldkit"))
 
 
-def move_timers(old, new, platform=None, run=fkproc.run, home=None, scratch=None):
+_ONE_TASK = re.compile(r"<!--\s*\\(.+?)\s*-->\s*(<Task\b.*?</Task>)", re.S)
+
+
+def timer_texts(run=fkproc.run):
+    """{name: its task text} of every timer of ours, from ONE `schtasks /Query /XML ONE`; {} when it cannot be read.
+    G19.132, measured 2026-12-29 on the owner's laptop: this call took 0.8 s and 0.2 CPU-seconds, the list of names 3 s
+    and 0.65, the full table (`/V` for every task of the computer) 10 s and 3.7. So the text comes from here and `/V`
+    is asked for our own timers only."""
+    if run is fkproc.run and sys.platform != "win32":          # Linux and macOS have no schtasks
+        return {}
+    try:
+        out = run(["schtasks", "/Query", "/XML", "ONE"], capture_output=True, text=True, errors="replace").stdout or ""
+    except OSError:
+        return {}
+    return {n: xml for n, xml in _ONE_TASK.findall(out) if n.lower().startswith("fieldkit")}
+
+
+def _text_of(name, run, texts=None):
+    """The task text of one timer: from the one listing, else asked alone (a Windows reader: its callers ask
+    `platform == "win32"` first, and a test hands in its own runner)."""
+    if texts and name in texts:
+        return texts[name]
+    if run is fkproc.run and sys.platform != "win32":
+        return ""
+    try:
+        return run(["schtasks", "/Query", "/TN", name, "/XML"], capture_output=True, text=True, errors="replace").stdout or ""
+    except OSError:
+        return ""
+
+
+def _standing(here, texts, run):
+    """-> the names of the timers to look at: those whose listed text matches `here`; with no listing, all of ours."""
+    return [t for t in sorted(texts) if here.search(texts[t])] if texts else windows_timers(run)
+
+
+def move_timers(old, new, platform=None, run=fkproc.run, home=None, scratch=None, texts=None):
     """Every timer of ours that stands in the working folder `old` is moved to the updated copy `new` -> [names].
     Each tool writes its own timer (thermal, link, capture, scorecard), and all of them ran the older code
-    (2026-12-22). Only the folder changes: when it runs, as whom and what it starts stay as they were."""
+    (2026-12-22). Only the folder changes: when it runs, as whom and what it starts stay as they were.
+    `texts`: what `timer_texts` just read (Windows), so a timer that stands right starts no program."""
     platform = platform or sys.platform
     if not new or Path(old) == Path(new):
         return []
@@ -204,10 +240,10 @@ def move_timers(old, new, platform=None, run=fkproc.run, home=None, scratch=None
     done = []
     if platform == "win32":
         keep = Path(scratch)
-        for n in windows_timers(run):
-            xml = run(["schtasks", "/Query", "/TN", n, "/XML"], capture_output=True, text=True, errors="replace").stdout or ""
-            # found in the text itself: a place counted in the lowered text is wrong when lowering changes a length
-            here = re.compile(re.escape(f"<WorkingDirectory>{was}</WorkingDirectory>"), re.IGNORECASE)
+        # found in the text itself: a place counted in the lowered text is wrong when lowering changes a length
+        here = re.compile(re.escape(f"<WorkingDirectory>{was}</WorkingDirectory>"), re.IGNORECASE)
+        for n in _standing(here, texts, run):
+            xml = _text_of(n, run)                   # what is written back is this timer's own text, asked alone
             if not here.search(xml):
                 continue
             keep.mkdir(parents=True, exist_ok=True)
@@ -237,11 +273,18 @@ def move_timers(old, new, platform=None, run=fkproc.run, home=None, scratch=None
 BUSY = (0x800710E0, 0x800710E0 - 2**32)
 
 
-def failing(platform=None, run=fkproc.run):
+def _windows_results(lines, texts, run):
+    """-> [(name, last result)] of our timers. The last result stands only in the `/V` table: one short question per
+    timer of ours costs a quarter of the processor time of the one table of every task on the computer (G19.132)."""
+    return [(n, r[6]) for n in (sorted(texts) if texts else windows_timers(run))
+            for r in csv.reader(lines("schtasks", "/Query", "/TN", n, "/FO", "CSV", "/V", "/NH")) if len(r) > 6]
+
+
+def failing(platform=None, run=fkproc.run, texts=None):
     """The Fieldkit timers whose last start failed -> [(name, code)]. 2026-12-18 to 22 every Windows timer ended with
     code 1 in its first second and nobody was told. Running, not started yet and findings (3) are not failures,
     nor is a timer somebody switched off: it keeps the code of its last run for months.
-    Columns are read by position: Windows translates their names."""
+    Columns are read by position: Windows translates their names. `texts`: as in `move_timers`."""
     platform = platform or sys.platform
 
     def lines(*args):
@@ -250,9 +293,7 @@ def failing(platform=None, run=fkproc.run):
         except OSError:
             return []
     if platform == "win32":
-        # G19.132: ONE `schtasks /Query /V` for every task (names and last results), not one start per timer (22 a round).
-        rows = [(r[1].strip("\\"), r[6]) for r in csv.reader(lines("schtasks", "/Query", "/FO", "CSV", "/V", "/NH"))
-                if len(r) > 6 and r[1].strip("\\").lower().startswith("fieldkit")]
+        rows = _windows_results(lines, texts, run)
     elif platform == "darwin":
         rows = [(r[2], r[1]) for r in map(str.split, lines("launchctl", "list")) if len(r) == 3 and r[2].startswith("com.fieldkit.")]
     else:
@@ -262,7 +303,7 @@ def failing(platform=None, run=fkproc.run):
            and int(c) not in BUSY}
     if platform == "win32":
         off = re.compile(r"<Settings>(?:(?!</Settings>).)*<Enabled>false</Enabled>", re.S)
-        bad = {(n, c) for n, c in bad if not off.search("\n".join(lines("schtasks", "/Query", "/TN", n, "/XML")))}
+        bad = {(n, c) for n, c in bad if not off.search(_text_of(n, run, texts))}
     return sorted(bad)
 
 
