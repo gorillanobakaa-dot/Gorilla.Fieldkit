@@ -1129,11 +1129,12 @@ _ORIGIN = threading.Lock()                # job_truth asks for several jobs at o
 
 def origin_url(repo, ask):
     """-> the address of `repo`'s origin, `ask()`ed once per REPOSITORY per round: every work folder of one clone has the
-    same one (G19.132: `git remote get-url` ran 7 to 18 times a round, once per job folder). No round, no kept answer."""
+    same one (G19.132: `git remote get-url` ran 7 to 18 times a round, once per job folder). No round, no kept answer.
+    Git's own settings file is read first, no program."""
     from ..core import installed
     key = ("origin", str(installed.common_of(repo) or repo))
     with _ORIGIN:
-        return round_kept(key) or round_keep(key, ask())
+        return round_kept(key) or round_keep(key, installed.origin_of(repo) or ask())
 
 
 def round_forget(name):
@@ -1192,9 +1193,10 @@ def _git_main_text(repo, path):
     A local checkout may be dirty or behind; GitHub is the truth."""
     import subprocess
     from fieldkit import proc as fkproc
+    from fieldkit.core import installed
     p = Path(path).resolve()
     try:
-        top = _once(("toplevel", str(repo)), lambda: fkproc.run(      # G19.462: one rev-parse a round, not one per file
+        top = repo if installed.common_of(repo) else _once(("toplevel", str(repo)), lambda: fkproc.run(      # G19.462
             ["git", "-C", str(repo), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
             timeout=60, stdin=subprocess.DEVNULL).stdout.strip())   # waiter: proc.run counts only time without progress
         rel = p.relative_to(Path(top).resolve()).as_posix()

@@ -1,0 +1,32 @@
+# A round reads git's own files before it starts git: every guard must be CAUGHT.
+#   fieldkit mutate --plan tests/git_files_first_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_git_files_first.py tests/test_keeper_quiet_round.py
+- file: fieldkit/core/installed.py
+  swap: ['    if re.search(r"(?im)^\s*\[include|insteadof", text):', '    if False:']
+  why: settings that point to another address are read as if they did not
+- file: fieldkit/core/installed.py
+  swap: ['if len(urls) == 1 and "github.com" in urls[0]', 'if len(urls) == 1 and urls[0]']
+  why: a short name of a host is taken for a GitHub address
+- file: fieldkit/core/installed.py
+  swap: ['    return bool(here) and here == commit_of(tree, ref)', '    return bool(here)']
+  why: a checkout that is behind reads as level and never updates
+- file: fieldkit/core/sync.py
+  swap: ['    if level_at(repo, f"refs/remotes/{up}"):', '    if False:']
+  why: a level checkout starts git to count nothing
+- file: fieldkit/core/sync.py
+  swap: ['("", "") if row["branch"] == "HEAD" else _upstream_read(repo)', '_upstream_read(repo)']
+  why: git is asked for the upstream of a checkout that has none
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['installed.origin_of(repo) or ask()', 'ask()']
+  why: git is started for the address of the repository
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['top = repo if installed.common_of(repo) else _once(', 'top = _once(']
+  why: git is started for the top folder of a folder that is the top
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['        known = installed.commit_of(self.repo, "refs/remotes/origin/main")', '        known = ""']
+  why: git is started to read where main stands
+- file: fieldkit/roadmap/core.py
+  swap: ['installed.commit_of(repo, "refs/remotes/origin/main") if what == "origin/main" else None', 'None']
+  why: the roadmap starts git to read where main stands
+- file: fieldkit/method/mainred.py
+  swap: ['cancel_rest(p.gh(), runs=r.get("newest_runs"), now=ctx["now"])', 'cancel_rest(p.gh(), now=ctx["now"])']
+  why: the list of runs is asked for twice
