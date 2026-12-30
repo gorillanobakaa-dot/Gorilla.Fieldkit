@@ -87,9 +87,27 @@ def ledger_files():
     return ([d / LEGACY] if (d / LEGACY).is_file() else []) + sorted(d.glob("tasks-??????.jsonl"))
 
 
+CARRY_DAYS = 2          # a job that ended this short a time before a new month comes along: its change can still wait for the merge
+
+
+def _carried(jobs):
+    """-> the jobs a new month's file starts with: each one that did not end, each one that ended in the last days, and
+    the newest verdict of a pull request while it sends the work back. 2026-12-30: with only the running ones a job that
+    ended an hour before the month did was unknown an hour later, its row was free to start again for money, and a pull
+    request that had been sent back was free to merge."""
+    since = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - CARRY_DAYS * 86400))
+    judged = {}
+    for t in jobs.values():
+        if t.get("pr") and stands_sent_back(t) is not None:
+            judged[t["pr"]] = max(judged.get(t["pr"], t), t, key=lambda x: (str(x.get("reported") or ""), bool(stands_sent_back(x))))
+    held = {t["id"] for t in judged.values() if stands_sent_back(t)}
+    return [t for t in jobs.values() if t.get("status") not in _ENDED or t["id"] in held
+            or str(t.get("reported") or t.get("at") or "") >= since]
+
+
 def _carry_over(path):
-    """A new month's file starts with the jobs that did not end yet, each as one merged line, so a running job is found
-    in the current file; the old files stay as they are."""
+    """A new month's file starts with what still counts (`_carried`), each job as one merged line, so it is found in the
+    current file; the old files stay as they are."""
     older = [f for f in ledger_files() if f != path]
     if path.exists() or not older:
         return
@@ -99,7 +117,7 @@ def _carry_over(path):
             _fold(out, fh, ended=True)
     except OSError:
         return
-    lines = "".join(json.dumps(t, ensure_ascii=False) + "\n" for t in out.values() if t.get("status") not in _ENDED)
+    lines = "".join(json.dumps(t, ensure_ascii=False) + "\n" for t in _carried(out))
     path.write_text(lines, encoding="utf-8", newline="\n")
     _seen_legacy(_size(state_dir() / LEGACY))
 

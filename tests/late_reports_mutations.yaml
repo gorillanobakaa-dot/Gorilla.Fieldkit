@@ -19,3 +19,13 @@
   - '    _seen_legacy(start + end)'
   - '    _seen_legacy(size)'
   why: a half-written late line is skipped for good
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - '            or str(t.get("reported") or t.get("at") or "") >= since]'
+  - '            ]'
+  why: a job that ended an hour before the new month is unknown in it and its row starts again for money
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - 'not in _ENDED or t["id"] in held'
+  - 'not in _ENDED'
+  why: a pull request that was sent back is free to merge in the new month

@@ -3342,6 +3342,11 @@ rules:
     cost: "2026-12-30: the plan look of a resting keeper started 19 programs each time, 8 of them the same question and 7 of them one file each, because answers are kept only inside a round and nobody had opened one."
     do: "Call the rule inside `with slotfill.one_round():`. The answers live as long as the look and are dropped at its end, also after an error."
     proof: "tests/test_g19_503_slot_look_round.py"
+  - id: data.a-new-file-starts-with-what-still-counts
+    dont: "Start a new month's or day's file with only the running entries."
+    cost: "2026-12-30, found two days before the change of the month: a job that had just ended would be unknown, its row would start again for money, and a change that was sent back would be free to merge. The list grows by about 500 jobs a day."
+    do: "Take along what still counts: what runs, what ended in the last two days, and a verdict that still holds something back (tasks._carried). Prove with forty changes in a test that the start does not grow."
+    proof: "tests/test_report_files.py"
   - id: data.ask-only-for-the-fields-you-read
     dont: "Download whole records from a service when the program reads a few fields of each."
     cost: "2026-12-30: the roadmap read 200 full pull request records for five fields: 18 to 26 MB more at the peak of a keeper round with a budget of 80 MB, and twice the processor time."

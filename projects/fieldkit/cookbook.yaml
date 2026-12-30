@@ -195,7 +195,9 @@ procedures:
       - {id: W2i, does: "Look in that part for four causes: a growing file read whole for its last lines, a kept file opened when nothing needs it, answers kept about things that have ended, and a seen-list shorter than what it is asked about, which makes old things new at every round.",
          run: "fieldkit lessons dont loop", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W2j, enforced_by: [ci:test_cut_check_list.py, ci:test_report_templates.py, ci:test_rule_scans.py]}
       - {id: W2j, does: "Add the repaired part to the endurance test: forty rounds, where round 40 holds and writes no more than round 10, and never answer growth by stopping a program that runs long, because that is only reported.",
-         run: "fieldkit lessons dont loop", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: W2k, enforced_by: [ci:test_rounds_do_not_grow.py]}
+         run: "fieldkit lessons dont loop", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: W2p, enforced_by: [ci:test_rounds_do_not_grow.py]}
+      - {id: W2p, does: "When a list starts a new file each month, check what the new file takes along: what runs, what has just ended, and what a verdict still holds back.",
+         run: "fieldkit lessons dont month", check: "fieldkit task list", systems: [linux, windows, macos], next: W2k, enforced_by: [ci:test_report_files.py]}
       - {id: W2k, does: "When one git question is asked a hundred times, find the loop that asks it of each folder and ask the repository once for all folders, then compare the number of programs and the findings before and after.",
          run: "fieldkit who storm --minutes 15", check: "fieldkit who storm --minutes 15", systems: [linux, windows, macos], next: W2l, enforced_by: [ci:test_permanence.py]}
       - {id: W2l, does: "When the memory rises at a question to GitHub, compare the fields the program reads with the fields it downloads and ask only for the ones it reads, then check that both answers are the same.",
