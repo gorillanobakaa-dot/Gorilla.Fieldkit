@@ -215,7 +215,9 @@ procedures:
       - {id: W2o, does: "Measure the start of the smallest command alone, its peak memory and its seconds, because a service asked there is paid by every command, hook and loop.",
          run: "fieldkit lessons dont service", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W2n, enforced_by: [ci:test_host_start.py]}
       - {id: W2n, does: "After each of these repairs search every other caller for the same cause, and add a cause that is new to the design list the same day, so the next program does not start with it.",
-         run: "fieldkit lessons dont caller", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: W3, enforced_by: [ci:test_dont.py]}
+         run: "fieldkit lessons dont caller", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: W2s, enforced_by: [ci:test_dont.py]}
+      - {id: W2s, does: "When every caller gets a copy of a long list, find which entries can still change, copy only those, and measure the peak memory of four questions in one program before and after.",
+         run: "fieldkit lessons dont copied", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W3, enforced_by: [ci:test_keeper_round_cost.py]}
       - {id: W3, does: "Repair the cause in the source with a test, then count again: it is repaired only when the number fell, and then it is merged with the procedure named change.", say: {es: "Repara la causa en el código con una prueba y cuenta otra vez: está reparado solo cuando el número bajó, y entonces se fusiona con el procedimiento llamado change.", it: "Ripara la causa nel codice con un test e conta di nuovo: è riparato solo quando il numero è sceso, e allora si unisce con la procedura chiamata change.", pt: "Repare a causa no código com um teste e conte outra vez: está reparado só quando o número desceu, e então é integrado com o procedimento chamado change.", ro: "Repară cauza în cod cu un test și numără din nou: este reparat doar când numărul a scăzut, apoi se unește cu procedura numită change."},
          run: "fieldkit who storm --minutes 15", check: "fieldkit ship preflight", systems: [linux, windows], next: null, enforced_by: [ci:test_who.py]}
 
@@ -293,6 +295,12 @@ procedures:
     steps:
       - {id: J1, does: "List what the guard refused the job, try the refused line against the guard's pattern, and repair the pattern with a test that holds that line word for word.", say: {es: "Lista lo que la guardia rechazó al trabajo, prueba la línea rechazada contra el patrón de la guardia y repara el patrón con una prueba que contenga esa línea palabra por palabra.", it: "Elenca ciò che la guardia ha rifiutato al lavoro, prova la riga rifiutata contro il modello della guardia e ripara il modello con un test che contiene quella riga parola per parola.", pt: "Liste o que a guarda recusou ao trabalho, teste a linha recusada contra o padrão da guarda e conserte o padrão com um teste que contenha essa linha palavra por palavra.", ro: "Listează ce a refuzat paza lucrării, încearcă linia refuzată pe tiparul pazei și repară tiparul cu un test care conține acea linie cuvânt cu cuvânt."},
          run: "fieldkit refusals list", check: "fieldkit refusals list", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_autopilot_hardlines.py]}
+
+  - id: read-a-repair-before-it-merges
+    title: "Read what a repair job took out before its change merges"
+    steps:
+      - {id: V1, does: "Read the lines the repair removed before the lines it added, and put back every test, proof row or rule that belongs to another cause.",
+         run: "git diff origin/main...HEAD --stat", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_lost_tests.py]}
 
   - id: release
     title: "Release Fieldkit"
