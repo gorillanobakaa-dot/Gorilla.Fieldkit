@@ -26,6 +26,7 @@ from pathlib import Path
 
 from .. import proc as fkproc
 from fieldkit.core.settings import load_yaml
+from fieldkit.hookd import hookline
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = Path(__file__).with_name("manifest.yaml")
@@ -186,8 +187,8 @@ def _hook_commands(home):
         data = json.loads((home / ".claude" / "settings.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
-    return [(ev, g.get("matcher"), h["command"]) for ev, gs in (data.get("hooks") or {}).items() for g in gs
-            for h in g.get("hooks", []) if "fieldkit" in h.get("command", "")]
+    return [(ev, g.get("matcher"), hookline.line(h)) for ev, gs in (data.get("hooks") or {}).items() for g in gs
+            for h in g.get("hooks", []) if "fieldkit" in hookline.line(h)]
 
 
 def _fire(home, event, tool, payload_extra, cmd=None):

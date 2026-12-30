@@ -45,6 +45,7 @@ from pathlib import Path
 from . import channels as ch
 from . import claims
 from . import net as N
+from fieldkit.hookd import hookline
 
 DRIFT_MIN = 45
 IDLE_MIN = 45
@@ -689,7 +690,7 @@ def hook_doctor(settings=None):
         data = {}
     want = {"Bash", "PowerShell", "Edit", "Write", "MultiEdit", "NotebookEdit", "SendMessage"}   # C6: + the room
     for m in (data.get("hooks") or {}).get("PreToolUse", []):
-        if any("fieldkit.autopilot.toolrouter" in (h.get("command") or "") for h in m.get("hooks", [])):
+        if any("fieldkit.autopilot.toolrouter" in hookline.line(h) for h in m.get("hooks", [])):
             have = set((m.get("matcher") or "").split("|"))
             missing = sorted(want - have) if m.get("matcher") not in ("*", "") else []
             return (not missing, "tool router hook sees " + (m.get("matcher") or "*")

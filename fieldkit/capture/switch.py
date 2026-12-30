@@ -23,6 +23,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import agy, store as st
+from fieldkit.hookd import hookline
 
 MARK = "capture hook"
 MAX_MINUTES = 7 * 24 * 60   # owner 2026-11-10: one week; an extension only when the owner grants it
@@ -119,7 +120,7 @@ def _load(p):
 
 
 def _ours(h):
-    return isinstance(h, dict) and MARK in str(h.get("command", ""))
+    return isinstance(h, dict) and MARK in hookline.line(h)
 
 
 def count_hooks(d):
