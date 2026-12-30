@@ -22,10 +22,10 @@
   swap: ['f"cookbook-audit:{mark}"', '"cookbook-audit"']
   why: a changed rule table gets the old answer
 - file: fieldkit/core/stamp.py
-  swap: ['1 <= d <= 28', '1 <= d <= 31']
+  swap: ['1\d|2[0-8])', '1\d|2\d|3[01])']
   why: the 30th of February is a day
 - file: fieldkit/core/stamp.py
-  swap: ['h < 24 and mi < 60', 'mi < 60']
+  swap: ['[01]\d|2[0-3]', '[0-2]\d']
   why: hour 24 is an hour
 - file: fieldkit/lifecycle/slotfill.py
   swap: ['return [r for r in rows if r["row"] != ALARM_ROW]', 'return rows']
