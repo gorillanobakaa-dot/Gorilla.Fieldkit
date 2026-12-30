@@ -152,3 +152,6 @@
   - 'return all(r["state"] in FINISHED for r in rows)'
   why: a plan that could not be read would pass for a finished one and nobody would hear of it
   tests: [tests/test_slotfill.py::test_a_finished_plan_raises_no_idle_alarm_and_an_unread_one_still_does]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["WAITS_RUNNING, WAITS_GAP_GONE, \"has a job\")", "WAITS_RUNNING, \"has a job\")"]
+  why: a gap this computer no longer has rings the alarm that a job place is not used

@@ -1327,7 +1327,7 @@ HELD_FOR = ((re.compile(r"(?i)owner|inbox"), "every try used: waits for the owne
             (re.compile(r"(?i)release"), "every try used: waits for the public release"),
             (re.compile(r"(?i)records? count|\b\d+ records\b"), "every try used: waits for a records count"))
 OUTSIDE_DOORS = tuple(w for _, w in BLOCKED_ON + HELD_FOR) + (
-    "waits for the release", WAITS_MERGE, WAITS_MARK, WAITS_RUNNING, "has a job")   # a merge or a job that stands has its own alarm
+    "waits for the release", WAITS_MERGE, WAITS_MARK, WAITS_RUNNING, WAITS_GAP_GONE, "has a job")   # a merge or a job that stands has its own alarm
 DATED = "the row waits for "                             # waits_date: the public release, or a day
 
 
@@ -1944,7 +1944,8 @@ def rule_slot_fill(p, cfg, st, ctx):
         ready += _fresh_looks(p, ctx, exhausted, rows, waits, max(1, n_free) * per_job)
     ready = _gaps_still_there(p, _due(ready, waits, ctx["now"]), waits)
     _note_held(st, ready)
-    st["slots_next"] = next_words(True, "", ready, len(open_rows_now))   # G12.3: the hook shows it every turn
+    n_open = sum(waits.get(r["row"]) != WAITS_GAP_GONE for r in open_rows_now)     # a gap that is gone is no open work
+    st["slots_next"] = next_words(True, "", ready, n_open)   # G12.3: the hook shows it every turn
     if ready and n_free > 1:                         # owner 2026-12-14: few rows are split over every free slot,
         per_job = max(1, min(per_job, len(ready) // n_free))   # one row per slot while rows last: a refused brief must not leave a slot idle
     with_ = getattr(p, "plan_row_text", None)
