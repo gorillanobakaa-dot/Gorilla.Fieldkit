@@ -1250,6 +1250,7 @@ entries:
   - id: loop.no-stuck-job-climbed-to-the-allowed-model
     seen:
     - '2026-12-30 07:27: 1281 jobs since 28 December, none on Opus; slotfill.opus_allowed said no while `fieldkit models allowed` showed the yes for Opus 5.5 until 11 January'
+    - '2026-12-30 07:40: the owner ordered Sonnet 5.6 at 23:40 the day before; the job table followed, the word sonnet still meant 5.5, and nearly every Sonnet job of the night ran on 5.5'
     what_happened: 'A job that failed twice was meant to get a stronger model, but the check asked about the newest version and the yes was for the one before.'
     cost: 'stuck jobs were paid up to four times on the same model, then waited for Zero'
     rule_that_existed: 'the ladder in fieldkit/lifecycle/routing.yaml triage.climb; github/hard-job-model in the cookbook repaired the same fault for typed starts only'
