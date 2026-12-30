@@ -1151,7 +1151,14 @@ def _log_ids(repo, *args):
 
 
 def git_main_text(repo, path):
-    return _once(("text", str(repo), str(path)), lambda: _git_main_text(repo, path))
+    return _once(("text", str(repo), str(path)), lambda: None if _row_gone(repo, path) else _git_main_text(repo, path))
+
+
+def _row_gone(repo, path):
+    """This round read every row file of main and `path` is none of them: a finished row, no question to git."""
+    p = Path(path)
+    return (round_kept(("rowfiles", str(repo), ROWS_REL)) is not None and p.parent == Path(repo) / ROWS_REL
+            and p.suffix == ".md" and bool(ROW_ID.match(p.stem)))
 
 
 def _git_main_text(repo, path):
@@ -1205,14 +1212,25 @@ def _main_file_rows(repo, rel):
             return None
     except (OSError, subprocess.SubprocessError):
         return None
-    out, data, at = [], r.stdout, 0
-    for stem, _ in want:                                 # each answer: "SHA blob SIZE", a line end, SIZE bytes, a line end
+    texts = _batch_texts(r.stdout, len(want))
+    if texts is None:
+        return None
+    for (stem, _), text in zip(want, texts) if _ROUND is not None else ():    # git_main_text answers from here: `git show`
+        _ROUND.setdefault(("text", str(repo), str(Path(repo) / rel / f"{stem}.md")), text)     # ran 9 times a round (G19.132)
+    return [row_of_text(stem, text) for (stem, _), text in zip(want, texts)]
+
+
+def _batch_texts(data, count):
+    """-> the `count` texts of a `git cat-file --batch` answer, or None: half an answer is no answer, never a plan with
+    rows missing. Each one is "SHA blob SIZE", a line end, SIZE bytes, a line end."""
+    out, at = [], 0
+    for _ in range(count):
         end = data.find(b"\n", at)
         head = data[at:end].split() if end >= 0 else []
         if len(head) != 3 or head[1] != b"blob" or not head[2].isdigit():
-            return None                                  # half an answer is no answer: never a plan with rows missing
+            return None
         size = int(head[2])
-        out.append(row_of_text(stem, data[end + 1:end + 1 + size].decode("utf-8", "replace")))
+        out.append(data[end + 1:end + 1 + size].decode("utf-8", "replace"))
         at = end + 1 + size + 1
     return out
 
@@ -2542,7 +2560,7 @@ def rule_plan_flip(p, cfg, st, ctx):
         done_plan = _mark_done(p, pend, row, master, f"DONE: PR {n} (merge {str(m.get('sha') or '')[:8]}), NOT verified until released")
         if status and Path(status).is_file():
             pend.write(status, refresh_counts(pend.read(status), (row,)), row)
-        rec["closed"] = ctx["now"]
+        rec.update(closed=ctx["now"], kind="done")     # a kept "nopr" let every round close the same row again
         from . import keeper
         out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: DONE, PR {n}, merge {str(m.get('sha'))[:8]}"
                                + ("" if done_plan else " (row not found in the master plan: counts only)"), done_plan))

@@ -453,9 +453,11 @@ def _edited_since(brief, t):
 
 
 def _is_repair(title):
-    """A repair job ("Repair red pull request N") or a decision the keeper asks for names itself so: its plan row only
-    carries it, its subject is another than the row's own work."""
-    return bool(re.search(r"\brepair\b|\bDecide what only a model can\b", title or "", re.I))
+    """A repair job ("Repair red pull request N", "Fix the red CI of PR N", "no merge into main for N minutes") or a
+    decision the keeper asks for names itself so: its plan row only carries it, its subject is another than the row's
+    own work."""
+    return bool(re.search(r"\brepair\b|\bDecide what only a model can\b|\bred CI of PR\b|\bno merge into main\b",
+                          title or "", re.I))
 
 
 def _same_subject(title, other):

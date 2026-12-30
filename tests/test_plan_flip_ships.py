@@ -110,6 +110,15 @@ def test_a_row_its_own_job_called_done_is_ticked(tmp_path):
     assert "DONE: PR 7" in shipped[0]["docs/plan/MASTER.md"] and st["rows"]["X1"]["closed"]
 
 
+def test_a_row_closed_by_its_merged_request_is_closed_once(tmp_path):
+    """2026-12-28 to 30: row G19.290 had been closed as "no request"; its request merged, the label stayed, and the keeper
+    closed the row again in every round, 180 times, each with a false alarm that the row is in no plan."""
+    slotfill, p, st, ctx, _ = flip_ports(tmp_path, "ROWS: X1=done")
+    st["rows"]["X1"].update(closed=1, kind="nopr")
+    assert [a["key"] for a in slotfill.rule_plan_flip(p, {}, st, ctx)] == ["row:X1", "ship:X1"]
+    assert not slotfill.rule_plan_flip(p, {}, st, dict(ctx, now=2)), "the next round has nothing to say"
+
+
 def test_a_row_its_own_job_called_partly_is_not_ticked_done(tmp_path):
     """2026-12-23: "row P76: DONE, PR 2649" while the job that made PR 2649 reported P76=partly:2649."""
     slotfill, p, st, ctx, shipped = flip_ports(tmp_path, "ROWS: X0=done X1=partly:7")
