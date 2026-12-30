@@ -100,9 +100,9 @@ def _tree_dirs(dirpath, dirnames, root):
             and not _linked_worktree(os.path.join(dirpath, d), root)]
 
 
-def _scan_text(text, rel):
-    """-> (found, marked) rows of one file's text: default-on uses with no switch-off, and source patterns."""
-    found, marked = [], []
+def _default_on_rows(text, rel, marked):
+    """-> the default-on findings of one file's text; the switched-off ones go into `marked`."""
+    found = []
     for kind, uses, cure in DEFAULT_ON:
         m = uses.search(text)
         if m and not cure.search(text):
@@ -111,14 +111,7 @@ def _scan_text(text, rel):
             row = {"file": rel, "line": i, "kind": kind, "match": m.group(0).strip(),
                    "text": line.strip()[:160] + "  (telemetry on by default, not turned off in this file)"}
             (marked if OK_MARK.search(line) else found).append(row)
-    for i, line in enumerate(text.splitlines(), 1):
-        for kind, pat in SOURCE_PATTERNS:
-            m = pat.search(line)
-            if m:
-                row = {"file": rel, "line": i, "kind": kind, "match": m.group(0), "text": line.strip()[:160]}
-                (marked if OK_MARK.search(line) else found).append(row)
-                break
-    return found, marked
+    return found
 
 
 def scan(root, max_bytes=2_000_000, only=None):
@@ -143,9 +136,15 @@ def scan(root, max_bytes=2_000_000, only=None):
             except OSError:
                 continue
             n += 1
-            got_found, got_marked = _scan_text(text, p.relative_to(root).as_posix())
-            found += got_found
-            marked += got_marked
+            found += _default_on_rows(text, p.relative_to(root).as_posix(), marked)
+            for i, line in enumerate(text.splitlines(), 1):
+                for kind, pat in SOURCE_PATTERNS:
+                    m = pat.search(line)
+                    if m:
+                        row = {"file": p.relative_to(root).as_posix(), "line": i, "kind": kind,
+                               "match": m.group(0), "text": line.strip()[:160]}
+                        (marked if OK_MARK.search(line) else found).append(row)
+                        break
     return {"findings": found, "marked": marked, "files": n}
 
 
