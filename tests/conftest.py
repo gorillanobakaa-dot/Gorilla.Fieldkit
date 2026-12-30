@@ -248,7 +248,9 @@ def _zero_switch_on(monkeypatch, tmp_path_factory):
 
 from fieldkit.core import settings as _settings  # noqa: E402
 _real_state_root = _settings.state_root
-from fieldkit.proc import run as _real_run  # noqa: E402
+from fieldkit import proc as _proc  # noqa: E402
+import shutil as _shutil  # noqa: E402
+_REALS = {"run": _proc.run, "which": _shutil.which, "popen": _proc.Popen}
 
 
 @pytest.fixture
@@ -278,7 +280,7 @@ def _no_leaked_state_root():
     if len(_sys.modules) != len(before):
         import _patchleak
         _patchleak.rebind(before, _real_state_root)
-        _patchleak.rebind_run(before, _real_run)
+        _patchleak.rebind_run(before, _REALS)
 
 
 def _stop_file_left(was_there, path=None):

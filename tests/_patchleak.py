@@ -28,10 +28,24 @@ def _is_fake(value):
     return isinstance(value, mock.NonCallableMock) or str(getattr(value, "__module__", "")).startswith(("test", "conftest"))
 
 
-def rebind_run(before, real):
+def _real_for(name, reals):
+    """The real function for a parameter called `name`: `run`, `runner`, `run_cmd` start a program, `which` finds one.
+    None for a name nobody listed: a wrong function there is worse than the fake."""
+    return next((real for word, real in reals.items() if word in name.lower()), None)
+
+
+def _defaults(fn, reals):
+    """fn's defaults with each fake replaced by the real function of its own parameter."""
+    names = fn.__code__.co_varnames[:fn.__code__.co_argcount][-len(fn.__defaults__):]
+    return tuple((_real_for(n, reals) or d) if _is_fake(d) else d for n, d in zip(names, fn.__defaults__, strict=True))
+
+
+def rebind_run(before, reals):
     """`def f(run=proc.run)` in a module first imported while a test patches proc.run keeps the fake for good
     (2026-12-30: the fake of tests/test_cards_one.py reached the keeper's reading of GitHub and turned two joined test
-    runs red). Every function of a module imported since `before` gets the real one back. -> ["module.function"]"""
+    runs red). Every function of a module imported since `before` gets the real one back, by the parameter's name
+    (`reals`: {"run": proc.run, "which": shutil.which}): the same day `which` got proc.run and a lookup of claude tried to
+    start it. -> ["module.function"]"""
     fixed = []
     for name in sorted(set(sys.modules) - before):
         mod = sys.modules.get(name)
@@ -41,6 +55,8 @@ def rebind_run(before, real):
         for owner in owners:
             for attr, fn in list(vars(owner).items()):
                 if isinstance(fn, types.FunctionType) and any(_is_fake(d) for d in fn.__defaults__ or ()):
-                    fn.__defaults__ = tuple(real if _is_fake(d) else d for d in fn.__defaults__)
-                    fixed.append(f"{name}.{attr}")
+                    new = _defaults(fn, reals)
+                    if new != fn.__defaults__:
+                        fn.__defaults__ = new
+                        fixed.append(f"{name}.{attr}")
     return fixed
