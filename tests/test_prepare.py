@@ -174,7 +174,8 @@ def test_every_job_start_calls_the_gate():
     import inspect
     from fieldkit import cli, emerge
     from fieldkit import lifecycle
-    for fn in (emerge.main, lifecycle.cmd_task, cli.runbook_main, cli.cmd_goal):
+    assert "_run(r, a)" in inspect.getsource(emerge.main), "emerge run starts in _run, which holds the gate"
+    for fn in (emerge._run, lifecycle.cmd_task, cli.runbook_main, cli.cmd_goal):
         assert "prepare" in inspect.getsource(fn), fn.__name__
 
 
