@@ -15,6 +15,7 @@ watching. Events go to state/thermal/watch-YYYY-MM-DD.log (pythonw has no consol
 import json
 import time
 
+from .. import standing
 from . import brake, governor as gv
 
 
@@ -58,11 +59,13 @@ def mark_no_sensor(folder=None, now=None):
         pass
 
 
+CODE_EVERY = 100                    # G19.521: ticks of 3 s, so a look every 5 minutes, as often as the keeper task's
 STATUS_EVERY = 10                   # ticks of 3 s: a status line with the temperature every 30 s
 
 
-def forever(target=None, say=None, sensor=None, ticks=None, sleep=time.sleep, folder=None):
-    """-> exit code. `sensor` = (fn, surface) for tests; `ticks` ends the loop after that many lease writes."""
+def forever(target=None, say=None, sensor=None, ticks=None, sleep=time.sleep, folder=None, code=None):
+    """-> exit code. `sensor` = (fn, surface) for tests; `ticks` ends the loop after that many lease writes.
+    When an update replaced its code it ends and starts again (`code`, fieldkit/standing.py)."""
     say = say or _logger(folder)
     from ..buildh import buildrun
     if brake.machine_alive(folder):
@@ -103,9 +106,9 @@ def forever(target=None, say=None, sensor=None, ticks=None, sleep=time.sleep, fo
     brake.lease_write(folder)
     say(f"thermal watch: watching {name} (target {target:.0f} C); the power plan is never changed")
     gov.start()
-    n = 0
+    n, code = 0, code or standing.Code(CODE_EVERY)
     try:
-        while gov.is_alive() and (ticks is None or n < ticks):
+        while gov.is_alive() and code.goes_on(n, ticks):
             brake.lease_write(folder, temp=gov.last_temp)
             lever.tick(gov.last_temp, target)
             brake.restore_stale_boost(folder, say=say)
@@ -120,4 +123,5 @@ def forever(target=None, say=None, sensor=None, ticks=None, sleep=time.sleep, fo
         lever.resume()                                    # never leave a guarded job paused
         brake.lease_clear(folder)
         say(f"thermal watch: stopped, peak {gov.peak} C")
+    code.hand_over(say)                                   # after the lease is free, so the new one may take it
     return 0
