@@ -48,11 +48,23 @@ def installed_copy(recipe):
 TRIES = 3                      # a source that does not build is said, not built again at every sync for months
 COMMAND = "python -m fieldkit.hookd.hookprogram"
 
+_SOURCE_IDS = {}               # (commit, recipe) -> id; a commit's content never changes
+
 def source_id(tree, recipe=RECIPE):
-    """The git id of rust/RECIPE in HEAD: it changes with the source and with nothing else."""
+    """The git id of rust/RECIPE in HEAD: it changes with the source and with nothing else. One commit always gives one
+    id, so work folders on the same commit ask git once (G19.132: four `rev-parse` at each update)."""
+    from ..core import installed
+    key = (installed.commit_of(tree), recipe)
+    if key[0] and key in _SOURCE_IDS:
+        return _SOURCE_IDS[key]
     r = fkproc.run(["git", "-C", str(tree), "rev-parse", "--verify", "-q", f"HEAD:rust/{recipe}"], capture_output=True,
                    text=True)
-    return r.stdout.strip() if r.returncode == 0 else ""
+    got = r.stdout.strip() if r.returncode == 0 else ""
+    if key[0] and got:
+        if len(_SOURCE_IDS) > 50:                      # a process that lives for months keeps a bounded table
+            _SOURCE_IDS.clear()
+        _SOURCE_IDS[key] = got
+    return got
 
 def state_path(tree, recipe=RECIPE):
     return binary_path(tree, recipe).with_name("built-from.json")

@@ -1,0 +1,16 @@
+# Release page text for G19.534 (step 4): a yes typed by hand in the chat closes the inbox item.
+name: typed-yes
+title: A yes you type in the chat closes the item, with no second window
+card: inbox
+layman:
+  what: When you type "approve 12" (or "I approve 12") yourself in the chat, Fieldkit records your yes for item 12. You no longer copy a command into a second window.
+  why: |
+    You said yes in the chat and still had to copy a command and press a key elsewhere. Only words you typed by hand count.
+    Fieldkit reads them from the chat record on disk, never from what an AI wrote or heard.
+  comparison: Like signing a form yourself at the counter. A clerk who says "he told me he agrees" cannot sign it for you.
+  how_to_change: Nothing to set. If your agent keeps no readable chat record, Fieldkit says so in one line and names the key to press (`fk inbox show N`, then a).
+  limits: Voice text, pasted text, tool results and an AI's own sentences never count as your yes.
+developer: |
+  - `fieldkit/typedyes.py` reads the Claude Code session record, takes only human-typed "approve N" / "I approve N".
+  - Other agents with no readable record get the plain refusal `typed_no_record` (review_words.yaml, five languages).
+  - Tests: `tests/test_typedyes.py`; rule `owner.a-typed-yes-in-the-chat-is-read-by-the-tool-not-by-the-ai`; cookbook step Y7.

@@ -1,6 +1,6 @@
 - file: fieldkit/method/batch.py
   swap:
-  - 'if not (splits and queue and queue[0][1] == splits) or _key(queue[0][0]) in ahead:'
+  - 'if not (queue and queue[0][1]) or _key(queue[0][0]) in ahead:'
   - 'if True:'
   why: the waiting half is never opened ahead and a red batch is searched one round after the other
   tests: [tests/test_batch.py::test_both_halves_of_a_red_batch_are_open_at_once_and_the_green_half_merges_first]

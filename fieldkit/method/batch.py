@@ -171,6 +171,21 @@ class BatchGH(train.GH):
             return None
         return int(d["ahead_by"]), [f.get("filename", "") for f in d.get("files") or []]
 
+    NOW_PAGE = 50                                      # pull requests in one question
+
+    def prs_now(self, numbers):
+        """{number: {"state", "headRefOid"}} of exactly these pull requests, as GitHub has them at this moment: one
+        question for NOW_PAGE of them (G19.132: 19 to 33 `gh pr view` in every run of the queue). One GitHub leaves out is
+        missing here, and the caller asks for it alone."""
+        owner, name = self.slug.split("/", 1)
+        out, numbers = {}, sorted({int(n) for n in numbers})
+        for i in range(0, len(numbers), self.NOW_PAGE):
+            asks = " ".join(f"p{n}: pullRequest(number: {n}) {{ number state headRefOid }}" for n in numbers[i:i + self.NOW_PAGE])
+            d = self._json("api", "graphql", "-f", f'query=query {{ repository(owner: "{owner}", name: "{name}") {{ {asks} }} }}')
+            repo = ((d or {}).get("data") or {}).get("repository") or {}
+            out.update({r["number"]: r for r in repo.values() if r and r.get("state") and r.get("headRefOid")})
+        return out
+
     CLOSED_PAGE = 200                                  # a full answer is a cut one: `lost_heads` says so
 
     def closed_unmerged(self, day=None):
@@ -589,9 +604,13 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
     who, start = mp.identity(work), mp.rev(work, "HEAD")
     gaps = gaps or integration_gaps
     once = len(members) > 1                              # one member: its own hook is the one run
+    t0 = time.monotonic()
     joined, left = _join(repo, work, members, base, branch, pol, who, gaps, verify=not once)
+    parts = {"join": round(time.monotonic() - t0, 1)}   # G19.571 step 1: seconds of each part, written on the built row
     if once and joined:
+        t0 = time.monotonic()
         why = hook_once(work, start, branch, who, len(joined))
+        parts["hook"] = round(time.monotonic() - t0, 1)
         journal(repo, "hook-once", branch=branch, members=len(joined), ok=not why, why=why)
         if why:                                          # the hook has an objection: one by one, so it names whose
             mp._git(work, "reset", "--hard", "--quiet", start)
@@ -600,6 +619,7 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
     if not joined:
         return dict(rep, ok=False, state="empty", next="no PR could be joined; nothing was pushed")
     fixed = []
+    t0 = time.monotonic()
     try:
         fixed = _regenerate(work, pol, set(pol.get("after_merge") or []))
     except RuntimeError as e:
@@ -615,11 +635,13 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
     if publish:                                          # tests a batch proved flaky travel with the next batch
         from . import flaky
         flaky.carry(work, who=who)
+    parts["generate"] = round(time.monotonic() - t0, 1)
     head = mp.rev(work, "HEAD")
     if not publish:
         return dict(rep, ok=True, state="prepared", head=head)
     if push is None:
         from .ship import queue_push as push
+    t0 = time.monotonic()
     p = push(work, base)
     if _out_of_time(p):                                  # G18.130: asked once more, never member by member (6 minutes)
         p = push(work, base)
@@ -635,8 +657,10 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
     if not p.get("ok"):
         return dict(rep, ok=False, state="push-refused", head=head, gate=p.get("state"), error=p.get("error") or p.get("state"),
                     reasons=_reasons(p), next=p.get("next", "nothing was forced"))
+    parts["push"] = round(time.monotonic() - t0, 1)
     refusals_over(repo)
-    journal(repo, "built", branch=branch, head=head, members=[m["pr"] for m in joined], left=[x["pr"] for x in left])
+    journal(repo, "built", branch=branch, head=head, members=[m["pr"] for m in joined], left=[x["pr"] for x in left],
+            parts_s=parts)
     return dict(rep, ok=True, state="built", head=head, next=f"fieldkit ship batch run (opens one PR from {branch})")
 
 
@@ -1059,11 +1083,25 @@ def _stopped(repo, rep, state, error, next_, branch=None, heads=None, reasons=No
     return dict(rep, ok=False, state=state, error=error, next=next_)
 
 
+def now_of(gh, numbers):
+    """-> {number: row} for the numbers one question answered; {} when it failed or this `gh` has none: ask each alone.
+    The answer is of this moment and is not kept: the next reader asks again."""
+    ask = getattr(gh, "prs_now", None)
+    numbers = list(dict.fromkeys(numbers))
+    if not ask or len(numbers) < 2:
+        return {}
+    try:
+        return ask(numbers)
+    except (RuntimeError, ValueError, TypeError, AttributeError):
+        return {}
+
+
 def _all_merged(repo, gh, p):
     """True when every PR this batch was built from (the journal knows) is in main already: it has nothing to bring."""
     built = [x for x in read_journal(repo) if x.get("kind") == "built" and x.get("branch") == p["headRefName"]]
     members = built[-1].get("members") if built else None
-    return bool(members) and all(gh.pr(n).get("state") == "MERGED" for n in members)
+    now = now_of(gh, members or ())
+    return bool(members) and all((now.get(n) or gh.pr(n)).get("state") == "MERGED" for n in members)
 
 
 def _unsettled(rows):
@@ -1087,9 +1125,9 @@ def note_merged(repo, gh, rows=None, limit=20):
     `batch status` showed it built for ever and a reader waiting for the row never ended. Ask GitHub about the newest
     `built` rows that have no later outcome and write the row when it reads MERGED. -> the PR numbers written."""
     todo = _unsettled(read_journal(repo) if rows is None else rows)[-limit:]
-    wrote = []
+    wrote, now = [], now_of(gh, [n for n, _ in todo])
     for n, x in todo:
-        if _reads_merged(gh, n):
+        if now[n]["state"] == "MERGED" if n in now else _reads_merged(gh, n):
             journal(repo, "merged", pr=n, members=x.get("members") or [], dropped=[], by="github")
             wrote.append(n)
     return wrote
@@ -1154,7 +1192,49 @@ def in_open_batch(repo, n):
 NOBODYS = ("unproven", "flake")      # ci-wait's words for a red no member is blamed for
 
 
-def rerun_nobodys(repo, gh, n, b, was, waiter, sleep=time.sleep):
+FLAKES = "batch-flakes.json"                                # {test: {"bundles": [pr], "day": "Y-M-D", "told": bool}}
+
+
+def _flakes_read(repo, today):
+    try:
+        seen = json.loads((mp.state_dir(repo) / FLAKES).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    day = lambda d: time.mktime(time.strptime(d, "%Y-%m-%d"))
+    return {k: v for k, v in (seen if isinstance(seen, dict) else {}).items() if day(v.get("day", today)) > day(today) - 7 * 86400}
+
+
+def _flake_entry(seen, t, n, today):
+    """-> the day's entry of test T with bundle N added; a new day starts it again."""
+    e = seen.get(t)
+    if not e or e.get("day") != today:
+        e = seen[t] = {"bundles": [], "day": today, "told": False}
+    e["bundles"] += [n] * (n not in e["bundles"])
+    return e
+
+
+def flake_seen(repo, n, first, second, tell=None, today=None):
+    """G19.566 step 3: a test that failed on the first run of a bundle and passed on its re-run is a flake; the journal
+    wrote "flake" and nobody was told. A test that does it in two bundles of one day is said to Zero once, by name,
+    with the bundles. -> the tests told now. Entries older than a week leave."""
+    today = today or time.strftime("%Y-%m-%d")
+    seen, told = _flakes_read(repo, today), []
+    for t in sorted(set(failing_files(first or [])[1]) - set(failing_files(second or [])[1])):
+        e = _flake_entry(seen, t, n, today)
+        text = (f"MERGE QUEUE FLAKE: {t} failed and then passed in bundles {', '.join('#' + str(b) for b in e['bundles'])} today. "
+                "A timing test that flakes is a measurement to read, not a run to repeat.")
+        if len(e["bundles"]) > 1 and not e["told"] and (tell(text) if tell else _tell_zero(repo, text)):
+            e["told"] = True
+            told.append(t)
+            journal(repo, "flake-told", test=t, bundles=e["bundles"])
+    p = mp.state_dir(repo) / FLAKES
+    p.with_suffix(".tmp").write_text(json.dumps(seen, sort_keys=True), encoding="utf-8")
+    from ..core import heldfile
+    heldfile.replace(p.with_suffix(".tmp"), p, reopen=False)
+    return told
+
+
+def rerun_nobodys(repo, gh, n, b, was, waiter, sleep=time.sleep, first=None):
     """-> (result, state) after ONE re-run of the failed jobs of a batch whose red is nobody's, or (None, was) when
     GitHub refused the re-run. Why (2026-12-23): 12 batches in nine hours, 0 merged. Each ran the whole suite on three
     systems, one test no member touched failed (twice a STOP file another test left behind, once a 100 ms limit missed
@@ -1172,6 +1252,8 @@ def rerun_nobodys(repo, gh, n, b, was, waiter, sleep=time.sleep):
     res = waiter(n)
     state = res.get("state") or ("green" if res.get("ok") else "red")
     journal(repo, "ci", pr=n, branch=b["branch"], state=state, rerun=True, tests=failed_names(res))
+    if res.get("ok") and first:
+        flake_seen(repo, n, first, res.get("log"))
     return res, state
 
 
@@ -1258,15 +1340,13 @@ def release_members(repo, gh, members, n, why):
         gh.comment(m["pr"], f"Batch PR #{n} was closed because the runner failed ({why}); this pull request joins the next batch.")
 
 
-def _land(gh, n, head, members):
-    """Merge the green batch PR and close its members. -> "" or GitHub's refusal: then nobody is closed, for their
-    commits are not in main (2026-12-23: a refusal was ignored and every member would have been closed as merged)."""
-    if gh.pr(n).get("state") != "MERGED":
-        done, said = gh.merge(n, head)
-        if not done and gh.pr(n).get("state") != "MERGED":
-            return said or "no reason given"
+def _close_members(gh, n, members):
+    """Close what the merged batch PR `n` brought; a member pushed again after the build stays open."""
+    ended = now_of(gh, [m["pr"] for m in members])
     for m in members:                                  # GitHub closes them as merged; a still-open one is closed with a note
-        now = gh.pr(m["pr"])
+        if (ended.get(m["pr"]) or {}).get("state") in ("MERGED", "CLOSED"):
+            continue
+        now = gh.pr(m["pr"])                           # still open a moment ago: read again right before it is closed
         if now.get("state") != "OPEN":
             continue
         new = now.get("headRefOid")
@@ -1275,6 +1355,16 @@ def _land(gh, n, head, members):
                                 "the commits after the first are not in main. This request stays open for the next batch.")
             continue
         gh.close(m["pr"], f"Merged through batch PR #{n} (its commits are in main).")
+
+
+def _land(gh, n, head, members):
+    """Merge the green batch PR and close its members. -> "" or GitHub's refusal: then nobody is closed, for their
+    commits are not in main (2026-12-23: a refusal was ignored and every member would have been closed as merged)."""
+    if gh.pr(n).get("state") != "MERGED":
+        done, said = gh.merge(n, head)
+        if not done and gh.pr(n).get("state") != "MERGED":
+            return said or "no reason given"
+    _close_members(gh, n, members)
     return ""
 
 
@@ -1360,7 +1450,7 @@ def open_half(repo, gh, ahead, queue, splits, mk, base, pol, rep):
     at the same time. 2026-12-28: a red batch of 12 was searched in four rounds of 20 minutes, one after the other, on
     14 of 40 machines, while 17 green changes and every job place waited. A half that cannot be built ahead is asked
     once and goes in turn, as before. -> the pull request number, else 0."""
-    if not (splits and queue and queue[0][1] == splits) or _key(queue[0][0]) in ahead:
+    if not (queue and queue[0][1]) or _key(queue[0][0]) in ahead:     # its OWN level: a search group, never a level-0 rebuild
         return 0
     group = queue[0][0]
     b, why = _half_built(repo, gh, mk, group, pol)
@@ -1376,12 +1466,11 @@ def open_half(repo, gh, ahead, queue, splits, mk, base, pol, rep):
 
 
 def open_halves(repo, gh, ahead, queue, splits, mk, base, pol, rep):
-    """G19.568: every waiting group of the same search level (the halves and the bundle of green changes that are not in
-    the search) is built and opened now, not only the first; one that cannot be built ahead goes in turn."""
+    """G19.568: every waiting group of a search (the halves and the bundle of green changes that are not in the search) is
+    built and opened now, whatever its level: after a second split the groups wait at different levels, and the outsiders
+    must not wait behind the other half. open_half skips a group already ahead and a group at level 0."""
     for i in range(len(queue)):
-        if queue[i][1] != splits:
-            break
-        open_half(repo, gh, ahead, queue[i:], splits, mk, base, pol, rep)
+        open_half(repo, gh, ahead, queue[i:], queue[i][1], mk, base, pol, rep)
 
 
 def _apart(repo, gh, pol, max_n, only, rep, groups, level):
@@ -1393,10 +1482,13 @@ def _apart(repo, gh, pol, max_n, only, rep, groups, level):
     if not level:                                      # the first level already took them (newly_green in the rebuilt rest)
         return groups
     few = sum(len(g) for g, _ in groups) <= 2
-    new = newly_green(repo, gh, pol, max_n, only, rep, groups[0][0] if few else [])
+    new = newly_green(repo, gh, pol, max_n, only, rep, [m for g, _ in groups for m in g] if few else [])
     if not new:
         return groups
-    return [(groups[0][0] + new, level)] + groups[1:] if few else [(new, level)] + groups
+    if not few:
+        return [(new, level)] + groups
+    k = len(groups)                                    # 1 or 2 left: no one-member bundle, each group takes a share
+    return [(g + new[i::k], level) for i, (g, _) in enumerate(groups)]
 
 
 def _rest_groups(repo, gh, pol, max_n, only, rep, rest, splits):
@@ -1421,8 +1513,9 @@ def _red_ahead(gh, hit):
 
 def _unless_pushed(gh, hit):
     """-> the batch built ahead, or None (closed) when a member has another head on GitHub now than the batch holds."""
-    moved = [m for m in (hit or {}).get("members") or []
-             if m.get("head") and (gh.pr(m["pr"]) or {}).get("headRefOid") not in (None, m["head"])]
+    held = [m for m in (hit or {}).get("members") or [] if m.get("head")]
+    now = now_of(gh, [m["pr"] for m in held])
+    moved = [m for m in held if (now.get(m["pr"]) or gh.pr(m["pr"]) or {}).get("headRefOid") not in (None, m["head"])]
     if moved:
         gh.close(hit["ahead_pr"], "Closed by the merge train: a member was pushed again since this batch was built "
                                   "ahead. Its members go into a new batch at their new heads.")
@@ -1472,7 +1565,9 @@ def still_open(gh, queue, rnd):
     """The groups that wait, without the PRs somebody else merged or closed during the last round, which took a whole CI
     run. 2026-12-24: 23 PRs merged in another batch at 06:52; at 07:03 the train began to build one of them again."""
     if rnd:
-        queue = [([m for m in group if gh.pr(m["pr"]).get("state") not in ("MERGED", "CLOSED")], n) for group, n in queue]
+        now = now_of(gh, [m["pr"] for group, _ in queue for m in group])
+        queue = [([m for m in group if (now.get(m["pr"]) or gh.pr(m["pr"])).get("state") not in ("MERGED", "CLOSED")], n)
+                 for group, n in queue]
     return [x for x in queue if x[0]]
 
 
@@ -1954,7 +2049,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         r["ci"], twice = first_verdict(repo, gh, n, b, r["ci"], res.get("log"), members)
         if r["ci"] in NOBODYS and hasattr(gh, "rerun_failed"):      # once per batch: a second such red goes on as before
             first = res.get("log")
-            again, r["ci"] = rerun_nobodys(repo, gh, n, b, r["ci"], waiter, sleep)
+            again, r["ci"] = rerun_nobodys(repo, gh, n, b, r["ci"], waiter, sleep, first)
             res = again or res
             if again is not None and r["ci"] in NOBODYS and (twice := red_twice(repo, first, res.get("log"))):
                 # G18.84 (2026-12-23, batch PR 2662): one test red on both runs. The batch stayed open, the next pass

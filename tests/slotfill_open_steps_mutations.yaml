@@ -25,8 +25,8 @@
   tests: [tests/test_slotfill.py::test_g19_515_nothing_left_on_a_row_with_open_steps_gets_one_more_job_with_the_steps]
 - file: fieldkit/lifecycle/slotfill.py
   swap:
-  - 'if STEP_OPEN.match(ln) and "release" not in ln.lower()]'
-  - 'if STEP_OPEN.match(ln)]'
+  - 'if STEP_OPEN.match(ln) and "release" not in ln.lower() and not records_step(ln)]'
+  - 'if STEP_OPEN.match(ln) and not records_step(ln)]'
   why: the release step is no work for a job
   tests: [tests/test_slotfill.py::test_g19_515_nothing_left_on_a_row_with_open_steps_gets_one_more_job_with_the_steps]
 - file: fieldkit/lifecycle/slotfill.py
@@ -43,3 +43,9 @@
   why: words that name what blocks the row keep it blocked
   tests:
   - tests/test_slotfill.py::test_g19_515_a_job_that_only_says_partly_and_names_no_block_did_not_block_its_row
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - 'and not records_step(ln)]'
+  - ']'
+  why: a count over time is no open step of a job (G19.567)
+  tests: [tests/test_slotfill_stepcut.py::test_g19_567_a_count_over_time_is_no_open_step_of_a_job]

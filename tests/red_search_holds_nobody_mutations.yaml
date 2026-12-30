@@ -2,25 +2,43 @@
 #   fieldkit mutate --plan tests/red_search_holds_nobody_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_red_search_holds_nobody.py
 - file: fieldkit/method/batch.py
   swap:
-  - "    return [(groups[0][0] + new, level)] + groups[1:] if few else [(new, level)] + groups"
+  - "    if not few:\n        return [(new, level)] + groups"
   - "    return groups"
   why: the green changes outside a red search wait behind it again
   tests: tests/test_red_search_holds_nobody.py
 - file: fieldkit/method/batch.py
   swap:
-  - "return [(groups[0][0] + new, level)] + groups[1:] if few else [(new, level)] + groups"
-  - "return [(new, level)] + groups"
-  why: with 1 or 2 members left, the outsiders no longer join them, a row of one-member bundles
+  - "[(g + new[i::k], level) for i, (g, _) in enumerate(groups)]"
+  - "[(g + (new if i == 0 else []), level) for i, (g, _) in enumerate(groups)]"
+  why: with 1 or 2 members left, a one-member bundle is built while the outsiders wait
   tests: tests/test_red_search_holds_nobody.py
 - file: fieldkit/method/batch.py
   swap:
-  - "if few else [(new, level)] + groups"
-  - "if few else [(new, level + 1)] + groups"
+  - "    if not few:\n        return [(new, level)] + groups"
+  - "    if not few:\n        return [(new, level + 1)] + groups"
   why: the outsiders' bundle gets another level than the groups beside it, so it is not opened together with them
   tests: tests/test_red_search_holds_nobody.py
 - file: fieldkit/method/batch.py
   swap:
-  - "    for i in range(len(queue)):\n        if queue[i][1] != splits:"
-  - "    for i in range(min(1, len(queue))):\n        if queue[i][1] != splits:"
-  why: only the first waiting group is opened ahead, the others wait
+  - "        open_half(repo, gh, ahead, queue[i:], queue[i][1], mk, base, pol, rep)"
+  - "        open_half(repo, gh, ahead, queue[i:], splits, mk, base, pol, rep)"
+  why: a group of a deeper level than the one just taken is not opened, so the outsiders wait behind the other half
+  tests: tests/test_red_search_holds_nobody.py
+- file: fieldkit/method/batch.py
+  swap:
+  - "    for i in range(len(queue)):"
+  - "    for i in range(len(queue) - 1):"
+  why: the last waiting group of a search is never opened ahead
+  tests: tests/test_red_search_holds_nobody.py
+- file: fieldkit/method/batch.py
+  swap:
+  - "    return _apart(repo, gh, pol, max_n, only, rep, mine, splits)"
+  - "    return mine"
+  why: after a dropped culprit the outsiders are not queued beside the rest (the dropped-culprit path)
+  tests: tests/test_red_search_holds_nobody.py
+- file: fieldkit/method/batch.py
+  swap:
+  - "if not (queue and queue[0][1]) or"
+  - "if not (splits and queue and queue[0][1] == splits) or"
+  why: a group of another level than the one just popped is not opened ahead (open_half back in the old form)
   tests: tests/test_red_search_holds_nobody.py

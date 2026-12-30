@@ -290,6 +290,8 @@ def test_build_regenerates_generated_conflict_and_leaves_a_real_conflict_out(wor
     assert git(w["bare"], "show", f"refs/heads/{tip}:shared.txt").startswith("ONE")
     kinds = [r["kind"] for r in batch.read_journal(w["repo"])]
     assert kinds.count("joined") == 2 and "left-out" in kinds
+    built = [r for r in batch.read_journal(w["repo"]) if r["kind"] == "built"][-1]
+    assert set(built["parts_s"]) == {"join", "hook", "generate", "push"}      # G19.571: seconds of each part
 
 
 def test_a_generator_that_fails_leaves_the_pr_out_not_a_hand_edit(world):

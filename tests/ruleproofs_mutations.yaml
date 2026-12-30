@@ -1,0 +1,14 @@
+# G19.559 a lesson counts as learned only with a check: each mutation must make tests/test_ruleproofs.py fail
+#   python -m fieldkit mutate --plan tests/ruleproofs_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ruleproofs.py
+- file: fieldkit/method/ruleproofs.py
+  swap: ["    return bool(p) and not p.lower().startswith(\"open\") and proof_there", "    return bool(p) and proof_there"]
+  why: a rule whose proof reads open counts as learned
+  tests: tests/test_ruleproofs.py
+- file: fieldkit/method/ruleproofs.py
+  swap: ["    return bool(str(b.get(\"ci_test\") or \"\").strip() or str(b.get(\"hook\") or \"\").strip())", "    return bool(b)"]
+  why: a mistake with only words in its barriers counts as learned
+  tests: tests/test_ruleproofs.py
+- file: fieldkit/method/ruleproofs.py
+  swap: ["            if isinstance(st, dict) and not st.get(\"uses\"):", "            if isinstance(st, dict):"]
+  why: a step that only points at another step is counted as its own lesson
+  tests: tests/test_ruleproofs.py

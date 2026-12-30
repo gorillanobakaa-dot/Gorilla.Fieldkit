@@ -1,0 +1,22 @@
+# G19.551: every mutation must be CAUGHT:
+#   fieldkit guard -- python -m fieldkit mutate --plan tests/g19_551_parked_costs_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19_551_parked_costs.py
+- file: fieldkit/ideas.py
+  swap:
+  - "\"costs\": _check_costs(costs)"
+  - "\"costs\": costs"
+  why: a defect is parked with no cost
+- file: fieldkit/ideas.py
+  swap:
+  - "    if not re.search(r\"\\d\", costs or \"\"):\n        return []"
+  - "    if False:\n        return []"
+  why: nothing-measured prints the warning too
+- file: fieldkit/ideas.py
+  swap:
+  - "    code = 2\n"
+  - "    code = 1\n"
+  why: the refusal exits 1, not 2
+- file: fieldkit/ideas.py
+  swap:
+  - "for ln in cost_lines(e[\"title\"], e.get(\"costs\")) + list("
+  - "for ln in [] + list("
+  why: the three lines are never printed
