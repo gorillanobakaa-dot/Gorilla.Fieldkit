@@ -1309,3 +1309,11 @@ signatures:
   source: "main run 52764024689, 2026-12-30 14:00, shard (ubuntu-latest, 21), tests/test_peers_link_winitems.py"
   cause: "tests/_patchleak.py gave proc.run back to every default that held a fake, also to which=, so agentfind.find_one started claude in place of looking for it."
   fix: "Each slot gets the real function of its own name (tests/conftest.py _REALS: run, which, popen); an unknown name is left alone."
+
+- id: ci-first-import-under-a-pretended-system
+  pattern: "ModuleNotFoundError: No module named '_overlapped'"
+  whole_log: true
+  gate: tests/test_patchleak.py
+  source: "main run 52771624329, 2026-12-30 14:44, shard (ubuntu-latest, 21), teardown of tests/test_fk_console.py"
+  cause: "tests/conftest.py imported its helper inside a teardown while the test still had sys.platform set to win32; asyncio then loaded its Windows part on Linux."
+  fix: "Import a test helper at the top of tests/conftest.py, before any test can change sys.platform."

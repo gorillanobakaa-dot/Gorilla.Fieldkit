@@ -250,6 +250,7 @@ from fieldkit.core import settings as _settings  # noqa: E402
 _real_state_root = _settings.state_root
 from fieldkit import proc as _proc  # noqa: E402
 import shutil as _shutil  # noqa: E402
+import _patchleak  # noqa: E402 - here, never in a teardown: a test may still pretend to be another system there
 _REALS = {"run": _proc.run, "which": _shutil.which, "popen": _proc.Popen}
 
 
@@ -278,7 +279,6 @@ def _no_leaked_state_root():
     before = set(_sys.modules)
     yield
     if len(_sys.modules) != len(before):
-        import _patchleak
         _patchleak.rebind(before, _real_state_root)
         _patchleak.rebind_run(before, _REALS)
 
