@@ -353,24 +353,14 @@ def adopt(root=None, path=None, public=None):
             # gets a free id and remembers the one it came with (`was:`); adopting the same copy again adds nothing.
             if any(same_title(what, r["text"]) for r in have.values()):
                 continue
-            if _parked(what, root):
-                continue
             new = free_id(root, have)
             sensitive = public is False or (public is None and privacy.scan_text(f"{what}\n{state}", terms))
-            _write_row(root, new, state, what, private=bool(sensitive), was=i)
+            _add_row(root, res, "collisions", (i, new), new, state, what, bool(sensitive), was=i)
             have[new] = {"state": state, "text": what, "plan": planrows.DEFAULT, "private": bool(sensitive), "alias": ""}
-            res["collisions"].append((i, new))
-            if sensitive:
-                res["private"].append(new)
             continue
         if old is None:
-            if _parked(what or i, root):
-                continue
             sensitive = public is False or (public is None and privacy.scan_text(f"{what}\n{state}", terms))
-            _write_row(root, i, state, what, private=bool(sensitive))
-            res["added"].append(i)
-            if sensitive:
-                res["private"].append(i)
+            _add_row(root, res, "added", i, i, state, what, bool(sensitive))
         elif base is not None:
             was = base.get(i)
             if was is not None and _flat(was[1]) == _flat(state) and _flat(was[0]) == _flat(what):
@@ -581,12 +571,17 @@ def check(root=None, files=None):
     return 3, lines
 
 
-def _parked(text, root):
-    """True when the park switch is on: the row is parked as an idea and said in one line (P171)."""
-    line = parkswitch.hold(text, text, root)
+def _add_row(root, res, key, value, ident, state, text, private=False, was=None):
+    """Write one NEW row and note it in res[key]; with the park switch on, park it as an idea instead (P171)."""
+    line = parkswitch.hold(text or ident, text or ident, root)
     if line:
         print(line)
-    return bool(line)
+        res.setdefault("parked", []).append(ident)
+        return
+    _write_row(root, ident, state, text, private=private, was=was)
+    res[key].append(value)
+    if private:
+        res["private"].append(ident)
 
 
 def merge_list(root, rel):
@@ -597,6 +592,7 @@ def merge_list(root, rel):
     text = f.read_text(encoding="utf-8")
     have = entries(root)
     written = []
+    res = {"written": written, "private": [], "parked": []}
     found = table_entries(text)
     n = 0
 
@@ -607,22 +603,17 @@ def merge_list(root, rel):
             if f"X{n}" not in have and f"X{n}" not in written:
                 return f"X{n}"
     for i, (what, state) in found.items():
-        if _parked(what or f"{rel} {i}", root):
-            continue
         ident = i if i not in have else fresh()
-        _write_row(root, ident, state, what or rel)
-        written.append(ident)
+        _add_row(root, res, "written", ident, ident, state, what or rel)
     for line in text.splitlines():
         if CHECKBOX.match(line):
             ident = fresh()
             item = re.sub(r"^\s*[-*]\s+\[ \]\s+", "", line).strip()   # outside the f-string: Python 3.11 reads no backslash there
-            if _parked(f"{item} (from {rel})", root):
-                continue
-            _write_row(root, ident, "OPEN", f"{item} (from {rel})")
-            written.append(ident)
-    if not written and not parkswitch.is_on(root):
-        _write_row(root, fresh(), "OPEN", f"read {rel}: it is a list by its name; move its items here (from {rel})")
-        written.append(f"X{n}")
+            _add_row(root, res, "written", ident, ident, "OPEN", f"{item} (from {rel})")
+    if not (written or res["parked"]):
+        ident = fresh()
+        _add_row(root, res, "written", ident, ident, "OPEN",
+                 f"read {rel}: it is a list by its name; move its items here (from {rel})")
     mark = f"\n<!-- {MERGED_MARK} into docs/plan/rows: {' '.join(written)} -->\n"
     heldfile.write_text(f, text.rstrip("\n") + mark, newline="\n")
     return written

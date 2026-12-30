@@ -271,6 +271,9 @@ def _next_plan_id(data, root):
 def set_status(ids, status, root=None, now=None, note=""):
     """Owner terminal only; journaled for `fk undo` (the brief file and the store go back together)."""
     _owner_only()
+    from . import parkswitch
+    if status == "accepted" and parkswitch.is_on(root):
+        raise Refused("park switch is on: no plan row added, the idea stays parked (fieldkit ideas park off)")
     with _journal("idea-decide", root, status=status, ids=" ".join(ids)):
         return _set_status(ids, status, root, now, note)
 
@@ -280,9 +283,6 @@ def _set_status(ids, status, root=None, now=None, note=""):
     _owner_only()
     if status not in STATUSES:
         raise Refused(f"status is one of {', '.join(STATUSES)}")
-    from . import parkswitch
-    if status == "accepted" and parkswitch.is_on(root):
-        raise Refused("park switch is on: no plan row added, the idea stays parked (fieldkit ideas park off)")
     data = _load(root)
     by = {e["id"]: e for e in data["ideas"]}
     miss = [i for i in ids if i not in by]
@@ -469,6 +469,18 @@ def review(root=None, ask=asking.read, say=print, now=None):
         raise Refused(str(ex)) from None
 
 
+def _print_list(a):
+    es = listing(a.status, defects=a.defects)
+    if a.json:
+        print(json.dumps(es, indent=1))
+    else:
+        for e in es:
+            print(f"{e['id']}  {e['status']:<9}  {e['title']}")
+        print("NEXT: fieldkit review (the owner, at a terminal)" if any(e["status"] == "parked" for e in es)
+              else "NEXT: nothing parked")
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="fieldkit ideas", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -523,15 +535,7 @@ def main(argv=None):
             print("NEXT: fieldkit ideas list")
             return 0
         if a.action == "list":
-            es = listing(a.status, defects=a.defects)
-            if a.json:
-                print(json.dumps(es, indent=1))
-            else:
-                for e in es:
-                    print(f"{e['id']}  {e['status']:<9}  {e['title']}")
-                print("NEXT: fieldkit review (the owner, at a terminal)" if any(e["status"] == "parked" for e in es)
-                      else "NEXT: nothing parked")
-            return 0
+            return _print_list(a)
         if a.action == "defect":
             e = mark_defect(a.id)
             print(f"{e['id']} is a defect now: it leaves the owner's review and waits as a fix job\nNEXT: fix it, then "
