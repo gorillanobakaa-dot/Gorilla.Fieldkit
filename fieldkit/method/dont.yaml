@@ -3236,3 +3236,8 @@ rules:
     cost: "2026-12-29: seven jobs stood blocked on counts only (G19.483, G19.486, G19.500, G19.507, G19.511, G19.545, G19.567); workers found no code to write and ended in about two minutes each; the owner asked why 57 jobs stayed on the list while workers stood free."
     do: "Move each count to the records row G19.567 and write it there as `MOVED to row G19.567`. slotfill.records_step (COUNT_STEP) leaves such a step out of open_steps, so no job is started for it. Proof: tests/test_slotfill_stepcut.py::test_g19_567_a_count_over_time_is_no_open_step_of_a_job."
     proof: "tests/test_slotfill_stepcut.py"
+  - id: tool.only-a-link-local-address-carries-the-card-number
+    dont: "Glue the number of the network card (%17) onto an IPv4 address, or read the name error that follows as 'the other computer has no door open'."
+    cost: "2026-12-28: `fieldkit peers link find` probed 10.77.0.2%17, got `getaddrinfo failed` on both ports and told the owner that no door was open; neither port had been tried."
+    do: "link_find.reachable adds the card's number only to an IPv6 address; an IPv4 peer is probed as it is, on every system."
+    proof: "tests/test_peers_link_find.py"
