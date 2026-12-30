@@ -1,0 +1,17 @@
+# One question for every running test: every guard must be CAUGHT.
+#   fieldkit mutate --plan tests/one_question_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_one_question_for_runs.py
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['        return mine if ids <= {str(r.get("databaseId")) for r in mine} else None', '        return mine']
+  why: a head whose older run was started again reads as green
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['            if self._last_runs is None:', '            if True:']
+  why: the list is asked once for each request instead of once a round
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['self._known_of = self._last_runs = None', 'self._known_of = None']
+  why: an old list answers for a new pass
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['(self.runs_in_progress() if listed is None else listed)', 'self.runs_in_progress()']
+  why: the stuck look asks a second time for what is known
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['        mine = self._listed_runs(sha)', '        mine = None']
+  why: the five older questions are asked in every round
