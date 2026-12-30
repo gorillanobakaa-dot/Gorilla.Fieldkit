@@ -137,6 +137,19 @@ def test_a_costly_look_names_its_costly_part(monkeypatch):
     assert registry.loops()[-1]["parts"] == {"look": 2.5, "scratch": 7.0}
 
 
+def test_a_round_names_the_part_that_raised_its_memory(monkeypatch):
+    """2026-12-30: a round peaked at 94 MB of 80 for days; no line said which of its forty steps filled the memory."""
+    peaks = iter((55.0, 55.0, 64.5, 65.0, 65.0))
+    monkeypatch.setattr(registry, "_peak_mb", lambda: next(peaks))
+    for part in ("look", "refill", "milestone_aar", "held_ci"):
+        registry.mark(part)
+    registry.note_loop("keeper tick")
+    row = registry.loops()[-1]
+    assert row["mb_parts"] == {"look": 55.0, "milestone_aar": 9.5} and row["mb"] == 65.0
+    assert registry.most_memory(row) == ". Memory raised most by look 55 MB, milestone_aar 10 MB"
+    assert registry.most_memory({}) == ""
+
+
 def test_scratch_finding_is_cached(monkeypatch):
     from fieldkit import scratch
     n = []

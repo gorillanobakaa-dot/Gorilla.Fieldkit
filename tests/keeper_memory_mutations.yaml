@@ -1,0 +1,17 @@
+#   fieldkit mutate --plan tests/keeper_memory_mutations.yaml -- python -m pytest -q -x tests/test_cut_check_list.py tests/test_roadmap.py
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        if not cut:\n            return\n", ""]
+  why: a file of megabytes is read at every look, with no pull request that needs it
+  tests: [tests/test_cut_check_list.py::test_the_kept_answers_are_read_only_for_a_cut_list_and_hold_only_open_heads]
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["for oid, checks in kept.items() if oid in still}", "for oid, checks in kept.items()}"]
+  why: answers about merged pull requests stay on disk and are loaded again
+  tests: [tests/test_cut_check_list.py::test_the_kept_answers_are_read_only_for_a_cut_list_and_hold_only_open_heads]
+- file: fieldkit/cookbook/watch.py
+  swap: ["return filecache.tail_lines(path, n)", "return open(path, encoding='utf-8').readlines()[-n:]"]
+  why: the whole diary is held in memory for its last lines
+  tests: [tests/test_cut_check_list.py::test_the_end_of_the_diary_is_read_without_the_rest]
+- file: fieldkit/roadmap/core.py
+  swap: ['_once(("plan_at", str(repo)), lambda: rows_at(repo))', 'rows_at(repo)']
+  why: each page of a round reads the whole plan again
+  tests: [tests/test_roadmap.py::test_the_pages_of_one_keeper_round_read_the_plan_once]

@@ -26,7 +26,7 @@
   why: "a silent job is called over on silence alone"
 - file: fieldkit/roadmap/core.py
   swap:
-  - "rows, where = rows_at(repo)\n    ids"
+  - "rows, where = _once((\"plan_at\", str(repo)), lambda: rows_at(repo))\n    ids"
   - "rows, where = {k: v['state'] for k, v in __import__('fieldkit.planrows', fromlist=['x']).load(repo, private=False).items()}, 'folder'\n    ids"
   why: "plan rows are read from the working folder, not from origin/main"
 - file: fieldkit/hog/__init__.py

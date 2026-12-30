@@ -160,6 +160,23 @@ def test_a_draft_nobody_filled_takes_the_next_milestones_and_no_second_one_is_wr
     assert len(aarwake.rule_milestone_aar(P, {}, st, _ctx(190_000.0, led), none, w)) == 1   # a new day, a new draft
 
 
+def test_an_old_job_is_never_new_again_however_many_there_are(tmp_path):
+    """2026-12-30: 500 of 1,454 done jobs were remembered; 950 were noted again at every round, in a draft of 3 MB."""
+    class P:
+        repo = str(tmp_path)
+
+    draft = tmp_path / "draft.md"
+    draft.write_text("facts\n[WRITE] why\n", encoding="utf-8")
+    led = {f"T{i}": {"status": "done"} for i in range(1454)}
+    st = {"aar": {"done": ["main_green:1", "job_done:GONE"], "main": "", "at": 1.0, "green_n": 0, "draft": [str(draft), 100.0]}}
+    run = lambda now: aarwake.rule_milestone_aar(P, {}, st, _ctx(now, led), lambda h: [], None)     # noqa: E731
+    assert run(200.0) == []
+    size = draft.stat().st_size
+    assert size < 400 and "and 1449 more" in draft.read_text(encoding="utf-8"), "a note names a few and counts the rest"
+    assert run(300.0) == [] and draft.stat().st_size == size, "nothing is new at the second round"
+    assert "job_done:GONE" not in st["aar"]["done"] and "main_green:1" in st["aar"]["done"]
+
+
 def test_keeper_rule_is_registered_and_never_a_model_state():
     from fieldkit.lifecycle import keeper
     cfg = keeper.load()
