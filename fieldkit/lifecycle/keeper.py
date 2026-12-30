@@ -3563,6 +3563,16 @@ def rule_permanence(p, cfg, st, ctx):
     return []
 
 
+def _one_folder_each(folders):
+    """-> the folders, each repository once: a work folder shares its list of work folders with the main checkout, and the
+    folder check walked that whole list twice (2026-12-30: 57 `git status` in one round, 19 processor seconds)."""
+    from ..core import installed
+    first = {}
+    for f in folders:
+        first.setdefault(os.path.normcase(str(installed.common_of(f) or f)), f)
+    return list(first.values())
+
+
 def rule_tidy(p, cfg, st, ctx):
     """Run `fieldkit tidy status` every every_h hours and tell Zero when anything is stale. Never mutates."""
     every_s = float(cfg.get("every_h", 2)) * 3600
@@ -3577,7 +3587,7 @@ def rule_tidy(p, cfg, st, ctx):
         from ..core import sync
         from ..tidy import cli as tidy_cli, inventory as tidy_inv
         reports = []
-        for repo in sync.repos():
+        for repo in _one_folder_each(sync.repos()):
             try:
                 data = tidy_inv.snapshot(repo)
                 reports.append({"repo": str(repo), "verdict": tidy_cli.headline(data["open"]), "open": data["open"]})
