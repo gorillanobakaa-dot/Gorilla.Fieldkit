@@ -52,6 +52,12 @@ when_words:
   owner:   [inbox, "owner item", approve]
   code:    [prune, "trim ", refactor, rewrite, simplif, "dead code", "clean code", dependency, crate]
 rules:
+  # first on purpose: a long list is cut when it is shown, and this one is for every new program
+  - id: code.every-program-fits-the-old-laptop
+    dont: "Write a program, hook or loop that is comfortable on your own computer, or load a whole file for its last lines."
+    cost: "2026-12-30: a keeper round held 94 MB of an 80 MB budget because five steps loaded whole files that had grown to megabytes; nobody saw it on a computer with 64 GB. Fourteen older places still do it."
+    do: "Calculate for this laptop, all at once: a processor below an i5 (Celeron, i3), 2 slow cores, DDR2 or DDR3 memory of 4 GB, old PCIe lanes, a 5400 rpm disk, a dusty fan. State the most megabytes, processor seconds and started programs of ONE run before writing (a loop: 80 MB, 5 s, 25 programs, hog/budget.yaml). Read a growing file from its end with filecache.tail_lines or line by line."
+    proof: "tests/test_rule_scans.py"
   # ---- guards: a guard that refuses the wrong thing teaches models to go around guards ---------------------------
   - id: guard.judge-the-action
     dont: "Refuse a command for a WORD it holds: in a quoted note, a file body it writes, a search pattern, a folder or branch name, or a file it only names."
@@ -3316,8 +3322,3 @@ rules:
     cost: "2026-12-30: the keeper remembered 500 of 1,454 finished jobs. The other 950 were new again at every round and were written into the draft review each time: a file of 3 MB, read whole every round, 9 MB more memory."
     do: "Keep an entry for as long as the thing it names still exists in the source, and drop it when it leaves. Cap only entries that are made once. A note names a few and counts the rest."
     proof: "tests/test_report_templates.py"
-  - id: code.every-program-fits-the-old-laptop
-    dont: "Write a program, hook or loop that is comfortable on your own computer, or load a whole file for its last lines."
-    cost: "2026-12-30: a keeper round held 94 MB of an 80 MB budget because five steps loaded whole files that had grown to megabytes; nobody saw it on a computer with 64 GB. Fourteen older places still do it."
-    do: "Calculate for this laptop, all at once: a processor below an i5 (Celeron, i3), 2 slow cores, DDR2 or DDR3 memory of 4 GB, old PCIe lanes, a 5400 rpm disk, a dusty fan. State the most megabytes, processor seconds and started programs of ONE run before writing (a loop: 80 MB, 5 s, 25 programs, hog/budget.yaml). Read a growing file from its end with filecache.tail_lines or line by line."
-    proof: "tests/test_rule_scans.py"
