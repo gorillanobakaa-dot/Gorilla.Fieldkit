@@ -69,8 +69,8 @@ def test_the_guard_of_a_job_starts_from_this_copy_and_a_broken_work_folder_canno
     import subprocess
     import sys
     from pathlib import Path
-    cmd = json.loads(run.settings().read_text(encoding="utf-8"))["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
-    words = [w for w in cmd.split('"') if w.strip()]   # "python" "the hook file": two quoted words, nothing else
+    hook = json.loads(run.settings().read_text(encoding="utf-8"))["hooks"]["PreToolUse"][0]["hooks"][0]
+    words = [hook["command"], *hook["args"]]           # python and the hook file: a program and its arguments, nothing else
     assert words == [sys.executable, str(Path(run.__file__).resolve().parent / "claude_hook.py")]
     work = tmp_path / "work"                           # a work folder whose own fieldkit does not even load
     (work / "fieldkit" / "autopilot").mkdir(parents=True)
@@ -309,6 +309,19 @@ def test_a_worker_starts_at_low_effort_unless_escalate_says_otherwise(monkeypatc
     assert run.claude("hi", popen=P, effort="high")["ok"]
     assert seen[0][seen[0].index("--effort") + 1] == "low"
     assert seen[1][seen[1].index("--effort") + 1] == "high"
+
+
+def test_the_guard_hooks_of_a_job_are_started_without_a_shell(state):
+    """2026-12-30: a command STRING goes through a shell (Git Bash on Windows) on every tool call of every worker; a
+    program with `args` is started by Claude Code itself. Both hooks of a job carry `args`, and the program is one path."""
+    import sys
+    from pathlib import Path
+    hooks = json.loads(run.settings().read_text(encoding="utf-8"))["hooks"]
+    pre, post = hooks["PreToolUse"][0]["hooks"][0], hooks["PostToolUse"][0]["hooks"][0]
+    file = str(Path(run.__file__).resolve().parent / "claude_hook.py")
+    assert pre["command"] == post["command"] == sys.executable          # no quotes, no second word: not a shell line
+    assert pre["args"] == [file] and post["args"] == [file, "--post"]
+    assert pre["onFailure"] == "block"                                  # the guard still fails closed
 
 
 def test_g19_334_a_broken_or_timed_out_hook_names_the_fix(tmp_path):
