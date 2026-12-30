@@ -41,6 +41,7 @@ def test_what_is_not_a_plain_git_command_is_left_alone(monkeypatch):
 def test_the_real_program_is_looked_for_once_and_none_found_changes_nothing(monkeypatch):
     asked = []
     monkeypatch.setattr(proc, "_REAL", {})
+    monkeypatch.setattr(proc, "ON_WINDOWS", True)
     monkeypatch.setattr(proc, "real_git", lambda: asked.append("git"))
     monkeypatch.setattr(proc, "real_gh", lambda: asked.append("gh"))
     for argv in (["git", "a"], ["git", "b"], ["gh", "a"], ["gh", "b"]):
@@ -73,3 +74,10 @@ def test_every_windows_start_passes_the_one_git_step(monkeypatch):
     assert proc._prepare({"capture_output": True}, (["git", "status"],))["executable"] == "X:/real/git.exe"
     back = proc._prepare({"creationflags": proc.BACKGROUND}, (["git", "gc"],))
     assert back["executable"] == "X:/real/git.exe", "a background git too"
+
+
+def test_a_pretended_windows_on_linux_looks_for_no_real_program(monkeypatch):
+    monkeypatch.setattr(proc, "_REAL", {})
+    monkeypatch.setattr(proc, "ON_WINDOWS", False)
+    monkeypatch.setattr(proc, "real_git", lambda: "X:/real/git.exe")
+    assert proc._real("git") is None

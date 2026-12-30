@@ -136,6 +136,7 @@ def _count(args):
 
 _REAL = {}            # Windows: the real program behind a starter, looked for once per name in this process
 BEHIND_A_STARTER = ("git", "gh")
+ON_WINDOWS = os.name == "nt"      # the real system: a test may set sys.platform and only pretend
 
 
 def real_git(which=None):
@@ -170,7 +171,8 @@ def real_gh(which=None):
 
 def _real(name):
     if name not in _REAL:
-        _REAL[name] = real_git() if name == "git" else real_gh()
+        find = real_git if name == "git" else real_gh
+        _REAL[name] = find() if ON_WINDOWS else None
     return _REAL[name]
 
 

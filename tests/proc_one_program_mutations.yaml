@@ -47,3 +47,9 @@
   - '    return real'
   why: a gh program that is not there is never started
   tests: tests/test_proc_one_program.py
+- file: fieldkit/proc.py
+  swap:
+  - 'find() if ON_WINDOWS else None'
+  - 'find()'
+  why: a test on Linux that pretends to be Windows must not search for a Windows program
+  tests: tests/test_proc_one_program.py
