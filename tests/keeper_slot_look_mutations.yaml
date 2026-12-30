@@ -2,8 +2,8 @@
 #   fieldkit mutate --plan tests/keeper_slot_look_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_keeper_train_look.py
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - '    _resting_part(SLOT_LOOK, lambda: slot_look(), SLOT_START, rests=False)'
-  - '    pass'
+  - '        _resting_part(SLOT_LOOK, lambda: slot_look(p), SLOT_START, rests=False)]'
+  - '        True]'
   why: a resting keeper no longer looks at the job places, so they stand free until the rest ends
 - file: fieldkit/lifecycle/keeper.py
   swap:
@@ -37,8 +37,8 @@
   why: G19.483 a green main, a second attempt or a main with a newer run waiting is run again by the look
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - '    _resting_part(FLIP_LOOK, lambda: flip_look(), rests=not merge_asked())     # a merge never waits; a row it frees starts in this same run'
-  - '    pass'
+  - '        _resting_part(FLIP_LOOK, lambda: p.after(flip_look(p)), rests=not merge_asked()),     # a merge never waits; a row it frees starts in this same run'
+  - '        True,'
   why: G19.486 a merged row waits for the keeper's rest to end before it is ticked off (12 rows, up to 3 hours, 2026-12-28)
 - file: fieldkit/lifecycle/keeper.py
   swap:
@@ -47,8 +47,8 @@
   why: G19.486 the look ticks a row off and forgets it at once
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - '    _resting_part(RED_LOOK, lambda: red_look())       # before the free-place look: a finished change''s repair goes first'
-  - '    pass'
+  - '        _resting_part(RED_LOOK, lambda: p.after(red_look(p))),       # before the free-place look: a finished change''s repair goes first'
+  - '        True,'
   why: G19.488 a red pull request waits for a whole round, once in 45 minutes (14 stood red on 2026-12-28)
 - file: fieldkit/lifecycle/keeper.py
   swap:
