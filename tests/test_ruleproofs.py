@@ -75,3 +75,10 @@ def test_one_lesson_of_each_kind_is_counted_by_its_own_check(tmp_path):
     assert res["mistakes"] == [3, ["m.words"]]
     assert res["cookbook"] == [3, ["p/W"]]
     assert ruleproofs.count_projects(tmp_path) == {"fieldkit": [3, ["p/W"]]}
+
+
+def test_a_proof_that_only_says_open_is_no_check_even_when_a_file_has_that_name(tmp_path):
+    """The word open means "not built yet": a file that happens to be called open does not make the rule learned."""
+    _tree(tmp_path, "open")
+    (tmp_path / "open").write_text("")
+    assert ruleproofs.count(tmp_path)["dont"] == [2, ["a.two"]]
