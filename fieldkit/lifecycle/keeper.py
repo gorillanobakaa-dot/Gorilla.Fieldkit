@@ -2009,7 +2009,7 @@ def rule_place_day(p, cfg, st, ctx):
     live = {i for i, t in led.items() if id(t) in held}
     used, offered = place_use(led, now, cap, 24.0, live)
     pct = round(100 * used / offered) if offered else 0
-    rows = len(slotfill.startable(p.plan_rows())) if getattr(p, "plan_rows", None) else 0
+    rows = len(slotfill.startable_today(p.plan_rows(), now)) if getattr(p, "plan_rows", None) else 0
     st["place_days"] = (st.get("place_days") or []) + [{"at": now, "pct": pct, "rows": rows, "used": used, "offered": offered}]
     st["place_days"] = st["place_days"][-30:]
     if pct >= PLACE_TARGET or not rows:

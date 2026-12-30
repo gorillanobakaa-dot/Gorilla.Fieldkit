@@ -23,3 +23,6 @@
 - file: fieldkit/github/alarmladder.py
   swap: ['return c.get("open") is not None and not c.get("told")', 'return False']
   why: G19.478 an open episode with no note is not seen as untold
+- file: fieldkit/github/kpi.py
+  swap: ['slotfill.startable_today(ports.plan_rows(), now)', 'slotfill.startable(ports.plan_rows())']
+  why: G19.544 rows that wait for the release or a day are counted as waiting for a free job place, a false alarm

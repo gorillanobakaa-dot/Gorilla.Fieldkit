@@ -2899,7 +2899,7 @@ rules:
   - id: message.an-idle-alarm-names-work-that-can-start
     dont: "Raise an alarm for free job places while every open row waits for a merge, a day, the release or the owner."
     cost: "2026-12-30 09:07 and 09:56: two alarms over 17 such rows; each woke the coordinator and took 5 to 10 minutes of work on a fault that was not there. One alarm had been repaired; the second one asked nobody."
-    do: "keeper._rows_that_can_start counts a row only when slotfill.only_outside says no; a row that waits for the owner's word says so in its own file (`waits:`)."
+    do: "Every count of rows a free place could serve asks slotfill.startable_today, never startable alone (kpi.read_free_slots rang four times on 2026-12-30 over rows that waited for the release). keeper._rows_that_can_start counts a row only when slotfill.only_outside says no; a row that waits for the owner's word says so in its own file (`waits:`)."
     proof: "tests/keeper_refill_rows_mutations.yaml"
   - id: message.the-idle-line-says-starts-again-only-when-the-row-can-start
     dont: "Say a row 'starts again' in the idle alarm when the rule that starts rows will not start it."
