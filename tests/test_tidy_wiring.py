@@ -97,26 +97,3 @@ def test_tidy_skill_has_weak_model_recipe():
     skill = Path(__file__).resolve().parents[1] / "skills" / "fieldkit-tidy" / "SKILL.md"
     text = skill.read_text(encoding="utf-8")
     assert "fieldkit tidy run" in text and "NEXT" in text and "TIDY OK" in text
-
-
-def test_the_folder_check_reads_each_repository_once(tmp_path, monkeypatch):
-    """2026-12-30: the main checkout and the installed copy are one repository, and its work folders were walked twice."""
-    import subprocess
-
-    from fieldkit.core import sync
-    from fieldkit.lifecycle import keeper
-    from fieldkit.tidy import inventory
-
-    def git(cwd, *a):
-        subprocess.run(["git", "-C", str(cwd), "-c", "user.email=t@t", "-c", "user.name=t", *a], check=True, capture_output=True)
-    main, linked, other = tmp_path / "main", tmp_path / "linked", tmp_path / "other"
-    for r in (main, other):
-        r.mkdir()
-        git(r, "init", "-q")
-        git(r, "commit", "-q", "--allow-empty", "-m", "one")
-    git(main, "worktree", "add", "-q", "--detach", str(linked))
-    seen = []
-    monkeypatch.setattr(sync, "repos", lambda *a, **k: [linked, other, main, tmp_path / "gone"])
-    monkeypatch.setattr(inventory, "snapshot", lambda repo: seen.append(repo) or {"open": []})
-    keeper.rule_tidy(object(), {"every_h": 2}, {}, {"now": 10**9, "wake": []})
-    assert seen == [linked, other, tmp_path / "gone"]

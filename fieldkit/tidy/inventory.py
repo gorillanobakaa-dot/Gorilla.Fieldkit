@@ -69,8 +69,37 @@ def proof(repo, reference=None, claims=None):
     return json.loads(call(repo, args, timeout=900, allowed=(0, 3)))
 
 
-def snapshot(repo, budget=9):
-    """Inventory without fetch, index refresh, trial merges or writes. Cap all reads together."""
+STATUS = ("status", "--porcelain=v1", "-z", "-uall", "--no-renames", "--ignore-submodules=none")
+QUIET = {"GIT_OPTIONAL_LOCKS": "0"}
+
+
+def folders(repo):
+    """The work folders of a repository; [] when git does not say (the snapshot then says why)."""
+    try:
+        listed = call(repo, ["git", "worktree", "list", "--porcelain", "-z"], env={**os.environ, **QUIET})
+    except Unverified:
+        return []
+    records = [r.split("\0") for r in listed.split("\0\0") if r]
+    return [r[0].partition(" ")[2] for r in records if "bare" not in r]
+
+
+def dirty(folder):
+    """How many changed paths one work folder has, read alone: a caller with many folders spreads them over its rounds."""
+    out = call(folder, ["git", "-C", folder, *STATUS], env={**os.environ, **QUIET})
+    return sum(1 for line in out.split("\0") if line)
+
+
+def _changed(wt, counted, read):
+    """How many changed paths the work folder has: as counted before by the caller, else read now (and named in the record)."""
+    if wt["worktree"] in (counted or {}):
+        return counted[wt["worktree"]]
+    wt["dirty"] = [line for line in read("git", "-C", wt["worktree"], *STATUS).split("\0") if line]
+    return len(wt["dirty"])
+
+
+def snapshot(repo, budget=9, counted=None):
+    """Inventory without fetch, index refresh, trial merges or writes. Cap all reads together. `counted`: {folder:
+    number of changed paths} a caller has already read; a folder not in it is read here."""
     end = time.monotonic() + budget
 
     def read(*args):
@@ -95,11 +124,9 @@ def snapshot(repo, budget=9):
             if "bare" in wt:
                 issues.append("bare repository; checkout unavailable")
                 continue
-            dirty = read("git", "-C", wt["worktree"], "status", "--porcelain=v1", "-z",
-                         "-uall", "--no-renames", "--ignore-submodules=none")
-            wt["dirty"] = [line for line in dirty.split("\0") if line]
-            if wt["dirty"]:
-                issues.append(f"{wt['worktree']}: {len(wt['dirty'])} dirty paths")
+            changed = _changed(wt, counted, read)
+            if changed:
+                issues.append(f"{wt['worktree']}: {changed} dirty paths")
             if is_agent_worktree(wt["worktree"], repo):
                 wt["stale_agent"] = True
                 issues.append(f"{wt['worktree']}: agent worktree inside the repository (.claude/worktrees): "

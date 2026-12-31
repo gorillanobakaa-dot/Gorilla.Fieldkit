@@ -1,6 +1,7 @@
 # fk kpi (master plan G12.2, owner 2026-12-13): when are we going down, and who acts. The numbers live here, not in
 # the program. `after_min` = how long a value must be bad before it is an alarm; `actor` = the ONE who acts.
 every_min: 15          # the keeper starts one `fk kpi --compute` when the saved answer is older than this
+idle_every_min: 60     # the same while no pull request is open and no job runs: a pass is 2 seconds of a 2010 processor (measured 2026-12-31)
 goal: 2000             # merges a day, all repositories together
 since: 4d              # the speed window: today and the 3 whole days the trend needs
 max_jobs: 600          # new finished runs whose jobs one pass reads (stored ones are free). G19.251: right; a queue, the next pass reads the rest, nothing is dropped; 600 not measured
