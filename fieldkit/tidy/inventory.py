@@ -89,6 +89,22 @@ def dirty(folder):
     return sum(1 for line in out.split("\0") if line)
 
 
+def moved_since(folder, when):
+    """Did git's own files of this work folder, or its top folder, change at or after `when`? Read from file times, no
+    program. In doubt True. An edit deep inside a folder that git has not been told about is not seen here."""
+    from ..core import installed
+    gitdir = installed._place(folder)[0]
+    if not gitdir:
+        return True
+    newest = 0.0
+    for f in (Path(folder), gitdir / "HEAD", gitdir / "index", gitdir / "logs" / "HEAD"):
+        try:
+            newest = max(newest, f.stat().st_mtime)
+        except OSError:
+            continue                                     # a folder without a first commit has no index and no log
+    return newest >= when
+
+
 def _changed(wt, counted, read):
     """How many changed paths the work folder has: as counted before by the caller, else read now (and named in the record)."""
     if wt["worktree"] in (counted or {}):

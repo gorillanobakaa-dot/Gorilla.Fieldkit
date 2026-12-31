@@ -49,6 +49,45 @@ def test_the_folder_check_reads_each_repository_once(tmp_path, monkeypatch):
     assert len(looked) == 3 and not st["tidy_walk"], "the next walk begins two hours later"
 
 
+def test_the_folder_check_rests_when_no_folder_moved(tmp_path, monkeypatch):
+    """2026-12-31: 358 work folders at two a round were 15 hours for a look due every two hours: it ran in every round."""
+    import os
+    import subprocess
+
+    from fieldkit.core import sync
+    from fieldkit.tidy import inventory
+    folders = []
+    for name in ("a", "b", "c"):
+        subprocess.run(["git", "init", "-q", str(tmp_path / name)], check=True, capture_output=True)
+        folders.append(str(tmp_path / name))
+    monkeypatch.setattr(sync, "repos", lambda *a, **k: [tmp_path / n for n in "abc"])
+    monkeypatch.setattr(inventory, "folders", lambda repo: [str(repo)] if str(repo) in folders else [])
+    monkeypatch.setattr(inventory, "snapshot", lambda repo, counted: counts.append(dict(counted)) or {"open": []})
+    monkeypatch.setattr(inventory, "dirty", lambda folder: looked.append(folder) or 5)
+    st, looked, counts, start = {}, [], [], time.time() + 60
+
+    def rounds(hours, n=2):
+        looked.clear()
+        for i in range(n):
+            keeper.rule_tidy(object(), {"every_h": 2}, st, {"now": start + 3600 * hours + 300 * i, "wake": []})
+        return list(looked)
+    assert rounds(0) == folders and st["done"]["tidy_status_at"] == start + 300
+    assert rounds(3) == [] and counts[-1] == dict.fromkeys(folders, 5), "nothing moved: no read, the same answer"
+    os.utime(tmp_path / "b" / ".git" / "HEAD", (start + 4 * 3600,) * 2)
+    assert rounds(6) == [folders[1]], "only the folder that moved"
+    gone = folders.pop()
+    assert rounds(9) == [] and gone not in st["tidy_known"], "a folder that is gone leaves the record"
+    assert rounds(24 * 8) == folders, "after a week a still folder is read again"
+    st["tidy_walk"] = {"left": [], "read": {folders[0]: 3}}          # begun by 0.12.8: plain numbers, no time
+    st["done"]["tidy_status_at"] = 1
+    assert rounds(24 * 9, 1) == [] and counts[-1] == {folders[0]: 3} and st["tidy_known"] == {folders[0]: [3, 1]}
+
+
+def test_a_folder_without_git_files_counts_as_moved(tmp_path):
+    from fieldkit.tidy import inventory
+    assert inventory.moved_since(tmp_path / "gone", 10**12)
+
+
 def test_a_folder_read_before_is_not_read_again(tmp_path):
     import subprocess
 
