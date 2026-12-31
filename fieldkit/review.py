@@ -135,6 +135,13 @@ def plain(text, titles=None):
 FRESH_DAYS = 7
 
 
+def _day(now):
+    """-> the day of the caller's clock (a number, a function or None), None = today."""
+    import datetime
+    at = now() if callable(now) else now
+    return datetime.date.fromtimestamp(at) if at else None
+
+
 def aside(e, built="", partly=(), today=None):
     """Why a yes to all leaves this request out, in a few words, or "" for a new one: it is old, the work is already
     built or in the plan, or part of it is. It can still be approved, alone, by a person who has read it."""
@@ -151,7 +158,7 @@ def aside(e, built="", partly=(), today=None):
     return _w("aside_old", days=days) if days > FRESH_DAYS else ""
 
 
-def entries(root=None):
+def entries(root=None, now=None):
     """The page's items in page order (main-goal inbox items, everyday inbox items, parked ideas):
     [{"type", "group", "plan", "ref", "title", "what", "if_approve", "if_leave", "command", "words", "raw"}]."""
     titles = plan_titles(root)
@@ -172,7 +179,7 @@ def entries(root=None):
         out.append({"type": "inbox", "group": "goal" if row else "problem", "plan": row, "ref": f"#{it['n']}",
                     "title": plain(it["title"], titles), "what": plain(w["what"], titles),
                     "if_approve": plain(w["if_approve"], titles), "if_leave": plain(w["if_leave"], titles), "command": it.get("command", ""), "words": needs_words(it),
-                    "raw": it, "aside": aside(it)})
+                    "raw": it, "aside": aside(it, today=_day(now))})
     in_plan = ideas_in_plan(root)
     parked = ideas.listing("parked", root or ROOT)
     days = [str(e.get("date") or "")[:10] for e in parked if e.get("date")]
@@ -198,7 +205,7 @@ def entries(root=None):
                     + (f" PARTLY BUILT: merged PR {', '.join(partly)} names this idea." if partly else ""),
                     "if_approve": appr,
                     "if_leave": "It stays parked here; the running plan does not change.", "command": "", "words": False,
-                    "raw": e, "aside": aside(e, built, partly)})
+                    "raw": e, "aside": aside(e, built, partly, _day(now))})
     from . import vision_check                        # 2026-12-14 (G12.6): a brake against the goal is never shown unmarked
     for e in out:
         e["vision"] = vision_check.warning_lines(vision_check.gate(
@@ -932,7 +939,7 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
 def review(root=None, ask=asking.read, say=print, now=None):
     """The owner's single pass over everything waiting. -> list of results (empty when nothing changed)."""
     _owner_only()
-    es = entries(root)
+    es = entries(root, now)
     write_page(root)
     from . import inbox_index
     full = bool(es) and inbox_index.usable()          # the same full-screen index as `fk inbox`; else the prompt below
@@ -949,7 +956,7 @@ def review(root=None, ask=asking.read, say=print, now=None):
             return inbox_index.run(root, say, view=inbox_index.ReviewView(root), intro=accepted)
         except Exception as ex:  # noqa: BLE001  the review always shows something (2026-12-14)
             why = _w("it_failed", kind=type(ex).__name__, why=ex)
-            es = entries(root)                        # what was answered before the failure is already recorded
+            es = entries(root, now)                   # what was answered before the failure is already recorded
             _show_page(es, root, screen, say)
     if not es:
         return []
