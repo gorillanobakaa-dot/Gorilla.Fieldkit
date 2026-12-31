@@ -1052,6 +1052,11 @@ commands:
       rust: session-cost
       proof: tests/test_session_parity_w1_rest.py::test_antigravity_database_and_transcript_are_the_same_as_the_old_reader
       proven_by: tests/test_session_parity_w1_rest.py::test_antigravity_database_and_transcript_are_the_same_as_the_old_reader
+    - id: session-cost:fn:session_cost._answers
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::_answers
+      status: gap
+      wave: 1
     - id: session-cost:fn:session_cost._call
       kind: routine
       what: fieldkit/tokens/session_cost.py::_call
@@ -1109,6 +1114,11 @@ commands:
       flag: --live
       proof: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
       proven_by: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
+    - id: session-cost:fn:session_cost._new_answers
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::_new_answers
+      status: gap
+      wave: 1
     - id: session-cost:fn:session_cost._new_lines
       kind: routine
       what: fieldkit/tokens/session_cost.py::_new_lines
