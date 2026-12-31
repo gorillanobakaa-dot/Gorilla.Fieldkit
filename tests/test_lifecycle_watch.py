@@ -133,6 +133,17 @@ def test_the_watch_lists_only_what_is_not_handled(tmp_path, monkeypatch):
     assert find(led) == {"T-2": "UNHANDLED"}
 
 
+def test_the_room_is_read_only_while_a_job_runs(tmp_path, monkeypatch):
+    """2026-12-30: with no job running every keeper round still read the last megabyte of the room."""
+    monkeypatch.setenv("FIELDKIT_NEXTORDER_HOME", str(tmp_path))
+    reads = []
+    monkeypatch.setattr(watch, "room_last", lambda: reads.append(1) or {"wt-x": NOW - 60})
+    watch.findings({"T-1": task("T-1", "blocked", ago=60, reported=at(50))}, now=NOW, alive=lambda *a: True)
+    assert not reads
+    runs = {**task("T-2", ago=600), "worktree": str(tmp_path / "wt-x")}
+    assert not [f for f in watch.findings({"T-2": runs}, now=NOW, alive=lambda *a: True) if f["state"] == "STALLED"] and reads
+
+
 def test_a_finished_or_dropped_row_file_is_ended_and_an_open_one_is_not(tmp_path, monkeypatch):
     from fieldkit import planrows
     monkeypatch.setattr(planrows, "path_of", lambda ident, root=None: tmp_path / f"{ident}.md")
