@@ -16,13 +16,13 @@
   swap: ['return bool(env.get("PYTEST_CURRENT_TEST") or env.get("CI") or', 'return bool(']
   why: a test on a runner asks the net
 - file: fieldkit/github/inproc.py
-  swap: ['return None if row and len(row.get("statusCheckRollup") or ()) >= PAGE else row', 'return row']
+  swap: ['return None if len(row.get("statusCheckRollup", ())) >= PAGE else row or None', 'return row']
   why: a cut list of checks is taken for all of them
 - file: fieldkit/github/inproc.py
   swap: ['if most > RUNS_MAX and "--status" not in w:', 'if False:']
   why: a list of 200 runs is read into the memory of the round
 - file: fieldkit/github/inproc.py
-  swap: ['if rows is None or most > RUNS_MAX and d.get("total_count", most) > len(rows):', 'if rows is None:']
+  swap: ['if not d or most > RUNS_MAX and d["total_count"] > len(d["workflow_runs"]):', 'if not d:']
   why: thirty of 31 waiting runs are taken for all of them
 - file: fieldkit/github/inproc.py
   swap: ['if len(rest) % 2 or any(o not in known for o in rest[::2]):', 'if len(rest) % 2:']

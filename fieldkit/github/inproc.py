@@ -73,39 +73,47 @@ def words(args, known):
 
 def _fields(text):
     """-> the GraphQL words of the asked fields; "" when one of them is not known here."""
-    asked = [f for f in (text or "").split(",") if f]
-    if not all(f in PLAIN or f in DEEP for f in asked):
-        return ""
-    return " ".join(DEEP.get(f, f) for f in asked)
+    asked = (text or "?").split(",")
+    return " ".join(DEEP.get(f, f) for f in asked) if set(asked) <= PLAIN | set(DEEP) else ""
+
+
+def _deep(d, *keys):
+    """-> the value under `keys`, None when a step is missing or empty."""
+    for k in keys:
+        d = d.get(k) if isinstance(d, dict) else None
+    return d
+
+
+def _texts(d, *names):
+    return {k: d.get(k) or "" for k in names}
+
+
+def _state(c):
+    """A status of the older kind in gh's words."""
+    return dict(_texts(c, "__typename", "context", "state", "targetUrl"), startedAt=c.get("createdAt"))
 
 
 def _check(c):
-    """One check in gh's words."""
-    if c.get("__typename") == "StatusContext":
-        return {"__typename": "StatusContext", "context": c.get("context") or "", "state": c.get("state") or "",
-                "startedAt": c.get("createdAt"), "targetUrl": c.get("targetUrl") or ""}
-    flow = ((c.get("checkSuite") or {}).get("workflowRun") or {}).get("workflow") or {}
-    out = {k: c.get(k) or "" for k in ("__typename", "name", "status", "conclusion", "detailsUrl")}
-    return dict(out, startedAt=c.get("startedAt") or NO_TIME, completedAt=c.get("completedAt") or NO_TIME,
-                workflowName=flow.get("name") or "")
+    """One check run in gh's words."""
+    return dict(_texts(c, "__typename", "name", "status", "conclusion", "detailsUrl"),
+                startedAt=c.get("startedAt") or NO_TIME, completedAt=c.get("completedAt") or NO_TIME,
+                workflowName=_deep(c, "checkSuite", "workflowRun", "workflow", "name") or "")
 
 
 def _checks(node):
-    commit = ((node.get("commits") or {}).get("nodes") or [{}])[0].get("commit") or {}
-    return [_check(c) for c in ((commit.get("statusCheckRollup") or {}).get("contexts") or {}).get("nodes") or []]
+    last = (_deep(node, "commits", "nodes") or [{}])[0]
+    said = _deep(last, "commit", "statusCheckRollup", "contexts", "nodes") or []
+    return [_state(c) if c.get("__typename") == "StatusContext" else _check(c) for c in said]
+
+
+SHAPES = {"statusCheckRollup": _checks,
+          "labels": lambda node: _deep(node, "labels", "nodes") or [],
+          "files": lambda node: _deep(node, "files", "nodes") or []}
 
 
 def _pull(node, asked):
     """One pull request in gh's shape."""
-    row = {}
-    for f in asked:
-        if f == "statusCheckRollup":
-            row[f] = _checks(node)
-        elif f in ("labels", "files"):
-            row[f] = (node.get(f) or {}).get("nodes") or []
-        else:
-            row[f] = node[f]
-    return row
+    return {f: SHAPES[f](node) if f in SHAPES else node[f] for f in asked.split(",")}
 
 
 def _graph(reader, query, slug, **more):
@@ -116,72 +124,91 @@ def _graph(reader, query, slug, **more):
     return d.get("data") if isinstance(d, dict) and not d.get("errors") else None
 
 
+def _asked(args, known):
+    """-> (the options of a call, its fields as GraphQL words); ({}, "") when a word or a field is not known here."""
+    w = words(args, known) or {}
+    fields = _fields(w.get("--json"))
+    return (w, fields) if fields and w.get("-R") else ({}, "")
+
+
+def _open_list(reader, w, fields, size):
+    q = (f"query($o:String!,$n:String!){{repository(owner:$o,name:$n){{found:pullRequests(states:OPEN,first:{size},"
+         f"orderBy:{{field:CREATED_AT,direction:DESC}}){{pageInfo{{hasNextPage}}nodes{{{fields}}}}}}}}}")
+    return _deep(_graph(reader, q, w["-R"]), "repository", "found")
+
+
+def _search(reader, w, fields, size):
+    q = (f"query($q:String!){{found:search(type:ISSUE,query:$q,first:{size}){{pageInfo{{hasNextPage}}"
+         f"nodes{{... on PullRequest{{{fields}}}}}}}}}")
+    return _deep(_graph(reader, q, w["-R"], q=f"repo:{w['-R']} is:pr {w['--search']}"), "found")
+
+
+LISTS = {("open", False): _open_list, ("all", True): _search}
+
+
 def pulls(reader, args):
     """`gh pr list`: the open ones, or a search over all."""
-    w = words(args, ("-R", "--state", "--limit", "--json", "--search"))
-    fields = _fields((w or {}).get("--json"))
-    if not fields or not w.get("-R") or (w.get("--state"), "--search" in w) not in (("open", False), ("all", True)):
-        return None
-    size = min(PAGE, int(w.get("--limit") or 30))
-    if "--search" in w:
-        q = f"query($q:String!){{found:search(type:ISSUE,query:$q,first:{size}){{pageInfo{{hasNextPage}}nodes{{... on PullRequest{{{fields}}}}}}}}}"
-        d = _graph(reader, q, w["-R"], q=f"repo:{w['-R']} is:pr {w['--search']}")
-    else:
-        q = (f"query($o:String!,$n:String!){{repository(owner:$o,name:$n){{found:pullRequests(states:OPEN,first:{size},"
-             f"orderBy:{{field:CREATED_AT,direction:DESC}}){{pageInfo{{hasNextPage}}nodes{{{fields}}}}}}}}}")
-        d = (_graph(reader, q, w["-R"]) or {}).get("repository")
-    found = (d or {}).get("found")
+    w, fields = _asked(args, ("-R", "--state", "--limit", "--json", "--search"))
+    how = LISTS.get((w.get("--state"), "--search" in w))
+    found = how(reader, w, fields, min(PAGE, int(w.get("--limit", 30)))) if how else None
     if not found or found["pageInfo"]["hasNextPage"]:         # not read, or more than one page: gh reads the whole list
         return None
-    return [_pull(n, w["--json"].split(",")) for n in found["nodes"]]
+    return [_pull(n, w["--json"]) for n in found["nodes"]]
 
 
 def pull(reader, args):
     """`gh pr view NUMBER`. A cut list of checks is no answer: gh reads them all."""
-    w = words(args[1:], ("-R", "--json"))
-    fields = _fields((w or {}).get("--json"))
-    if not fields or not w.get("-R") or not str(args[0]).isdigit():
+    w, fields = _asked(args[1:], ("-R", "--json"))
+    if not fields or not str(args[0]).isdigit():
         return None
     q = f"query($o:String!,$n:String!){{repository(owner:$o,name:$n){{pullRequest(number:{int(args[0])}){{{fields}}}}}}}"
-    node = ((_graph(reader, q, w["-R"]) or {}).get("repository") or {}).get("pullRequest")
-    row = _pull(node, w["--json"].split(",")) if node else None
-    return None if row and len(row.get("statusCheckRollup") or ()) >= PAGE else row
+    node = _deep(_graph(reader, q, w["-R"]), "repository", "pullRequest")
+    row = _pull(node, w["--json"]) if node else {}
+    return None if len(row.get("statusCheckRollup", ())) >= PAGE else row or None
+
+
+def _runs_url(w, size):
+    """-> the address of a list of runs, "" when gh must answer: a workflow's title, only gh knows its file."""
+    flow = w.get("--workflow", "")
+    if flow and not re.fullmatch(r"[\w.-]+\.ya?ml", flow):
+        return ""
+    more = [f"{RUN_WORDS[k]}={v}" for k, v in w.items() if k in RUN_WORDS]
+    place = f"workflows/{flow}/runs" if flow else "runs"
+    return f"repos/{w['-R']}/actions/{place}?" + "&".join([f"per_page={size}", "exclude_pull_requests=true", *more])
+
+
+def _run(r, asked):
+    return {f: "" if r.get(RUN[f]) is None else r[RUN[f]] for f in asked}
 
 
 def runs(reader, args):
     """`gh run list` of at most RUNS_MAX runs, or of every run in one state when they are no more than that."""
-    w = words(args, ("-R", "--limit", "--json", "--workflow", *RUN_WORDS))
-    asked = [f for f in ((w or {}).get("--json") or "").split(",") if f]
-    if not asked or not w.get("-R") or not set(asked) <= set(RUN):
+    w = words(args, ("-R", "--limit", "--json", "--workflow", *RUN_WORDS)) or {}
+    asked, most = w.get("--json", "?").split(","), int(w.get("--limit", 20))
+    if not w.get("-R") or not set(asked) <= set(RUN):
         return None
-    most = int(w.get("--limit") or 20)
     if most > RUNS_MAX and "--status" not in w:              # the runs in one state are few; all runs are thousands
         return None
-    flow = w.get("--workflow", "")
-    if flow and not re.fullmatch(r"[\w.-]+\.ya?ml", flow):
-        return None                                          # a workflow's title: only gh knows its file
-    more = "&".join([f"per_page={min(most, RUNS_MAX)}", "exclude_pull_requests=true",
-                     *(f"{RUN_WORDS[k]}={v}" for k, v in w.items() if k in RUN_WORDS)])
-    d, _ = reader.json("api", f"repos/{w['-R']}/actions/{f'workflows/{flow}/' if flow else ''}runs?{more}")
-    rows = d.get("workflow_runs") if isinstance(d, dict) else None
-    if rows is None or most > RUNS_MAX and d.get("total_count", most) > len(rows):       # not read, or a cut list
+    url = _runs_url(w, min(most, RUNS_MAX))
+    d = reader.json("api", url)[0] if url else None
+    if not d or most > RUNS_MAX and d["total_count"] > len(d["workflow_runs"]):       # not read, or a cut list
         return None
-    return [{f: "" if r.get(RUN[f]) is None else r[RUN[f]] for f in asked} for r in rows]
+    return [_run(r, asked) for r in d["workflow_runs"]]
 
 
 def plain(reader, args):
     """`gh api PATH` with nothing else in the call."""
-    if len(args) != 1 or not str(args[0]).startswith("repos/") or str(args[0]).endswith("/logs"):
+    if len(args) != 1 or not re.fullmatch(r"repos/.*(?<!/logs)", str(args[0])):
         return None
     return reader.json("api", str(args[0]))[0]
 
 
-KNOWN = {("pr", "list"): (pulls, 2), ("pr", "view"): (pull, 2), ("run", "list"): (runs, 2)}
+KNOWN = {("pr", "list"): (pulls, 2), ("pr", "view"): (pull, 2), ("run", "list"): (runs, 2), ("api",): (plain, 1)}
 
 
 def answer(args):
     """-> what `gh ARGS` would print, as JSON; None = ask gh."""
-    how, skip = KNOWN.get(tuple(args[:2])) or ((plain, 1) if args[:1] == ("api",) else (None, 0))
+    how, skip = KNOWN.get(tuple(args[:2])) or KNOWN.get(tuple(args[:1])) or (None, 0)
     reader = _reader() if how else None
     if reader is None:
         return None
@@ -194,4 +221,4 @@ def answer(args):
 def main_sha(slug):
     """-> the commit GitHub's main is on; "" = ask git."""
     d = answer(("api", f"repos/{slug}/git/ref/heads/main"))
-    return ((d or {}).get("object") or {}).get("sha") or "" if isinstance(d, dict) else ""
+    return _deep(d, "object", "sha") or ""
