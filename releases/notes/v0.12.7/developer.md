@@ -86,7 +86,7 @@ fk undo
 ## Known issues
 
 **[medium]** A keeper round is above the budget (deferred to next version)
-- Cause: A round with a chore (timers 6.1, own memory 5.3, road map 7.3 CPU-seconds; the plan count about 9, estimated from its parts), or a round in which main moved (19.3 CPU-seconds with an update of the installed copy).
+- Cause: A round with a chore (timers 6.1, own memory 5.3, road map 7.3 CPU-seconds; the plan count about 9, estimated from its parts), or a round in which main moved (19.3 CPU-seconds with an update of the installed copy; 101 CPU-seconds, once, when the version number changed: 31 December 03:08, cause not read yet).
 - Remedy: `fieldkit hog check` names the part that cost most.
 
 **[low]** Task Manager names conhost.exe Gorilla OpenCode (deferred to next version)
