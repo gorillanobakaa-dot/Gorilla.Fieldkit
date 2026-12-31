@@ -1058,8 +1058,8 @@ commands:
       status: rust
       wave: 1
       rust: session-cost
-      proof: tests/test_session_parity_w1_rest.py::test_codex_json_and_calls_are_the_same_as_the_old_reader
-      proven_by: tests/test_session_parity_w1_rest.py::test_codex_json_and_calls_are_the_same_as_the_old_reader
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost._call
       kind: routine
       what: fieldkit/tokens/session_cost.py::_call
@@ -1123,8 +1123,8 @@ commands:
       status: rust
       wave: 1
       rust: session-cost
-      proof: tests/test_session_parity_w1_rest.py::test_codex_json_and_calls_are_the_same_as_the_old_reader
-      proven_by: tests/test_session_parity_w1_rest.py::test_codex_json_and_calls_are_the_same_as_the_old_reader
+      proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+      proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
     - id: session-cost:fn:session_cost._new_lines
       kind: routine
       what: fieldkit/tokens/session_cost.py::_new_lines
