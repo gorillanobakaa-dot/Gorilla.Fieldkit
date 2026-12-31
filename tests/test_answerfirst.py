@@ -1,6 +1,14 @@
 import json
 
+import pytest
+
 from fieldkit.autopilot import answerfirst, hardlines
+
+@pytest.fixture(autouse=True)
+def _a_person_is_there(monkeypatch):
+    """The tests stand for a person at the screen, also when a background job runs them."""
+    monkeypatch.delenv("FIELDKIT_JOB_DIR", raising=False)
+    monkeypatch.delenv("FIELDKIT_AUTOPILOT", raising=False)
 
 
 def _line(kind):
@@ -98,3 +106,46 @@ def test_g19_485_waits_ignores_a_message_that_follows_words(tmp_path):
     p = tmp_path / "t.jsonl"
     p.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
     assert answerfirst.waits(p) == []
+
+
+def _thought(words):
+    return {"type": "assistant", "message": {"role": "assistant", "content": [
+        {"type": "thinking", "thinking": words, "signature": "x"}]}}
+
+
+def _asked(tmp_path, monkeypatch):
+    """A question that arrived mid-work, its one look-up used: the gate is closed."""
+    monkeypatch.setattr(hardlines, "STATE", tmp_path / "state")
+    tp = tmp_path / "t.jsonl"
+    _write(tp, ["tool"])
+    call = _call(tp, "care este statusul?")
+    answerfirst.mark(call, "UserPromptSubmit")
+    answerfirst.refusal(call)
+    assert "Answer the person now" in answerfirst.refusal(call)
+    return tp, call
+
+
+def test_an_answer_shown_as_a_note_before_the_tool_call_opens_the_gate(tmp_path, monkeypatch):
+    """2026-12-31 11:09: the status was answered on the screen, stored as a thinking block with words; four calls refused."""
+    tp, call = _asked(tmp_path, monkeypatch)
+    with open(tp, "a", encoding="utf-8") as f:
+        f.write(json.dumps(_thought("Version 0.12.8 is not published yet; I am working on it now.")) + "\n")
+    assert answerfirst.refusal(call) == ""
+
+
+def test_hidden_reasoning_is_no_answer(tmp_path, monkeypatch):
+    tp, call = _asked(tmp_path, monkeypatch)
+    with open(tp, "a", encoding="utf-8") as f:
+        f.write(json.dumps(_thought("")) + "\n")
+    assert "Answer the person now" in answerfirst.refusal(call)
+
+
+def test_a_background_job_has_no_person_waiting(tmp_path, monkeypatch):
+    for name in ("FIELDKIT_JOB_DIR", "FIELDKIT_AUTOPILOT"):
+        with monkeypatch.context() as m:
+            m.setattr(hardlines, "STATE", tmp_path / name)
+            m.setenv(name, "1")
+            tp = tmp_path / "t.jsonl"
+            _write(tp, ["tool"])
+            answerfirst.mark(_call(tp), "UserPromptSubmit")
+            assert not (tmp_path / name / "answerfirst").exists()

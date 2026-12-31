@@ -39,3 +39,13 @@
   - '    return last, pending or (at if last == "tool" else None), None'
   - '    return last, pending or at, None'
   why: only a message that arrives mid-work is measured
+- file: fieldkit/autopilot/answerfirst.py
+  swap:
+  - 'c.get("text") or c.get("thinking") or ""'
+  - 'c.get("text") or ""'
+  why: an answer stored as a thinking block with words opens the gate
+- file: fieldkit/autopilot/answerfirst.py
+  swap:
+  - '    if event != "UserPromptSubmit" or _background():'
+  - '    if event != "UserPromptSubmit":'
+  why: a background job is never held for an answer nobody waits for

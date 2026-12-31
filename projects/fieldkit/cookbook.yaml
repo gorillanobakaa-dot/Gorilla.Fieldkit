@@ -996,7 +996,9 @@ procedures:
     title: "A person's question waited while the AI worked: see whether the answer-first mark and refusal ran"
     steps:
       - {id: Q1, does: "Run the answer-first tests: the prompt hook marks a mid-work message and the tool router refuses the second tool call until words are written.", say: {es: "Pasa las pruebas de responder primero.", it: "Esegui i test di rispondere prima.", pt: "Execute os testes de responder primeiro.", ro: "Rulează testele de răspuns întâi."},
-         run: "fieldkit testcost staged", check: "fieldkit lessons dont", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_answerfirst.py]}
+         run: "fieldkit testcost staged", check: "fieldkit lessons dont", systems: [linux, windows, macos], next: Q2, enforced_by: [ci:test_answerfirst.py]}
+      - {id: Q2, does: "When the gate refuses although words are on the screen, read in the session's transcript in which block type those words are stored and add that form to answerfirst._has_words.", say: {es: "Mira en qué forma se guardó la respuesta.", it: "Guarda in quale forma è salvata la risposta.", pt: "Veja em que forma a resposta foi guardada.", ro: "Vezi în ce formă a fost păstrat răspunsul."},
+         run: "fieldkit lessons dont", check: "fieldkit lessons dont", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_answerfirst.py]}
 
 
   - id: a-merged-part-is-no-used-try
