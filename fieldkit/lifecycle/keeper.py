@@ -3301,7 +3301,7 @@ def rule_queue_start(p, cfg, st, ctx):
     for it in slotfill.norm_queue(p.queue(cfg.get("file", "state/coordination/QUEUE.yaml"))):
         key = f"queue:{it['brief']}"
         name = Path(str(it["brief"])).name
-        ran = [t for t in ctx["led"].values() if Path(str(t.get("brief") or "")).name == name]
+        ran = slotfill.ran_from(ctx["led"], name)
         if key in st["done"]:
             why.append(f"queued {it['brief']}: skipped, already done")
             continue
@@ -3539,14 +3539,15 @@ def rule_notice_pairs(p, cfg, st, ctx):
 
 
 def _notice_kept(root, slug):
-    """The pairs, worked out again only when a row file, the kept copy, the anchor or a job list changed."""
+    """The pairs, worked out again only when a row file, a merge, the anchor or a job list changed."""
     from ..method import notice
     from ..zero import anchor
-    from . import filekept, prmirror, tasks
+    from . import filekept, tasks
     rows = Path(root) / "docs" / "plan" / "rows"
-    files = [__file__, notice.__file__, anchor.__file__, prmirror.path(), anchor.folder() / "ledger.json", rows,
+    merged = _merged_in_copy(slug)                   # the copy's file is new in every round, what it says about merges is not
+    files = [__file__, notice.__file__, anchor.__file__, anchor.folder() / "ledger.json", rows,
              *sorted(rows.glob("*.md")), *tasks.ledger_files()]
-    return filekept.ask(f"notice_pairs:{slug}", files, lambda: _notice_findings(notice.rows_of(root), _merged_in_copy(slug)))
+    return filekept.ask(f"notice_pairs:{slug}", files, lambda: _notice_findings(notice.rows_of(root), merged), beside=merged)
 
 
 def _merged_in_copy(slug):

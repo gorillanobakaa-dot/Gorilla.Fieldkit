@@ -13,7 +13,7 @@
   swap: ['    if got is not None:', '    if True:']
   why: a failed answer is kept
 - file: fieldkit/lifecycle/filekept.py
-  swap: ['_key(files) if slotfill.in_round() else ""', '_key(files)']
+  swap: ['_key(files, beside) if slotfill.in_round() else ""', '_key(files)']
   why: a person who asks gets a kept answer
 - file: fieldkit/cookbook/audit.py
   swap: ['*sorted((root / "projects").glob("*/cookbook.yaml")), *(root / n for n in named)]', '*sorted((root / "projects").glob("*/cookbook.yaml"))]']
@@ -33,3 +33,18 @@
 - file: fieldkit/lifecycle/keeper.py
   swap: ["        alarm_row_over()\n        return\n", "        return\n"]
   why: the repair row stays after the alarm and is paid for again
+- file: fieldkit/lifecycle/filekept.py
+  swap: ['json.dumps([said, sorted(beside)])', 'json.dumps([said])']
+  why: a new merge gives the old answer
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['    files = [__file__, notice.__file__, anchor.__file__, anchor.folder()', '    from . import prmirror as _pm; files = [_pm.path(), __file__, notice.__file__, anchor.__file__, anchor.folder()']
+  why: the file that is written in every round stands among the files again, so the kept answer is never used
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['if name in str(t.get("brief") or "") and Path(', 'if t.get("brief") and Path(']
+  why: every job path is taken apart for every queued brief
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['Path(str(t.get("brief"))).name == name]', 'True]']
+  why: a brief with a longer name counts as this one
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['    return bool(ready) and getattr(p, "opus_allowed", opus_allowed)()', '    return getattr(p, "opus_allowed", opus_allowed)()']
+  why: the signed mandate is read in every round with nothing to start
