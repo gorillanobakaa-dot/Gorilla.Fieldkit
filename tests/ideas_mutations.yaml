@@ -95,3 +95,13 @@
   - "    if source == \"owner\":\n        raise Refused(\"--defect is for"
   - "    if False:\n        raise Refused(\"--defect is for"
   why: an owner suggestion can be filed as a defect and hidden
+- file: fieldkit/review.py
+  swap:
+  - "    return datetime.date.fromtimestamp(at) if at else None"
+  - "    return None"
+  why: the review counts days from the computer's calendar, not from the clock it was given
+- file: fieldkit/review.py
+  swap:
+  - "    _owner_only()\n    es = entries(root, now)"
+  - "    _owner_only()\n    es = entries(root)"
+  why: the clock given to the review never reaches the list

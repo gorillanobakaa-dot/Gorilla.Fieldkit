@@ -151,6 +151,16 @@ def test_review_accept_all(root, person):
     assert [r["plan_id"] for r in res] == ["P1", "P2", "P3"]
 
 
+def test_the_review_counts_days_from_the_clock_it_was_given(root, person):
+    """2026-12-31: main went red by itself; the ideas of a fixed clock were eight days old on the computer's calendar."""
+    from fieldkit import review
+    _seed(root)
+    day = 86400
+    assert [bool(e["aside"]) for e in review.entries(root, NOW + 7 * day)] == [False] * 3
+    assert [bool(e["aside"]) for e in review.entries(root, lambda: NOW + 8 * day)] == [True] * 3
+    assert ideas.review(root, ask=_answers("a"), say=lambda *_: None, now=NOW + 8 * day) == []     # old ones are read alone
+
+
 def test_review_subset_forget_leaves_the_rest_parked(root, person):
     _seed(root)
     ideas.review(root, ask=_answers("1,3", "f"), say=lambda *_: None, now=NOW)
