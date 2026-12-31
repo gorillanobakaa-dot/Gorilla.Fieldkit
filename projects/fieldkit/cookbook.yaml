@@ -207,7 +207,9 @@ procedures:
       - {id: W2y, does: "When a quiet round still starts dozens of programs, list them by step with their words, then replace each one that only reads a line of git's own files by reading that file.",
          run: "fieldkit lessons dont program", check: "fieldkit who storm --minutes 15", systems: [linux, windows, macos], next: W2z, enforced_by: [ci:test_git_files_first.py]}
       - {id: W2z, does: "When one step starts the same program several times with one word changed, replace them by one question that brings every state and sort the answer in the step.",
-         run: "fieldkit lessons dont question", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W3z, enforced_by: [ci:test_one_question_for_runs.py]}
+         run: "fieldkit lessons dont question", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W2zz, enforced_by: [ci:test_one_question_for_runs.py]}
+      - {id: W2zz, does: "When most rounds are cheap and some are three times dearer, read which parts met in the dear ones, give them turns with keeper.own_turn, and spread a walk over many folders over the rounds.",
+         run: "fieldkit lessons dont chore", check: "fieldkit hog check", systems: [linux, windows, macos], next: W3z, enforced_by: [ci:test_one_chore_a_round.py]}
       - {id: W3z, does: "When a round with nothing new still reads files of main, keep each answer on disk under the commit it belongs to and throw all of them away when main moves.",
          run: "fieldkit lessons dont commit", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W4z, enforced_by: [ci:test_main_answers_kept.py]}
       - {id: W4z, does: "When the round's own work stays high with nothing new, list its functions by processor time and keep each answer until one of the files it came from changes.",

@@ -1,0 +1,22 @@
+# loop.one-chore-a-round: the parts that run now and then take turns, and a walk over many folders goes on over the rounds.
+#   fieldkit mutate --plan tests/one_chore_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_one_chore_a_round.py
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'return ctx.setdefault("chore", name) == name'
+  - 'return bool(ctx.setdefault("chore", name))'
+  why: "every chore that is due runs in the same round again"
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - "TIDY_FOLDERS = 2 "
+  - "TIDY_FOLDERS = 200 "
+  why: "all work folders are read in one round again: 11 seconds of a 2010 processor"
+- file: fieldkit/tidy/inventory.py
+  swap:
+  - 'changed = known.get(wt["worktree"])'
+  - 'changed = None'
+  why: "the last round reads every folder again"
+- file: fieldkit/github/kpi.py
+  swap:
+  - 'cfg = {**cfg, "every_min": cfg["idle_every_min"]}'
+  - 'cfg = {**cfg, "every_min": cfg["every_min"]}'
+  why: "the key numbers are counted every quarter of an hour on a still day"

@@ -1,8 +1,8 @@
 # The folder check walks each repository once: the guard must be CAUGHT.
-#   fieldkit mutate --plan tests/tidy_once_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_tidy_wiring.py
+#   fieldkit mutate --plan tests/tidy_once_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_one_chore_a_round.py
 - file: fieldkit/lifecycle/keeper.py
   swap: ['installed.common_of(f) or f)), f)', 'f)), f)']
   why: the work folders of one repository are walked once per checkout of it
 - file: fieldkit/lifecycle/keeper.py
-  swap: ['in _one_folder_each(sync.repos()):', 'in sync.repos():']
+  swap: ['_one_folder_each(sync.repos()), []', 'sync.repos(), []']
   why: the folder check does not ask which folders are one repository

@@ -553,7 +553,10 @@ def spawn(repo):
 def rule_kpi(p, cfg, st, ctx, start=spawn):
     """Keeper rule: start a detached pass when one is due, so a slow GitHub read never holds the tick."""
     from ..lifecycle import keeper
-    if ctx.get("dry") or not keeper_due(config(), ctx["now"]):
+    cfg = config()
+    if not ctx.get("prs", True) and not any(t.get("status") == "started" for t in (ctx.get("led") or {}).values()):
+        cfg = {**cfg, "every_min": cfg["idle_every_min"]}    # no pull request and no job: the numbers stand still
+    if ctx.get("dry") or not keeper_due(cfg, ctx["now"]) or not keeper.own_turn(ctx, "kpi"):
         return []
     start(p.repo or ".")
     return []

@@ -2195,7 +2195,7 @@ def rule_own_load(p, cfg, st, ctx):
     """G19.521 step 4: when Fieldkit's own programs pass the written megabyte budget, say so once, with the three largest.
     One table read per 30 minutes; said again only after it was within the budget and went over again."""
     now = ctx["now"]
-    if now - st.get("own_load_at", 0) < 1800:
+    if now - st.get("own_load_at", 0) < 1800 or not own_turn(ctx, "own_load"):
         return []
     st["own_load_at"] = now
     from ..who import footprint
@@ -2333,7 +2333,8 @@ def rule_timer_failed(p, cfg, st, ctx):
     days). Every every_min the last result of each is read; a failure is told to Zero once, a repaired one is forgotten."""
     read = getattr(p, "timers_failing", None)
     told, fresh, moved = st.setdefault("timers_failed", {}), {}, []
-    if read and ctx["now"] - float(st.get("timers_read_at") or 0) >= float(cfg.get("every_min", 30)) * 60:
+    due = read and ctx["now"] - float(st.get("timers_read_at") or 0) >= float(cfg.get("every_min", 30)) * 60
+    if due and own_turn(ctx, "timer_failed"):
         moved = [n for n in (p.timers_move() if hasattr(p, "timers_move") else []) if n not in st.get("timers_moved", [])]
         st["timers_moved"] = (st.get("timers_moved", []) + moved)[-40:]
         found = dict(read() or [])
@@ -3644,26 +3645,50 @@ def _one_folder_each(folders):
     return list(first.values())
 
 
+def own_turn(ctx, name):
+    """One chore a round: the parts that run now and then once met in one round (2026-12-31: three of them, 12 seconds of a
+    2010 processor where a round without them is 4). The first that is due has the round; another stays due for the next."""
+    return ctx.setdefault("chore", name) == name
+
+
+TIDY_FOLDERS = 2   # work folders read in one round: one `git status` is 0.4 s of a 2010 processor (measured 2026-12-31, 30 folders 11.3 s)
+
+
+def _tidy_walk(st, repos):
+    """Read the next work folders. -> {folder: number of changed paths} once all were read, else None: the next round goes on."""
+    from ..tidy import inventory
+    walk = st.get("tidy_walk") or {"left": [f for repo in repos for f in inventory.folders(repo)], "read": {}}
+    now, walk["left"] = walk["left"][:TIDY_FOLDERS], walk["left"][TIDY_FOLDERS:]
+    for folder in now:
+        with contextlib.suppress(inventory.Unverified):        # not readable now: the snapshot asks it again and says why
+            walk["read"][folder] = inventory.dirty(folder)
+    st["tidy_walk"] = walk if walk["left"] else {}
+    return None if walk["left"] else walk["read"]
+
+
 def rule_tidy(p, cfg, st, ctx):
     """Run `fieldkit tidy status` every every_h hours and tell Zero when anything is stale. Never mutates."""
     every_s = float(cfg.get("every_h", 2)) * 3600
     last = float((st.get("done") or {}).get("tidy_status_at") or 0)
     if last and (ctx["now"] - last) < every_s:
         return []
-    st.setdefault("done", {})["tidy_status_at"] = ctx["now"]
     fn = getattr(p, "tidy_status", None)
     if fn:
         reports = fn()
     else:
         from ..core import sync
         from ..tidy import cli as tidy_cli, inventory as tidy_inv
-        reports = []
-        for repo in _one_folder_each(sync.repos()):
+        repos, reports = _one_folder_each(sync.repos()), []
+        read = _tidy_walk(st, repos)
+        if read is None:
+            return []
+        for repo in repos:
             try:
-                data = tidy_inv.snapshot(repo)
+                data = tidy_inv.snapshot(repo, read=read)
                 reports.append({"repo": str(repo), "verdict": tidy_cli.headline(data["open"]), "open": data["open"]})
             except Exception as exc:  # noqa: BLE001
                 reports.append({"repo": str(repo), "verdict": "TIDY 1 open", "open": [f"NOT VERIFIED: {exc}"]})
+    st.setdefault("done", {})["tidy_status_at"] = ctx["now"]
     for rep in reports or []:
         verdict = rep.get("verdict") or ""
         if verdict and verdict != "TIDY OK":
@@ -3748,6 +3773,8 @@ def rule_progress(p, cfg, st, ctx):
     last = st.get("progress") or {}
     if ctx["now"] - float(last.get("read") or last.get("at") or 0) < float(cfg.get("every_h", 1)) * 3600:
         return []                                        # read less than every_h ago: the plan costs seconds to read
+    if not own_turn(ctx, "progress"):
+        return []
     line = read() if read else ""
     if not line:
         return []

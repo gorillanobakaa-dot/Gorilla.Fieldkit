@@ -19,7 +19,7 @@ pytestmark = pytest.mark.usefixtures("loop_parts_empty")
 SHA, MOVED = "a" * 40, "b" * 40
 BUDGET = 25
 ROW = "---\nstate: OPEN\nplan: a row\n---\nText.\n"
-TIDY_STARTS = ["git for-each-ref --format=%(refname) %(objectname) %(symref)", "git worktree list", "git -C TREE",
+TIDY_STARTS = ["git worktree list", "git -C TREE", "git for-each-ref --format=%(refname) %(objectname) %(symref)", "git worktree list",
                "git describe --tags", "git rev-list --left-right", "gh repo view", "gh release view",
                "gh api repos/o/r/commits/refs/tags/v1", "git ls-remote --heads", "gh pr list",
                "gh api repos/o/r/rules/branches/main", "gh api repos/o/r/branches/main/protection/required_status_checks"]
@@ -28,8 +28,7 @@ CHECKS = [{"name": f"test ({x}-latest)", "status": "COMPLETED", "conclusion": "S
 
 def test_a_whole_quiet_round_starts_at_most_25_programs(world):
     now = time.time()
-    _tick(world, now)                                    # these two do the work that is due and read its results
-    _tick(world, now + 240)
+    _warm(world, now)
     r = _tick(world, now + 480)
     assert [a for a in r["actions"] if a["rule"] != "timer"] == [], f"the round is not quiet: {r['actions']}"
     table = {part: len(started) for part, started in world.table().items()}
@@ -47,8 +46,7 @@ def test_a_quiet_round_with_one_look_between_the_rules_stays_in_the_budget(world
     """A rule of over a minute is followed by a look, and main is fetched again. After `plan_flip`, early in the pass, every
     later part could ask again what the look forgot; `installed_sync` is the slowest rule on the laptop."""
     now = time.time()
-    _tick(world, now)
-    _tick(world, now + 240)
+    _warm(world, now)
     real_rule, real_look, looks = keeper.RULES[slow], keeper.between_rules, []
 
     def a_minute_passes(p, rc, st, ctx):
@@ -351,6 +349,12 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(registry, "mark", mark)
     monkeypatch.setattr(subprocess, "Popen", _popen(w))
     return w
+
+
+def _warm(world, now):
+    """The rounds that do the work that is due and read its results: one chore a round (keeper.own_turn)."""
+    for minute in range(7):
+        _tick(world, now + 60 * minute)
 
 
 def _tick(world, now, **kw):
