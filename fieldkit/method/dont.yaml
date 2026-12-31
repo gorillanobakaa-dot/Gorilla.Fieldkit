@@ -3496,3 +3496,8 @@ rules:
     cost: "2026-12-30: the roadmap read 200 full pull request records for five fields: 18 to 26 MB more at the peak of a keeper round with a budget of 80 MB, and twice the processor time."
     do: "Ask by field name (GraphQL, or `--json` with names); keep the whole-record door only for a computer with no sign-in. Compare the two answers, the peak memory and the processor time before and after."
     proof: "tests/test_roadmap_fresh.py"
+  - id: loop.a-finding-is-not-a-failed-rule
+    dont: "Write ok False on a keeper action that reports what the rule found."
+    cost: "2026-12-31: rule notice_pairs found one mismatch, the watcher read it as a failed rule, nobody acted for 1498 minutes and a paid job was started to repair a rule that worked."
+    do: "ok False means the rule itself failed (cookbook/watch.failing_rules). A finding is written with ok True; test it with watch.failing_rules on the rule's own actions."
+    proof: tests/test_g19_558_notice_rule.py
