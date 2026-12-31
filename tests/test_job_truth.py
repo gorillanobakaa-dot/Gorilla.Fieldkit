@@ -99,6 +99,27 @@ def test_a_job_that_was_the_second_look_is_not_started_again(monkeypatch):
     assert len(began) == 1
 
 
+def test_a_job_over_the_daily_limit_is_queued_not_dropped():
+    began = []
+
+    class Starts(P):
+        def start(self, brief, **k):
+            began.append(brief)
+            return {"id": "T-new", "status": "started"}
+    p, st = Starts(), {"done": {}}
+    p.truth_lookup = lambda t: []
+    led = {"a": T("a", brief="row.md")}
+    now = at("2026-12-20 08:00:00")
+    own = {str(i): {"rule": "wake", "at": now - 3600} for i in range(4)}
+    c = dict(ctx(led, now), own=own, model_jobs_per_day=4)
+    assert keeper.rule_job_truth(p, {"after_min": 60}, st, c)[0]["capped"] and began == []
+    c["now"] = now + 600
+    assert keeper.rule_job_truth(p, {"after_min": 60}, st, c) == []       # said once, not at every round
+    c["now"] = now - 3600 + 86400
+    keeper.rule_job_truth(p, {"after_min": 60}, st, c)
+    assert began == ["row.md"] and st["truth_capped"] == {}
+
+
 def test_a_repair_job_is_judged_by_the_pull_request_it_repaired(tmp_path, monkeypatch):
     from fieldkit.lifecycle import jobtruth, keeper
     brief = tmp_path / "conflict-pr7.md"
