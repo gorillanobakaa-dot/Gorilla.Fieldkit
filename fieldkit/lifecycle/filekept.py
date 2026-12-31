@@ -18,9 +18,9 @@ def path():
     return Path(settings.state_root()) / "state" / "keeper" / "file-answers.json"
 
 
-def _key(files):
-    """-> one short mark for the size and time of every file; "" when one was written just now. A folder counts by its
-    own time, which moves when a file in it comes or goes."""
+def _key(files, beside=()):
+    """-> one short mark for the size and time of every file and what is read `beside` them; "" when a file was written
+    just now. A folder counts by its own time, which moves when a file in it comes or goes."""
     said, newest = [], 0
     for f in files:
         try:
@@ -31,7 +31,7 @@ def _key(files):
             continue                    # not there: the mark changes when it comes
     if newest > time.time_ns() - SETTLED_NS:
         return ""
-    return hashlib.sha256(json.dumps(said).encode()).hexdigest()
+    return hashlib.sha256(json.dumps([said, sorted(beside)]).encode()).hexdigest()
 
 
 def _load():
@@ -51,11 +51,13 @@ def _save(d):
     heldfile.replace(tmp, p, reopen=False)
 
 
-def ask(what, files, read):
+def ask(what, files, read, beside=()):
     """-> `read()`, or what it said while every one of `files` was as it is now. The files are looked at BEFORE the
-    question. None is "not known": never kept. Outside a keeper round every question is asked."""
+    question. None is "not known": never kept. Outside a keeper round every question is asked.
+    `beside`: what the answer takes from a file that is written in every round (2026-12-31: with the kept list of pull
+    requests among its files, one check was worked out again in each round and its kept answer never used)."""
     from . import slotfill
-    key = _key(files) if slotfill.in_round() else ""
+    key = _key(files, beside) if slotfill.in_round() else ""
     if not key:
         return read()
     hit = _load().get(what)
