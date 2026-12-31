@@ -32,3 +32,9 @@
 - file: fieldkit/lifecycle/keeper.py
   swap: ['    del st["done"][key]', '    pass']
   why: a job refused by the daily limit is never started
+- file: fieldkit/lifecycle/jobtruth.py
+  swap: ['    if slotfill.round_kept(("no-net",)):', '    if False:']
+  why: without internet a round starts a program for every job, each to fail like the first
+- file: fieldkit/lifecycle/jobtruth.py
+  swap: ['    down = any(w in said.lower() for w in NET_WORDS)', '    down = True']
+  why: one refused question silences GitHub for the whole round

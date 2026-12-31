@@ -32,7 +32,7 @@ class Offline(Refused):
     """gh could not reach the network: the step is saved in outbox.json and goes out with `send`."""
 
 
-NET_WORDS = ("could not resolve", "dial tcp", "timeout", "timed out", "connection refused", "no such host",
+NET_WORDS = ("could not resolve host", "dial tcp", "timeout", "timed out", "connection refused", "no such host",
              "network is unreachable", "tls handshake", "error connecting", "unable to connect", "eof")
 
 
