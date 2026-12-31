@@ -186,6 +186,7 @@ def test_tests_that_still_run_are_not_a_red(env):
 def test_wake_headless_job_only_when_old_and_only_once(env, tmp_path):
     env.watch_findings = lambda led: [{"state": "UNHANDLED", "id": "T-b", "line": "UNHANDLED T-b blocked", "next": "x"}]
     env.led = {"T-b": ledger_row("T-b", "blocked", tmp_path / "b.md", tmp_path)}
+    env.work = {"T-b": "1 commit"}
     keeper.tick(env, CFG, NOW)
     assert env.acted and env.started == [], "said at once, no job yet"
     keeper.tick(env, CFG, NOW + 46 * 60)
