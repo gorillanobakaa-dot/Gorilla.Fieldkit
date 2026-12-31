@@ -3737,24 +3737,43 @@ def own_turn(ctx, name):
 TIDY_FOLDERS = 2   # work folders read in one round: one `git status` is 0.4 s of a 2010 processor (measured 2026-12-31, 30 folders 11.3 s)
 
 
-def _tidy_walk(st, repos):
-    """Read the next work folders. -> {folder: number of changed paths} once all were read, else None: the next round goes on."""
+TIDY_AGAIN_S = 7 * 86400   # a still work folder is read again after a week: an edit git was not told of is said within the "older than a week" the folder clean-up works with (not measured)
+
+
+def _tidy_start(repos, known, now):
+    """A new walk: a folder that stood still since it was read keeps its answer, the others are read. A folder git no longer
+    lists is dropped, so the record stays as long as the list."""
     from ..tidy import inventory
-    walk = st.get("tidy_walk") or {"left": [f for repo in repos for f in inventory.folders(repo)], "read": {}}
-    now, walk["left"] = walk["left"][:TIDY_FOLDERS], walk["left"][TIDY_FOLDERS:]
-    for folder in now:
+    listed = [f for repo in repos for f in inventory.folders(repo)]
+    kept = {f: known[f] for f in listed
+            if f in known and now - known[f][1] < TIDY_AGAIN_S and not inventory.moved_since(f, known[f][1])}
+    return {"left": [f for f in listed if f not in kept], "read": kept}
+
+
+def _tidy_walk(st, repos, now):
+    """Read the next work folders. -> {folder: number of changed paths} once all were read, else None: the next round goes on.
+    What was read stays in `tidy_known` as [number, when]: 358 folders at two a round were 15 hours for a look that is due
+    every two, so every round paid for two reads and the look never rested (2026-12-31)."""
+    from ..tidy import inventory
+    walk = st.get("tidy_walk") or _tidy_start(repos, st.get("tidy_known") or {}, now)
+    turn, walk["left"] = walk["left"][:TIDY_FOLDERS], walk["left"][TIDY_FOLDERS:]
+    for folder in turn:
         with contextlib.suppress(inventory.Unverified):        # not readable now: the snapshot asks it again and says why
-            walk["read"][folder] = inventory.dirty(folder)
+            walk["read"][folder] = [inventory.dirty(folder), now]
     st["tidy_walk"] = walk if walk["left"] else {}
-    return None if walk["left"] else walk["read"]
+    if walk["left"]:
+        return None
+    before = (st.get("done") or {}).get("tidy_status_at") or 0      # a plain number: a walk begun by 0.12.8, after this moment
+    st["tidy_known"] = {f: v if isinstance(v, list) else [v, before] for f, v in walk["read"].items()}
+    return {f: v[0] for f, v in st["tidy_known"].items()}
 
 
-def _tidy_reports(st):
+def _tidy_reports(st, now):
     """-> one report per repository, or None while work folders are still to be read."""
     from ..core import sync
     from ..tidy import cli as tidy_cli, inventory as tidy_inv
     repos, reports = _one_folder_each(sync.repos()), []
-    read = _tidy_walk(st, repos)
+    read = _tidy_walk(st, repos, now)
     if read is None:
         return None
     for repo in repos:
@@ -3773,7 +3792,7 @@ def rule_tidy(p, cfg, st, ctx):
     if last and (ctx["now"] - last) < every_s:
         return []
     fn = getattr(p, "tidy_status", None)
-    reports = fn() if fn else _tidy_reports(st)
+    reports = fn() if fn else _tidy_reports(st, ctx["now"])
     if reports is None:
         return []                                        # more folders to read: the next round goes on
     st.setdefault("done", {})["tidy_status_at"] = ctx["now"]

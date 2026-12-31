@@ -209,7 +209,10 @@ procedures:
       - {id: W2z, does: "When one step starts the same program several times with one word changed, replace them by one question that brings every state and sort the answer in the step.",
          run: "fieldkit lessons dont question", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W2zz, enforced_by: [ci:test_one_question_for_runs.py]}
       - {id: W2zz, does: "When most rounds are cheap and some are three times dearer, read which parts met in the dear ones, give them turns with keeper.own_turn, and spread a walk over many folders over the rounds.",
-         run: "fieldkit lessons dont chore", check: "fieldkit hog check", systems: [linux, windows, macos], next: W3z, enforced_by: [ci:test_one_chore_a_round.py]}
+         run: "fieldkit lessons dont chore", check: "fieldkit hog check", systems: [linux, windows, macos], next: W3y, enforced_by: [ci:test_one_chore_a_round.py]}
+      - {id: W3y, does: "When the same part starts the same programs in every round although it is due every few hours, count its list: entries divided by entries a round, times the pause, must be less than the time until it is due again.",
+         say: {es: "Cuenta la lista: el recorrido debe acabar antes de volver a tocar.", it: "Conta la lista: il giro deve finire prima del turno seguente.", pt: "Conta a lista: a volta deve acabar antes da próxima.", ro: "Numără lista: parcurgerea trebuie să se termine înainte de următoarea."},
+         run: "fieldkit lessons dont walk", check: "fieldkit hog check", systems: [linux, windows, macos], next: W3z, enforced_by: [ci:test_one_chore_a_round.py]}
       - {id: W3z, does: "When a round with nothing new still reads files of main, keep each answer on disk under the commit it belongs to and throw all of them away when main moves.",
          run: "fieldkit lessons dont commit", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W4z, enforced_by: [ci:test_main_answers_kept.py]}
       - {id: W4z, does: "When the round's own work stays high with nothing new, list its functions by processor time and keep each answer until one of the files it came from changes.",
