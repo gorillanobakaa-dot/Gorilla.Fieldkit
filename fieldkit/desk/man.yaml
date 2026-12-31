@@ -558,8 +558,9 @@ pages:
         \ fieldkit rsi)\nrsi - the harness that learns: record, distil, rule, check, share (docs/RSI.md)\n  capture\
         \   record the scripts and commands an AI makes; clean slate first  (= fieldkit capture)\n  mistakes  record\
         \ a mistake, read the don't list, check no lesson is lost  (= fieldkit lessons)\n  share     which lessons\
-        \ each harness has taken from the others  (= fieldkit lessons wire)\n  floors    what was reached and must\
-        \ stay  (= fieldkit goals)\nNEXT: fk rsi NAME"
+        \ each harness has taken from the others  (= fieldkit lessons wire)\n  repairs   the repair jobs Fieldkit\
+        \ started by itself: why, proof, result, false alarms  (= fieldkit keeper repairs)\n  floors    what was\
+        \ reached and must stay  (= fieldkit goals)\nNEXT: fk rsi NAME"
     errors:
     - when: no name
       next: fk rsi

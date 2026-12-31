@@ -3517,3 +3517,8 @@ rules:
     cost: "From 30 December 2026 18:30 to 31 December 06:45 the clean-up of the keeper's state dropped each new job in the round that started it: the limit of 4 self-started jobs a day counted none of them, and three needless ones ran."
     do: "Keep every record a limit still looks back at (lifecycle/forget.py OWN_DAYS), and test the clean-up with a job started in the same round. After a change of a clean-up, compare what each limit counts with the job list."
     proof: "tests/test_keeper_forgets.py"
+  - id: tool.a-printed-list-and-its-manual-page-change-together
+    dont: "Add a line to a list a command prints and leave the manual page that shows the list as it was."
+    cost: "2026-12-31 09:11: `fk rsi` got the line repairs, its manual page did not. The pull request was green because test_man.py was not among its tests; main went red on both systems after the merge."
+    do: "Record the page again (python -m fieldkit.man --record NAME) in the same change, and tie the file that holds the list to tests/test_man.py in tests/testmap.yaml, so the pull request itself goes red."
+    proof: "tests/test_man.py"
