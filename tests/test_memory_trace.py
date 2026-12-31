@@ -50,3 +50,7 @@ def test_say_the_cost_is_traced_to_its_dont_rule():
 
 def test_the_park_order_of_2026_12_29_is_traced_to_the_park_switch():
     assert "park-switch" in TRACE["no-new-jobs-park-as-ideas"]["token"]
+
+
+def test_g11_45_the_2010_laptop_note_is_traced_to_its_rule():
+    assert TRACE["count-for-the-2010-laptop"]["token"] == "code.the-developers-computer-proves-nothing"

@@ -123,3 +123,4 @@ purpose-everyday-freedom: {where: docs/VISION.md, token: "The work is ordinary l
 cleaning-harness-purpose: {where: fieldkit/aiclean/cli.py, token: "def _clean", how: tool}
 probe-script-imports-installed-code: {where: fieldkit/method/dont.yaml, token: "ci.a-probe-runs-under-what-the-test-runner-sets", how: don't-list rule}
 shortening-is-not-the-goal: {where: fieldkit/method/dont.yaml, token: "Shortening is not a goal", how: don't-list rule}
+count-for-the-2010-laptop: {where: fieldkit/method/dont.yaml, token: "code.the-developers-computer-proves-nothing", how: don't-list rule}

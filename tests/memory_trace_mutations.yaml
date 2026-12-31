@@ -9,3 +9,6 @@
 - file: rules/memory_trace.yaml
   swap: ["say-the-cost-before-obeying: {where: fieldkit/method/dont.yaml", "say-the-cost-before-obeying: {where: rules/CORE.md"]
   why: "the lesson is traced to a place that does not hold it"
+- file: rules/memory_trace.yaml
+  swap: ["count-for-the-2010-laptop: {where: fieldkit/method/dont.yaml, token: \"code.the-developers-computer-proves-nothing\"", "count-for-the-2010-laptop-gone: {where: fieldkit/method/dont.yaml, token: \"code.the-developers-computer-proves-nothing\""]
+  why: "the 2010-laptop lesson has no line in the trace"
