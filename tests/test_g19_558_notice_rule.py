@@ -1,6 +1,9 @@
 """G19.558 step 2: the keeper rule notice_pairs feeds the two pair kinds (merged pull request still waiting, closed job
 the anchor still lists as open) into notice.record. Fakes stand at the edges: row files, the kept pull-request copy,
 Zero's anchor ledger. No GitHub question, no network."""
+import json
+
+from fieldkit.cookbook import watch
 from fieldkit.lifecycle import keeper
 from fieldkit.method import notice
 from fieldkit.lifecycle import prmirror
@@ -35,6 +38,8 @@ def test_planted_disagreements_are_found_and_recorded(monkeypatch, tmp_path):
     assert notice.ID_MERGED in recorded
     assert notice.ID_JOB in recorded
     assert {a["key"] for a in acts} == {notice.ID_MERGED, notice.ID_JOB}
+    # a pair found is not a failed rule: the enforcement watcher stays quiet
+    assert watch.failing_rules([json.dumps(a) for a in acts]) == {}
 
 
 def test_no_disagreement_records_nothing(monkeypatch, tmp_path):
