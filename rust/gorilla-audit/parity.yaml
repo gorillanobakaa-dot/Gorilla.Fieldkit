@@ -1055,8 +1055,11 @@ commands:
     - id: session-cost:fn:session_cost._answers
       kind: routine
       what: fieldkit/tokens/session_cost.py::_answers
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1_rest.py::test_codex_json_and_calls_are_the_same_as_the_old_reader
+      proven_by: tests/test_session_parity_w1_rest.py::test_codex_json_and_calls_are_the_same_as_the_old_reader
     - id: session-cost:fn:session_cost._call
       kind: routine
       what: fieldkit/tokens/session_cost.py::_call
@@ -1117,8 +1120,11 @@ commands:
     - id: session-cost:fn:session_cost._new_answers
       kind: routine
       what: fieldkit/tokens/session_cost.py::_new_answers
-      status: gap
+      status: rust
       wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1_rest.py::test_codex_json_and_calls_are_the_same_as_the_old_reader
+      proven_by: tests/test_session_parity_w1_rest.py::test_codex_json_and_calls_are_the_same_as_the_old_reader
     - id: session-cost:fn:session_cost._new_lines
       kind: routine
       what: fieldkit/tokens/session_cost.py::_new_lines
