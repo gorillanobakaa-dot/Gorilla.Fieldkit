@@ -52,7 +52,7 @@
   swap: [' and not (line.get("capped") or line.get("waits"))', '']
   why: the daily limit would be read as a failed rule and wake a paid job (tests/test_cookbook_audit.py)
 - file: fieldkit/cookbook/watch.py
-  swap: ['if a.get("ok") is False and', 'if False and']
+  swap: ['if _broke(a) and', 'if False and']
   why: "G15.4: a keeper rule whose last run failed must be reported"
 - file: fieldkit/lifecycle/keeper.py
   swap: ['    ctx["wake"] += watch.findings(', '    _ = watch.findings(']
