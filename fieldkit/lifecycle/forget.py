@@ -14,7 +14,7 @@ _JOB = re.compile(r"T-\d{8}-\d{6}-[0-9a-f]+")
 _HEAD = re.compile(r":([0-9a-f]{40})$")
 DAY = 86400
 HEAD_DAYS = 1       # not measured: GitHub can leave a request out of one answer; the proof is the list, not the day
-OWN_DAYS = 2        # twice the 24 hours the daily limit of self-started jobs looks back
+OWN_DAYS = 2        # not measured: twice the 24 hours the daily limit of self-started jobs looks back
 TARGET_DAYS = 7     # not measured: main never goes back to an old commit, so a mark about one is asked for only while it is new
 _TARGETS = ("installed:", "stale_checkout:")
 
