@@ -56,6 +56,10 @@ def _origin(wt):
     return slotfill.origin_url(wt, ask)
 
 def _gh(argv):
+    from ..github import inproc
+    known = inproc.answer(tuple(argv))
+    if known is not None:
+        return known
     try:
         r = proc.run(["gh", *argv], capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.SubprocessError):

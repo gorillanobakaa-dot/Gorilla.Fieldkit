@@ -1,7 +1,7 @@
 # G19.518: every mutation must be CAUGHT:
 #   python -m fieldkit mutate --plan tests/quietlook_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_quietlook.py
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["    if not sig:\n        return\n    quiet = [", "    quiet = ["]
+  swap: ["    if not sig:\n        return\n    from ..github import inproc", "    from ..github import inproc"]
   why: "the four looks run every five minutes though nothing moved (60 programs a pass)"
 - file: fieldkit/lifecycle/keeper.py
   swap: ["    if all(quiet):", "    if True:"]

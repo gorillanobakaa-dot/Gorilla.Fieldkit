@@ -1944,13 +1944,20 @@ def _resting_look():
     sig = quietlook.moved(p, now)
     if not sig:
         return
-    quiet = [
+    from ..github import inproc
+    with inproc.allowed():
+        quiet = _four_looks(p)
+    if all(quiet):
+        quietlook.nothing_to_do(sig, now)
+
+
+def _four_looks(p):
+    """-> for each look of a resting keeper: True when it ran and found nothing to do."""
+    return [
         _resting_part(TRAIN_LOOK, lambda: p.after(train_look(p))),
         _resting_part(FLIP_LOOK, lambda: p.after(flip_look(p)), rests=not merge_asked()),     # a merge never waits; a row it frees starts in this same run
         _resting_part(RED_LOOK, lambda: p.after(red_look(p))),       # before the free-place look: a finished change's repair goes first
         _resting_part(SLOT_LOOK, lambda: slot_look(p), SLOT_START, rests=False)]
-    if all(quiet):
-        quietlook.nothing_to_do(sig, now)
 
 
 def _green_unmerged(cfg, st, ctx, waiting):
@@ -4260,9 +4267,11 @@ def note_rule_run(st, ctx, name, error):
 
 def tick(p=None, cfg=None, now=None, dry=False):
     from . import slotfill as _sf0
+    from ..github import inproc
     _sf0.round_begin()
     try:
-        return _tick(p, cfg, now, dry)
+        with inproc.allowed():                         # the round asks GitHub by itself: a `gh` costs a slow laptop half a second
+            return _tick(p, cfg, now, dry)
     finally:
         _sf0.round_end()
 
