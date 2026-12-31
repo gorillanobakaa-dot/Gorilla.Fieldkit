@@ -5,7 +5,7 @@ from fieldkit import cli
 from fieldkit.method import rsi
 
 NAMES = {"capture": ["capture", "status"], "mistakes": ["lessons", "rate"],
-         "share": ["lessons", "wire"], "floors": ["goals", "show"]}
+         "share": ["lessons", "wire"], "repairs": ["keeper", "repairs"], "floors": ["goals", "show"]}
 
 
 def _exit(args):
@@ -33,14 +33,14 @@ def test_the_tree_shows_every_name(capsys):
 
 
 @pytest.mark.parametrize("args", [["rsi", n, "--help"] for n in sorted(NAMES)] +
-                         [["capture", "--help"], ["lessons", "--help"], ["goals", "--help"]])
+                         [["keeper", "--help"], ["capture", "--help"], ["lessons", "--help"], ["goals", "--help"]])
 def test_every_new_and_old_name_answers(args):
     assert _exit(args) in (0, None)
 
 
 def test_an_unknown_name_says_the_names(capsys):
     assert _exit(["rsi", "nothing"]) == 2
-    assert "capture, mistakes, share, floors" in capsys.readouterr().err
+    assert "capture, mistakes, share, repairs, floors" in capsys.readouterr().err
 
 
 def test_the_page_names_the_one_lesson_store():

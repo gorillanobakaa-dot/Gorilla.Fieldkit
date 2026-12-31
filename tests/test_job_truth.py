@@ -99,7 +99,8 @@ def test_a_job_that_was_the_second_look_is_not_started_again(monkeypatch):
     assert len(began) == 1
 
 
-def test_a_job_over_the_daily_limit_is_queued_not_dropped():
+def test_a_job_over_the_daily_limit_is_queued_not_dropped(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
     began = []
 
     class Starts(P):

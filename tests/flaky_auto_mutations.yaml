@@ -17,8 +17,8 @@
   why: one ledger item per stall, not one per tick
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - "            seen[\"job\"] = True\n        out.append(a)"
-  - "            pass\n        out.append(a)"
+  - "        seen[\"job\"] = True\n    return [a]"
+  - "        pass\n    return [a]"
   why: one diagnosis job per stall
 - file: fieldkit/method/throughput.py
   swap:

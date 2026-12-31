@@ -9,12 +9,14 @@ starts one repair job. Nothing is changed here."""
 import json
 import re
 
+CRASH = "rule failed: "   # how the keeper writes a rule that stopped with an error (keeper._tick); any other ok:false line is a rule at work
 TAIL = 400          # journal lines read: the last few ticks are enough to see each rule's latest result
 
 
 def _broke(line):
-    """True for a journal line that says the rule failed, not that a job waits for a limit."""
-    return line.get("ok") is False and not (line.get("capped") or line.get("waits"))
+    """True for a journal line that says the rule crashed: not that a job waits for a limit, and not that it refused
+    something (2026-12-31: "row NOT flipped, the pull request never names it" started a paid repair of a rule that worked)."""
+    return line.get("ok") is False and str(line.get("what")).startswith(CRASH) and not (line.get("capped") or line.get("waits"))
 
 
 def failing_rules(lines, enabled=None):

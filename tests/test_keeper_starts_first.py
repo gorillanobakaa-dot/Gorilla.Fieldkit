@@ -10,7 +10,7 @@ pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
 
 def test_a_red_main_then_the_ordered_jobs_come_first():
     assert list(keeper.RULES)[:3] == ["main_red", "waiting_start", "batch_join"]     # the train before 13 slow rules
-    assert list(keeper.RULES)[-1] == "wake"
+    assert list(keeper.RULES)[-2:] == ["wake", "self_repair"]     # self_repair tells what all the others started
 
 
 def test_a_rule_that_waits_is_named_with_its_seconds(tmp_path, monkeypatch):

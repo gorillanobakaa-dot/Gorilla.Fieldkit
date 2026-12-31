@@ -14,4 +14,4 @@
   swap:
   - 'if args[0] not in NAMES:'
   - 'if not args:'
-  why: an unknown name crashes instead of naming the four
+  why: an unknown name crashes instead of naming the names

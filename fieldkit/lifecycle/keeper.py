@@ -2372,12 +2372,19 @@ def rule_throughput(p, cfg, st, ctx):
     if not seen.get("job"):
         bp = _brief_dir() / f"stall-{found['id']}.md"
         bp.write_text(p.stall_brief(found, cfg.get("plan", "G12.1"), OWN_TITLE), encoding="utf-8")
-        a = _start(p, "throughput", key, bp, "diagnosis job for the stalled merges", ctx,
-                   model=cfg.get("model", "sonnet"))
-        if "no free slot" not in a["what"]:              # a full house tries again; a refusal is said once
-            seen["job"] = True
-        out.append(a)
+        out += _stall_job(p, cfg, seen, found, key, bp, ctx)
     return out
+
+
+def _stall_job(p, cfg, seen, found, key, bp, ctx):
+    """One diagnosis job for one stall. A full house, or a stall not proven yet, is asked again next round, said once."""
+    a = _start(p, "throughput", key, bp, "diagnosis job for the stalled merges", ctx, facts=found, model=cfg.get("model", "sonnet"))
+    if a.get("unproven"):
+        new, seen["unproven"] = seen.get("unproven") != a["what"], a["what"]
+        return [a] if new else []
+    if "no free slot" not in a["what"]:                  # a refusal is said once
+        seen["job"] = True
+    return [a]
 
 
 def _start_with_no_pr(p, t, st, ctx):
@@ -2393,7 +2400,7 @@ def _start_with_no_pr(p, t, st, ctx):
         return []                                                # one finished row was started again every hour (2026-12-24)
     why = f"job_truth: {t['id']} said done with no PR and no passing acceptance"
     a = _start(p, "job_truth", key, t["brief"], why, ctx, again=why)
-    if a.get("capped"):
+    if a.get("capped") and not a.get("unproven"):        # a job that is not needed is not asked about again tomorrow
         _queue_capped(t, key, st, ctx)
     return [a]
 
@@ -3010,15 +3017,49 @@ def after_start(p, ctx):
     _pause()
 
 
-def _start(p, rule, key, brief, what, ctx, **kw):
-    """The one door for every model job of the keeper: counts the jobs nobody asked for and stops at the daily limit."""
-    from . import routing
+def _not_proven(p, rule, key, brief, what, ctx, facts):
+    """-> (the refusal or None, the review). A job nobody asked for costs the person money: the fault is proven first, without
+    a model (selfrepair.py, owner 2026-12-31). `capped`: said once, not at every round; `waits`: the rule itself did not fail."""
+    from . import selfrepair
+    if rule not in UNASKED:
+        return None, None
+    rev = selfrepair.review(p, rule, key, ctx, facts)
+    if rev["go"]:
+        selfrepair.ask_for_verdict(rev, brief)
+        return None, rev
+    return dict(_act(rule, key, f"{what}: not started, nothing was spent: {rev['why']}", False), capped=True, waits=True,
+                unproven=True), None
+
+
+def _over_limit(rule, key, what, ctx):
+    """-> the refusal when the jobs nobody asked for have used the day's limit, else None."""
     own, limit = ctx.get("own"), int(ctx.get("model_jobs_per_day", MODEL_JOBS_PER_DAY))
     if own is not None and rule in UNASKED:
         spent = sum(1 for r in own.values() if r.get("rule") in UNASKED and ctx["now"] - r.get("at", 0) < 86400)
         if spent >= limit:
             return dict(_act(rule, key, f"{what}: not started, {spent} model job(s) nobody asked for in 24 h (limit {limit}); "
                              "it stays for Zero or the owner", False), capped=True)
+    return None
+
+
+def _note_start(rev, rule, key, tid, brief, ctx, model):
+    """Count the job that has just started, and keep the review it stood on for the person."""
+    own = ctx.get("own")
+    if own is not None:
+        own[tid] = {"rule": rule, "key": key, "at": ctx["now"]}
+    if rev:
+        from . import selfrepair
+        spent = sum(1 for r in (own or {}).values() if r.get("rule") in UNASKED and ctx["now"] - r.get("at", 0) < 86400)
+        selfrepair.started(rev, rule, key, tid, brief, ctx, max(1, spent), int(ctx.get("model_jobs_per_day", MODEL_JOBS_PER_DAY)), model)
+
+
+def _start(p, rule, key, brief, what, ctx, facts=None, **kw):
+    """The one door for every model job of the keeper: a job nobody asked for needs a proven fault, and the daily limit."""
+    from . import routing
+    refused, rev = _not_proven(p, rule, key, brief, what, ctx, facts)
+    refused = refused or _over_limit(rule, key, what, ctx)
+    if refused:
+        return refused
     try:
         rec = p.start(str(brief), **kw)
     except routing.ModeRefused as e:
@@ -3029,8 +3070,8 @@ def _start(p, rule, key, brief, what, ctx, **kw):
         return dict(_act(rule, key, f"{what}: no free slot ({str(e)[:80]})", False), waits=True)
     except Exception as e:  # noqa: BLE001 - refusals are named, never retried blind
         return _act(rule, key, f"{what}: not started ({type(e).__name__}: {str(e)[:120]})", False)
-    if own is not None and rec.get("id"):
-        own[rec["id"]] = {"rule": rule, "key": key, "at": ctx["now"]}
+    if rec.get("id"):
+        _note_start(rev, rule, key, rec["id"], brief, ctx, kw.get("model") or "the usual model")
     return _act(rule, key, f"{what}: task {rec.get('id')} {rec.get('status')}", rec.get("status") == "started")
 
 
@@ -3498,16 +3539,33 @@ def rule_wake(p, cfg, st, ctx):
             st["woken"][f["key"]] = "capped"
             st.setdefault("capped_at", {})[f["key"]] = ctx["now"]
             continue
-        spent += 0 if red else 1
-        bp = _brief_dir() / f"wake-{re.sub(r'[^A-Za-z0-9._-]+', '_', f['key'])}.md"
-        bp.write_text(f"# Decide what only a model can: {f['key']}, generated by the keeper\n\n"
-                      f"Nobody acted for {int(age / 60)} minutes on this finding:\n\n{f['line']}\n\nSuggested next step: {f['next']}\n\n"
-                      "Do the smallest thing that moves the work on (or park it with the reason), then `fieldkit task report` your result.\n"
-                      f"PLAN ITEM: {cfg.get('plan', 'P9')}\n", encoding="utf-8")
-        st["woken"][f["key"]] = ctx["stamp"]
-        out.append(_start(p, "red_fix" if red else "wake", f["key"], bp, f"woke a headless {cfg.get('model', 'sonnet')} job for {f['key']}", ctx,
-                          model=cfg.get("model", "sonnet")))
+        a = _wake_job(p, cfg, st, ctx, f, age, red)
+        spent += int(not red and not a.get("unproven"))
+        out.append(a)
     return out
+
+
+def _wake_job(p, cfg, st, ctx, f, age, red):
+    """Write the brief of one finding and ask for its job. A fault not proven, or over the limit, is asked again in 24 hours."""
+    bp = _brief_dir() / f"wake-{re.sub(r'[^A-Za-z0-9._-]+', '_', f['key'])}.md"
+    bp.write_text(f"# Decide what only a model can: {f['key']}, generated by the keeper\n\n"
+                  f"Nobody acted for {int(age / 60)} minutes on this finding:\n\n{f['line']}\n\nSuggested next step: {f['next']}\n\n"
+                  "Do the smallest thing that moves the work on (or park it with the reason), then `fieldkit task report` your result.\n"
+                  f"PLAN ITEM: {cfg.get('plan', 'P9')}\n", encoding="utf-8")
+    a = _start(p, "red_fix" if red else "wake", f["key"], bp, f"woke a headless {cfg.get('model', 'sonnet')} job for {f['key']}", ctx,
+               facts=f, model=cfg.get("model", "sonnet"))
+    st["woken"][f["key"]] = "capped" if a.get("capped") else ctx["stamp"]
+    if a.get("capped"):
+        st.setdefault("capped_at", {})[f["key"]] = ctx["now"]
+    return a
+
+
+def rule_self_repair(p, cfg, st, ctx):
+    """The person is told what the keeper started by itself, why, and how it ended (selfrepair.yaml holds the words). The
+    line wakes the chat window (zero/listen.py), at most twice for each job."""
+    from . import selfrepair
+    lines = selfrepair.round_end(ctx["led"])
+    return [_act("self_repair", "told", f"woke Zero: {selfrepair.TOLD} (`fk rsi repairs`)")] if lines else []
 
 
 def _wake_day(cfg, st, ctx, out):
@@ -3966,6 +4024,7 @@ RULES = {
     "milestone_aar": rule_milestone_aar,
     "enforcement": rule_enforcement,
     "wake": rule_wake,
+    "self_repair": rule_self_repair,       # last: it tells the person what this round started by itself
 }
 
 
@@ -4636,10 +4695,19 @@ def _status(as_json):
     return 0
 
 
+def _repairs(as_json):
+    from . import selfrepair
+    print(selfrepair.report(as_json))
+    return 0
+
+
+LOOKS = {"status": _status, "repairs": _repairs}         # they only read
+
+
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(prog="fieldkit keeper", description=__doc__.split("\n\n")[0])
-    ap.add_argument("action", choices=["tick", "status", "install", "remove"])
+    ap.add_argument("action", choices=["tick", "status", "repairs", "install", "remove"])
     ap.add_argument("--dry-run", action="store_true", help="tick: read and say what is open, change nothing")
     ap.add_argument("--scheduled", action="store_true", help="tick: run by the timer (prints only actions)")
     ap.add_argument("--json", action="store_true")
@@ -4648,8 +4716,8 @@ def main(argv=None):
         r = install() if a.action == "install" else remove()
         print(f"keeper timer: {r}\nNEXT: fieldkit keeper status")
         return 0 if not r.startswith("ERROR") else 1
-    if a.action == "status":
-        return _status(a.json)
+    if a.action in LOOKS:
+        return LOOKS[a.action](a.json)
     if a.scheduled and not a.dry_run:
         from ..hog import registry as _hog
         left = _hog.rest_left("keeper tick")
