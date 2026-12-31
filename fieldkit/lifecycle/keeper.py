@@ -3750,6 +3750,13 @@ def _tidy_start(repos, known, now):
     return {"left": [f for f in listed if f not in kept], "read": kept}
 
 
+def _tidy_keep(st, read):
+    """The walk is over: keep each answer with its time. -> {folder: number of changed paths}."""
+    before = (st.get("done") or {}).get("tidy_status_at") or 0      # a plain number: a walk begun by 0.12.8, after this moment
+    st["tidy_known"] = {f: v if isinstance(v, list) else [v, before] for f, v in read.items()}
+    return {f: v[0] for f, v in st["tidy_known"].items()}
+
+
 def _tidy_walk(st, repos, now):
     """Read the next work folders. -> {folder: number of changed paths} once all were read, else None: the next round goes on.
     What was read stays in `tidy_known` as [number, when]: 358 folders at two a round were 15 hours for a look that is due
@@ -3761,11 +3768,7 @@ def _tidy_walk(st, repos, now):
         with contextlib.suppress(inventory.Unverified):        # not readable now: the snapshot asks it again and says why
             walk["read"][folder] = [inventory.dirty(folder), now]
     st["tidy_walk"] = walk if walk["left"] else {}
-    if walk["left"]:
-        return None
-    before = (st.get("done") or {}).get("tidy_status_at") or 0      # a plain number: a walk begun by 0.12.8, after this moment
-    st["tidy_known"] = {f: v if isinstance(v, list) else [v, before] for f, v in walk["read"].items()}
-    return {f: v[0] for f, v in st["tidy_known"].items()}
+    return None if walk["left"] else _tidy_keep(st, walk["read"])
 
 
 def _tidy_reports(st, now):
