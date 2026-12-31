@@ -152,7 +152,18 @@ def _pr_gone(t):
     return after and m.group(1) not in (seen.get("prs") or {})
 
 
-def handled(t, led, row_ended=None, pr_gone=None):
+def _newest_of_rows(led):
+    """-> {row: the time its newest job started}, one walk through the jobs (2026-12-30: 52 ended jobs each walked
+    through all 2,300, 120,000 looks in every keeper round)."""
+    out = {}
+    for o in led.values():
+        at = _t(o.get("at"))
+        for r in rows_worked(o):
+            out[r] = max(out.get(r, 0.0), at)
+    return out
+
+
+def handled(t, led, row_ended=None, pr_gone=None, newest=None):
     """G17.112: True when nothing waits on this ended job: the pull request it names is merged or closed, or each of its
     rows is finished or was given to a later job. How that later job ended does not matter: it is judged itself."""
     if (pr_gone or _pr_gone)(t):
@@ -160,18 +171,16 @@ def handled(t, led, row_ended=None, pr_gone=None):
     rows, start = rows_worked(t), _t(t.get("at"))
     if not rows:
         return False
-    later = set()
-    for o in led.values():
-        if o["id"] != t["id"] and _t(o.get("at")) > start:
-            later |= rows_worked(o)
-    return all(r in later or (row_ended or _row_ended)(r) for r in rows)
+    newest = _newest_of_rows(led) if newest is None else newest
+    return all(newest.get(r, 0.0) > start or (row_ended or _row_ended)(r) for r in rows)
 
 
 def _not_handled(led, since):
     """The jobs the watch looks at: all but the ended ones nothing waits on. One that ended before `since` is history
     for the caller already: its rows are not read."""
+    newest = _newest_of_rows(led)
     return [t for t in led.values()
-            if t.get("status") not in ENDED or _t(t.get("reported")) < since > _t(t.get("at")) or not handled(t, led)]
+            if t.get("status") not in ENDED or _t(t.get("reported")) < since > _t(t.get("at")) or not handled(t, led, newest=newest)]
 
 
 def worker_activity(t, home=None):
@@ -274,6 +283,13 @@ def closed(t):
     return bool(t.get("closed")) or bool(CLOSED.search(t.get("note") or ""))
 
 
+def _rooms_asked(led, rooms):
+    """Only a running job is asked for its room lines: with no such job the last megabyte of the room is not read."""
+    if rooms is not None:
+        return rooms
+    return room_last() if any(t.get("status") == "started" for t in led.values()) else {}
+
+
 def findings(led, now=None, stalled_min=STALLED_MIN, hours=HOURS, notes=(), alive=None, read_upto=None, ids=None,
              rooms=None, running=None):
     """-> [{state, id, line, next}]. Pure apart from the files `silence` stats. Marks died tasks in `led` (settle).
@@ -286,7 +302,7 @@ def findings(led, now=None, stalled_min=STALLED_MIN, hours=HOURS, notes=(), aliv
         except Exception:  # noqa: BLE001 - the watch reports; a failed relaunch stays waiting
             pass
     out = []
-    rooms = room_last() if rooms is None else rooms
+    rooms = _rooms_asked(led, rooms)
     running = command_running if running is None else running
     for t in _not_handled(led, now - hours * 3600):
         st, tid, title = t.get("status"), t["id"], (t.get("title") or "")[:50]
