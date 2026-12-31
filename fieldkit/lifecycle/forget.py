@@ -14,6 +14,7 @@ _JOB = re.compile(r"T-\d{8}-\d{6}-[0-9a-f]+")
 _HEAD = re.compile(r":([0-9a-f]{40})$")
 DAY = 86400
 HEAD_DAYS = 1       # not measured: GitHub can leave a request out of one answer; the proof is the list, not the day
+OWN_DAYS = 2        # not measured: twice the 24 hours the daily limit of self-started jobs looks back
 TARGET_DAYS = 7     # not measured: main never goes back to an old commit, so a mark about one is asked for only while it is new
 _TARGETS = ("installed:", "stale_checkout:")
 
@@ -41,9 +42,10 @@ def _gone(key, value, led, heads, now):
 
 def ended(st, led, prs, now, unread=()):
     """Take the marks of ended things out of the state `st`. A list that was not read whole (`unread` names why) proves
-    nothing about a commit, and an empty job list proves nothing about a job."""
+    nothing about a commit, and an empty job list proves nothing about a job. `led` was read when the round began, so a job
+    this round started is not in it: its mark in `own` stays, the daily limit counts it (30 to 31 December 2026: it did not)."""
     heads = None if any(unread) else {pr.get("headRefOid") for pr in prs}
     for part in ("done", "own", "truth_settled", "woken", "conflict_tries"):
         marks = st.get(part)
-        for key in [k for k, v in (marks or {}).items() if _gone(k, v, led, heads, now)]:
+        for key in [k for k, v in (marks or {}).items() if _gone(k, v, led, heads, now) and (part != "own" or _older(v, OWN_DAYS, now))]:
             del marks[key]

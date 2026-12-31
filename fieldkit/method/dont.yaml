@@ -3512,3 +3512,8 @@ rules:
     cost: "2026-12-30 and 31: four paid self-repair jobs in two nights, every one for a part that had not failed (a limit, a finding and a refusal were read as a crash, one check misread a step). The two that ran to the end on 31 December took about 17 minutes of a model each, and the owner was told of none."
     do: "Answer four questions without a model first: is it really broken (two crashes in a row), does it matter, is nobody on it, has this alarm been right. A no or an unknown starts nothing. Describe the kind in lifecycle/selfrepair.yaml; the person gets a message at the start and at the end; a false alarm shuts its kind until the detector is repaired."
     proof: "tests/test_self_repair.py"
+  - id: loop.a-clean-up-never-drops-what-a-limit-counts
+    dont: "Remove records by comparing them with a list that was read before the round added new ones."
+    cost: "From 30 December 2026 18:30 to 31 December 06:45 the clean-up of the keeper's state dropped each new job in the round that started it: the limit of 4 self-started jobs a day counted none of them, and three needless ones ran."
+    do: "Keep every record a limit still looks back at (lifecycle/forget.py OWN_DAYS), and test the clean-up with a job started in the same round. After a change of a clean-up, compare what each limit counts with the job list."
+    proof: "tests/test_keeper_forgets.py"

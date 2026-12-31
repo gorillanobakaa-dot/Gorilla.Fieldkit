@@ -39,6 +39,13 @@ def test_an_old_target_goes_and_what_has_no_end_stays():
     assert _left(marks) == set(marks) - {"installed:014320ce68:True"}
 
 
+def test_a_job_this_round_started_is_counted_by_the_daily_limit():
+    """The job list was read before the start, so the new job is not in it (2026-12-31: three jobs, none counted)."""
+    st = {"own": {OVER: {"rule": "wake", "at": NOW_ISH}, "T-20261130-100000-cccccc": {"rule": "wake", "at": LONG_AGO}}}
+    forget.ended(st, {RUNS: {}}, PRS, NOW)
+    assert set(st["own"]) == {OVER}
+
+
 @pytest.fixture
 def world(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path / "k"))
