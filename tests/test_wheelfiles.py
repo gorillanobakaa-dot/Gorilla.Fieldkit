@@ -1,6 +1,7 @@
 """An update writes the files a merge changed into the installed copy, not all 2,289 again (2026-12-30, G19.132)."""
 import base64
 import hashlib
+import importlib.metadata
 import subprocess
 import sys
 
@@ -128,6 +129,74 @@ def test_what_it_cannot_judge_is_left_to_pip(world, have, why):
 def test_a_changed_packaging_file_is_left_to_pip(world):
     world.write("fieldkit/cli.py", b"V = 2\n")
     world.write("pyproject.toml", b"v = 2\n")
+    assert world.update() == "a packaging file changed" and world.held() == FILES
+
+
+PROJECT = '[project]\nname = "fieldkit"\nversion = "%s"\ndependencies = ["a>=1"]\n'
+
+
+def _with_record(world, version="0.12.8"):
+    """A copy with the whole record pip writes, made from a commit that names `version`."""
+    world.write("pyproject.toml", (PROJECT % version).encode())
+    world.commit()
+    world.have["commit"] = _git(world.src, "rev-parse", "HEAD")
+    info = world.info.rename(world.site / f"fieldkit-{version}.dist-info")
+    (info / "licenses").mkdir()
+    (info / "METADATA").write_bytes(b"Metadata-Version: 2.4\nName: fieldkit\nVersion: %s\nRequires-Dist: a>=1\n" % version.encode())
+    (info / "licenses" / "LICENSE").write_bytes(b"free")
+    text = (info / "RECORD").read_text(encoding="utf-8").replace("fieldkit-1.dist-info", info.name)
+    (info / "RECORD").write_text(text + f"{info.name}/METADATA,x,1\n{info.name}/licenses/LICENSE,x,1\n", encoding="utf-8")
+    world.info = info
+    return info
+
+
+def test_a_new_version_number_alone_moves_the_record_and_builds_nothing(world):
+    """2026-12-31: each release was one whole build, 95 seconds of a 2010 laptop, for one changed line."""
+    old = _with_record(world)
+    world.write("pyproject.toml", (PROJECT % "0.13.0").encode())
+    world.write("fieldkit/cli.py", b"V = 2\n")
+    world.commit()
+    assert world.update() == "" and world.held()["fieldkit/cli.py"] == b"V = 2\n"
+    assert [p.name for p in world.site.glob("*.dist-info")] == ["fieldkit-0.13.0.dist-info"] and not old.exists()
+    [found] = importlib.metadata.distributions(path=[str(world.site)])
+    assert found.version == "0.13.0" and found.metadata["Requires-Dist"] == "a>=1"
+    world.info = world.site / "fieldkit-0.13.0.dist-info"
+    record, meta = world.record(), (world.info / "METADATA").read_bytes()
+    assert not [n for n in record if "0.12.8" in n] and record["fieldkit-0.13.0.dist-info/RECORD"] == ["", ""]
+    assert record["fieldkit-0.13.0.dist-info/METADATA"] == [_hash(meta), str(len(meta))]
+    assert (world.info / "licenses" / "LICENSE").read_bytes() == b"free" and "../../Scripts/fk.exe" in record
+
+
+def test_a_new_version_that_does_not_start_leaves_the_old_record(world):
+    old = _with_record(world)
+    before = {p: p.read_bytes() for p in old.rglob("*") if p.is_file()}
+    world.write("pyproject.toml", (PROJECT % "0.13.0").encode())
+    starts = []
+
+    def run(argv, **kw):
+        if argv[0] == "git":
+            return fkproc.run(argv, **kw)
+        starts.append(1)
+        return subprocess.CompletedProcess(argv, len(starts) - 1, "", "")
+
+    assert "the old ones are back" in world.update(run=run)
+    assert [p.name for p in world.site.glob("*.dist-info")] == [old.name]
+    assert {p: p.read_bytes() for p in old.rglob("*") if p.is_file()} == before
+
+
+@pytest.mark.parametrize("new", [PROJECT % "0.13.0" + 'scripts = "new"\n', (PROJECT % "0.13.0").replace("a>=1", "a>=2"),
+                                 PROJECT % "0.13.0rc1", (PROJECT % "0.13.0").replace("version", "edition")])
+def test_a_version_with_any_other_change_is_left_to_pip(world, new):
+    _with_record(world)
+    world.write("pyproject.toml", new.encode())
+    assert world.update() == "a packaging file changed" and world.held() == FILES
+
+
+def test_a_new_version_beside_another_changed_packaging_file_is_left_to_pip(world):
+    _with_record(world)
+    world.write("LICENSE", b"other")
+    _git(world.src, "add", "LICENSE")
+    world.write("pyproject.toml", (PROJECT % "0.13.0").encode())
     assert world.update() == "a packaging file changed" and world.held() == FILES
 
 

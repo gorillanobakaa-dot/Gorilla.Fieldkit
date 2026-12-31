@@ -11,31 +11,22 @@ A finding needs proof AND a day: the process is gone (or the number belongs to a
 written), and the file has stood for a day, so a hold its next taker frees by itself is not a finding every time.
 """
 import json
-import os
 import re
 from datetime import datetime
 from pathlib import Path
 
 from ..core import contain
+from ..lifecycle import onewalk
+from ..lifecycle.onewalk import HOLDS
 
-HOLDS = (".lock", ".pid", ".hold", ".busy")
-DEPTH = 4                          # folders below a root that are looked into; 90,000 files stand deeper (72 s to read)
-SWITCH_DEPTH = 1                   # a switch stands in the tool's own folder
 MAX_BYTES = 16 * 1024
 OLD_S = 24 * 3600
 SLACK_S = 120
 
 
-def _files(root):
-    """-> (depth, path) of the files that can be a hold or a switch. Names only: nothing is opened here."""
-    top = len(Path(root).parts)
-    for folder, inner, names in os.walk(root):
-        depth = len(Path(folder).parts) - top
-        if depth >= DEPTH:
-            inner.clear()
-        for n in names:
-            if n.endswith(HOLDS) or (depth <= SWITCH_DEPTH and n.endswith(".json")):
-                yield Path(folder, n)
+def _files(root, now=None):
+    """-> the files that can be a hold or a switch. Names only: nothing is opened here."""
+    return [Path(root, n) for _, n in onewalk.names(root, now) if not n.endswith(".tmp")]
 
 
 def _read(path):
@@ -101,7 +92,7 @@ def look(where=None, now=None, born=contain.ctime):
     now = time.time() if now is None else now
     out = []
     for root in where if where is not None else roots():
-        for f in _files(root):
+        for f in _files(root, now):
             why = _why(f, now, born)
             if why:
                 out.append((f.relative_to(root).as_posix(), why))

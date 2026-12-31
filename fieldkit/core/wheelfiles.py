@@ -4,15 +4,18 @@
 2026-12-30: after every merge pip built and compiled all 2,289 files of the copy again: 90 of the 127 CPU-seconds of a
 keeper round, up to 29 times a day, on an old disk minutes each time. A merge changes 5 to 40 files. Git names them; they
 are written beside the copy and change places by renaming (wheelswap.swap: all of them or none), the copy must start, and
-the record pip keeps of it is brought level too. Anything this way cannot judge (packaging files changed, an unknown
-commit, a held file) is said in one line and pip does the whole job as before.
+the record pip keeps of it is brought level too. A new version number alone moves that record to its new name (2026-12-31:
+each release was one whole build, 95 seconds of a 2010 laptop). Anything this way cannot judge (packaging files changed,
+an unknown commit, a held file) is said in one line and pip does the whole job as before.
 """
 import base64
+import contextlib
 import csv
 import hashlib
 import importlib.util
 import io
 import py_compile
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -23,6 +26,7 @@ from . import wheelswap
 
 STAGE = "fieldkit-files"
 PACKAGING = ("pyproject.toml", "setup.py", "setup.cfg", "MANIFEST.in", "LICENSE")
+VERSION = re.compile(r'^version = "((?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*))+)"$', re.M)     # a form pip writes as it stands
 
 
 def _git(src, *args, run):
@@ -46,6 +50,15 @@ def same_python(a, b):
         Path(b).with_name(Path(b).name.replace("pythonw", "python"))
 
 
+def _version_alone(src, commit, run):
+    """ValueError unless the packaging files differ from `commit` in nothing but the version number."""
+    names = _git(src, "diff", "--name-only", "-z", commit, "--", *PACKAGING, run=run)
+    old = "".join(_git(src, "show", f"{commit}:pyproject.toml", run=run)) if names == ["pyproject.toml"] else ""
+    new = (src / "pyproject.toml").read_text(encoding="utf-8") if old else ""
+    if not (VERSION.search(old) and VERSION.search(new)) or VERSION.sub("", old, count=1) != VERSION.sub("", new, count=1):
+        raise ValueError("a packaging file changed")
+
+
 def _asked(src, have, run):
     """-> the names that may differ from the copy; ValueError when only a whole build is right."""
     if not have.get("commit") or not isinstance(have.get("loose"), list):
@@ -53,7 +66,7 @@ def _asked(src, have, run):
     if have.get("source") != str(src) or not same_python(have.get("python"), sys.executable):
         raise ValueError("the copy was made from another folder or by another Python")
     if _git(src, "diff", "--name-only", "-z", have["commit"], "--", *PACKAGING, run=run):
-        raise ValueError("a packaging file changed")
+        _version_alone(src, have["commit"], run)
     since = _git(src, "diff", "--name-only", "--no-renames", "-z", have["commit"], "--", "fieldkit", run=run)
     return {*since, *have["loose"], *loose(src, run)}
 
@@ -88,14 +101,37 @@ def _changes(src, site, names, record):
     return new, gone
 
 
+def _next_info(src, info):
+    """-> the folder of pip's record under the version `src` has now: `info` itself while the version is the same."""
+    m = VERSION.search((src / "pyproject.toml").read_text(encoding="utf-8"))
+    return info.with_name(f"fieldkit-{m[1]}.dist-info") if m else info
+
+
+def _moved_info(info, then):
+    """-> ({new name: bytes}, [old names]) of the record's files when the version changed; RECORD itself is written last."""
+    if then == info:
+        return {}, []
+    files = {p.relative_to(info).as_posix(): p.read_bytes() for p in sorted(info.rglob("*")) if p.is_file()}
+    old = info.name.removeprefix("fieldkit-").removesuffix(".dist-info").encode()
+    new = then.name.removeprefix("fieldkit-").removesuffix(".dist-info").encode()
+    if files["METADATA"].count(b"\nVersion: " + old) != 1:
+        raise ValueError("the record of the copy names another version")
+    files["METADATA"] = files["METADATA"].replace(b"\nVersion: " + old, b"\nVersion: " + new)
+    return {f"{then.name}/{n}": d for n, d in files.items() if n != "RECORD"}, [f"{info.name}/{n}" for n in files]
+
+
 def _staged(src, site, info, stage, new, gone, record):
     """Write the new files and the new record into `stage`. -> the rows for wheelswap.swap."""
+    then = _next_info(src, info)
+    moved, left = _moved_info(info, then)
+    gone = [*gone, *left]
     for rel in gone:
         record.pop(rel, None)
-    record.update({rel: _line(rel, data) for rel, data in new.items()})
+    record.update({rel: _line(rel, data) for rel, data in {**new, **moved}.items()})
+    record[f"{then.name}/RECORD"] = [f"{then.name}/RECORD", "", ""]
     text = io.StringIO()
     csv.writer(text, lineterminator="\n").writerows(record.values())
-    files = {**new, f"{info.name}/RECORD": text.getvalue().encode("utf-8")}
+    files = {**new, **moved, f"{then.name}/RECORD": text.getvalue().encode("utf-8")}
     rows = []
     for n, rel in enumerate([*files, *gone]):
         if rel in files:
@@ -116,6 +152,16 @@ def _undo(rows):
             wheelswap._move(aside, used)
 
 
+def _no_empty_record(site):
+    """Take away the folders a moved record left empty: the old name after an update, the new one after an undo."""
+    for info in site.glob("fieldkit-*.dist-info"):
+        for d in sorted((p for p in info.rglob("*") if p.is_dir()), reverse=True):
+            with contextlib.suppress(OSError):         # not empty: it stays
+                d.rmdir()
+        with contextlib.suppress(OSError):
+            info.rmdir()
+
+
 def _starts(root, run):
     return run([sys.executable, "-I", "-c", "import sys; sys.path.insert(0, sys.argv[1]); import fieldkit.cli", str(root)],
                capture_output=True, text=True).returncode == 0
@@ -132,7 +178,7 @@ def _apply(src, have, site, stage, run):
         raise ValueError("there is not exactly one record of the copy")
     names, record = _asked(src, have, run), _record(info[0])
     new, gone = _changes(src, site, names, record)
-    if new or gone:
+    if new or gone or _next_info(src, info[0]) != info[0]:
         if not _starts(src, run):
             raise ValueError("the new files do not start")
         stage.mkdir()
@@ -140,7 +186,9 @@ def _apply(src, have, site, stage, run):
         wheelswap.swap(rows)
         if not _starts(site, run):
             _undo(rows)
+            _no_empty_record(site)
             raise ValueError("the copy did not start with the new files; the old ones are back")
+        _no_empty_record(site)
         for rel in (r for r in new if r.endswith(".py")):
             py_compile.compile(str(site / rel), doraise=False, quiet=2)
     return len(new), len(gone)

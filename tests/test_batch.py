@@ -1384,8 +1384,9 @@ class ClosedGH:
     def batch_prs(self):
         return []
 
-    def pr(self, n):
-        return {"state": self.states.get(n, "CLOSED")}
+    def prs_now(self, numbers):
+        self.asked += 1
+        return {n: {"state": self.states.get(n, "CLOSED")} for n in numbers}
 
     states = {}
 

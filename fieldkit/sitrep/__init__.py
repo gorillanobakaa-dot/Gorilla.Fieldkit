@@ -73,19 +73,29 @@ NUMBERED = {"What happened", "What I need from you"}
 _LOADED = {}          # file -> (size, mtime_ns, parsed): a report asks for the rules ~190 times; parse once
 
 
-def _load(name):
-    import copy
+def _parsed(name):
+    """-> the parsed file, one object for every caller: read it, never change it."""
     path = os.path.join(HERE, name)
     os.stat(path)
     from .. import filesig
     key = filesig.sig(path)                           # G18.27
     hit = _LOADED.get(path)
     if hit and hit[0] == key:
-        return copy.deepcopy(hit[1])
+        return hit[1]
     with open(path, encoding="utf-8") as fh:
         d = load_yaml(fh) or {}
-    _LOADED[path] = (key, copy.deepcopy(d))
+    _LOADED[path] = (key, d)
     return d
+
+
+def _load(name):
+    import copy
+    return copy.deepcopy(_parsed(name))
+
+
+def plan_codes():
+    """The patterns of the plan codes no owner reads; asked for every title, so without a copy of all the rules."""
+    return _parsed("rules.yaml").get("banned", {}).get("plan_codes", [])
 
 
 def headings():

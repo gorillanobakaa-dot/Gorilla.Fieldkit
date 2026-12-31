@@ -88,8 +88,8 @@ def _try(fn, *a, **k):
 
 def plain(text):
     """`text` without the plan codes and bare PR numbers the sitrep check refuses (rules.yaml banned.plan_codes)."""
-    from . import rules
-    for pat in rules().get("banned", {}).get("plan_codes", []):
+    from . import plan_codes
+    for pat in plan_codes():
         text = re.sub(pat, "", text)
     text = re.sub(r"\(\s*\)|\[\s*\]", "", text)
     text = re.sub(r"\s*:(?:\s*:)+", ":", re.sub(r"\s+:", ":", text))    # G17.9: "Carry : : every" -> "Carry: every"
@@ -143,16 +143,18 @@ def log_tail(path, n=3):
     return [l[:160] for l in lines[-n:]]
 
 
-def board_rows(tid, plan_file=None, lines=None):
-    """-> the Board table lines of PLAN.md that name the task id (at most 2). `lines`: the file already read, once."""
-    try:
-        if lines is None:
-            from ..lifecycle import board
-            p = Path(plan_file) if plan_file else board.plan_file()
-            lines = p.read_text(encoding="utf-8").splitlines()
-        return [l.strip()[:200] for l in lines if tid in l and "|" in l][:2]
-    except (OSError, ValueError, ImportError):
-        return []
+def _rows_in(text, tid, most=2):
+    """-> the Board table lines of PLAN.md that name the task id (at most `most`), found in the whole text at once: with
+    1,300 jobs the lines are not looked at one by one for each of them."""
+    out, at = [], text.find(tid)
+    while at >= 0 and len(out) < most:
+        end = text.find("\n", at)
+        end = len(text) if end < 0 else end
+        line = text[text.rfind("\n", 0, at) + 1:end]
+        if "|" in line:
+            out.append(line.strip()[:200])
+        at = text.find(tid, end)
+    return out
 
 
 def tasks(now=None, hours=24, alive=None, ledger=None, plan_file=None):
@@ -162,7 +164,7 @@ def tasks(now=None, hours=24, alive=None, ledger=None, plan_file=None):
     led = {k: dict(v) for k, v in (ledger if ledger is not None else T.ledger()).items()}   # settle() on a copy
     T.settle(led, **({"alive": alive} if alive else {}))
     out = {"running": [], "blocked": [], "died": [], "done": [], "failed": [], "not-started": []}
-    plan_lines = None
+    plan_text = None
     for t in led.values():
         st = t.get("status", "?")
         key = "running" if st == "started" else st
@@ -175,13 +177,13 @@ def tasks(now=None, hours=24, alive=None, ledger=None, plan_file=None):
         row["title"] = short(t.get("title"))
         if key in ("running", "blocked", "died", "failed"):
             row["log_tail"] = log_tail(t.get("log"))
-        if plan_lines is None:
+        if plan_text is None:
             try:
                 from ..lifecycle import board
-                plan_lines = (Path(plan_file) if plan_file else board.plan_file()).read_text(encoding="utf-8").splitlines()
+                plan_text = (Path(plan_file) if plan_file else board.plan_file()).read_text(encoding="utf-8")
             except (OSError, ValueError, ImportError):
-                plan_lines = []
-        row["board"] = board_rows(t["id"], plan_file, plan_lines)
+                plan_text = ""
+        row["board"] = _rows_in(plan_text, t["id"])
         out[key].append(row)
     return out
 
@@ -346,6 +348,17 @@ def _roadmap_lines(f):
 
 def _roadmap_fact(kw, real):
     return kw.get("roadmap", _try(roadmap_line) if real else None)
+
+
+def some(names, now=None, hours=24):
+    """-> {name: its facts} for these sources and no other. 2026-12-31: the review draft uses five of them and asked for all
+    twelve, among them the state of every work folder and the whole history of the plan: 24 seconds of a 2010 laptop."""
+    now = now or time.time()
+    read = {"tasks": lambda: _try(tasks, now, hours), "prs": lambda: _try(prs), "sessions": lambda: _try(sessions, now, hours),
+            "inbox": lambda: _try(inbox), "defects": lambda: _try(defects)}
+    out = {n: read[n]() for n in names}
+    step_done()
+    return out
 
 
 def collect(now=None, hours=24, **kw):
