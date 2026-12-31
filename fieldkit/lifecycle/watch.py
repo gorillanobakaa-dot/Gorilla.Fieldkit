@@ -283,6 +283,13 @@ def closed(t):
     return bool(t.get("closed")) or bool(CLOSED.search(t.get("note") or ""))
 
 
+def _rooms_asked(led, rooms):
+    """Only a running job is asked for its room lines: with no such job the last megabyte of the room is not read."""
+    if rooms is not None:
+        return rooms
+    return room_last() if any(t.get("status") == "started" for t in led.values()) else {}
+
+
 def findings(led, now=None, stalled_min=STALLED_MIN, hours=HOURS, notes=(), alive=None, read_upto=None, ids=None,
              rooms=None, running=None):
     """-> [{state, id, line, next}]. Pure apart from the files `silence` stats. Marks died tasks in `led` (settle).
@@ -295,8 +302,7 @@ def findings(led, now=None, stalled_min=STALLED_MIN, hours=HOURS, notes=(), aliv
         except Exception:  # noqa: BLE001 - the watch reports; a failed relaunch stays waiting
             pass
     out = []
-    if rooms is None:                    # only a running job is asked for its room lines: no such job, no megabyte read
-        rooms = room_last() if any(t.get("status") == "started" for t in led.values()) else {}
+    rooms = _rooms_asked(led, rooms)
     running = command_running if running is None else running
     for t in _not_handled(led, now - hours * 3600):
         st, tid, title = t.get("status"), t["id"], (t.get("title") or "")[:50]
