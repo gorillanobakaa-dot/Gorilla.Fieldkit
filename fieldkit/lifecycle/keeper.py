@@ -2393,12 +2393,24 @@ def _start_with_no_pr(p, t, st, ctx):
         return []                                                # one finished row was started again every hour (2026-12-24)
     why = f"job_truth: {t['id']} said done with no PR and no passing acceptance"
     a = _start(p, "job_truth", key, t["brief"], why, ctx, again=why)
-    if a.get("capped"):                                          # a cap queues, it never drops: asked again when
-        del st["done"][key]                                      # the oldest counted start leaves its 24 h window
-        spent = [r.get("at", 0) for r in (ctx.get("own") or {}).values()
-                 if r.get("rule") in UNASKED and ctx["now"] - r.get("at", 0) < 86400]
-        st.setdefault("truth_capped", {})[t["id"]] = min(spent, default=ctx["now"]) + 86400
+    if a.get("capped"):
+        _queue_capped(t, key, st, ctx)
     return [a]
+
+
+def _queue_capped(t, key, st, ctx):
+    """A cap queues, it never drops: the job is asked about again when the oldest counted start leaves its 24 h window."""
+    del st["done"][key]
+    spent = [r.get("at", 0) for r in (ctx.get("own") or {}).values()
+             if r.get("rule") in UNASKED and ctx["now"] - r.get("at", 0) < 86400]
+    st.setdefault("truth_capped", {})[t["id"]] = min(spent, default=ctx["now"]) + 86400
+
+
+def _still_queued(st, done, now):
+    """-> ids of the done jobs still waiting for the daily limit; an entry goes when its time or its job has passed."""
+    ids = {t["id"] for t in done}
+    st["truth_capped"] = {i: at for i, at in (st.get("truth_capped") or {}).items() if at > now and i in ids}
+    return st["truth_capped"]
 
 
 def rule_job_truth(p, cfg, st, ctx):
@@ -2450,8 +2462,7 @@ def _truth_answers(p, cfg, st, ctx):
     from . import jobtruth
     after = float(cfg.get("after_min", 60)) * 60
     done = jobtruth.done_jobs(ctx["led"], cfg.get("since", jobtruth.SINCE))
-    ids = {t["id"] for t in done}
-    held = st["truth_capped"] = {i: at for i, at in (st.get("truth_capped") or {}).items() if at > ctx["now"] and i in ids}
+    held = _still_queued(st, done, ctx["now"])
     jobs = [t for t in done
             if t["id"] not in held and ctx["now"] - (watch._t(t.get("reported")) or watch._t(t.get("at"))) >= after
             and t.get("on") in (None, "here") and t["id"] not in st["truth_settled"]

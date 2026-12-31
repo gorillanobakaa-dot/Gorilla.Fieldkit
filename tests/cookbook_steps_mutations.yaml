@@ -49,7 +49,7 @@
   swap: ['        return None if (Path(root) / "tests" / name).is_file() else', '        return None if True else']
   why: "G15.4: a ci test that does not exist must be refused"
 - file: fieldkit/cookbook/watch.py
-  swap: ['not (a.get("capped") or a.get("waits")) and ', '']
+  swap: [' and not (line.get("capped") or line.get("waits"))', '']
   why: the daily limit would be read as a failed rule and wake a paid job (tests/test_cookbook_audit.py)
 - file: fieldkit/cookbook/watch.py
   swap: ['if a.get("ok") is False and', 'if False and']
