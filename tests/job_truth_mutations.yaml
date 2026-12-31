@@ -29,3 +29,6 @@
 - file: fieldkit/lifecycle/keeper.py
   swap: ['    if str(t.get("again") or "").startswith("job_truth:"):', '    if False:']
   why: a second look that found nothing to do is started again every hour
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['    del st["done"][key]', '    pass']
+  why: a job refused by the daily limit is never started

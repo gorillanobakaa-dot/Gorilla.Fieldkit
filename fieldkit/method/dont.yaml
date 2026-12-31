@@ -294,6 +294,11 @@ rules:
     cost: "keeper.jsonl 6 to 27 Dec 2026: 3,005 lines 'stays for Zero', 574 'nobody asked for in 24 h', 328 'headless wake jobs in 24 h' (audit G19.231)."
     do: "The cap limits one day's spend only: a capped finding opens again when its 24 h window rolls (keeper._wake_day), and a missing max_per_day starts no wake job (a model costs money) and says so in the log."
     proof: tests/test_zero_autoreport.py
+  - id: loop.a-limit-that-holds-is-no-failure
+    dont: "Read every ok:false line of a journal as a broken rule: a job that waits for the daily limit or a free place is the limit doing its work."
+    cost: "2026-12-31: enforcement:loop:job_truth woke a paid job for a rule that had not failed, and 10 done jobs refused by the limit were never asked about again."
+    do: "Mark a waiting line (capped, waits) and leave it out of the failed-rule finding (cookbook/watch.py). A refused start is queued until the limit's window rolls, never marked done."
+    proof: tests/test_job_truth.py
   - id: loop.a-wait-has-someone-who-ends-it
     dont: "Let a brief wait under a limit with no count of how many wait, or swallow the error of a start that failed and try it again at every sweep."
     cost: "costguard.start_pending (audit G19.231, W78 W96): 6 fresh jobs a day, the rest waited, and a failing start left no line."
@@ -3496,3 +3501,8 @@ rules:
     cost: "2026-12-30: the roadmap read 200 full pull request records for five fields: 18 to 26 MB more at the peak of a keeper round with a budget of 80 MB, and twice the processor time."
     do: "Ask by field name (GraphQL, or `--json` with names); keep the whole-record door only for a computer with no sign-in. Compare the two answers, the peak memory and the processor time before and after."
     proof: "tests/test_roadmap_fresh.py"
+  - id: loop.a-finding-is-not-a-failed-rule
+    dont: "Write ok False on a keeper action that reports what the rule found."
+    cost: "2026-12-31: rule notice_pairs found one mismatch, the watcher read it as a failed rule, nobody acted for 1498 minutes and a paid job was started to repair a rule that worked."
+    do: "ok False means the rule itself failed (cookbook/watch.failing_rules). A finding is written with ok True; test it with watch.failing_rules on the rule's own actions."
+    proof: tests/test_g19_558_notice_rule.py

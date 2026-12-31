@@ -127,6 +127,12 @@ def test_a_rule_whose_last_run_failed_is_a_finding():
     assert set(watch.failing_rules(lines, enabled={"tidy"})) == set()        # a switched-off rule is not blamed
 
 
+def test_a_job_that_waits_for_the_daily_limit_or_a_place_is_no_failed_rule():
+    for mark in ("capped", "waits"):
+        line = json.dumps({"rule": "job_truth", "ok": False, "what": "not started", mark: True})
+        assert watch.failing_rules([j("job_truth", False, "boom"), line]) == {}
+
+
 def test_audit_problem_and_failed_loop_become_wake_findings():
     f = watch.findings([j("dispatch", False, "boom")], {"problems": ["a/b/C: nothing enforces this step"]})
     keys = [x["key"] for x in f]
