@@ -32,8 +32,8 @@
   why: with nothing cancelled, or no jobs read, the red stands
 - file: fieldkit/method/mainred.py
   swap:
-  - '    runs = replaced.mark(runs, replaced.view_jobs(gh))      # G19.235: the newer run decides for a replaced one'
-  - '    runs = list(runs)'
+  - '    marked = replaced.mark(runs, replaced.view_jobs(gh))     # G19.235: the newer run decides for a replaced one'
+  - '    marked = list(runs)'
   why: the judge of main lets the newer run decide
 - file: fieldkit/github/kpi.py
   swap:

@@ -223,13 +223,25 @@ def _commit_files(gh, sha):
     return files
 
 
-def read(gh):
-    """-> judge() of main's runs, with `merges` when red. `gh`: fieldkit.method.train.GH."""
-    runs = gh._json("run", "list", "-R", gh.slug, "--workflow", WORKFLOW, "--branch", "main", "--limit", "200", "--json",
+NEWEST, FAR = 30, 200      # a green main is known from the newest runs; how long a red one is red needs the long list
+
+
+def _judged(gh, most):
+    """-> (the newest `most` runs as GitHub gave them, the same with the replaced ones marked, their verdict)."""
+    runs = gh._json("run", "list", "-R", gh.slug, "--workflow", WORKFLOW, "--branch", "main", "--limit", str(most), "--json",
                     "status,conclusion,headSha,url,event,attempt,databaseId") or []
-    newest = list(map(dict, runs[:30]))                      # cancel_rest looks at the same list, not at a second one
-    runs = replaced.mark(runs, replaced.view_jobs(gh))      # G19.235: the newer run decides for a replaced one
-    out = judge([r for r in runs if r.get("event") != "pull_request"], failed_shas())
+    marked = replaced.mark(runs, replaced.view_jobs(gh))     # G19.235: the newer run decides for a replaced one
+    return runs, marked, judge([r for r in marked if r.get("event") != "pull_request"], failed_shas())
+
+
+def read(gh):
+    """-> judge() of main's runs, with `merges` when red. `gh`: fieldkit.method.train.GH.
+    2026-12-31: 200 runs were read in every round, 3 MB and a program of a second on a slow laptop, to learn from the
+    newest one that main is green. The long list is read only when the short one does not say green."""
+    raw, runs, out = _judged(gh, NEWEST)
+    if out["state"] != "green" and len(raw) >= NEWEST:
+        raw, runs, out = _judged(gh, FAR)
+    newest = list(map(dict, raw[:NEWEST]))                   # cancel_rest looks at the same list, not at a second one
     out["merges"], out["newest_runs"] = [], newest
     out.update(_failed_jobs_when_red(gh, runs, out))        # also when no green run is among the last 200
     if out["state"] == "red" and out["last_green"]:

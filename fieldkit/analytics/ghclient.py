@@ -19,6 +19,7 @@ Cache: FIELDKIT_GH_CACHE or ~/.fieldkit/gh-cache/ : http/<sha1 of the URL>.json 
 and ratelimit.json {core: {remaining, reset, at}, graphql: {...}}.
 """
 import contextlib
+import functools
 import hashlib
 import json
 import threading
@@ -143,9 +144,15 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+@functools.lru_cache(maxsize=2)
+def _opener(follow):
+    """One for the whole program: a new one reads the computer's list of trusted certificates again at every question
+    (2026-12-31: about half of what a question costs)."""
+    return urllib.request.build_opener() if follow else urllib.request.build_opener(_NoRedirect)
+
+
 def _default_open(req, timeout=60, follow=True):
-    opener = urllib.request.build_opener() if follow else urllib.request.build_opener(_NoRedirect)
-    return opener.open(req, timeout=timeout)
+    return _opener(follow).open(req, timeout=timeout)
 
 
 class Client:

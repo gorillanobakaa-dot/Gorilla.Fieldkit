@@ -213,7 +213,9 @@ procedures:
       - {id: W4z, does: "When the round's own work stays high with nothing new, list its functions by processor time and keep each answer until one of the files it came from changes.",
          run: "fieldkit lessons dont files", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W5z, enforced_by: [ci:test_file_answers_kept.py]}
       - {id: W5z, does: "When an alarm comes back over a finished list, read which rows it counts and look for its own repair row among them.",
-         run: "fieldkit lessons dont alarm", check: "fieldkit plan master", systems: [linux, windows, macos], next: W2k, enforced_by: [ci:test_alarm_is_no_work.py]}
+         run: "fieldkit lessons dont alarm", check: "fieldkit plan master", systems: [linux, windows, macos], next: W6z, enforced_by: [ci:test_alarm_is_no_work.py]}
+      - {id: W6z, does: "When a loop starts a small program for each short web question, ask from the running program, compare the two answers word for word, and leave every doubt to the old program.",
+         run: "fieldkit lessons dont round", check: "fieldkit hog check", systems: [linux, windows, macos], next: W2k, enforced_by: [ci:test_round_asks_github_itself.py]}
       - {id: W2k, does: "When one git question is asked a hundred times, find the loop that asks it of each folder and ask the repository once for all folders, then compare the number of programs and the findings before and after.",
          run: "fieldkit who storm --minutes 15", check: "fieldkit who storm --minutes 15", systems: [linux, windows, macos], next: W2t, enforced_by: [ci:test_permanence.py]}
       - {id: W2t, does: "When the fan is heard but the average is low, read the processor each second during one push, and run the work that peaks and that nobody waits for on the slow clock.",

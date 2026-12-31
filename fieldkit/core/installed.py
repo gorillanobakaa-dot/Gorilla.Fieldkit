@@ -340,9 +340,21 @@ def remote_main(tree, cd):
     key = ("remote_main", (origin_of(tree) or os.path.normcase(str(cd))).lower())
     remote = slotfill.round_kept(key)
     if not remote:
-        code, out, _ = _git(tree, *STALL, "ls-remote", "origin", f"refs/heads/{BRANCH}")
-        remote = slotfill.round_keep(key, out.split()[0] if code == 0 and out.split() else "")
+        remote = slotfill.round_keep(key, _main_by_web(key[1]) or _main_by_git(tree))
     return remote
+
+
+def _main_by_web(address):
+    """-> GitHub's main asked by this program itself (a round only), "" = ask git. 2026-12-31: `git ls-remote` is two
+    programs, 0.6 CPU-seconds on a laptop of 2010."""
+    from fieldkit.github import inproc
+    slug = re.fullmatch(r"https://(?:[^@/]+@)?github\.com/([\w.-]+/[\w.-]+?)(?:\.git)?/?", address)
+    return inproc.main_sha(slug[1]) if slug else ""
+
+
+def _main_by_git(tree):
+    code, out, _ = _git(tree, *STALL, "ls-remote", "origin", f"refs/heads/{BRANCH}")
+    return out.split()[0] if code == 0 and out.split() else ""
 
 
 def nothing_new_on_main(tree):
