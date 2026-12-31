@@ -59,6 +59,8 @@
 # the words a person reads, in the five languages: a table of its own is checked for each language and each blank
 - {glob: "fieldkit/**/*words.yaml", tests: [tests/test_uilang_tables.py, tests/test_package_wide_scans.py]}
 - {glob: "fieldkit/*words.yaml", tests: [tests/test_uilang_tables.py, tests/test_package_wide_scans.py, tests/test_man.py, tests/test_ui_measure.py]}
+# the manual holds the printed list of `fk rsi` (main red 2026-12-31: the list got a line, test_man.py was not run)
+- {glob: "fieldkit/method/rsi.py", tests: [tests/test_man.py], also: true}
 - {glob: "fieldkit/man_words.yaml", tests: [tests/test_uilang_tables.py, tests/test_man.py]}
 # every short name of fk is run in four files, on four CI machines (2026-12-22: one test part held them all, 17 minutes)
 - {glob: "fieldkit/cli.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}

@@ -1325,3 +1325,11 @@ signatures:
   source: "main run 52866883584, 2026-12-31 00:05, tests/test_ideas.py::test_review_accept_all on both systems"
   cause: "The test adds ideas with a fixed clock of 23 December; the review counted their age on the computer's calendar and set them aside on the eighth day."
   fix: "The review takes its day from the clock it is given (review.entries(root, now)). A rule that counts days takes the day as an argument."
+
+- id: ci-the-manual-shows-an-old-list
+  pattern: "FAILED tests/test_man\\.py::test_the_example_prints_what_the_page_says\\[rsi\\]"
+  whole_log: true
+  gate: tests/test_man.py
+  source: "main run 52935299082, 2026-12-31 09:11, both systems, after PR 4837 added the name repairs to fk rsi"
+  cause: "The manual page of fk rsi holds the printed list; the list got a new line and the page did not. The tests of the pull request left test_man.py out: no line of tests/testmap.yaml tied fieldkit/method/rsi.py to it."
+  fix: "python -m fieldkit.man --record rsi. tests/testmap.yaml now runs test_man.py for every change of fieldkit/method/rsi.py."
