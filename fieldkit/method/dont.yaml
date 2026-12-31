@@ -2857,6 +2857,11 @@ rules:
     cost: "2026-12-28 00:53: the owner asked which models were in use; the answer came at 01:05, 12 minutes for two sentences, after the owner asked a second time."
     do: "The prompt hook marks a mid-work message (answerfirst.mark); the tool router refuses the second tool call after it until the AI has written words to the person (answerfirst.refusal): one look-up call is allowed, then 'Answer the person now, then go on'."
     proof: "tests/answerfirst_mutations.yaml"
+  - id: guard.an-answer-counts-in-every-form-it-is-shown
+    dont: "Let a guard that waits for the AI's words know only one stored form of them, or let it hold a background job where no person waits."
+    cost: "28-31 December 2026: the answer-first gate refused 761 calls in 366 sessions; 180 came after words the person had on the screen (stored as a thinking block with words), most others were in background jobs. The owner saw it for 3 days before it was repaired."
+    do: "answerfirst._has_words counts a thinking block with words (hidden reasoning is stored empty); answerfirst.mark marks nothing in a background job. A guard that is passed by its override twice in three days is read for its cause the same day."
+    proof: "tests/answerfirst_mutations.yaml"
   - id: tool.a-change-that-runs-here-ahead-of-main-comes-off-when-its-tests-fail
     dont: "Let a repair run on this computer ahead of main with nothing that takes it off again when GitHub's tests refuse it."
     cost: "2026-12-27 22:40: eight worker repairs ran in the installed copy by themselves within 20 minutes; one had red tests on GitHub and stayed. The list command of the tool was refused by its own command reader."
