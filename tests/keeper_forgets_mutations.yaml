@@ -11,3 +11,6 @@
 - file: fieldkit/lifecycle/forget.py
   swap: ["and _older(value, HEAD_DAYS, now)", ""]
   why: a commit GitHub left out of one answer is judged a second time
+- file: fieldkit/lifecycle/forget.py
+  swap: [' and (part != "own" or _older(v, OWN_DAYS, now))', '']
+  why: "a job the keeper starts by itself is not counted, so the daily limit never stops the next one"
