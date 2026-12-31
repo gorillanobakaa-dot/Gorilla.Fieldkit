@@ -3540,7 +3540,8 @@ def rule_notice_pairs(p, cfg, st, ctx):
     root = rules_root(Path(__file__).resolve().parents[2])
     found = _notice_kept(root, slug)
     opened = notice.record(found)
-    return [_act("notice_pairs", f["id"], f["what_happened"], False) for f in found if f["id"] in opened]
+    # ok: a pair found is the rule working. ok False reads as "the rule failed" (cookbook/watch.failing_rules).
+    return [_act("notice_pairs", f["id"], f["what_happened"]) for f in found if f["id"] in opened]
 
 
 def _notice_kept(root, slug):
