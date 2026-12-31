@@ -3440,12 +3440,12 @@ rules:
     proof: "tests/test_git_files_first.py"
   - id: loop.an-answer-about-a-commit-is-kept
     dont: "Ask git or GitHub in every round for something that belongs to one commit: a file's text, its list of files, its date, the commits before it."
-    cost: "2026-12-30: with nothing new on main a quiet keeper round of 19 to 22 programs started seven of them for words it had read five minutes before, about 2.5 of 12 processor seconds on the slow clock. An answer kept only inside the round is asked again by the next one, 288 times a day."
+    cost: "2026-12-30: with nothing new on main a quiet keeper round of 19 to 22 programs started seven of them for words it had read five minutes before, about 2.5 of 12 processor seconds on the slow clock. An answer kept only inside the round is asked again by the next one, 288 times a day. 2026-12-31: the road map page still started four programs for the plan rows of a main that stood still."
     do: "Keep the answer on disk under the commit it belongs to (lifecycle/mainkept.py ask) and drop everything when the commit changes. Read the commit from git's files before the question. Never keep a failed answer."
     proof: "tests/test_main_answers_kept.py"
   - id: loop.an-answer-stands-until-its-files-change
     dont: "Read and work through the same files in every round when none of them changed, or read thousands of time stamps with strptime."
-    cost: "2026-12-30: every keeper round checked the same cookbooks, read 12,400 job lines and 8,000 time stamps again: about 1 of its 5 own processor seconds on the slow clock, 288 times a day. 2026-12-31: one kept answer was never used, because a file among its own is written again in every round."
+    cost: "2026-12-30: every keeper round checked the same cookbooks, read 12,400 job lines and 8,000 time stamps again: about 1 of its 5 own processor seconds on the slow clock, 288 times a day. 2026-12-31: one kept answer was never used, because a file among its own is written again in every round. The hourly plan check read 4,000 unchanged files, 2.6 processor seconds of a 2010 laptop."
     do: "Keep the answer beside the size and time of every file it came from (lifecycle/filekept.py ask). A file that is written in every round is not named among them: what the answer takes from it is (`beside=`). Then read in the next round's costs that the answer was really used. Look at the files before the question; keep nothing while a file is still being written. Read a usual stamp with core/stamp.py."
     proof: "tests/test_file_answers_kept.py"
   - id: loop.an-alarm-is-no-work
