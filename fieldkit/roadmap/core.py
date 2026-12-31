@@ -187,21 +187,35 @@ def _row_head(text):
         return None
 
 
+def _of_main(repo, ref, what, read):
+    """What git says about origin/main, kept until main moves (lifecycle/mainkept.py); another ref is read each time.
+    2026-12-31: every page started four programs for the 317 rows of a main that stood still, 2.7 CPU-seconds of a 2010
+    laptop."""
+    from fieldkit.lifecycle import mainkept
+    return mainkept.ask(repo, what, read) if ref == "origin/main" else read()
+
+
+def _plan_at(repo, ref):
+    """-> [the plan tables that still count, {id: row without its text}] as REF has them; None when it has no row."""
+    from fieldkit import masterplan, planclose, planrows
+    names = sorted((n for n in _run(["git", "ls-tree", "-r", "--name-only", ref, planrows.DONE_FOLDER + "/",
+                                     planrows.FOLDER + "/"], repo, 15).splitlines()
+                    if n.endswith(".md") and planrows.ID.match(Path(n).stem)), key=lambda n: n.startswith(planrows.FOLDER + "/"))
+    others = {*masterplan.PLAN_FILES, planclose.OPEN_PAGE}
+    blobs = _git_blobs(repo, ref, [*names, *others], lambda n, text: text if n in others else _row_head(text))
+    rows = {Path(n).stem: blobs[n] for n in names if blobs.get(n)}
+    return [planclose.open_tables(blobs), rows] if rows else None
+
+
 def rows_at(repo, ref="origin/main"):
     """-> ({id: state}, where). The plan as origin/main has it (what the team sees), else the folder: the rows `fk master`
     counts, in the row files and in the plan's own tables, and those kept on this computer only."""
     from fieldkit import masterplan, planrows
     try:                                       # finished rows first: a row file in the open folder wins (G19.166)
-        names = sorted((n for n in _run(["git", "ls-tree", "-r", "--name-only", ref, planrows.DONE_FOLDER + "/",
-                                         planrows.FOLDER + "/"], repo, 15).splitlines()
-                        if n.endswith(".md") and planrows.ID.match(Path(n).stem)), key=lambda n: n.startswith(planrows.FOLDER + "/"))
-        from fieldkit import planclose
-        others = {*masterplan.PLAN_FILES, planclose.OPEN_PAGE}
-        blobs = _git_blobs(repo, ref, [*names, *others], lambda n, text: text if n in others else _row_head(text))
-        rows = {Path(n).stem: blobs[n] for n in names if blobs.get(n)}
+        tables, rows = _of_main(repo, ref, "roadmap rows", lambda: _plan_at(repo, ref)) or ({}, {})
         if rows:
             mine = {k: r for k, r in planrows.private_rows(repo).items() if k not in rows}
-            return {k: r["state"] for k, r in masterplan.merged(planclose.open_tables(blobs), {**mine, **rows}).items()}, ref
+            return {k: r["state"] for k, r in masterplan.merged(tables, {**mine, **rows}).items()}, ref
     except (SourceError, OSError, subprocess.TimeoutExpired, ValueError):
         pass
     return {k: v["state"] for k, v in masterplan.entries(repo).items()}, "folder"
@@ -216,8 +230,12 @@ def row_class(state):
 
 def _closed_today(repo, ref, rows):
     """How many rows became DONE since local midnight: the rows touched today that were not DONE before midnight. None: unread."""
+    midnight = time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1))
+    return _of_main(repo, ref, f"closed since {int(midnight)}", lambda: _closed_since(repo, ref, rows, midnight))
+
+
+def _closed_since(repo, ref, rows, midnight):
     try:
-        midnight = time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1))
         touched = {Path(n).stem: n for n in _run(["git", "log", f"--since={int(midnight)}", "--format=", "--name-only", ref, "--",
                                                   "docs/plan/rows", "docs/plan/done"], repo, 15).split() if n.endswith(".md")}
         touched = {k: v for k, v in touched.items() if row_class(rows.get(k)) == "done"}

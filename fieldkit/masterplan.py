@@ -536,6 +536,18 @@ def second_lists(root=None, files=None):
     return out
 
 
+def _kept_lists(root, files):
+    """`second_lists` for the check. A keeper round keeps the answer until one of the files changes: 1,900 texts were read
+    again every hour (2026-12-31)."""
+    if files is not None:
+        return second_lists(root, files)
+    from .lifecycle import filekept
+    root = Path(root or ROOT)
+    files = _files(root)
+    read_by = [*(root / f for f in files), ALLOW_FILE, Path(__file__), Path(planrows.__file__)]
+    return [tuple(x) for x in filekept.ask(f"second-lists:{root}", read_by, lambda: second_lists(root, files))]
+
+
 def _order_lines(orders):
     """The lines for owner orders that name no plan row, ending with the command that clears an old brief."""
     if not orders:
@@ -549,7 +561,7 @@ def _order_lines(orders):
 
 def check(root=None, files=None):
     """-> (exit code, lines). 3 when a second list exists; each line names the one command that merges it."""
-    found = second_lists(root, files)
+    found = _kept_lists(root, files)
     clash = id_clashes(root) if files is None else {}
     orders = []
     if files is None:                              # G17.31: owner orders in state/briefs that no row names
