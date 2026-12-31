@@ -57,9 +57,9 @@ def counted(monkeypatch, where, name):
 
 
 def test_the_second_lists_are_read_again_only_when_a_file_changed(repo, monkeypatch):
-    calls = counted(monkeypatch, masterplan, "_second_lists")
+    calls = counted(monkeypatch, masterplan, "second_lists")
     write(repo / "notes.md", LIST)
-    look = lambda: in_round(lambda: masterplan.second_lists(repo))  # noqa: E731
+    look = lambda: in_round(lambda: masterplan._kept_lists(repo, None))  # noqa: E731
     first = look()
     assert first == [("notes.md", "a checklist of 8 open items")] and look() == first and len(calls) == 1
     write(repo / "more.md", LIST)
@@ -67,7 +67,7 @@ def test_the_second_lists_are_read_again_only_when_a_file_changed(repo, monkeypa
     write(repo / "notes.md", "nothing to do", OLD + 10 ** 9)
     assert [f for f, _ in look()] == ["more.md"], "a changed file got the old answer"
     calls.clear()
-    masterplan.second_lists(repo), masterplan.second_lists(repo)
+    masterplan._kept_lists(repo, None), masterplan._kept_lists(repo, None)
     assert len(calls) == 2, "a person who asks gets a fresh answer"
 
 

@@ -1,7 +1,7 @@
 # The plan check and the road map page keep their answer until a file or main changes: every guard must be CAUGHT.
 #   fieldkit mutate --plan tests/chores_keep_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_chores_keep_their_answers.py
 - file: fieldkit/masterplan.py
-  swap: ['filekept.ask(f"second-lists:{root}", read_by, lambda: _second_lists(root, files))', '_second_lists(root, files)']
+  swap: ['filekept.ask(f"second-lists:{root}", read_by, lambda: second_lists(root, files))', 'second_lists(root, files)']
   why: every text of the project is read again every hour
 - file: fieldkit/masterplan.py
   swap: ['[*(root / f for f in files), ALLOW_FILE,', '[ALLOW_FILE,']
