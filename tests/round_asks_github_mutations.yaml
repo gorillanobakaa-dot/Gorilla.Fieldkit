@@ -1,0 +1,41 @@
+# 2026-12-31: every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/round_asks_github_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_round_asks_github_itself.py
+- file: fieldkit/github/inproc.py
+  swap: ['if not found or found["pageInfo"]["hasNextPage"]:', 'if not found:']
+  why: a list longer than one page is taken for the whole list
+- file: fieldkit/github/inproc.py
+  swap: ['if isinstance(d, dict) and not d.get("errors") else None', 'if isinstance(d, dict) else None']
+  why: an answer GitHub refused in part is taken for an answer
+- file: fieldkit/github/inproc.py
+  swap: ['if not _ON or gh_hidden() or not slotfill.in_round():', 'if not _ON or not slotfill.in_round():']
+  why: a run whose sign-in is hidden asks GitHub all the same
+- file: fieldkit/github/inproc.py
+  swap: ['if not _ON or gh_hidden() or not slotfill.in_round():', 'if gh_hidden() or not slotfill.in_round():']
+  why: any program inside a round asks the net, a test too
+- file: fieldkit/github/inproc.py
+  swap: ['return bool(env.get("PYTEST_CURRENT_TEST") or env.get("CI") or', 'return bool(']
+  why: a test on a runner asks the net
+- file: fieldkit/github/inproc.py
+  swap: ['return None if row and len(row.get("statusCheckRollup") or ()) >= PAGE else row', 'return row']
+  why: a cut list of checks is taken for all of them
+- file: fieldkit/github/inproc.py
+  swap: ['if most > RUNS_MAX and "--status" not in w:', 'if False:']
+  why: a list of 200 runs is read into the memory of the round
+- file: fieldkit/github/inproc.py
+  swap: ['if rows is None or most > RUNS_MAX and d.get("total_count", most) > len(rows):', 'if rows is None:']
+  why: thirty of 31 waiting runs are taken for all of them
+- file: fieldkit/github/inproc.py
+  swap: ['if len(rest) % 2 or any(o not in known for o in rest[::2]):', 'if len(rest) % 2:']
+  why: an option it does not know is passed over in silence
+- file: fieldkit/method/train.py
+  swap: ['known = inproc.answer(args) if self.run is fkproc.run else None', 'known = inproc.answer(args)']
+  why: a runner given by the caller is passed by
+- file: fieldkit/core/installed.py
+  swap: ['_main_by_web(key[1]) or _main_by_git(tree)', '_main_by_web(key[1])']
+  why: a web that does not answer leaves main unknown
+- file: fieldkit/method/mainred.py
+  swap: ['if out["state"] != "green" and len(raw) >= NEWEST:', 'if False:']
+  why: a red main of more than thirty runs has no last green commit
+- file: fieldkit/method/mainred.py
+  swap: ['if out["state"] != "green" and len(raw) >= NEWEST:', 'if len(raw) >= NEWEST:']
+  why: 200 runs are read in every round of a green main

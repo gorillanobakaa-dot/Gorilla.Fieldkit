@@ -266,6 +266,10 @@ class GH:
     def _call(self, args, timeout):
         """One gh run. G19.517 step 4: a run that ran out of its time comes back as a failed call, so again_why asks a
         read again and a write is never asked blind."""
+        from ..github import inproc
+        known = inproc.answer(args) if self.run is fkproc.run else None      # a round asks by itself, no program (2026-12-31)
+        if known is not None:
+            return subprocess.CompletedProcess(args, 0, json.dumps(known), "")
         from .ship import ship_env                    # the same credential as every gh call of ship
         try:
             return self.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -497,6 +501,10 @@ class GH:
 
     def base_head(self, base="main"):
         """-> the head commit of `base` on GitHub, or ""."""
+        from ..github import inproc
+        sha = inproc.main_sha(self.slug) if base == "main" and self.run is fkproc.run else ""
+        if sha:
+            return sha
         rc, out, _ = self._gh("api", f"repos/{self.slug}/commits/{base}", "--jq", ".sha")
         return out.strip() if rc == 0 else ""
 

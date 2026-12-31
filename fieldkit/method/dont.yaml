@@ -81,6 +81,7 @@ design:
     - ["Is an answer that belongs to one commit or one version kept on disk until that changes?", loop.an-answer-about-a-commit-is-kept]
     - ["Is an answer worked out from files kept until one of those files changes?", loop.an-answer-stands-until-its-files-change]
     - ["Can an alarm end by itself, without counting its own note as work?", loop.an-alarm-is-no-work]
+    - ["Does the loop ask the web from its own program, and leave a doubtful answer to the old way?", loop.a-round-asks-the-web-itself]
     - ["Does one question bring all the answers, instead of one question for each possible answer?", loop.one-question-brings-all-the-answers]
     - ["Is a program started directly, with no shell and no starter in front of it?", hook.a-hook-command-string-starts-a-shell]
     - ["What do these processor seconds mean on two slow cores of 2010, and does it stay under the ceiling there?", code.the-developers-computer-proves-nothing]
@@ -3429,6 +3430,11 @@ rules:
     cost: "2026-12-29 and 30: the alarm about empty places wrote its own row, counted it as a row nobody could start, and stood over a finished plan: six paid jobs, and the person was warned that work was slowing down."
     do: "Leave the alarm's own row out of every count the alarm reads, and take the row away when the alarm ends."
     proof: "tests/test_alarm_is_no_work.py"
+  - id: loop.a-round-asks-the-web-itself
+    dont: "Start a program for each short web question of a loop that comes back every few minutes."
+    cost: "2026-12-31: a quiet keeper round started 8 to 12 gh programs, about 0.45 processor seconds each on two slow cores of 2010: as much as the whole budget of the round. The same question from the running program costs a quarter or less."
+    do: "First ask as few questions as you can, then ask them from the running program (github/inproc.py), with the sign-in the round holds in memory only. An answer that is cut, refused or not understood goes to the old program: never a shorter list."
+    proof: "tests/test_round_asks_github_itself.py"
   - id: loop.one-question-brings-all-the-answers
     dont: "Ask a server once for each state a thing can be in, or move the same questions into your own process and call that the repair."
     cost: "2026-12-30: a keeper round started five programs to ask which test runs are requested, waiting, pending, queued or in progress: 1.6 processor seconds of a round of 18 on the slow clock. Asked from inside the round the five cost half as much, and 9 MB more memory."

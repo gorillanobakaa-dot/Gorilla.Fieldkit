@@ -4583,6 +4583,12 @@ def main(argv=None):
         return 0 if not r.startswith("ERROR") else 1
     if a.action == "status":
         return _status(a.json)
+    from ..github import inproc
+    with inproc.allowed():                             # the round asks GitHub by itself: a `gh` of its own costs a slow laptop half a second
+        return _run_tick(a)
+
+
+def _run_tick(a):
     if a.scheduled and not a.dry_run:
         from ..hog import registry as _hog
         left = _hog.rest_left("keeper tick")
