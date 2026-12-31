@@ -829,7 +829,7 @@ class Ports(HookPorts):
                 if installed.level_with_remote(r):       # G19.132: nothing arrived: no fetch, no git questions
                     rows.append({"repo": str(r), "ok": True, "verdict": "IN-SYNC", "quick": True})
                     continue
-                row = sync.never_upstream(r) or sync.state(r, fetch=True)    # no fetch can give this branch an upstream
+                row = sync.never_upstream(r) or sync.state(r, fetch=installed.needs_fetch(r))    # no fetch can give this branch an upstream
                 rows.append(sync.apply(row) if apply and row.get("verdict") == "BEHIND" else row)
             except Exception as exc:  # noqa: BLE001 - one unreadable checkout never stops the others
                 rows.append({"repo": str(r), "ok": False, "verdict": "ERROR", "why": str(exc)[:160]})

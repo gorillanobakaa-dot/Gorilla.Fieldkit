@@ -152,6 +152,21 @@ def test_main_is_fetched_only_when_github_has_something_new(world):
     assert fetches(MOVED) == 1 and fetches("") == 1, "something new, or no answer: fetch as before"
 
 
+@pytest.mark.parametrize("head,remote,fetched", [("main", SHA, 0), ("main", MOVED, 1), ("main", "", 1), ("feature", SHA, 1)])
+def test_a_folder_that_waits_behind_main_is_not_fetched_for_again(world, head, remote, fetched):
+    """2026-12-31: while main's tests ran, the folder one commit behind was fetched for in every round, for nothing."""
+    world.remote = remote
+    (world.tree / ".git" / "HEAD").write_text(f"ref: refs/heads/{head}\n")
+    (world.tree / ".git" / "refs" / "heads" / head).write_text(MOVED + "\n")
+    keeper.Ports(repo=str(world.tree)).checkout_rows(apply=False)
+    assert len(world.asked("fetch")) == fetched, world.starts
+
+
+def test_a_folder_level_with_main_costs_the_one_question(world):
+    rows = keeper.Ports(repo=str(world.tree)).checkout_rows()
+    assert [r["verdict"] for r in rows] == ["IN-SYNC"] and len(world.starts) == 1, world.starts
+
+
 def test_a_branch_no_fetch_can_give_an_upstream_is_not_fetched(world):
     """gorilla-patchset fetches only `master` and stands on a repair branch: one fetch in every round, for nothing."""
     (world.tree / ".git" / "HEAD").write_text("ref: refs/heads/feature\n")

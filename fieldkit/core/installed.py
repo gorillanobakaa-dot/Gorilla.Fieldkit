@@ -319,17 +319,10 @@ def level_with_remote(tree):
     origin/main (read from the files, no program), and GitHub's main is that same sha (ONE `git ls-remote` for all
     trees of one repository in one keeper round, kept in the round only). False on any doubt: the caller then fetches
     as before. A failed read is not kept, so the next ask tries again."""
-    gd, cd = _gitdirs(tree)
     heads = read_heads(tree)
-    if not gd or not heads or heads[0] != heads[1]:
+    if not heads or heads[0] != heads[1] or branch_of(tree) not in (BRANCH, ""):
         return False
-    try:
-        top = (gd / "HEAD").read_text(encoding="utf-8").strip()
-    except OSError:
-        return False
-    if top.startswith("ref:") and top[4:].strip() != f"refs/heads/{BRANCH}":
-        return False
-    remote = remote_main(tree, cd)
+    remote = remote_main(tree, _gitdirs(tree)[1])
     return remote == heads[1]
 
 
@@ -362,6 +355,12 @@ def nothing_new_on_main(tree):
     tree itself stands on. The question costs a quarter of a fetch that finds nothing (2026-12-30: 0.12 and 0.45 s)."""
     heads = read_heads(tree)
     return bool(heads) and remote_main(tree, _gitdirs(tree)[1]) == heads[1]
+
+
+def needs_fetch(tree):
+    """False only on proof that a fetch is no use to `tree`: it stands on main or on no branch, and the main it fetched
+    last is GitHub's main. 2026-12-31: a folder that waited for main's tests was fetched for again in every round."""
+    return branch_of(tree) not in (BRANCH, "") or not nothing_new_on_main(tree)
 
 
 def _apart(tree, same):
