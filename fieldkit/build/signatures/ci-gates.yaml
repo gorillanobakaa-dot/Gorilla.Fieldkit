@@ -1317,3 +1317,11 @@ signatures:
   source: "main run 52771624329, 2026-12-30 14:44, shard (ubuntu-latest, 21), teardown of tests/test_fk_console.py"
   cause: "tests/conftest.py imported its helper inside a teardown while the test still had sys.platform set to win32; asyncio then loaded its Windows part on Linux."
   fix: "Import a test helper at the top of tests/conftest.py, before any test can change sys.platform."
+
+- id: ci-the-calendar-made-a-test-old
+  pattern: "tests/test_ideas\\.py::test_review_\\w+ - AssertionError: assert \\[\\] == \\['accepted'"
+  whole_log: true
+  gate: tests/test_ideas.py
+  source: "main run 52866883584, 2026-12-31 00:05, tests/test_ideas.py::test_review_accept_all on both systems"
+  cause: "The test adds ideas with a fixed clock of 23 December; the review counted their age on the computer's calendar and set them aside on the eighth day."
+  fix: "The review takes its day from the clock it is given (review.entries(root, now)). A rule that counts days takes the day as an argument."
