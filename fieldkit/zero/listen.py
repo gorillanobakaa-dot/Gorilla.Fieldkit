@@ -123,9 +123,30 @@ def hook_order():
             return ""
         st["told"] = True
         f.write_text(json.dumps(st), encoding="utf-8")
-        return "ORDER: show these three lines to the person first, as they are:\n" + "\n".join("   " + x for x in st["lines"])
+        return st.get("order", "ORDER: show these three lines to the person first, as they are:") + "\n" + "\n".join("   " + x for x in st["lines"])
     except (OSError, ValueError, AttributeError):
         return ""
+
+
+def _message_lines():
+    """The keeper started a repair job by itself, or one ended: the whole message goes into the chat, word for word."""
+    from ..lifecycle import selfrepair
+    lines = selfrepair.last_message()
+    order = "ORDER: show this message to the person in your first reply, word for word, before anything else."
+    if lines:
+        try:
+            (_dir() / SHOWN).write_text(json.dumps({"first": lines[0], "lines": lines, "order": order, "asked": False, "told": False,
+                                                    "pid": os.getpid()}), encoding="utf-8")
+        except OSError:
+            pass                                   # the order is still printed; only the stop check is lost
+    return [order, *lines] if lines else []
+
+
+def lines_for(said):
+    """-> what a woken turn shows: the message about a self-started job, the three alarm lines, or both."""
+    from ..lifecycle.selfrepair import TOLD
+    alarms = [w for w in said if TOLD not in w]
+    return (alarm_lines(alarms) if alarms else []) + (_message_lines() if len(alarms) < len(said) else [])
 
 
 def alarm_lines(said):
@@ -154,7 +175,7 @@ def listen(every=EVERY_S, out=print, sleep=time.sleep, rounds=None):
             lines, at = added(diary, at)
             said = woke(lines)
             if said:
-                for line in alarm_lines(said):
+                for line in lines_for(said):
                     out(line)
                 out("NEXT: act on it (fieldkit keeper status), then start `fieldkit zero listen` again in the background")
                 return 0

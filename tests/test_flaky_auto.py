@@ -109,7 +109,8 @@ ROWS, GREEN = [], []
 
 
 def run_rule(p, st, now):
-    return keeper.rule_throughput(p, {"after_min": 45, "plan": "G11"}, st, {"now": now, "own": {}, "retry": []})
+    return keeper.rule_throughput(p, {"after_min": 45, "plan": "G11"}, st, {"now": now, "own": {}, "retry": [],
+                                  "prs": [{"number": 7}], "ci": lambda sha: ("none", "")})
 
 
 def test_a_stall_rings_on_the_merge_trains_journal_once_and_again_only_after_main_moved():

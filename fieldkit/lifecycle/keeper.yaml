@@ -168,3 +168,5 @@ rules:
     reserve_for_main_red: 1   # while main is red, an alarm never takes the last unasked job of the day: main's fix comes first
     plan: G11.44          # the plan id the situation brief carries (brieflint refuses a brief without one)
     model: sonnet
+  self_repair:            # owner 2026-12-31: the person is told what was started by itself, why, and how it ended
+    enabled: true         # (lifecycle/selfrepair.yaml: the proof each kind of fault needs, and the words); no model

@@ -9,6 +9,7 @@ NAMES = {
     "capture": (["capture"], ["status"], "record the scripts and commands an AI makes; clean slate first"),
     "mistakes": (["lessons"], ["rate"], "record a mistake, read the don't list, check no lesson is lost"),
     "share": (["lessons", "wire"], [], "which lessons each harness has taken from the others"),
+    "repairs": (["keeper", "repairs"], [], "the repair jobs Fieldkit started by itself: why, proof, result, false alarms"),
     "floors": (["goals"], ["show"], "what was reached and must stay"),
 }
 

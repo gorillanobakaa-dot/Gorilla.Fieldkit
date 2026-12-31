@@ -8055,7 +8055,7 @@ tools:
   person:
     holds:
     - the word rsi
-    - 'one of four names: capture, mistakes, share, floors'
+    - 'one of five names: capture, mistakes, share, repairs, floors'
     twice: a second run shows the same tree and changes nothing
   modes:
     undo:

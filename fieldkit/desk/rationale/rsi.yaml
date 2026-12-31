@@ -2,6 +2,6 @@ problem: The tools that record work and the tools that keep lessons had many sep
 without_it: A person wants to write down a mistake, cannot remember which of seven commands does it, and writes nothing.
 analogy: One labelled drawer with four dividers instead of four boxes in different rooms.
 it_term: a command group that dispatches to existing subcommands
-protects_against: Lessons lost because the command for them could not be found.
-how_it_works: rsi shows a tree of four names. Each name runs the command that already existed. Nothing was rewritten and the old names still work.
-limits: It adds no new ability and does not record anything by itself.
+protects_against: Lessons lost because the command for them could not be found, and credit spent on repairing things that were not broken.
+how_it_works: rsi shows a tree of five names, and each name runs one command. The name repairs lists the jobs Fieldkit started by itself, each one only after a check without AI has proven the fault. The person is told what started, why, where, and how it ended.
+limits: The check proves that something failed, not that the repair will work, and its messages are in English only.

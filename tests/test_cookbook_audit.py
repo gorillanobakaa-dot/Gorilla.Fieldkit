@@ -122,19 +122,20 @@ def j(rule, ok, what="x"):
 
 
 def test_a_rule_whose_last_run_failed_is_a_finding():
-    lines = [j("tidy", False, "rule failed: OSError"), j("tidy", True), j("gaps", True), j("dispatch", False, "boom")]
+    lines = [j("tidy", False, "rule failed: OSError"), j("tidy", True), j("gaps", True), j("dispatch", False, "rule failed: boom")]
     assert set(watch.failing_rules(lines)) == {"dispatch"}                  # tidy recovered: only the LAST line counts
     assert set(watch.failing_rules(lines, enabled={"tidy"})) == set()        # a switched-off rule is not blamed
 
 
 def test_a_job_that_waits_for_the_daily_limit_or_a_place_is_no_failed_rule():
     for mark in ("capped", "waits"):
-        line = json.dumps({"rule": "job_truth", "ok": False, "what": "not started", mark: True})
+        line = json.dumps({"rule": "job_truth", "ok": False, "what": "rule failed: not started", mark: True})
         assert watch.failing_rules([j("job_truth", False, "boom"), line]) == {}
 
 
 def test_audit_problem_and_failed_loop_become_wake_findings():
-    f = watch.findings([j("dispatch", False, "boom")], {"problems": ["a/b/C: nothing enforces this step"]})
+    assert watch.failing_rules([j("plan_flip", False, "row X: NOT flipped, the pull request never names it")]) == {}
+    f = watch.findings([j("dispatch", False, "rule failed: boom")], {"problems": ["a/b/C: nothing enforces this step"]})
     keys = [x["key"] for x in f]
     assert keys[0].startswith("enforcement:audit:") and "enforcement:loop:dispatch" in keys
     assert watch.findings([j("dispatch", True)], {"problems": []}) == []
@@ -142,7 +143,7 @@ def test_audit_problem_and_failed_loop_become_wake_findings():
 
 def test_keeper_rule_is_registered_and_reports_through_wake(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
-    (tmp_path / "keeper.jsonl").write_text(j("batch_join", False, "boom") + "\n", encoding="utf-8")
+    (tmp_path / "keeper.jsonl").write_text(j("batch_join", False, "rule failed: boom") + "\n", encoding="utf-8")
     cfg = keeper.load()
     assert "enforcement" in keeper.RULES and cfg["rules"]["enforcement"]["enabled"]
     ctx = {"wake": []}
@@ -153,7 +154,7 @@ def test_keeper_rule_is_registered_and_reports_through_wake(tmp_path, monkeypatc
 def test_keeper_rule_given_only_its_own_block_still_knows_every_rule(tmp_path, monkeypatch):
     """A round calls a rule with cfg["rules"][name]: every loop: entry was then 'not a rule' and no failed rule was said."""
     monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
-    (tmp_path / "keeper.jsonl").write_text(j("batch_join", False, "boom") + "\n", encoding="utf-8")
+    (tmp_path / "keeper.jsonl").write_text(j("batch_join", False, "rule failed: boom") + "\n", encoding="utf-8")
     ctx = {"wake": []}
     keeper.rule_enforcement(None, keeper.load()["rules"]["enforcement"], {}, ctx)
     keys = [w["key"] for w in ctx["wake"]]

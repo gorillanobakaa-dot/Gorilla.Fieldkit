@@ -1151,6 +1151,12 @@ procedures:
       - {id: W1, does: "Ask whether the rule broke or only waits: a line marked capped or waits is a limit at work, and the job is asked again when the limit's window rolls.", say: {es: "Mira si la regla se rompió o solo espera: una línea marcada capped o waits es un límite que funciona.", it: "Guarda se la regola si è rotta o sta solo aspettando: una riga con capped o waits è un limite che funziona.", pt: "Veja se a regra quebrou ou só espera: uma linha marcada capped ou waits é um limite funcionando.", ro: "Vezi dacă regula s-a stricat sau doar așteaptă: un rând marcat capped sau waits este o limită care lucrează."},
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cookbook_audit.py]}
 
+  - id: a-self-started-job-needs-a-proven-fault
+    title: "Fieldkit starts a paid repair job by itself, and nothing was broken"
+    steps:
+      - {id: S1, does: "Read the saved review of the job for the proof it stood on, then repair the detector it names, because a false alarm shuts that kind of alarm until the detector's file is changed.", say: {es: "Lee la revisión guardada del trabajo y repara el detector que nombra: una falsa alarma cierra ese tipo de aviso.", it: "Leggi la revisione salvata del lavoro e ripara il rilevatore che nomina: un falso allarme chiude quel tipo di avviso.", pt: "Leia a revisão guardada do trabalho e repare o detector que ela nomeia: um alarme falso fecha esse tipo de aviso.", ro: "Citește verificarea salvată a jobului și repară detectorul numit: o alarmă falsă închide acel tip de alarmă."},
+         run: "fieldkit rsi repairs", check: "fieldkit keeper repairs", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_self_repair.py]}
+
   - id: a-blocked-row-is-freed-by-the-release-or-the-request-it-names
     title: "A blocked row waits for a release or a pull request that is already there"
     steps:

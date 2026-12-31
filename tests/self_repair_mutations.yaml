@@ -1,0 +1,20 @@
+# loop.prove-the-fault-before-you-pay: a repair job nobody asked for starts only for a proven fault, and is told.
+#   fieldkit mutate --plan tests/self_repair_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_self_repair.py
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['    if rev["go"]:', '    if True:']
+  why: "a job starts for a fault nobody proved"
+- file: fieldkit/lifecycle/selfrepair.py
+  swap: ['    if len(last) == 2 and all(w.startswith(watch.CRASH) for w in last):', '    if last:']
+  why: "a refusal counts as a crash again: the three false alarms of 2026-12-31"
+- file: fieldkit/lifecycle/selfrepair.py
+  swap: ['    if held and held["sha"] == _sha(kind["detector"]):', '    if False:']
+  why: "an alarm that was false goes on starting paid jobs"
+- file: fieldkit/lifecycle/selfrepair.py
+  swap: ['        if r["key"] == key and ctx["now"] - r["at"] < AGAIN_S:', '        if False:']
+  why: "two paid jobs for one fault"
+- file: fieldkit/lifecycle/selfrepair.py
+  swap: ['        if kind is None:', '        if False:']
+  why: "an alarm nobody described is reported as a broken check"
+- file: fieldkit/zero/listen.py
+  swap: ['(_message_lines() if len(alarms) < len(said) else [])', '[]']
+  why: "the person is never told that a job was started"

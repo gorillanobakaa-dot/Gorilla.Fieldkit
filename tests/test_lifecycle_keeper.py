@@ -307,6 +307,7 @@ def test_headless_wake_jobs_are_capped_per_day(env, tmp_path):
     cfg = json.loads(json.dumps(CFG))
     cfg["rules"]["wake"]["max_per_day"] = 1
     env.watch_findings = lambda led: [{"state": "UNHANDLED", "id": f"T-{i}", "line": f"UNHANDLED T-{i}", "next": "x"} for i in range(3)]
+    env.work = {f"T-{i}": "1 commit" for i in range(3)}
     keeper.tick(env, cfg, NOW)
     r = keeper.tick(env, cfg, NOW + 46 * 60)
     assert len(env.started) == 1 and sum("headless wake jobs" in a["what"] for a in r["actions"]) == 2
@@ -321,6 +322,7 @@ def test_a_wake_job_that_ends_blocked_never_wakes_another_one(env, tmp_path):
     cfg = json.loads(json.dumps(CFG))
     cfg["rules"]["wake"]["max_per_day"] = cfg["model_jobs_per_day"] = 99      # the limits must not be what stops it
     env.led = {"T-b": ledger_row("T-b", "blocked", tmp_path / "b.md", tmp_path)}
+    env.work = {"T-b": "1 commit"}
     start = env.start
 
     def started_then_blocked(brief, **kw):
@@ -887,6 +889,7 @@ def test_an_information_alarm_starts_no_job_and_a_blocking_one_does(env, tmp_pat
     """Owner 2026-12-15 (inbox 532): only an alarm that blocks work wakes a headless job."""
     cfg = json.loads(json.dumps(CFG))
     cfg["rules"]["wake"].update(max_per_day=4, states=["UNHANDLED"])
+    env.work = {"T-b": "1 commit"}
     env.led = {"T-b": ledger_row("T-b", "blocked", tmp_path / "b.md", tmp_path)}
     env.watch_findings = lambda led: [{"state": "STALLED", "id": "T-s", "line": "STALLED T-s", "next": "x"}]
     _hours(env, cfg, 2)

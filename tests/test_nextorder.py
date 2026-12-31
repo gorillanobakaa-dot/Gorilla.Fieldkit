@@ -357,6 +357,7 @@ def test_a_dispatcher_hold_reaches_a_warm_owner_once_and_history_is_not_news(tmp
 
 def test_a_hold_with_no_warm_owner_becomes_one_fix_job(tmp_path, monkeypatch):
     from fieldkit.lifecycle import keeper
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path / "k"))
     d = _dispatch_home(tmp_path, monkeypatch)
     monkeypatch.setattr(keeper, "_brief_dir", lambda: tmp_path)
     prwake.rule_pr_events(None, {}, {}, _ctx(), ports=WakePorts())                          # seed

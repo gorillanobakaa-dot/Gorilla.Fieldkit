@@ -1,0 +1,121 @@
+# The jobs Fieldkit starts by itself: what must be proven before one may cost money, and the words a person reads.
+# Owner 2026-12-31: three paid jobs in one night repaired rules that had not failed. Read by fieldkit/lifecycle/selfrepair.py.
+# A kind that is not listed here starts nothing. proof = a function PROOFS names; it answers without a model or a network call.
+# detector = the file that raises the alarm: after a false alarm the kind starts nothing until that file is changed.
+kinds:
+  - id: broken-rule
+    rule: wake
+    key: "^enforcement:loop:"
+    proof: crashed_twice
+    detector: fieldkit/cookbook/watch.py
+    asks_verdict: true
+    fault: "A part of the background helper stops with an error every time it runs."
+    you: "The work that part does for you is not being done, and nothing on the screen says so."
+    project: "The protection or tidying that part gives is switched off until it is repaired."
+    serves: "The helper must run for months without a person watching it."
+    where: "fieldkit/lifecycle/keeper.py"
+  - id: unfinished-job
+    rule: wake
+    key: "^(died|unhandled):"
+    proof: work_left
+    detector: fieldkit/lifecycle/watch.py
+    asks_verdict: true
+    fault: "A job stopped early and left work behind that nobody has picked up."
+    you: "Work you already paid for is lying unused."
+    project: "The change it was making never arrives."
+    serves: "Work that was started is finished."
+    where: "the job's own work folder"
+  - id: unsent-work
+    rule: wake
+    key: "^(unmerged|unpushed):"
+    proof: said_by_git
+    detector: fieldkit/lifecycle/watch.py
+    asks_verdict: true
+    fault: "Finished work was never sent, or was sent and never taken in."
+    you: "Work you already paid for does not reach you."
+    project: "The change is missing from the next version."
+    serves: "Work that was finished is delivered."
+    where: "the job's own work folder"
+  - id: merges-stand-still
+    rule: throughput
+    key: "^stall:"
+    proof: merges_stand
+    detector: fieldkit/method/throughput.py
+    asks_verdict: true
+    fault: "Finished changes are ready, and none of them has gone in for a long time."
+    you: "Repairs that are ready do not reach your computer."
+    project: "Everything that builds on them has to wait."
+    serves: "The goal of 1,000 to 2,000 merges a day."
+    where: "fieldkit/method/batch.py"
+  - id: job-died
+    rule: died_restart
+    key: "^restart:"
+    proof: work_left
+    detector: fieldkit/lifecycle/watch.py
+    asks_verdict: false
+    fault: "A job was cut off before it finished. Its half-done work is still there."
+    you: "Without a restart, what you already paid for is lost."
+    project: "The change it was making never arrives."
+    serves: "Work that was started is finished."
+    where: "the job's own work folder"
+  - id: done-without-result
+    rule: job_truth
+    key: "^truth:[^:]*:nopr$"
+    proof: no_result
+    detector: fieldkit/lifecycle/jobtruth.py
+    asks_verdict: false
+    fault: "A job said it was finished, and there is no result to be found."
+    you: "You were told something was done that was not."
+    project: "The plan counts work that does not exist."
+    serves: "Done means proven."
+    where: "the job's own work folder"
+  - id: finished-change-is-stuck
+    rule: job_truth
+    key: "^truth:http"
+    proof: change_is_red
+    detector: fieldkit/lifecycle/jobtruth.py
+    asks_verdict: false
+    fault: "A finished change cannot go in: its tests fail, or it clashes with newer work."
+    you: "The improvement does not reach you."
+    project: "The change waits until somebody repairs it."
+    serves: "Work that was finished is delivered."
+    where: "the change on GitHub"
+  - id: sent-back
+    rule: pr_events
+    key: "."
+    proof: sent_back
+    detector: fieldkit/lifecycle/prwake.py
+    asks_verdict: false
+    fault: "A change was sent back by the tests, and the one who made it is gone."
+    you: "The improvement does not reach you."
+    project: "The change waits until somebody repairs it."
+    serves: "Work that was finished is delivered."
+    where: "the change on GitHub"
+# These alarms are said and never cost a job.
+never:
+  - {key: "^enforcement:audit:", why: "the same check already runs before every change goes in, so a job would only repeat it"}
+  - {key: "^stale_checkout:", why: "a program brings the folder up to date by itself; an unsaved file in it belongs to a person"}
+  - {key: "^(stalled|hung|ghost):", why: "slow or silent is not broken, and a program ends the ones that are proven gone"}
+# The message. {name} is filled in by the program.
+message:
+  start: "Yo {user}, I started {count} repair {jobs} by myself."
+  who: "Who I am: the keeper, Fieldkit's background helper ({rule})."
+  why: "Why: I proved that something is broken. Faults found: {count}."
+  fault: "Fault {n}: {fault}"
+  you: "  What it does to you: {you}"
+  project: "  What it does to the project: {project}"
+  where: "  Where: {where}"
+  checked: "  Checked BEFORE I spent anything:"
+  check: "    yes - {question} {evidence}"
+  cost: "  Cost: one job on {model}. That is {spent} of {limit} allowed in 24 hours."
+  review: "  The full review: {path}"
+  open: "Not known yet: whether the repair works. I tell you when it ends."
+  end: "Yo {user}, a repair job I started by myself has ended: {fault}"
+  REAL: "Result: the fault was real, and it has been repaired. The change still has to pass its tests."
+  FALSE ALARM: "Result: FALSE ALARM. Nothing was broken, so that credit was wasted."
+  DONE: "Result: the job finished its work."
+  NO RESULT: "Result: the job ended and repaired nothing."
+  NOT SAID: "Result: the job ended and did not say whether the fault was real."
+  said: "What it said: {note}"
+  took: "Time used: {minutes} minutes on {model}."
+  stopped: "This alarm may not start another job until the part that raised it is repaired."

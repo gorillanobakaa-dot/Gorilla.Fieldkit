@@ -342,7 +342,7 @@ def rule_pr_events(p, cfg, st_keeper, ctx, ports=None, pol=None):
                           f"changes. Read why: `fk gh pr {ev['pr']}`.\nPLAN ITEM: {pol.get('plan', 'G11.42')}\n",
                           encoding="utf-8")
             out.append(keeper._start(p, "pr_events", ev["key"], bp, f"PR #{ev['pr']} {ev['kind']}, no warm owner: fix job",
-                                     ctx, model=pol.get("fix_model", "sonnet")))
+                                     ctx, facts=ev, model=pol.get("fix_model", "sonnet")))
             if ev["key"] in ctx["retry"]:
                 st["sent"].pop(ev["key"], None)                # no free slot: the next pass tries again
         elif station:

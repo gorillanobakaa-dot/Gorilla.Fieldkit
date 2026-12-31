@@ -95,6 +95,7 @@ design:
     - ["Does a time limit end only the waiting, never the work?", loop.a-time-limit-ends-only-the-waiter]
     - ["Was every other caller searched for the same cause after a repair?", code.a-new-design-starts-from-the-list]
     - ["Do all alarms about one thing ask one shared answer, instead of each counting it alone?", loop.a-finished-plan-is-not-an-idle-slot]
+    - ["Before it starts anything that costs money by itself: is the fault proven without a model, and is the person told?", loop.prove-the-fault-before-you-pay]
 rules:
   # first on purpose: a long list is cut when it is shown, and this one is for every new program
   - id: code.every-program-fits-the-old-laptop
@@ -3506,3 +3507,8 @@ rules:
     cost: "2026-12-31: rule notice_pairs found one mismatch, the watcher read it as a failed rule, nobody acted for 1498 minutes and a paid job was started to repair a rule that worked."
     do: "ok False means the rule itself failed (cookbook/watch.failing_rules). A finding is written with ok True; test it with watch.failing_rules on the rule's own actions."
     proof: tests/test_g19_558_notice_rule.py
+  - id: loop.prove-the-fault-before-you-pay
+    dont: "Let a loop start a paid job because an alarm is old, or read every refused action as a breakdown."
+    cost: "2026-12-30 and 31: four paid self-repair jobs in two nights, every one for a part that had not failed (a limit, a finding and a refusal were read as a crash, one check misread a step). The two that ran to the end on 31 December took about 17 minutes of a model each, and the owner was told of none."
+    do: "Answer four questions without a model first: is it really broken (two crashes in a row), does it matter, is nobody on it, has this alarm been right. A no or an unknown starts nothing. Describe the kind in lifecycle/selfrepair.yaml; the person gets a message at the start and at the end; a false alarm shuts its kind until the detector is repaired."
+    proof: "tests/test_self_repair.py"
