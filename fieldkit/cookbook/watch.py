@@ -13,7 +13,9 @@ TAIL = 400          # journal lines read: the last few ticks are enough to see e
 
 
 def failing_rules(lines, enabled=None):
-    """-> {rule: its last failure text} for every rule whose most recent journal line failed (ok false)."""
+    """-> {rule: its last failure text} for every rule whose most recent journal line failed (ok false).
+    A line that says the job waits (the daily limit, no free place) is no failure: the rule ran (G11.44, 2026-12-31:
+    a paid job was woken for the daily limit doing its work)."""
     last = {}
     for ln in lines:
         try:
@@ -23,7 +25,7 @@ def failing_rules(lines, enabled=None):
         if isinstance(a, dict) and a.get("rule") and a["rule"] not in ("timer", "gh", "wake"):
             last[a["rule"]] = a
     return {r: a.get("what", "")[:140] for r, a in last.items()
-            if a.get("ok") is False and (enabled is None or r in enabled)}
+            if a.get("ok") is False and not (a.get("capped") or a.get("waits")) and (enabled is None or r in enabled)}
 
 
 def tail(path, n=TAIL):

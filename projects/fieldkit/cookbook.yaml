@@ -1145,6 +1145,12 @@ procedures:
       - {id: J1, does: "Read what_parts of the newest keeper line in state/hog/loops.jsonl, because job_truth should show one gh pr list and no gh pr view: lifecycle/prmirror.py keeps the pull requests in state/keeper/pr-lines.json and asks only what changed since the last look.",
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_prmirror.py]}
 
+  - id: a-failed-rule-that-only-waited
+    title: "A keeper finding says a rule ran and failed, and its line is only a limit"
+    steps:
+      - {id: W1, does: "Ask whether the rule broke or only waits: a line marked capped or waits is a limit at work, and the job is asked again when the limit's window rolls.", say: {es: "Mira si la regla se rompió o solo espera: una línea marcada capped o waits es un límite que funciona.", it: "Guarda se la regola si è rotta o sta solo aspettando: una riga con capped o waits è un limite che funziona.", pt: "Veja se a regra quebrou ou só espera: uma linha marcada capped ou waits é um limite funcionando.", ro: "Vezi dacă regula s-a stricat sau doar așteaptă: un rând marcat capped sau waits este o limită care lucrează."},
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cookbook_audit.py]}
+
   - id: a-blocked-row-is-freed-by-the-release-or-the-request-it-names
     title: "A blocked row waits for a release or a pull request that is already there"
     steps:

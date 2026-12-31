@@ -2392,7 +2392,13 @@ def _start_with_no_pr(p, t, st, ctx):
     if str(t.get("again") or "").startswith("job_truth:"):       # it was the second look, and a new job has a new id:
         return []                                                # one finished row was started again every hour (2026-12-24)
     why = f"job_truth: {t['id']} said done with no PR and no passing acceptance"
-    return [_start(p, "job_truth", key, t["brief"], why, ctx, again=why)]
+    a = _start(p, "job_truth", key, t["brief"], why, ctx, again=why)
+    if a.get("capped"):                                          # a cap queues, it never drops: asked again when
+        del st["done"][key]                                      # the oldest counted start leaves its 24 h window
+        spent = [r.get("at", 0) for r in (ctx.get("own") or {}).values()
+                 if r.get("rule") in UNASKED and ctx["now"] - r.get("at", 0) < 86400]
+        st.setdefault("truth_capped", {})[t["id"]] = min(spent, default=ctx["now"]) + 86400
+    return [a]
 
 
 def rule_job_truth(p, cfg, st, ctx):
@@ -2443,8 +2449,11 @@ def _truth_answers(p, cfg, st, ctx):
     from concurrent.futures import ThreadPoolExecutor
     from . import jobtruth
     after = float(cfg.get("after_min", 60)) * 60
-    jobs = [t for t in jobtruth.done_jobs(ctx["led"], cfg.get("since", jobtruth.SINCE))
-            if ctx["now"] - (watch._t(t.get("reported")) or watch._t(t.get("at"))) >= after
+    done = jobtruth.done_jobs(ctx["led"], cfg.get("since", jobtruth.SINCE))
+    ids = {t["id"] for t in done}
+    held = st["truth_capped"] = {i: at for i, at in (st.get("truth_capped") or {}).items() if at > ctx["now"] and i in ids}
+    jobs = [t for t in done
+            if t["id"] not in held and ctx["now"] - (watch._t(t.get("reported")) or watch._t(t.get("at"))) >= after
             and t.get("on") in (None, "here") and t["id"] not in st["truth_settled"]
             and f"truth:{t['id']}:nopr" not in st["done"]]
     with ThreadPoolExecutor(max_workers=4) as pool:      # they wait on GitHub, not on the processor
@@ -3004,9 +3013,9 @@ def _start(p, rule, key, brief, what, ctx, **kw):
     except routing.ModeRefused as e:
         ctx["retry"].append(key)                         # no free slot, or the computer is hot: the next tick tries again
         if "starts when it cools" in str(e):             # thermal/budget.py: say it in the one plain line
-            return _act(rule, key, f"{what}: {str(e)[:140]}", False)
+            return dict(_act(rule, key, f"{what}: {str(e)[:140]}", False), waits=True)
         ctx.setdefault("refused_why", {})[rule] = " ".join(str(e).split())   # the refusal's own words, whole (`keeper status`)
-        return _act(rule, key, f"{what}: no free slot ({str(e)[:80]})", False)
+        return dict(_act(rule, key, f"{what}: no free slot ({str(e)[:80]})", False), waits=True)
     except Exception as e:  # noqa: BLE001 - refusals are named, never retried blind
         return _act(rule, key, f"{what}: not started ({type(e).__name__}: {str(e)[:120]})", False)
     if own is not None and rec.get("id"):
