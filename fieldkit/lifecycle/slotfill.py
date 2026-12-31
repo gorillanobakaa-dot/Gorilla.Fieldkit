@@ -418,6 +418,11 @@ def opus_allowed():
         return False
 
 
+def _opus_for(p, ready):
+    """The question about Opus reads the signed mandate again: asked only when a row is about to start."""
+    return bool(ready) and getattr(p, "opus_allowed", opus_allowed)()
+
+
 def kind_of_row(row, row_text):
     """-> the kind of task of a plan row, by the scorecard's own words (scorecard.yaml kinds), so the start model is
     chosen with the same classification the success rates were measured with. Unreadable -> "other"."""
@@ -1998,7 +2003,7 @@ def rule_slot_fill(p, cfg, st, ctx):
     if ready and n_free > 1:                         # owner 2026-12-14: few rows are split over every free slot,
         per_job = max(1, min(per_job, len(ready) // n_free))   # one row per slot while rows last: a refused brief must not leave a slot idle
     with_ = getattr(p, "plan_row_text", None)
-    ok_opus = getattr(p, "opus_allowed", opus_allowed)()
+    ok_opus = _opus_for(p, ready)
     picked = {}
     for r in ready:                                  # triage each row once; one job holds rows of one model only
         picked[r["row"]] = triage(r, (with_(r) or "") if with_ else r.get("what", ""),
@@ -2762,6 +2767,12 @@ def retry(a, repo=None):
     return 0
 
 
+def ran_from(led, name):
+    """-> the jobs whose brief has this file name. The text is looked at first: a path is taken apart only when the name
+    stands in it (2026-12-31: every queued brief took all 2,300 job paths apart, twice in each round)."""
+    return [t for t in led.values() if name in str(t.get("brief") or "") and Path(str(t.get("brief"))).name == name]
+
+
 def queue_state_of(brief, qstate, led):
     """G17.95: -> 'waits', 'started JOB' or 'refused WHY' for one queued brief (read only)."""
     v = (qstate or {}).get(f"queue:{brief}")
@@ -2770,7 +2781,7 @@ def queue_state_of(brief, qstate, led):
     if str(v).startswith("refused"):
         return str(v)
     name = Path(str(brief)).name
-    ran = [t for t in (led or {}).values() if Path(str(t.get("brief") or "")).name == name]
+    ran = ran_from(led or {}, name)
     return f"started {ran[-1].get('id')}" if ran else f"started {v}"
 
 

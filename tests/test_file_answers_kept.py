@@ -60,6 +60,59 @@ def test_a_file_written_just_now_and_a_failed_answer_are_not_kept(tmp_path, aske
     assert len(asked.calls) == 4, "not known is never kept"
 
 
+def test_what_is_read_beside_the_files_counts_and_its_order_does_not(tmp_path, asked):
+    _write(tmp_path / "a.txt", "one")
+
+    def ask(beside):
+        with slotfill.one_round():
+            filekept.ask("q", [tmp_path / "a.txt"], lambda: asked.calls.append(1) or "yes", beside=beside)
+        return len(asked.calls)
+    assert [ask({7, 8}), ask([8, 7]), ask({7, 8, 9}), ask({7, 8, 9})] == [1, 1, 2, 2]
+
+
+def test_two_records_are_compared_again_only_after_a_merge(tmp_path, asked, monkeypatch):
+    """The kept list of pull requests is written in every round: its file is new, the merges in it are the same."""
+    from fieldkit.lifecycle import keeper, prmirror, tasks
+    from fieldkit.method import notice
+    from fieldkit.zero import anchor
+    (tmp_path / "ledger.json").write_text("{}")
+    _write(tmp_path / "ledger.json", "{}")
+    monkeypatch.setattr(anchor, "folder", lambda: tmp_path)
+    monkeypatch.setattr(tasks, "ledger_files", lambda: [])
+    monkeypatch.setattr(notice, "rows_of", lambda root: {})
+    monkeypatch.setattr(keeper, "_notice_findings", lambda rows, merged: asked.calls.append(sorted(merged)) or [])
+    for f in (keeper, notice, anchor):                    # the code itself was written long ago
+        _write(tmp_path / f"{f.__name__}.py", "")
+        monkeypatch.setattr(f, "__file__", str(tmp_path / f"{f.__name__}.py"))
+    monkeypatch.setattr(prmirror, "path", lambda: tmp_path / "pr-lines.json")
+    line = "\n{}\t{}\th\tb\t2026-12-28T10:00:00Z\tmain\t0"
+    for n, state in ((8, "OPEN"), (9, "OPEN"), (9, "MERGED")):
+        prmirror.path().write_text(json.dumps({"o/r": {"lines": line.format(7, "MERGED") + line.format(n, state), "whole": True}}))
+        with slotfill.one_round():
+            keeper._notice_kept(tmp_path, "o/r")
+    assert asked.calls == [[7], [7, 9]]
+
+
+def test_a_brief_is_found_by_its_file_name_and_only_likely_paths_are_taken_apart(monkeypatch):
+    led = {i: {"id": i, "brief": b} for i, b in enumerate(["C:/x/a.md", "C:/a.md/b.md", "C:/x/aa.md", None, "a.md", *["C:/x/c.md"] * 50])}
+    seen = []
+    real = slotfill.Path
+    monkeypatch.setattr(slotfill, "Path", lambda s: seen.append(s) or real(s))
+    assert [t["id"] for t in slotfill.ran_from(led, "a.md")] == [0, 4] and len(seen) == 4
+
+
+def test_opus_is_asked_about_only_when_a_row_is_about_to_start():
+    class P:
+        asked = 0
+
+        def opus_allowed(self):
+            self.asked += 1
+            return True
+    p = P()
+    assert slotfill._opus_for(p, []) is False and p.asked == 0
+    assert slotfill._opus_for(p, [{"row": "G1.1"}]) is True and p.asked == 1
+
+
 def test_outside_a_round_every_question_is_asked(tmp_path, asked):
     a = tmp_path / "a.txt"
     _write(a, "one")

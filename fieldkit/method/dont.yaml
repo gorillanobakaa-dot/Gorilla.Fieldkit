@@ -3422,8 +3422,8 @@ rules:
     proof: "tests/test_main_answers_kept.py"
   - id: loop.an-answer-stands-until-its-files-change
     dont: "Read and work through the same files in every round when none of them changed, or read thousands of time stamps with strptime."
-    cost: "2026-12-30: every keeper round checked the same cookbooks, read 12,400 job lines and 8,000 time stamps again: about 1 of its 5 own processor seconds on the slow clock, 288 times a day."
-    do: "Keep the answer beside the size and time of every file it came from (lifecycle/filekept.py ask). Look at the files before the question; keep nothing while a file is still being written. Read a usual stamp with core/stamp.py."
+    cost: "2026-12-30: every keeper round checked the same cookbooks, read 12,400 job lines and 8,000 time stamps again: about 1 of its 5 own processor seconds on the slow clock, 288 times a day. 2026-12-31: one kept answer was never used, because a file among its own is written again in every round."
+    do: "Keep the answer beside the size and time of every file it came from (lifecycle/filekept.py ask). A file that is written in every round is not named among them: what the answer takes from it is (`beside=`). Then read in the next round's costs that the answer was really used. Look at the files before the question; keep nothing while a file is still being written. Read a usual stamp with core/stamp.py."
     proof: "tests/test_file_answers_kept.py"
   - id: loop.an-alarm-is-no-work
     dont: "Let an alarm write a job for itself and then count that job as open work."
