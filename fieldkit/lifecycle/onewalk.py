@@ -14,7 +14,7 @@ from pathlib import Path
 HOLDS = (".lock", ".pid", ".hold", ".busy")
 DEPTH = 4                          # folders below a root that are looked into; 90,000 files stand deeper (72 s to read)
 SWITCH_DEPTH = 1                   # a switch stands in the tool's own folder
-KEEP_S = 3600                      # the youngest file either look counts is this old (heldfile.HALF_OLD_S)
+KEEP_S = 3600    # 2026-12-31: the youngest file either look counts is this old (heldfile.HALF_OLD_S); the looks came 21 minutes apart
 
 
 def _folder(folder):
