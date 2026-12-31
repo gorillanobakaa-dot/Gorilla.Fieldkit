@@ -168,13 +168,16 @@ def pull(reader, args):
 
 
 def _runs_url(w, size):
-    """-> the address of a list of runs, "" when gh must answer: a workflow's title, only gh knows its file."""
+    """-> the address of a list of runs, "" when gh must answer: a long list (the runs in one state are few, all runs are
+    thousands), or a workflow's title, only gh knows its file."""
+    if size > RUNS_MAX and "--status" not in w:
+        return ""
     flow = w.get("--workflow", "")
     if flow and not re.fullmatch(r"[\w.-]+\.ya?ml", flow):
         return ""
     more = [f"{RUN_WORDS[k]}={v}" for k, v in w.items() if k in RUN_WORDS]
     place = f"workflows/{flow}/runs" if flow else "runs"
-    return f"repos/{w['-R']}/actions/{place}?" + "&".join([f"per_page={size}", "exclude_pull_requests=true", *more])
+    return f"repos/{w['-R']}/actions/{place}?" + "&".join([f"per_page={min(size, RUNS_MAX)}", "exclude_pull_requests=true", *more])
 
 
 def _run(r, asked):
@@ -187,9 +190,7 @@ def runs(reader, args):
     asked, most = w.get("--json", "?").split(","), int(w.get("--limit", 20))
     if not w.get("-R") or not set(asked) <= set(RUN):
         return None
-    if most > RUNS_MAX and "--status" not in w:              # the runs in one state are few; all runs are thousands
-        return None
-    url = _runs_url(w, min(most, RUNS_MAX))
+    url = _runs_url(w, most)
     d = reader.json("api", url)[0] if url else None
     if not d or most > RUNS_MAX and d["total_count"] > len(d["workflow_runs"]):       # not read, or a cut list
         return None

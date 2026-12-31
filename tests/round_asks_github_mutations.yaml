@@ -19,7 +19,7 @@
   swap: ['return None if len(row.get("statusCheckRollup", ())) >= PAGE else row or None', 'return row']
   why: a cut list of checks is taken for all of them
 - file: fieldkit/github/inproc.py
-  swap: ['if most > RUNS_MAX and "--status" not in w:', 'if False:']
+  swap: ['if size > RUNS_MAX and "--status" not in w:', 'if False:']
   why: a list of 200 runs is read into the memory of the round
 - file: fieldkit/github/inproc.py
   swap: ['if not d or most > RUNS_MAX and d["total_count"] > len(d["workflow_runs"]):', 'if not d:']
