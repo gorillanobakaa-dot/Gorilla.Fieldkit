@@ -84,6 +84,7 @@ design:
     - ["Is an answer worked out from files kept until one of those files changes?", loop.an-answer-stands-until-its-files-change]
     - ["Can an alarm end by itself, without counting its own note as work?", loop.an-alarm-is-no-work]
     - ["What does it cost with no internet: one failed question, or one for each entry?", loop.the-first-no-net-answers-for-the-round]
+    - ["Does a job of once a day read only the sources its answer uses, and share its walk with the next one?", loop.a-rare-job-reads-what-its-answer-uses]
     - ["Does the loop ask the web from its own program, and leave a doubtful answer to the old way?", loop.a-round-asks-the-web-itself]
     - ["Does one question bring all the answers, instead of one question for each possible answer?", loop.one-question-brings-all-the-answers]
     - ["Is a program started directly, with no shell and no starter in front of it?", hook.a-hook-command-string-starts-a-shell]
@@ -3499,6 +3500,11 @@ rules:
     cost: "2026-12-31 21:57: the line was down and one keeper round started 111 programs, 83 of them one part's questions about old jobs; 40 seconds of a 2010 laptop's processor, and a person without internet would pay it again and again."
     do: "Keep the first \"no net\" for the rest of the round (slotfill.round_keep), answer \"not known\" for every other entry, never \"none\", and ask again in the next round. Pull the plug in a test and count the programs."
     proof: "tests/test_job_truth.py"
+  - id: loop.a-rare-job-reads-what-its-answer-uses
+    dont: "Let a job of once a day call the big collector, walk the same folders as its neighbour, or ask GitHub once for each entry, because it runs so seldom."
+    cost: "2026-12-31, seconds of a 2010 laptop's processor: 95 to install a version of which one line was new, 24 for a draft that read twelve sources and used five, 23 for two walks over the same 19,500 folders, 17 for 68 questions to GitHub, 8 for a price check that also held 728 MB."
+    do: "Count what the job reads against what its answer uses. Name the sources (gather.some), share one walk (lifecycle/onewalk.py), ask once for all entries (prs_now), read a long record line by line and parse only the lines that can answer. Run old and new on the same real data and compare the answers word for word."
+    proof: "tests/test_rare_chores_read_less.py"
   - id: code.keep-the-facts-of-a-file-not-the-file
     dont: "Keep the syntax tree or the full text of every file a check reads until the check ends."
     cost: "2026-12-30: two checks before every push held 256 and 274 MB for seconds, an eighth of a 2 GB laptop each; the first kept the tree of each file, the second every version of every changed file. With the same findings they hold 52 and 27 MB."

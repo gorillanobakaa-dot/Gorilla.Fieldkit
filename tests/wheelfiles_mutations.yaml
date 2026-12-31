@@ -24,3 +24,18 @@
 - file: fieldkit/core/editable.py
   swap: ['if force else wheelfiles.update(src, read_stamp(stamp))', 'if True else wheelfiles.update(src, read_stamp(stamp))']
   why: every update builds the whole package again, 90 processor-seconds
+- file: fieldkit/core/wheelfiles.py
+  swap: ['        _version_alone(src, have["commit"], run)', '        pass']
+  why: a new command or dependency never reaches the installed package
+- file: fieldkit/core/wheelfiles.py
+  swap: [' or VERSION.sub("", old, count=1) != VERSION.sub("", new, count=1):', ':']
+  why: a new version hides a changed dependency
+- file: fieldkit/core/wheelfiles.py
+  swap: ['if names == ["pyproject.toml"] else ""', 'if names else ""']
+  why: a new version hides a changed licence file
+- file: fieldkit/core/wheelfiles.py
+  swap: ['if m else info', 'if False else info']
+  why: the copy keeps the record of the old version
+- file: fieldkit/core/wheelfiles.py
+  swap: ["            _undo(rows)\n            _no_empty_record(site)", "            _undo(rows)"]
+  why: an empty second record makes the next update build everything

@@ -398,8 +398,8 @@
   why: a pull request already merged or dropped is not shown as waiting (G19.450)
 - file: fieldkit/method/batch.py
   swap:
-  - '    subjects = mp._git(repo, "log", "--first-parent", "--format=%s", head, "--not", ref).splitlines()'
-  - '    subjects = mp._git(repo, "log", "--format=%s", head, "--not", ref).splitlines()'
+  - '            sha = up[0] if up else ""'
+  - '            sha = up[-1] if up else ""'
   why: a closed batch of real merge commits is not called lost while its members are open or merged (2026-12-27, 3648)
 - file: fieldkit/method/batch.py
   swap:

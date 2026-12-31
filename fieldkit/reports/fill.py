@@ -98,10 +98,13 @@ def _sha(m, cwd):
     return m[0]["sha"] if m else (_git(["rev-parse", "--short", "HEAD"], cwd) or "").strip() or "?"
 
 
+USED = ("tasks", "prs", "sessions", "inbox", "defects")      # the sources `facts` below draws on: the others are not read
+
+
 def facts(hours, f=None, cwd=None):
     """-> the facts every template draws on. `f` is gather.collect output (injected by tests)."""
     from ..sitrep import gather
-    f = f if f is not None else gather.collect(hours=hours, github=False)
+    f = f if f is not None else gather.some(USED, hours=hours)
     ok = lambda k: f.get(k) if isinstance(f.get(k), (list, dict)) and "error" not in (f.get(k) or {}) else None  # noqa: E731
     jobs = []
     t = ok("tasks") or {}

@@ -1,0 +1,35 @@
+# Five jobs of once a day read only what their answer uses, and answer the same: every guard must be CAUGHT.
+#   fieldkit mutate --plan tests/rare_chores_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_rare_chores_read_less.py
+- file: fieldkit/lifecycle/onewalk.py
+  swap: ['        _keep(root, now, got)', '        pass']
+  why: each daily look walks 19,500 folders again
+- file: fieldkit/lifecycle/onewalk.py
+  swap: ['if 0 <= now - d["at"] < KEEP_S else None', 'if d["at"] else None']
+  why: a list of names from last week hides a new hold
+- file: fieldkit/lifecycle/onewalk.py
+  swap: ['    if not slotfill.in_round():', '    if False:']
+  why: a person who asks gets the list of an hour ago
+- file: fieldkit/lifecycle/onewalk.py
+  swap: ['        if depth < DEPTH:', '        if True:']
+  why: the look walks every work folder
+- file: fieldkit/core/heldfile.py
+  swap: [' if depth <= HALF_DEPTH)', ')']
+  why: the look for half-written files goes into the job folders
+- file: fieldkit/reports/fill.py
+  swap: ['gather.some(USED, hours=hours)', 'gather.collect(hours=hours, github=False)']
+  why: a draft reads seven sources it never uses
+- file: fieldkit/sitrep/gather.py
+  swap: ['        if "|" in line:', '        if True:']
+  why: a sentence that names a job is shown as its table row
+- file: fieldkit/tokens/session_cost.py
+  swap: [" if b'\"assistant\"' in line and b'\"usage\"' in line:", ' if line:']
+  why: 109,000 lines are parsed for nothing
+- file: fieldkit/tokens/session_cost.py
+  swap: ['            if not line.endswith(b"\n"):', '            if False:']
+  why: half a line counts as read and its call is lost
+- file: fieldkit/method/batch.py
+  swap: ['safe = {n for n in asked if (now.get(n) or gh.pr(n))', 'safe = {n for n in asked if gh.pr(n)']
+  why: one program for each member of each closed batch
+- file: fieldkit/method/batch.py
+  swap: ['if line and None not in line}', 'if line}']
+  why: a batch with work of its own is called carried

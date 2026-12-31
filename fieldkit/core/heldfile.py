@@ -328,6 +328,13 @@ def _writer_lives(born, written):
     return born is not None and born <= written
 
 
+def _half_written(root, now=None):
+    """-> [(path, the PID in its name)] of the temporary files below `root`, from the walk both daily looks share."""
+    from ..lifecycle import onewalk
+    found = ((n, HALF_WRITTEN.search(n)) for depth, n in onewalk.names(root, now) if depth <= HALF_DEPTH)
+    return [(Path(root, n), int(m[1])) for n, m in found if m]
+
+
 def sweep_half_written(roots, now=None, born=None):
     """Take away the temporary files of programs that died between writing and renaming. -> (files, bytes) taken away.
     Only a name that carries a PID counts, and only when that program is gone, or its number belongs to a program born
@@ -336,19 +343,15 @@ def sweep_half_written(roots, now=None, born=None):
     now, born = time.time() if now is None else now, born or contain.ctime
     n = size = 0
     for root in roots:
-        for folder, inner, names in os.walk(root):
-            if len(Path(folder).relative_to(root).parts) >= HALF_DEPTH:
-                inner.clear()
-            for m in filter(None, map(HALF_WRITTEN.search, names)):
-                p = Path(folder, m.string)
-                try:
-                    st = p.stat()
-                    if now - st.st_mtime < HALF_OLD_S or _writer_lives(born(int(m[1])), st.st_mtime):
-                        continue
-                    p.unlink()
-                    n, size = n + 1, size + st.st_size
-                except OSError:
-                    continue                       # in use or already gone: the next day looks again
+        for p, pid in _half_written(root, now):
+            try:
+                st = p.stat()
+                if now - st.st_mtime < HALF_OLD_S or _writer_lives(born(pid), st.st_mtime):
+                    continue
+                p.unlink()
+                n, size = n + 1, size + st.st_size
+            except OSError:
+                continue                           # in use or already gone: the next day looks again
     return n, size
 
 
