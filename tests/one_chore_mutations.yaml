@@ -12,8 +12,8 @@
   why: "all work folders are read in one round again: 11 seconds of a 2010 processor"
 - file: fieldkit/tidy/inventory.py
   swap:
-  - 'changed = known.get(wt["worktree"])'
-  - 'changed = None'
+  - 'if wt["worktree"] in (counted or {}):'
+  - 'if False:'
   why: "the last round reads every folder again"
 - file: fieldkit/github/kpi.py
   swap:

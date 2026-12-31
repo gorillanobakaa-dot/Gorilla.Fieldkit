@@ -89,10 +89,17 @@ def dirty(folder):
     return sum(1 for line in out.split("\0") if line)
 
 
-def snapshot(repo, budget=9, read=None):
-    """Inventory without fetch, index refresh, trial merges or writes. Cap all reads together. `read`: {folder:
+def _changed(wt, counted, read):
+    """How many changed paths the work folder has: as counted before by the caller, else read now (and named in the record)."""
+    if wt["worktree"] in (counted or {}):
+        return counted[wt["worktree"]]
+    wt["dirty"] = [line for line in read("git", "-C", wt["worktree"], *STATUS).split("\0") if line]
+    return len(wt["dirty"])
+
+
+def snapshot(repo, budget=9, counted=None):
+    """Inventory without fetch, index refresh, trial merges or writes. Cap all reads together. `counted`: {folder:
     number of changed paths} a caller has already read; a folder not in it is read here."""
-    known = read or {}
     end = time.monotonic() + budget
 
     def read(*args):
@@ -117,10 +124,7 @@ def snapshot(repo, budget=9, read=None):
             if "bare" in wt:
                 issues.append("bare repository; checkout unavailable")
                 continue
-            changed = known.get(wt["worktree"])
-            if changed is None:
-                wt["dirty"] = [line for line in read("git", "-C", wt["worktree"], *STATUS).split("\0") if line]
-                changed = len(wt["dirty"])
+            changed = _changed(wt, counted, read)
             if changed:
                 issues.append(f"{wt['worktree']}: {changed} dirty paths")
             if is_agent_worktree(wt["worktree"], repo):

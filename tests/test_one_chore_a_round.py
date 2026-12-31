@@ -38,7 +38,7 @@ def test_the_folder_check_reads_each_repository_once(tmp_path, monkeypatch):
     git(main, "worktree", "add", "-q", "--detach", str(linked))
     seen = []
     monkeypatch.setattr(sync, "repos", lambda *a, **k: [linked, other, main, tmp_path / "gone"])
-    monkeypatch.setattr(inventory, "snapshot", lambda repo, read: seen.append((repo, len(read))) or {"open": []})
+    monkeypatch.setattr(inventory, "snapshot", lambda repo, counted: seen.append((repo, len(counted))) or {"open": []})
     st, looked = {}, []
     monkeypatch.setattr(inventory, "dirty", lambda folder: looked.append(folder) or 0)
     keeper.rule_tidy(object(), {"every_h": 2}, st, {"now": 10**9, "wake": []})
@@ -57,7 +57,7 @@ def test_a_folder_read_before_is_not_read_again(tmp_path):
     (tmp_path / "new.txt").write_text("x")
     folder, = inventory.folders(tmp_path)
     assert inventory.dirty(folder) == 1 and inventory.folders(tmp_path / "gone") == []
-    said = lambda read: [x for x in inventory.snapshot(tmp_path, read=read)["open"] if "dirty paths" in x]      # noqa: E731
+    said = lambda counted: [x for x in inventory.snapshot(tmp_path, counted=counted)["open"] if "dirty paths" in x]      # noqa: E731
     assert said({folder: 7}) == [f"{folder}: 7 dirty paths"] and said({}) == [f"{folder}: 1 dirty paths"]
 
 

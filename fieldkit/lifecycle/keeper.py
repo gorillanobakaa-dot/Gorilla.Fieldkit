@@ -2328,13 +2328,17 @@ def rule_job_needs(p, cfg, st, ctx):
     return []
 
 
+def _timers_due(cfg, st, ctx):
+    old = ctx["now"] - float(st.get("timers_read_at") or 0) >= float(cfg.get("every_min", 30)) * 60
+    return old and own_turn(ctx, "timer_failed")
+
+
 def rule_timer_failed(p, cfg, st, ctx):
     """A timer of ours that ends with a fault does nothing and nobody sees it (2026-12-18 to 22: all of them, for four
     days). Every every_min the last result of each is read; a failure is told to Zero once, a repaired one is forgotten."""
     read = getattr(p, "timers_failing", None)
     told, fresh, moved = st.setdefault("timers_failed", {}), {}, []
-    due = read and ctx["now"] - float(st.get("timers_read_at") or 0) >= float(cfg.get("every_min", 30)) * 60
-    if due and own_turn(ctx, "timer_failed"):
+    if read and _timers_due(cfg, st, ctx):
         moved = [n for n in (p.timers_move() if hasattr(p, "timers_move") else []) if n not in st.get("timers_moved", [])]
         st["timers_moved"] = (st.get("timers_moved", []) + moved)[-40:]
         found = dict(read() or [])
@@ -3666,6 +3670,23 @@ def _tidy_walk(st, repos):
     return None if walk["left"] else walk["read"]
 
 
+def _tidy_reports(st):
+    """-> one report per repository, or None while work folders are still to be read."""
+    from ..core import sync
+    from ..tidy import cli as tidy_cli, inventory as tidy_inv
+    repos, reports = _one_folder_each(sync.repos()), []
+    read = _tidy_walk(st, repos)
+    if read is None:
+        return None
+    for repo in repos:
+        try:
+            data = tidy_inv.snapshot(repo, counted=read)
+            reports.append({"repo": str(repo), "verdict": tidy_cli.headline(data["open"]), "open": data["open"]})
+        except Exception as exc:  # noqa: BLE001
+            reports.append({"repo": str(repo), "verdict": "TIDY 1 open", "open": [f"NOT VERIFIED: {exc}"]})
+    return reports
+
+
 def rule_tidy(p, cfg, st, ctx):
     """Run `fieldkit tidy status` every every_h hours and tell Zero when anything is stale. Never mutates."""
     every_s = float(cfg.get("every_h", 2)) * 3600
@@ -3673,21 +3694,9 @@ def rule_tidy(p, cfg, st, ctx):
     if last and (ctx["now"] - last) < every_s:
         return []
     fn = getattr(p, "tidy_status", None)
-    if fn:
-        reports = fn()
-    else:
-        from ..core import sync
-        from ..tidy import cli as tidy_cli, inventory as tidy_inv
-        repos, reports = _one_folder_each(sync.repos()), []
-        read = _tidy_walk(st, repos)
-        if read is None:
-            return []
-        for repo in repos:
-            try:
-                data = tidy_inv.snapshot(repo, read=read)
-                reports.append({"repo": str(repo), "verdict": tidy_cli.headline(data["open"]), "open": data["open"]})
-            except Exception as exc:  # noqa: BLE001
-                reports.append({"repo": str(repo), "verdict": "TIDY 1 open", "open": [f"NOT VERIFIED: {exc}"]})
+    reports = fn() if fn else _tidy_reports(st)
+    if reports is None:
+        return []                                        # more folders to read: the next round goes on
     st.setdefault("done", {})["tidy_status_at"] = ctx["now"]
     for rep in reports or []:
         verdict = rep.get("verdict") or ""
