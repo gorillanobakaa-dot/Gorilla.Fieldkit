@@ -3031,18 +3031,35 @@ def _not_proven(p, rule, key, brief, what, ctx, facts):
                 unproven=True), None
 
 
-def _start(p, rule, key, brief, what, ctx, facts=None, **kw):
-    """The one door for every model job of the keeper: a job nobody asked for needs a proven fault, and the daily limit."""
-    from . import routing
-    own, limit, spent = ctx.get("own"), int(ctx.get("model_jobs_per_day", MODEL_JOBS_PER_DAY)), 0
-    refused, rev = _not_proven(p, rule, key, brief, what, ctx, facts)
-    if refused:
-        return refused
+def _over_limit(rule, key, what, ctx):
+    """-> the refusal when the jobs nobody asked for have used the day's limit, else None."""
+    own, limit = ctx.get("own"), int(ctx.get("model_jobs_per_day", MODEL_JOBS_PER_DAY))
     if own is not None and rule in UNASKED:
         spent = sum(1 for r in own.values() if r.get("rule") in UNASKED and ctx["now"] - r.get("at", 0) < 86400)
         if spent >= limit:
             return dict(_act(rule, key, f"{what}: not started, {spent} model job(s) nobody asked for in 24 h (limit {limit}); "
                              "it stays for Zero or the owner", False), capped=True)
+    return None
+
+
+def _note_start(rev, rule, key, tid, brief, ctx, model):
+    """Count the job that has just started, and keep the review it stood on for the person."""
+    own = ctx.get("own")
+    if own is not None:
+        own[tid] = {"rule": rule, "key": key, "at": ctx["now"]}
+    if rev:
+        from . import selfrepair
+        spent = sum(1 for r in (own or {}).values() if r.get("rule") in UNASKED and ctx["now"] - r.get("at", 0) < 86400)
+        selfrepair.started(rev, rule, key, tid, brief, ctx, max(1, spent), int(ctx.get("model_jobs_per_day", MODEL_JOBS_PER_DAY)), model)
+
+
+def _start(p, rule, key, brief, what, ctx, facts=None, **kw):
+    """The one door for every model job of the keeper: a job nobody asked for needs a proven fault, and the daily limit."""
+    from . import routing
+    refused, rev = _not_proven(p, rule, key, brief, what, ctx, facts)
+    refused = refused or _over_limit(rule, key, what, ctx)
+    if refused:
+        return refused
     try:
         rec = p.start(str(brief), **kw)
     except routing.ModeRefused as e:
@@ -3053,11 +3070,8 @@ def _start(p, rule, key, brief, what, ctx, facts=None, **kw):
         return dict(_act(rule, key, f"{what}: no free slot ({str(e)[:80]})", False), waits=True)
     except Exception as e:  # noqa: BLE001 - refusals are named, never retried blind
         return _act(rule, key, f"{what}: not started ({type(e).__name__}: {str(e)[:120]})", False)
-    if own is not None and rec.get("id"):
-        own[rec["id"]] = {"rule": rule, "key": key, "at": ctx["now"]}
-    if rev and rec.get("id"):
-        from . import selfrepair
-        selfrepair.started(rev, rule, key, rec["id"], brief, ctx, spent + 1, limit, kw.get("model") or "the usual model")
+    if rec.get("id"):
+        _note_start(rev, rule, key, rec["id"], brief, ctx, kw.get("model") or "the usual model")
     return _act(rule, key, f"{what}: task {rec.get('id')} {rec.get('status')}", rec.get("status") == "started")
 
 
@@ -4681,6 +4695,15 @@ def _status(as_json):
     return 0
 
 
+def _repairs(as_json):
+    from . import selfrepair
+    print(selfrepair.report(as_json))
+    return 0
+
+
+LOOKS = {"status": _status, "repairs": _repairs}         # they only read
+
+
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(prog="fieldkit keeper", description=__doc__.split("\n\n")[0])
@@ -4693,12 +4716,8 @@ def main(argv=None):
         r = install() if a.action == "install" else remove()
         print(f"keeper timer: {r}\nNEXT: fieldkit keeper status")
         return 0 if not r.startswith("ERROR") else 1
-    if a.action == "status":
-        return _status(a.json)
-    if a.action == "repairs":
-        from . import selfrepair
-        print(selfrepair.report(a.json))
-        return 0
+    if a.action in LOOKS:
+        return LOOKS[a.action](a.json)
     if a.scheduled and not a.dry_run:
         from ..hog import registry as _hog
         left = _hog.rest_left("keeper tick")

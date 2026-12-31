@@ -1437,6 +1437,7 @@ command:reconnect|Switches Wi-Fi on if needed, joins a saved network and sets it
 command:keeper|Keeps unfinished work moving without anyone watching.|Ține munca neterminată în mișcare fără să stea cineva de pază.
 command:keeper install|Sets the keeper to run on a timer.|Pune paznicul de lucrări să ruleze la intervale.
 command:keeper remove|Removes the keeper's timer.|Scoate cronometrul paznicului de lucrări.
+command:keeper repairs|Lists the repair jobs Fieldkit started by itself, why, and which were false alarms.|Arată reparațiile pornite de Fieldkit din proprie inițiativă, de ce, și care au fost alarme false.
 command:keeper status|Shows what work is open.|Arată ce lucrări sunt deschise.
 command:leftovers clean|Cleans what removed programs left behind on Linux.|Curăță pe Linux resturile programelor șterse.
 command:leftovers doctor|Checks that the leftover finder has what it needs.|Verifică dacă căutătorul de resturi are ce îi trebuie.

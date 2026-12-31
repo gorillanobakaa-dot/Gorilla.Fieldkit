@@ -263,6 +263,20 @@ def _end(r, t, words):
     return lines
 
 
+def _gone(r, t):
+    return t.get("status") in ENDED or (not t and time.time() - r["at"] > AGAIN_S)      # out of the ledger: ended too
+
+
+def _ends(rows, led, words):
+    """-> the lines for the jobs of `rows` that have ended; each is moved from the open list to the ended one."""
+    ended = [r for r in rows if _gone(r, led.get(r["id"]) or {})]
+    told = [_end(r, led.get(r["id"]) or {}, words) for r in ended]
+    if ended:
+        _write("ended.json", (_read("ended.json", []) + ended)[-200:])      # not measured: weeks of jobs at four a day
+        _write("open.json", [r for r in rows if r not in ended])
+    return [ln for part in told for ln in ("", *part)]
+
+
 def round_end(led):
     """Once per keeper round -> the lines for the person ([] = nothing new). A round with no such job reads one small file."""
     rows = _read("open.json", [])
@@ -270,19 +284,12 @@ def round_end(led):
         return []
     words, new = table()["message"], [r for r in rows if not r["told"]]
     lines = start_message(new, words) if new else []
-    left, ended = [], []
-    for r in rows:
-        r["told"] = True
-        t = led.get(r["id"]) or {}
-        if t.get("status") in ENDED or (not t and time.time() - r["at"] > AGAIN_S):      # gone from the ledger: ended too
-            lines += ([""] if lines else []) + _end(r, t, words)
-            ended.append(r)
-        else:
-            left.append(r)
-    if ended:
-        _write("ended.json", (_read("ended.json", []) + ended)[-200:])      # not measured: weeks of jobs at four a day
+    if new:
+        rows = [dict(r, told=True) for r in rows]
+        _write("open.json", rows)
+    lines += _ends(rows, led, words)
     if lines:
-        _write("open.json", left)
+        lines = lines if lines[0] else lines[1:]
         _write("message.json", lines)
     return lines
 
