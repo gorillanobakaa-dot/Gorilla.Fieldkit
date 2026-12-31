@@ -53,13 +53,21 @@ def refusal(heads):
 
 
 def in_briefs(root):
-    """-> [(file, [heading])] for every brief under state/briefs with an unrowed owner order."""
-    out = []
+    """-> [(file, [heading])] for every brief under state/briefs with an unrowed owner order. A keeper round keeps the
+    answer until a brief, or the list of plan rows, changes: 2,100 briefs were read again every hour (2026-12-31)."""
+    from ..lifecycle import filekept
     folder = Path(root) / "state" / "briefs"
     if not folder.is_dir():
-        return out
+        return []
+    briefs = sorted(folder.rglob("*.md"))
     known = known_rows()                               # once: 1,451 briefs asked for the same 972 names (2026-12-24)
-    for p in sorted(folder.rglob("*.md")):
+    return [tuple(x) for x in filekept.ask(f"brief-orders:{root}", [*briefs, Path(__file__)],
+                                           lambda: _in_briefs(root, briefs, known), beside=known or ["no plan here"])]
+
+
+def _in_briefs(root, briefs, known):
+    out = []
+    for p in briefs:
         try:
             heads = unrowed(p.read_text(encoding="utf-8"), known=known)
         except (OSError, UnicodeError):

@@ -1,0 +1,20 @@
+# The plan check and the road map page keep their answer until a file or main changes: every guard must be CAUGHT.
+#   fieldkit mutate --plan tests/chores_keep_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_chores_keep_their_answers.py
+- file: fieldkit/masterplan.py
+  swap: ['filekept.ask(f"second-lists:{root}", read_by, lambda: _second_lists(root, files))', '_second_lists(root, files)']
+  why: every text of the project is read again every hour
+- file: fieldkit/masterplan.py
+  swap: ['[*(root / f for f in files), ALLOW_FILE,', '[ALLOW_FILE,']
+  why: a new second list is not seen
+- file: fieldkit/method/orderrows.py
+  swap: ['[*briefs, Path(__file__)]', '[Path(__file__)]']
+  why: a new brief with an owner order is not seen
+- file: fieldkit/method/orderrows.py
+  swap: ['beside=known or ["no plan here"]', 'beside=["no plan here"]']
+  why: an order whose row was written since is still called missing
+- file: fieldkit/roadmap/core.py
+  swap: ['mainkept.ask(repo, what, read) if ref == "origin/main" else read()', 'read()']
+  why: four programs for every page while main stands still
+- file: fieldkit/roadmap/core.py
+  swap: ['if ref == "origin/main" else read()', 'if ref else read()']
+  why: a branch gets the plan of main

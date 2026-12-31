@@ -510,11 +510,21 @@ def _files(root):
 
 
 def second_lists(root=None, files=None):
-    """-> [(file, why)]: a plan, to-do or status file, a table of plan rows, or a checklist outside the one plan."""
+    """-> [(file, why)]: a plan, to-do or status file, a table of plan rows, or a checklist outside the one plan. A keeper
+    round keeps the answer until one of the files changes: 1,900 texts were read again every hour (2026-12-31)."""
     root = Path(root or ROOT)
+    if files is not None:
+        return _second_lists(root, files)
+    from .lifecycle import filekept
+    files = _files(root)
+    read_by = [*(root / f for f in files), ALLOW_FILE, Path(__file__), Path(planrows.__file__)]
+    return [tuple(x) for x in filekept.ask(f"second-lists:{root}", read_by, lambda: _second_lists(root, files))]
+
+
+def _second_lists(root, files):
     ok = allowed(root)
     out = []
-    for rel in files if files is not None else _files(root):
+    for rel in files:
         rel = rel.replace("\\", "/")
         if rel in PLAN_FILES or rel.startswith((planrows.FOLDER + "/", planrows.DONE_FOLDER + "/", "docs/plan/closed/")) or ok(rel):
             continue
