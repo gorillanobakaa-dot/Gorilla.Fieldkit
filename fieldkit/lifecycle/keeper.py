@@ -783,7 +783,7 @@ class Ports(HookPorts):
 
     def installed_sync(self):                            # rule installed_sync
         from ..core import installed
-        tree = installed.locate()
+        tree = installed.locate_cached()                 # asked by a Python of its own at most once a day
         if not tree or not (Path(tree) / ".git").exists():
             return None
         if installed.level_with_remote(tree):            # G19.132: GitHub's main is what the tree holds: no fetch
@@ -3525,9 +3525,21 @@ def rule_notice_pairs(p, cfg, st, ctx):
     slug = str(cfg.get("slug") or "")
     if not slug:
         return [_act("notice_pairs", "slug", "no slug in keeper.yaml: merged-pull-request pairs not read", False)]
-    found = _notice_findings(notice.rows_of(rules_root(Path(__file__).resolve().parents[2])), _merged_in_copy(slug))
+    root = rules_root(Path(__file__).resolve().parents[2])
+    found = _notice_kept(root, slug)
     opened = notice.record(found)
     return [_act("notice_pairs", f["id"], f["what_happened"], False) for f in found if f["id"] in opened]
+
+
+def _notice_kept(root, slug):
+    """The pairs, worked out again only when a row file, the kept copy, the anchor or a job list changed."""
+    from ..method import notice
+    from ..zero import anchor
+    from . import filekept, prmirror, tasks
+    rows = Path(root) / "docs" / "plan" / "rows"
+    files = [__file__, notice.__file__, anchor.__file__, prmirror.path(), anchor.folder() / "ledger.json", rows,
+             *sorted(rows.glob("*.md")), *tasks.ledger_files()]
+    return filekept.ask(f"notice_pairs:{slug}", files, lambda: _notice_findings(notice.rows_of(root), _merged_in_copy(slug)))
 
 
 def _merged_in_copy(slug):
@@ -3799,7 +3811,7 @@ def rule_enforcement(p, cfg, st, ctx):
     last journal line may be a failure; each finding is said once by the wake rule (cookbook/watch.py). Reads only."""
     from ..cookbook import audit, watch
     rules = cfg_rules(cfg)
-    res = audit.audit(rules=rules)
+    res = audit.kept(rules)
     enabled = {k for k, v in rules.items() if not isinstance(v, dict) or v.get("enabled", True)}
     ctx["wake"] += watch.findings(watch.tail(state_dir() / "keeper.jsonl"), res, enabled)
     return []
@@ -3966,8 +3978,17 @@ def write_gap_row(name, state, text):
 
 
 def write_unacted_row(line, now):
-    return write_gap_row("G11.45-slots-unacted", "OPEN (an empty-places alarm nobody acted on, NOT started)",
+    from .slotfill import ALARM_ROW
+    return write_gap_row(ALARM_ROW, "OPEN (an empty-places alarm nobody acted on, NOT started)",
                          f"{line}\n\nFind why no row can start and repair the cause. Done when a job starts.")
+
+
+def alarm_row_over():
+    """The alarm ended, so its repair row ends with it: a row left behind is started again and paid for."""
+    from ..core import settings
+    from .slotfill import ALARM_ROW
+    with contextlib.suppress(OSError):
+        (settings.state_root() / "state" / "gaps" / "rows" / f"{ALARM_ROW}.md").unlink()
 
 
 def act_on_unacted_alarm(st, ctx):
@@ -4001,7 +4022,7 @@ def _rows_that_can_start(p, st, ctx):
     from . import slotfill
     if slotfill.none_can_start(st):
         return 0
-    rows = len(slotfill.startable(p.plan_rows())) if getattr(p, "plan_rows", None) else 0
+    rows = len(slotfill.without_alarm_row(slotfill.startable(p.plan_rows()))) if getattr(p, "plan_rows", None) else 0
     if rows and "cannot start a row" in str(st.get("slots_next") or ""):
         slotfill.idle_reasons(p, st, ctx)                 # writes the counts by reason into the state
         return 0 if slotfill.only_outside(st.get("idle_counts")) else rows
@@ -4023,6 +4044,7 @@ def slots_alarm(p, cfg, st, ctx):
         st.pop("slots_empty_since", None)
         with contextlib.suppress(OSError):
             alarm_file().unlink()
+        alarm_row_over()
         return
     since = st.setdefault("slots_empty_since", ctx["now"])
     started = max((s for s in (watch._t(t.get("at")) or 0 for t in ctx["led"].values()) if s <= ctx["now"]), default=0)

@@ -614,9 +614,9 @@ def says_part(text):
 
 
 def _epoch(at):
-    import time
+    from ..core import stamp
     try:
-        return time.mktime(time.strptime(str(at)[:19], "%Y-%m-%d %H:%M:%S"))
+        return stamp.seconds(str(at)[:19])
     except (ValueError, OverflowError):
         return 0.0
 
@@ -1393,6 +1393,15 @@ def _state_word(r, m, ctx):
     return _waits_release(r)
 
 
+ALARM_ROW = "G11.45-slots-unacted"      # the repair row of the empty-places alarm (keeper.write_unacted_row)
+
+
+def without_alarm_row(rows):
+    """2026-12-30: the alarm about empty places wrote itself down as an open row, counted that row as work nobody could
+    start, and so kept itself alive: six paid jobs over a finished plan. Its own row is never the work it asks for."""
+    return [r for r in rows if r["row"] != ALARM_ROW]
+
+
 def idle_reasons(p, st, ctx):
     """G15.20: why the open rows could not start, in counts, for the SLOTS IDLE line.
     G17.87 (2026-12-23): the line said "51 other" of 80 open rows. Most were rows whose job was DONE and whose pull
@@ -1401,7 +1410,7 @@ def idle_reasons(p, st, ctx):
     row over writes down why (st["slot_waits"]); this line repeats it: no second reading of GitHub, no second opinion."""
     c, marked = {}, []
     said = st.get("slot_waits") or {}
-    for r in startable(p.plan_rows()):
+    for r in without_alarm_row(startable(p.plan_rows())):
         m = (st.get("rows") or {}).get(r["row"]) or {}
         k = _reason_group(_door(said, r, m, ctx["now"]) or _state_word(r, m, ctx))
         c[k] = c.get(k, 0) + 1

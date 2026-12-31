@@ -79,6 +79,8 @@ design:
     - ["Does it read from a small file what a started program would only read from that file?", loop.read-the-file-before-starting-the-program]
     - ["Does it start nothing when nothing changed?", loop.a-part-with-the-same-input-starts-nothing]
     - ["Is an answer that belongs to one commit or one version kept on disk until that changes?", loop.an-answer-about-a-commit-is-kept]
+    - ["Is an answer worked out from files kept until one of those files changes?", loop.an-answer-stands-until-its-files-change]
+    - ["Can an alarm end by itself, without counting its own note as work?", loop.an-alarm-is-no-work]
     - ["Does one question bring all the answers, instead of one question for each possible answer?", loop.one-question-brings-all-the-answers]
     - ["Is a program started directly, with no shell and no starter in front of it?", hook.a-hook-command-string-starts-a-shell]
     - ["What do these processor seconds mean on two slow cores of 2010, and does it stay under the ceiling there?", code.the-developers-computer-proves-nothing]
@@ -3417,6 +3419,16 @@ rules:
     cost: "2026-12-30: with nothing new on main a quiet keeper round of 19 to 22 programs started seven of them for words it had read five minutes before, about 2.5 of 12 processor seconds on the slow clock. An answer kept only inside the round is asked again by the next one, 288 times a day."
     do: "Keep the answer on disk under the commit it belongs to (lifecycle/mainkept.py ask) and drop everything when the commit changes. Read the commit from git's files before the question. Never keep a failed answer."
     proof: "tests/test_main_answers_kept.py"
+  - id: loop.an-answer-stands-until-its-files-change
+    dont: "Read and work through the same files in every round when none of them changed, or read thousands of time stamps with strptime."
+    cost: "2026-12-30: every keeper round checked the same cookbooks, read 12,400 job lines and 8,000 time stamps again: about 1 of its 5 own processor seconds on the slow clock, 288 times a day."
+    do: "Keep the answer beside the size and time of every file it came from (lifecycle/filekept.py ask). Look at the files before the question; keep nothing while a file is still being written. Read a usual stamp with core/stamp.py."
+    proof: "tests/test_file_answers_kept.py"
+  - id: loop.an-alarm-is-no-work
+    dont: "Let an alarm write a job for itself and then count that job as open work."
+    cost: "2026-12-29 and 30: the alarm about empty places wrote its own row, counted it as a row nobody could start, and stood over a finished plan: six paid jobs, and the person was warned that work was slowing down."
+    do: "Leave the alarm's own row out of every count the alarm reads, and take the row away when the alarm ends."
+    proof: "tests/test_alarm_is_no_work.py"
   - id: loop.one-question-brings-all-the-answers
     dont: "Ask a server once for each state a thing can be in, or move the same questions into your own process and call that the repair."
     cost: "2026-12-30: a keeper round started five programs to ask which test runs are requested, waiting, pending, queued or in progress: 1.6 processor seconds of a round of 18 on the slow clock. Asked from inside the round the five cost half as much, and 9 MB more memory."

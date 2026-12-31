@@ -1,0 +1,35 @@
+# An answer worked out from files is kept until one of them changes; an alarm is no work for itself: every guard CAUGHT.
+#   fieldkit mutate --plan tests/file_answers_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_file_answers_kept.py tests/test_alarm_is_no_work.py
+- file: fieldkit/lifecycle/filekept.py
+  swap: ['said.append([str(f), st.st_size, st.st_mtime_ns])', 'said.append([str(f), st.st_size])']
+  why: a file changed with the same size gives the old answer
+- file: fieldkit/lifecycle/filekept.py
+  swap: ['if newest > time.time_ns() - SETTLED_NS:', 'if False:']
+  why: a file still being written is taken as settled
+- file: fieldkit/lifecycle/filekept.py
+  swap: ['if isinstance(hit, dict) and hit.get("key") == key:', 'if isinstance(hit, dict):']
+  why: the old answer for changed files
+- file: fieldkit/lifecycle/filekept.py
+  swap: ['    if got is not None:', '    if True:']
+  why: a failed answer is kept
+- file: fieldkit/lifecycle/filekept.py
+  swap: ['_key(files) if slotfill.in_round() else ""', '_key(files)']
+  why: a person who asks gets a kept answer
+- file: fieldkit/cookbook/audit.py
+  swap: ['*sorted((root / "projects").glob("*/cookbook.yaml")), *(root / n for n in named)]', '*sorted((root / "projects").glob("*/cookbook.yaml"))]']
+  why: a guard that lost its words is not seen
+- file: fieldkit/cookbook/audit.py
+  swap: ['f"cookbook-audit:{mark}"', '"cookbook-audit"']
+  why: a changed rule table gets the old answer
+- file: fieldkit/core/stamp.py
+  swap: ['1\d|2[0-8])', '1\d|2\d|3[01])']
+  why: the 30th of February is a day
+- file: fieldkit/core/stamp.py
+  swap: ['[01]\d|2[0-3]', '[0-2]\d']
+  why: hour 24 is an hour
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['return [r for r in rows if r["row"] != ALARM_ROW]', 'return rows']
+  why: the alarm counts its own row as work and keeps itself alive
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        alarm_row_over()\n        return\n", "        return\n"]
+  why: the repair row stays after the alarm and is paid for again

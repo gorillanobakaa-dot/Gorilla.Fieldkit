@@ -209,7 +209,11 @@ procedures:
       - {id: W2z, does: "When one step starts the same program several times with one word changed, replace them by one question that brings every state and sort the answer in the step.",
          run: "fieldkit lessons dont question", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W3z, enforced_by: [ci:test_one_question_for_runs.py]}
       - {id: W3z, does: "When a round with nothing new still reads files of main, keep each answer on disk under the commit it belongs to and throw all of them away when main moves.",
-         run: "fieldkit lessons dont commit", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W2k, enforced_by: [ci:test_main_answers_kept.py]}
+         run: "fieldkit lessons dont commit", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W4z, enforced_by: [ci:test_main_answers_kept.py]}
+      - {id: W4z, does: "When the round's own work stays high with nothing new, list its functions by processor time and keep each answer until one of the files it came from changes.",
+         run: "fieldkit lessons dont files", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W5z, enforced_by: [ci:test_file_answers_kept.py]}
+      - {id: W5z, does: "When an alarm comes back over a finished list, read which rows it counts and look for its own repair row among them.",
+         run: "fieldkit lessons dont alarm", check: "fieldkit plan master", systems: [linux, windows, macos], next: W2k, enforced_by: [ci:test_alarm_is_no_work.py]}
       - {id: W2k, does: "When one git question is asked a hundred times, find the loop that asks it of each folder and ask the repository once for all folders, then compare the number of programs and the findings before and after.",
          run: "fieldkit who storm --minutes 15", check: "fieldkit who storm --minutes 15", systems: [linux, windows, macos], next: W2t, enforced_by: [ci:test_permanence.py]}
       - {id: W2t, does: "When the fan is heard but the average is low, read the processor each second during one push, and run the work that peaks and that nobody waits for on the slow clock.",

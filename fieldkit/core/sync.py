@@ -203,6 +203,16 @@ def ci_green(slug, sha, run=fkproc.run, public=_public_check_runs):
     return True, f"CI green on {', '.join(NEED_OS)} for {sha[:10]} ({len(runs)} check runs)"
 
 
+def _ref_and_upstream(repo, ref, check):
+    """-> `REF UPSTREAM` as git says it, kept by the keeper until git's settings change (they alone decide it)."""
+    from . import installed
+    from ..lifecycle import filekept
+    gitdir, common = installed._gitdirs(repo)
+    settings_of_git = [common / "config", gitdir / "config.worktree", Path.home() / ".gitconfig"]
+    return filekept.ask(f"upstream:{repo}:{ref}", settings_of_git, lambda: _git(
+        repo, "for-each-ref", "--format=%(refname) %(upstream)", ref, check=check) or None) or ""
+
+
 def never_upstream(repo):
     """G19.132: -> the NO-UPSTREAM row `state` would give, without the network, or None on any doubt. Git itself answers
     from its settings, one local program: this branch has no upstream, or the repository's fetch rule leaves it out (a
@@ -216,7 +226,7 @@ def never_upstream(repo):
     if not top.startswith("ref: refs/heads/"):
         return None
     ref = top[5:].strip()
-    if _git(repo, "for-each-ref", "--format=%(refname) %(upstream)", ref, check=False) != ref:
+    if _ref_and_upstream(repo, ref, check=False) != ref:
         return None
     branch = ref.removeprefix("refs/heads/")
     return {"repo": str(repo), "ok": False, "branch": branch, "verdict": "NO-UPSTREAM",
