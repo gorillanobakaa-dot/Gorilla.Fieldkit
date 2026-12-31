@@ -38,10 +38,10 @@
 - file: fieldkit/gaps/left.py
   swap: ["if not hold and _over(d, now):", "if False:"]
   why: "a switch whose time is over is not seen"
-- file: fieldkit/gaps/left.py
-  swap: ["            inner.clear()", "            pass"]
+- file: fieldkit/lifecycle/onewalk.py
+  swap: ["        if depth < DEPTH:", "        if True:"]
   why: "the look walks every work folder"
-- file: fieldkit/gaps/left.py
+- file: fieldkit/lifecycle/onewalk.py
   swap: ["depth <= SWITCH_DEPTH and ", ""]
   why: "every JSON file of the state folder is opened"
 - file: fieldkit/gaps/__init__.py

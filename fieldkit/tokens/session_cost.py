@@ -198,6 +198,29 @@ def _call(source, session, ts, model, provider, inp=0, w5m=0, w1h=0, read=0, out
             "geo": geo, "speed": speed}
 
 
+def _new_answers(path, offsets):
+    """-> the lines written since the last read that can hold a call, one at a time. 2026-12-31: a record of 337 MB was
+    held in memory whole and all its 130,000 lines were parsed, while 21,000 of them were an answer with its tokens."""
+    at = offsets.get(str(path), 0)
+    with open(path, "rb") as fh:
+        fh.seek(at)
+        for line in fh:
+            if not line.endswith(b"\n"):          # a line still being written is read next time
+                break
+            at += len(line)
+            if b'"assistant"' in line and b'"usage"' in line:
+                yield line
+    offsets[str(path)] = at
+
+
+def _answers(path, offsets):
+    """`_new_answers`, and none from a file that cannot be read."""
+    try:
+        yield from _new_answers(path, offsets)
+    except OSError:
+        return
+
+
 class ClaudeCode:
     name = "claude-code"
 
@@ -227,16 +250,7 @@ class ClaudeCode:
         seen = state.setdefault("seen", set())
         calls = []
         for f in self.files(path):
-            key = str(f)
-            try:
-                with open(f, "rb") as fh:
-                    fh.seek(offsets.get(key, 0))
-                    chunk = fh.read()
-            except OSError:
-                continue
-            end = chunk.rfind(b"\n") + 1     # a line still being written is read next time
-            offsets[key] = offsets.get(key, 0) + end
-            for line in chunk[:end].splitlines():
+            for line in _answers(f, offsets):
                 try:
                     d = json.loads(line)
                 except ValueError:

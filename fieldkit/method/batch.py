@@ -2276,13 +2276,34 @@ def _lacking(repo, heads, ref):
 BATCH_BRANCH = re.compile(r"(night/)?batch-")
 
 
-def _carried_elsewhere(gh, repo, head, ref):
-    """G19.224: a closed batch branch holds only `Merge PR #N` commits; it is no loss when each N is merged or open.
+def _members(repo, heads, ref):
+    """-> {head: [the pull request number of each commit on its own line, None for one that is no member]}; one git call."""
+    if not heads:
+        return {}
+    said = mp._git(repo, "log", "--format=%H%x00%P%x00%s", *heads, "--not", ref).split("\n")
+    rows = {sha: (up.split(), re.match(r"Merge PR #(\d+)\b", s)) for sha, up, s in (x.split("\0", 2) for x in said if x)}
+    out = {}
+    for head in heads:
+        line, sha = [], head
+        while sha in rows:
+            up, member = rows[sha]
+            line.append(int(member[1]) if member else None)
+            sha = up[0] if up else ""
+        out[head] = line
+    return out
+
+
+def _carried_elsewhere(gh, repo, heads, ref):
+    """-> the `heads` that are no loss, with GitHub asked once for all their members (2026-12-31: 68 `gh pr view` and 30
+    `git log` for 30 closed batches, 17 seconds of a 2010 laptop).
+    G19.224: a closed batch branch holds only `Merge PR #N` commits; it is no loss when each N is merged or open.
     Read on the branch's own line (--first-parent): a real batch commit is a merge, and the plain log also named every
     commit of every member, so each closed batch was called lost (2026-12-27 18:36: #3648 "lacks 39 commits", #3579)."""
-    subjects = mp._git(repo, "log", "--first-parent", "--format=%s", head, "--not", ref).splitlines()
-    members = [re.match(r"Merge PR #(\d+)\b", x) for x in subjects]
-    return bool(members) and all(m and gh.pr(int(m.group(1))).get("state") in ("MERGED", "OPEN") for m in members)
+    whole = {head: line for head, line in _members(repo, heads, ref).items() if line and None not in line}
+    asked = {n for line in whole.values() for n in line}
+    now = gh.prs_now(asked) if asked else {}
+    safe = {n for n in asked if (now.get(n) or gh.pr(n)).get("state") in ("MERGED", "OPEN")}
+    return {head for head, line in whole.items() if safe.issuperset(line)}
 
 
 def _content_on_main(repo, head, ref):
@@ -2299,13 +2320,11 @@ def _content_on_main(repo, head, ref):
         return False
 
 
-def _not_lost(gh, repo, p, ref):
+def _not_lost(repo, p, ref, carried):
     """G19.467: a revert closed unmerged, a batch carried elsewhere, or content already equal on main is no loss."""
     if re.match(r"Revert\b", p.get("title") or ""):
         return True
-    if BATCH_BRANCH.match(p.get("headRefName") or "") and _carried_elsewhere(gh, repo, p["headRefOid"], ref):
-        return True
-    return _content_on_main(repo, p["headRefOid"], ref)
+    return p["headRefOid"] in carried or _content_on_main(repo, p["headRefOid"], ref)
 
 
 def lost_heads(gh, repo, base="main", day=None):
@@ -2325,7 +2344,9 @@ def lost_heads(gh, repo, base="main", day=None):
     if len(prs) >= gh.CLOSED_PAGE:
         unread.append({"pr": None, "why": f"the list was cut at {len(prs)} closed pull requests; the rest were not looked at"})
     lost = [p for p in prs if ahead.get(p["headRefOid"])]
-    lost = [p for p in lost if not _not_lost(gh, repo, p, ref)]
+    batches = sorted({p["headRefOid"] for p in lost if BATCH_BRANCH.match(p.get("headRefName") or "")})
+    carried = _carried_elsewhere(gh, repo, batches, ref)
+    lost = [p for p in lost if not _not_lost(repo, p, ref, carried)]
     return {"lost": [{"pr": p["number"], "head": p["headRefOid"], "ahead": ahead[p["headRefOid"]]} for p in lost],
             "not_checked": unread}
 

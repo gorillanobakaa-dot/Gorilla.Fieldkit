@@ -218,7 +218,9 @@ procedures:
       - {id: W4z, does: "When the round's own work stays high with nothing new, list its functions by processor time and keep each answer until one of the files it came from changes.",
          run: "fieldkit lessons dont files", check: "fieldkit keeper status", systems: [linux, windows, macos], next: W4y, enforced_by: [ci:test_file_answers_kept.py]}
       - {id: W4y, does: "When only some rounds are dear, find the part that runs now and then in the costs of each part, and let it keep its answer in the same two stores as the rest of the round.",
-         run: "fieldkit hog budget", check: "fieldkit hog check", systems: [linux, windows, macos], next: W5z, enforced_by: [ci:test_chores_keep_their_answers.py]}
+         run: "fieldkit hog budget", check: "fieldkit hog check", systems: [linux, windows, macos], next: W4x, enforced_by: [ci:test_chores_keep_their_answers.py]}
+      - {id: W4x, does: "When a part of once a day is the dearest of all, count what it reads against what its answer uses, take the rest away, and compare the old and the new answer on the same real data.",
+         run: "fieldkit lessons dont rare", check: "fieldkit hog budget", systems: [linux, windows, macos], next: W5z, enforced_by: [ci:test_rare_chores_read_less.py]}
       - {id: W5z, does: "When an alarm comes back over a finished list, read which rows it counts and look for its own repair row among them.",
          run: "fieldkit lessons dont alarm", check: "fieldkit plan master", systems: [linux, windows, macos], next: W6z, enforced_by: [ci:test_alarm_is_no_work.py]}
       - {id: W6z, does: "When a loop starts a small program for each short web question, ask from the running program, compare the two answers word for word, and leave every doubt to the old program.",
