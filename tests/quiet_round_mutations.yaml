@@ -102,7 +102,7 @@
   why: "a round over the budget names no part"
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - "row = sync.never_upstream(r) or sync.state(r, fetch=True)"
+  - "row = sync.never_upstream(r) or sync.state(r, fetch=installed.needs_fetch(r))"
   - "row = sync.state(r, fetch=True)"
   why: "a checkout whose branch no fetch can level is fetched in every round"
 - file: fieldkit/core/sync.py
@@ -125,3 +125,13 @@
   - "    last = float((st.get(\"done\") or {}).get(\"tidy_status_at\") or 0)\n    if last and (ctx[\"now\"] - last) < every_s:"
   - "    last = float((st.get(\"done\") or {}).get(\"tidy_status_at\") or 0)\n    if False:"
   why: "tidy forgets its two hours and looks in every round"
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - "fetch=installed.needs_fetch(r))"
+  - "fetch=True)"
+  why: "a folder that waits behind main is fetched for again in every round"
+- file: fieldkit/core/installed.py
+  swap:
+  - "    return branch_of(tree) not in (BRANCH, \"\") or not nothing_new_on_main(tree)"
+  - "    return not nothing_new_on_main(tree)"
+  why: "a folder on another branch is never told what arrived for it"
