@@ -1,8 +1,11 @@
 """G15.4: a done job counts only when its work reached main."""
 import json
+import subprocess
 import time
 
-from fieldkit.lifecycle import jobtruth, keeper
+import pytest
+
+from fieldkit.lifecycle import jobtruth, keeper, slotfill
 
 
 def T(i, **kw):
@@ -170,3 +173,17 @@ def test_merged_answers_of_two_threads_are_both_kept(tmp_path, monkeypatch):
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(jobtruth._view, urls))
     assert sorted(jobtruth._kept()) == sorted(urls)
+
+
+@pytest.mark.parametrize("said, starts", [("error connecting to api.github.com\ncheck your internet connection", 1),
+                                          ("GraphQL: Could not resolve to a PullRequest with the number of 7", 3)])
+def test_without_internet_a_round_asks_once_and_the_next_round_asks_again(monkeypatch, said, starts):
+    """2026-12-31 21:57: 83 programs in one round, each to say that there is no internet."""
+    asked = []
+    monkeypatch.setattr(jobtruth.proc, "run", lambda argv, **k: asked.append(argv) or subprocess.CompletedProcess(argv, 1, "", said))
+    job = T("T-1", pr=" ".join(f"https://github.com/o/r/pull/{n}" for n in (7, 8, 9)))
+    for n in (1, 2):
+        with slotfill.one_round():
+            assert jobtruth.lookup(job) is None and len(asked) == starts * n      # not known, never "no PR"
+    jobtruth.lookup(job)
+    assert len(asked) == starts * 2 + 3                                         # a person's own command always asks

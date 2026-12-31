@@ -83,6 +83,7 @@ design:
     - ["Is an answer that belongs to one commit or one version kept on disk until that changes?", loop.an-answer-about-a-commit-is-kept]
     - ["Is an answer worked out from files kept until one of those files changes?", loop.an-answer-stands-until-its-files-change]
     - ["Can an alarm end by itself, without counting its own note as work?", loop.an-alarm-is-no-work]
+    - ["What does it cost with no internet: one failed question, or one for each entry?", loop.the-first-no-net-answers-for-the-round]
     - ["Does a job of once a day read only the sources its answer uses, and share its walk with the next one?", loop.a-rare-job-reads-what-its-answer-uses]
     - ["Does the loop ask the web from its own program, and leave a doubtful answer to the old way?", loop.a-round-asks-the-web-itself]
     - ["Does one question bring all the answers, instead of one question for each possible answer?", loop.one-question-brings-all-the-answers]
@@ -3494,6 +3495,11 @@ rules:
     cost: "2026-12-30: the checks before a push were reported solved at 30 percent of a 2022 processor with 12 threads. On two slow cores they keep one core full for about a minute, and one keeper round for 34 seconds, at most 86. The slow clock that made them quiet does not exist on a processor of 2010."
     do: "Count for a 2010 laptop first: two cores, 2 to 4 GB, a 5,400 rpm disk (docs/VISION.md). Pin the work to two small cores on the slow clock and give processor seconds, the longest time one core stays full, memory of all its programs together and MB read. Background work goes under the ceiling (core/ceiling.py): `--scheduled`, `held` in lowprio.yaml, or count_children()."
     proof: "tests/test_background_work_has_a_ceiling.py"
+  - id: loop.the-first-no-net-answers-for-the-round
+    dont: "Ask the internet again for the next entry of the same round when the last question failed because there is no internet."
+    cost: "2026-12-31 21:57: the line was down and one keeper round started 111 programs, 83 of them one part's questions about old jobs; 40 seconds of a 2010 laptop's processor, and a person without internet would pay it again and again."
+    do: "Keep the first \"no net\" for the rest of the round (slotfill.round_keep), answer \"not known\" for every other entry, never \"none\", and ask again in the next round. Pull the plug in a test and count the programs."
+    proof: "tests/test_job_truth.py"
   - id: loop.a-rare-job-reads-what-its-answer-uses
     dont: "Let a job of once a day call the big collector, walk the same folders as its neighbour, or ask GitHub once for each entry, because it runs so seldom."
     cost: "2026-12-31, seconds of a 2010 laptop's processor: 95 to install a version of which one line was new, 24 for a draft that read twelve sources and used five, 23 for two walks over the same 19,500 folders, 17 for 68 questions to GitHub, 8 for a price check that also held 728 MB."

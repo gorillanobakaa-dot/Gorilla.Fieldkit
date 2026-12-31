@@ -55,8 +55,22 @@ def _origin(wt):
             return ""
     return slotfill.origin_url(wt, ask)
 
+def _no_net(said):
+    """True when `said`, the words of a failed `gh`, name the net itself; the rest of this keeper round then asks nothing."""
+    from ..bugreport.core import NET_WORDS
+    from . import slotfill
+    down = any(w in said.lower() for w in NET_WORDS)
+    slotfill.round_keep(("no-net",), down)
+    return down
+
+
 def _gh(argv):
+    """-> GitHub's answer, None = not known. 2026-12-31: without internet one round started 83 `gh`, each to fail like the
+    first, 24 seconds of a 2010 laptop's processor; the first "no net" of a round is now the answer for all."""
     from ..github import inproc
+    from . import slotfill
+    if slotfill.round_kept(("no-net",)):
+        return None
     known = inproc.answer(tuple(argv))
     if known is not None:
         return known
@@ -65,6 +79,7 @@ def _gh(argv):
     except (OSError, subprocess.SubprocessError):
         return None
     if r.returncode != 0:
+        _no_net(r.stderr or "")
         return None
     try:
         return json.loads(r.stdout or "null")
