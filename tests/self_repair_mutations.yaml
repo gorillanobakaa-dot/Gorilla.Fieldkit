@@ -18,3 +18,6 @@
 - file: fieldkit/zero/listen.py
   swap: ['(_message_lines() if len(alarms) < len(said) else [])', '[]']
   why: "the person is never told that a job was started"
+- file: fieldkit/lifecycle/selfrepair.py
+  swap: ['    if len(red := left_out(waiting)) == len(waiting):', '    if False:']
+  why: "a change with a failed check of its own is paid for as merges that stand still"

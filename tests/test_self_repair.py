@@ -119,6 +119,18 @@ def test_each_kind_needs_its_own_proof(home, rule, key, facts, bad, good):
     assert go(bad) == 0 and go(good) == 1
 
 
+def test_a_change_whose_own_check_failed_is_no_standstill(home):
+    """2026-12-31 08:36: every test green, the separate proof run red: a paid job was asked for "merges stand still"."""
+    p, log = P(), keeper.state_dir() / "batch-run.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    left = "== run started 2026-12-31 08:36:19 UTC\nLEFT #7: its own CI is red (CI failed for a73280c430: verdict)\n"
+    c, facts = ctx(prs=[{"number": 7}]), {"queue": [7], "min": 45}
+    log.write_text(left, encoding="utf-8")
+    assert "change 7 failed" in ask(p, c, "throughput", "stall:1", facts)["what"] and p.begun == []
+    log.write_text(left + "== run started 2026-12-31 08:41:19 UTC\nstate: nothing-to-batch\n", encoding="utf-8")
+    assert ask(p, c, "throughput", "stall:1", facts)["ok"], "only the last run counts"
+
+
 def test_the_person_is_told_what_why_where_and_what_was_checked(home):
     diary(("tidy", CRASH), ("tidy", CRASH))
     ask(P(), ctx())

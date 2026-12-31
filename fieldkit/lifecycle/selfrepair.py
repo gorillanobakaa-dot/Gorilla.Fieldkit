@@ -80,6 +80,15 @@ def said_by_git(p, key, ctx, facts):
     return bool(line), f"read from git in this round: {line[:200]}" if line else "git was not read in this round"
 
 
+def left_out(numbers):
+    """Of these changes, those the merge step's last run left out because a check of their own failed. GitHub's list of a
+    change does not show a separately started proof run; the merge step reads it. 2026-12-31: read as merges standing still."""
+    from ..cookbook import watch
+    from . import keeper
+    last = "\n".join(watch.tail(keeper.state_dir() / "batch-run.log")).rsplit("== run started", 1)[-1]
+    return [n for n in numbers if f"LEFT #{n}: its own CI is red" in last]
+
+
 def merges_stand(p, key, ctx, facts):
     """Finished changes are open, and no group of them is being tested right now (a slow test run is not a stall)."""
     prs = ctx.get("prs") or []
@@ -90,6 +99,8 @@ def merges_stand(p, key, ctx, facts):
         return False, f"a group of changes (pull request {tested[0]}) is being tested right now, so work is moving"
     if not waiting:
         return False, "no finished change is waiting any more"
+    if len(red := left_out(waiting)) == len(waiting):
+        return False, f"nothing stands still: a check of change {red[0]} failed, and that change needs its own repair"
     return True, f"{len(waiting)} finished change(s) wait, nothing is being tested, and nothing went in for {facts.get('min')} minutes"
 
 

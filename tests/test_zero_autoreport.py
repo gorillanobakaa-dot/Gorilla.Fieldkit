@@ -157,7 +157,7 @@ def test_silent_and_rotating_findings_never_start_a_headless_job():
     st = {k: {} for k in ("done", "restarts", "roots", "wake", "woken", "queue", "parked")}
     st["wake"] = {"silent:W:O-1": NOW - 99999, "rotating:W:O-1": NOW - 99999}
     keeper.rule_wake(f, {"headless_after_min": 45, "max_per_day": 3}, st, c)
-    assert f.started == []
+    assert f.started == [] and st["woken"] == {}, "no job was even asked for: the proof check is only the second door"
 
 
 def test_g19_263_a_job_over_the_cap_is_queued_and_a_capped_finding_opens_the_next_day():
