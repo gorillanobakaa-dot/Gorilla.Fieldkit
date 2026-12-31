@@ -3,7 +3,13 @@
 The owner asked which models were in use while Zero worked, and waited 12 minutes for two sentences. The prompt hook
 marks a person's message that arrives mid-work (the transcript ends in a tool call or its result, not in words). The tool
 hook allows ONE look-up call after the mark and refuses the next until the AI has written words to the person. Every
-hook adapter shares it (room.py marks, claude_hook.py and toolrouter-style callers ask `refusal`). Never raises."""
+hook adapter shares it (room.py marks, claude_hook.py and toolrouter-style callers ask `refusal`). Never raises.
+
+Words the person sees are an answer in whatever form the program stored them (owner 2026-12-31: "you answer 2 twice, but
+the gate don't see the answer"). Claude Code writes a note it shows before a tool call as a `thinking` block WITH words;
+hidden reasoning is stored empty (28-31 December, 1,791 transcripts: 684 with words, 21,620 empty). A program that stores
+its hidden reasoning in full opens the gate early: the harmless side. A background job has no person waiting, so
+nothing is marked there."""
 import json
 import os
 import re
@@ -34,7 +40,7 @@ def _entries_from(path, start=0):
 
 
 def _kind(e):
-    """'text' (the AI wrote words), 'tool' (a tool call or its result), or ''."""
+    """'text' (the AI wrote words the person sees), 'tool' (a tool call or its result), or ''."""
     content = (e.get("message") or {}).get("content")
     parts = [c for c in content if isinstance(c, dict)] if isinstance(content, list) else []
     if e.get("type") == "assistant" and _has_words(content, parts):
@@ -45,7 +51,12 @@ def _kind(e):
 def _has_words(content, parts):
     if isinstance(content, str):
         return bool(content.strip())
-    return any(str(c.get("text", "")).strip() for c in parts)
+    return any(str(c.get("text") or c.get("thinking") or "").strip() for c in parts)
+
+
+def _background():
+    """True in a job that runs with no person at the screen (set by job.py and run.py for their workers)."""
+    return bool(os.environ.get("FIELDKIT_JOB_DIR") or os.environ.get("FIELDKIT_AUTOPILOT"))
 
 
 def _mid_work(path):
@@ -60,7 +71,7 @@ def _mid_work(path):
 
 def mark(call, event):
     """UserPromptSubmit: note a person's message that arrives mid-work, or clear the note."""
-    if event != "UserPromptSubmit":
+    if event != "UserPromptSubmit" or _background():
         return
     try:
         from ..tokens.rotate import owner_turn
