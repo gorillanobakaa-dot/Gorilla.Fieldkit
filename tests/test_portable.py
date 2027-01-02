@@ -95,6 +95,20 @@ def test_prove_is_silent_where_no_hook_is_wired(home):
     assert not rows["hooks-run"]["ok"] and "no fieldkit hook" in rows["hooks-run"]["why"]
 
 
+def test_the_push_guard_is_asked_about_a_clone_also_where_the_program_is_none(home, monkeypatch):
+    asked = {}
+
+    def fire(where, event, tool, payload, cmd=None):
+        config = Path(payload["cwd"]) / ".git" / "config"
+        asked.update(cwd=payload["cwd"], origin=config.read_text(encoding="utf-8"))
+        return 0, "deny git-push-by-hand"
+    monkeypatch.setattr(portable, "_fire", fire)
+    assert portable._push_proof(home)[0]
+    assert portable.CLONE_OF in asked["origin"] and not Path(asked["cwd"]).exists(), "the clone goes again"
+    monkeypatch.setattr(portable, "_fire", lambda *a, **k: (0, ""))
+    assert portable._push_proof(home) == (False, "the guard said nothing")
+
+
 def test_the_table_names_every_item():
     text = "\n".join(portable.table())
     assert all(it["id"] in text for it in portable.items())

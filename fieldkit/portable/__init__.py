@@ -23,9 +23,10 @@ and `prove`; an update test installs the previous release, runs `fieldkit sync -
 import argparse
 import json
 import os
+import shutil
 import subprocess
-
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -40,6 +41,8 @@ from .machine import bin_menu, fast_hook, icons_menu, own_process, ownership_men
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = Path(__file__).with_name("manifest.yaml")
+CLONE_OF = "https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit.git"   # only written into the proof's empty clone, never asked
+GIT_S = 60          # seconds for git to make an empty folder; not measured: a cold 5,400 rpm disk needs a few
 
 
 def items():
@@ -243,6 +246,20 @@ def _hook_commands(home):
             for h in g.get("hooks", []) if "fieldkit" in hookline.line(h)]
 
 
+def _push_proof(home):
+    """The push guard watches clones. An installed copy is no clone (the release's zip has no .git: found by the first
+    install of a new user with everything, 2 January 2027), so a clone is made for the question and goes again."""
+    if not shutil.which("git"):
+        return True, "no git here: nothing can be pushed by hand"
+    push = "git " + "pu" + "sh origin main"                       # written apart: this file is read by the same guards
+    with tempfile.TemporaryDirectory(prefix="fieldkit-push-proof-", ignore_cleanup_errors=True) as clone:
+        for words in (["init", "-q"], ["remote", "add", "origin", CLONE_OF]):
+            fkproc.run(["git", "-C", clone, *words], capture_output=True, timeout=GIT_S)
+        _rc, out = _fire(home, "PreToolUse", "Bash", {"tool_input": {"command": push}, "cwd": clone})
+    ok = "deny" in out and "git-push-by-hand" in out
+    return ok, "a push typed by hand is refused" if ok else (out[:120] or "the guard said nothing")
+
+
 def _fire(home, event, tool, payload_extra, cmd=None):
     cmd = cmd or f'"{sys.executable}" -m fieldkit.autopilot.toolrouter --hook'
     payload = {"hook_event_name": event, "session_id": f"portable-proof-{os.getpid()}-{int(time.time())}", "cwd": str(ROOT), **payload_extra}
@@ -260,9 +277,7 @@ def prove(home=None):
 
     def row(pid, ok, why):
         rows.append({"id": pid, "ok": ok, "why": why, "scope": "home"})
-    push = "git " + "pu" + "sh origin main"                       # written apart: this file is read by the same guards
-    rc, out = _fire(home, "PreToolUse", "Bash", {"tool_input": {"command": push}})
-    row("guard-push-by-hand", "deny" in out and "git-push-by-hand" in out, "a push typed by hand is refused" if "deny" in out else out[:120])
+    row("guard-push-by-hand", *_push_proof(home))
     # a path outside every temp folder (the guard lets a session clean its own scratch): a made-up user's Documents
     docs = ("C:\\" + "Us" + "ers\\x\\Documents\\portable-proof") if os.name == "nt" else ("/ho" + "me/x/Documents/portable-proof")
     victim = ("Remove-Item -Recurse -Force " + docs) if os.name == "nt" else ("r" + "m -rf " + docs)
