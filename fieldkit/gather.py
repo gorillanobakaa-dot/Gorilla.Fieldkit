@@ -34,11 +34,11 @@ TOOLBOX = ROOT / "toolbox"
 CLONES = ROOT / "_sources" / "repos"
 
 
-def load_manifest():
+def load_manifest(private=True):
     data = settings.read_file(MANIFEST)
     defaults = data.get("defaults", {})
     sources = list(data["sources"])
-    if LOCAL_MANIFEST.is_file():
+    if private and LOCAL_MANIFEST.is_file():
         sources += settings.read_file(LOCAL_MANIFEST).get("sources") or []
     out = []
     for s in sources:
@@ -114,7 +114,7 @@ def source_root(src, offline=False):
             raise RuntimeError(f"{src['name']}: git pull failed (exit {r.returncode}): "
                                f"{(r.stderr or r.stdout or '').strip()[:300]}; the old copy was NOT used")
     else:
-        r = fkproc.run(["gh", "repo", "clone", src["github"], str(root), "--", "--depth", "1", "-q"],
+        r = fkproc.run(["git", "clone", "-q", "--depth", "1", f"https://github.com/{src['github']}", str(root)],
                            capture_output=True, text=True)
         if r.returncode != 0:
             raise RuntimeError(f"{src['name']}: clone failed: {r.stderr.strip()}")
@@ -123,7 +123,7 @@ def source_root(src, offline=False):
 
 def gather_one(src, offline=False):
     root, commit = source_root(src, offline)
-    files = select(root, src.get("include", ["**/*"]), src["exclude"])
+    files = select(root, [*src.get("include", ["**/*"]), "./LICENSE*"], src["exclude"])
     dest = TOOLBOX / src["name"]
     if dest.exists():
         shutil.rmtree(dest)                     # toolbox/<name> is fully generated; no hand edits live here
@@ -173,7 +173,7 @@ def check_one(src, offline=True):
         root, commit = existing_root(src)
     except FileNotFoundError as e:
         return {"name": src["name"], "status": "source-unavailable", "detail": str(e), "mode": "offline check"}
-    now = set(select(root, src.get("include", ["**/*"]), src["exclude"]))
+    now = set(select(root, [*src.get("include", ["**/*"]), "./LICENSE*"], src["exclude"]))
     had = set(prov["files"])
     changed = sorted(r for r in now & had if _sha(root / r) != prov["files"][r])
     edited_here = sorted(r for r in had if (dest / r).is_file() and _sha(dest / r) != prov["files"][r])

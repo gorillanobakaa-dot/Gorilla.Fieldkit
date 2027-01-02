@@ -312,10 +312,11 @@ def ps1_for(target_root, name, line, append):
 def _elevate_kits():
     # Elevate was adopted into the owner's kits on 2026-10-19 and Documents\Scripts\Elevate recycled (as in
     # leakgate/sensors.py, link_setup.py): this checkout's local/, the main checkout's (a worktree has no local/), the
-    # old place last.
+    # old place, and last the one that ships with Fieldkit: the only one a new computer has (2 January 2027).
     return (Path(__file__).resolve().parents[2] / "local" / "kits" / "Elevate" / "elevate.py",
             Path.home() / "Documents" / "Scripts" / "Fieldkit" / "local" / "kits" / "Elevate" / "elevate.py",
-            Path.home() / "Documents" / "Scripts" / "Elevate" / "elevate.py")
+            Path.home() / "Documents" / "Scripts" / "Elevate" / "elevate.py",
+            Path(__file__).resolve().parents[1] / "kits" / "elevate.py")
 
 
 def _elevate_kit(candidates=None):

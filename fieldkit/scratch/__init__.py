@@ -657,8 +657,7 @@ def _run(a):
     if a.cmd == "owner-script":
         out = write_owner_script(a.out)
         print(f"OWNER SCRIPT  {out}\n  one UAC click (PowerShell, as you; the UAC prompt is the only thing to answer):\n"
-              f"  cd $HOME; & \"$HOME\\scoop\\apps\\python312\\current\\python.exe\" "
-              f"\"$HOME\\Documents\\Scripts\\Fieldkit\\local\\kits\\Elevate\\elevate.py\" run \"{out}\\apply.ps1\"")
+              f"  & \"{sys.executable}\" \"{Path(__file__).resolve().parents[1] / 'kits' / 'elevate.py'}\" run \"{out}\\apply.ps1\"")
         return 0
     if a.cmd == "bench":
         res = bench(a.files, a.recycle)

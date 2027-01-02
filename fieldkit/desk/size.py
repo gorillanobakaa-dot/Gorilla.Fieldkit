@@ -2,11 +2,11 @@
 """fieldkit size - Gorilla Size Calculation (gorilla-size) inside the harness.
 
 How big folders are, where the space went, what can go: every core, read-only, no network. The program is the
-standalone gorilla-size (Rust, AGPL, its own repository); Fieldkit gathers its source into toolbox/gorilla-size and
-builds it here, offline, from the crates vendored in that source. Nothing is downloaded by the build.
+standalone gorilla-size (Rust, AGPL, its own repository) and comes ready with Fieldkit (readybin.py). Who wants to
+build it gathers its source into toolbox/gorilla-size; that build is offline, from the crates vendored in it.
 
     fieldkit size [ARGS ...]          run gorilla-size (fieldkit size --help for its options)
-    fieldkit size doctor [--install]  is the program here and working? --install builds it (cargo, offline)
+    fieldkit size doctor [--install]  is the program here and working? --install fetches it, or builds it from source
     fieldkit size where               the binary that would run
     fieldkit size integrate            install both built programs for the current user
 
@@ -39,15 +39,40 @@ def bin_dir():
 
 
 def locate():
-    """The binary that runs: FIELDKIT_GORILLA_SIZE, the one doctor --install built, the source's own build, PATH."""
+    """The binary that runs: FIELDKIT_GORILLA_SIZE, the one doctor --install built, the source's own build, the ready one
+    that came with Fieldkit, PATH."""
     env = os.environ.get("FIELDKIT_GORILLA_SIZE")
     cands = [Path(env)] if env else []
     cands += [bin_dir() / EXE, source_dir() / "target" / "release" / EXE]
     for c in cands:
         if c.is_file():
             return c
-    w = shutil.which("gorilla-size")
+    w = ready() or shutil.which("gorilla-size")
     return Path(w) if w else None
+
+
+def ready():
+    """The program that came with Fieldkit (readybin.py), or None."""
+    from .readybin import program
+    return program("gorilla-size")
+
+
+def _fetched(out):
+    """A copy made with git takes the ready program from the newest release. -> True when it is here now."""
+    from ..core import relupdate
+    from . import readybin
+    try:
+        readybin.bring(say=out)
+    except (relupdate.Refused, OSError) as e:
+        out(f"        the ready program could not be fetched: {str(e)[:150]}")
+    return bool(ready())
+
+
+def programs_dir():
+    """The folder both programs are installed from: this computer's own build, else the ready ones."""
+    built = source_dir() / "target" / "release"
+    here = None if (built / EXE).is_file() else ready()
+    return here.parent if here else built
 
 
 def version(exe):
@@ -103,7 +128,9 @@ def doctor(install=False, out=print):
         else:
             out(f"BROKEN  {exe} does not answer --version: {err}")
     else:
-        out("MISSING gorilla-size is not built on this machine")
+        out("MISSING gorilla-size is not on this computer")
+        if install and _fetched(out):
+            return doctor(out=out)
     src = source_dir()
     if not (src / "Cargo.toml").is_file():
         out(f"        no source at {src}: run `fieldkit gather --only gorilla-size` first")
@@ -288,12 +315,12 @@ def main(argv, prog="fieldkit size"):
         return screen(argv[1:])
     if argv[:1] == ["integrate"]:
         from .size_install import main as integrate
-        return integrate(argv[1:], source_dir() / "target" / "release")
+        return integrate(argv[1:], programs_dir())
     if argv[:1] == ["doctor"]:
         return doctor(install="--install" in argv[1:])
     if argv[:1] == ["where"]:
         exe = locate()
-        print(exe if exe else "not built: fieldkit size doctor --install")
+        print(exe if exe else "not here: fieldkit size doctor --install")
         return 0 if exe else 1
     if argv[:1] == ["record-help"]:
         return record_help()
@@ -315,7 +342,7 @@ def main(argv, prog="fieldkit size"):
                 print(f"\n(gorilla-size is not built here yet: fieldkit size doctor --install. This help was recorded "
                       f"from the built program.)")
                 return 0
-        print(f"{prog}: gorilla-size is not built here. Run: fieldkit size doctor --install", file=sys.stderr)
+        print(f"{prog}: gorilla-size is not here yet. Run: fieldkit size doctor --install", file=sys.stderr)
         return 2
     # pass the streams explicitly: a console-less parent (a tool's pipe) starts the child with CREATE_NO_WINDOW and, with no
     # handle named, the child's output went nowhere (2026-10-30: `fieldkit size --help` printed nothing there)

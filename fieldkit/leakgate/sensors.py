@@ -517,6 +517,8 @@ _ELEVATED_PKTMON = None
 # packet sensor there.
 ELEVATE_ADOPTED = Path(__file__).resolve().parents[2] / "local" / "kits" / "Elevate" / "elevate.py"
 ELEVATE_LEGACY = Path.home() / "Documents" / "Scripts" / "Elevate" / "elevate.py"
+if not ELEVATE_LEGACY.is_file():                     # a new computer has only the one that ships with Fieldkit
+    ELEVATE_LEGACY = Path(__file__).resolve().parents[1] / "kits" / "elevate.py"
 
 
 def find_elevate_py(adopted=None, legacy=None):

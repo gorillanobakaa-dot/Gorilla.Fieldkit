@@ -17,13 +17,16 @@ An unattended caller (an AI session, a gate, a test) has no terminal: `run` then
 your own terminal and exits 4 (refused). Queue it instead: fieldkit inbox add "Run SCRIPT" WHY "python -m fieldkit.kits.elevate run SCRIPT" --kind hardline
 Exit codes: 0 ok, 1 failure, 2 usage, 3 timed out, 4 refused (nobody was asked).
 """
+import sys
+
+if __name__ == "__main__" and not __package__:       # started by its path: the folder that holds `fieldkit` comes first
+    sys.path[0] = __file__.replace("\\", "/").rsplit("/fieldkit/kits/", 1)[0]
 from fieldkit import proc as fkproc
 import argparse
 import base64
 import datetime as dt
 import pathlib
 import subprocess
-import sys
 import time
 
 IS_ADMIN = ("([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent())"

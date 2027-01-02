@@ -31,10 +31,13 @@ def _fake(tmp_path, body_rc=0):
 
 def test_integrate_dispatches_without_building(tmp_path, monkeypatch):
     monkeypatch.setattr(size, "source_dir", lambda: tmp_path)
+    monkeypatch.setattr(size, "ready", lambda: None)
     seen = []
     monkeypatch.setattr(size_install, "main", lambda args, default: seen.append((args, default)) or 0)
     assert size.main(["integrate", "--from-dir", "release"]) == 0
     assert seen == [(["--from-dir", "release"], tmp_path / "target" / "release")]
+    monkeypatch.setattr(size, "ready", lambda: tmp_path / "came" / size.EXE)      # a new computer: the ready pair
+    assert size.main(["integrate"]) == 0 and seen[-1] == ([], tmp_path / "came")
 
 
 def test_integrate_runs_only_safe_binary_probes_and_installs_both(tmp_path, monkeypatch):
@@ -74,6 +77,7 @@ def test_missing_program_is_said_with_the_fix(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("FIELDKIT_GORILLA_SIZE", raising=False)
     monkeypatch.setattr(size, "bin_dir", lambda: tmp_path / "nobin")
     monkeypatch.setattr(size.shutil, "which", lambda n: None)
+    monkeypatch.setattr(size, "ready", lambda: None)
     assert size.locate() is None
     assert size.main(["."]) == 2
     assert "doctor --install" in capsys.readouterr().err

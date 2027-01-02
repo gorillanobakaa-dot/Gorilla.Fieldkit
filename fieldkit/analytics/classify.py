@@ -25,7 +25,8 @@ CRATE = ROOT / "rust" / "gorilla-analytics"
 def engine_path():
     exe = "gorilla-analytics" + (".exe" if os.name == "nt" else "")
     p = CRATE / "target" / "release" / exe
-    return p if p.is_file() else None
+    from ..desk import readybin
+    return p if p.is_file() else readybin.program("gorilla-analytics")
 
 
 def join_raw(root):

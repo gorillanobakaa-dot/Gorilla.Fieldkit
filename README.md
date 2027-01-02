@@ -642,7 +642,7 @@ A stage can run on the other computer.
 
 - `fk rm PATH` moves files to the Recycle Bin or trash. Fieldkit never deletes permanently.
 - `fk find` searches files and lines in files.
-- Gorilla Size (disk space) and Gorilla Trash install for your account on Windows and Linux with one setup command.
+- Gorilla Size (disk space) and Gorilla Trash come ready inside Fieldkit on Windows and Linux; `fieldkit size integrate` also puts them into your command line and the Recycle Bin menu. There is no Mac version of these two.
 - `fk privacy` scans a repository for names, secrets and personal data before anything is published.
 - `fieldkit pins` refuses a helper download whose fingerprint is not on record.
 - `fieldkit observe` shows which connections and name lookups a program makes.

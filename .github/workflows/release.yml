@@ -153,9 +153,13 @@ jobs:
     if: github.ref_type == 'tag'
     uses: ./.github/workflows/audit-binaries.yml
     with: {prefix: audit-}
+  ready-programs:            # every other compiled program a new computer gets (fieldkit/desk/ready_programs.json)
+    needs: checks
+    if: github.ref_type == 'tag'
+    uses: ./.github/workflows/ready-binaries.yml
   # the version's one zip: the release publishes it and the installers carry it
   archive:
-    needs: audit-programs
+    needs: [audit-programs, ready-programs]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     steps:
@@ -169,12 +173,19 @@ jobs:
         with:
           pattern: audit-*
           path: built
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: ready-*
+          path: ready
       - run: |
           for d in built/audit-*; do mv "$d" "built/${d#built/audit-}"; done
+          for d in ready/ready-*; do mv "$d" "ready/${d#ready/ready-}"; done
+          python -m fieldkit.desk.readybin pack ready "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           tree=$(python -m fieldkit.desk.auditbin built "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
           # P59: the installable source archive, so `fk update` can update a release install
           mkdir archive
           git archive --format=zip --prefix="Fieldkit-${TAG#v}/" -o "archive/fieldkit-$TAG.zip" "$tree"
+          python -m fieldkit.desk.readybin check "archive/fieldkit-$TAG.zip"   # a zip without one promised program is never published
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: source-archive

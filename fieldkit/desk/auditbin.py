@@ -95,8 +95,8 @@ def bring(folder: Path | None = None, now=time.time, say=print) -> tuple[Path | 
             tried.write_text(str(e)[:300], encoding="utf-8")
         return None, str(e)[:300]
 
-def _from_release(relupdate, new: dict, name: str) -> bytes:
-    """-> the program. Refused when the zip or the program differs from its published sum."""
+def release_files(relupdate, new: dict) -> dict:
+    """-> {path: bytes} of a release's zip. Refused when it differs from its published sum."""
     c = relupdate.cfg()
     zipped, sums = (c[k].format(version=new["version"]) for k in ("archive", "sums"))
     lost = [n for n in (zipped, sums) if n not in new["assets"]]
@@ -105,7 +105,11 @@ def _from_release(relupdate, new: dict, name: str) -> bytes:
     get = partial(relupdate._get, hosts=c["hosts"], local_ok=new["local"])
     listed, data = get(new["assets"][sums], limit=1_000_000), get(new["assets"][zipped])
     relupdate.verify_download(data, listed.decode("utf-8"), zipped)
-    files = relupdate.read_zip(io.BytesIO(data), new["version"])
+    return relupdate.read_zip(io.BytesIO(data), new["version"])
+
+def _from_release(relupdate, new: dict, name: str) -> bytes:
+    """-> the program. Refused when the zip or the program differs from its published sum."""
+    files = release_files(relupdate, new)
     known = json.loads(files.get("fieldkit/desk/audit_bin/manifest.json", b"{}")).get("files") or {}
     program = files.get(f"fieldkit/desk/audit_bin/{name}", b"")
     if not program or hashlib.sha256(program).hexdigest() != known.get(name):
