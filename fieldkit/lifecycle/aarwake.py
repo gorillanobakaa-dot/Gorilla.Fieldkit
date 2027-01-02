@@ -92,6 +92,14 @@ def _noted(a, keys, now, led):
     return True
 
 
+def _new(p, cfg, st, ctx, merges_since):
+    """-> the new milestones. A test hands in its own list of merges; then main's commit is not asked for."""
+    from ..reports import fill
+    if merges_since:
+        return milestones(st, ctx, cfg, merges_since)
+    return milestones(st, ctx, cfg, lambda h: fill.merges(h, getattr(p, "repo", None)), head=_head(p))
+
+
 def rule_milestone_aar(p, cfg, st, ctx, merges_since=None, write=None):
     """-> [act]. One draft for every milestone found in this pass; each key is recorded so it is never drafted twice."""
     from ..lifecycle import keeper
@@ -100,9 +108,7 @@ def rule_milestone_aar(p, cfg, st, ctx, merges_since=None, write=None):
         return []                                     # another chore has this round; asked before anything is learned
     a = st.setdefault("aar", {"done": [], "main": "", "at": 0, "green_n": 0})
     first, led = not a.get("at"), ctx.get("led") or {}
-    merges_since_default = merges_since is None
-    merges_since = merges_since or (lambda h: fill.merges(h, getattr(p, "repo", None)))
-    keys = milestones(st, ctx, cfg, merges_since, head=_head(p) if merges_since_default else "")
+    keys = _new(p, cfg, st, ctx, merges_since)
     if first:                                         # the first pass only learns the state: old done jobs are history
         a["at"] = ctx["now"]
         a["done"] = [f"job_done:{t}" for t, v in led.items() if v.get("status") == "done"]

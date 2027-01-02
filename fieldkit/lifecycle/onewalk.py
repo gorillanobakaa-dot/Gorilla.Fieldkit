@@ -85,12 +85,8 @@ def ready(roots, now=None):
     time and the next round goes on (2027-01-02: the whole walk in the first round after the computer started was most of 25
     processor seconds). Outside a round it is always True: a person's own command looks at once."""
     from . import slotfill
-    if not slotfill.in_round():
-        return True
     now, most = time.time() if now is None else now, FOLDERS_A_ROUND
-    for root in roots:
-        if _kept(root, now) is not None:
-            continue
+    for root in [r for r in roots if _kept(r, now) is None] if slotfill.in_round() else []:
         w = _begun(root)
         most -= _some(root, w["todo"], w["out"], most)
         if w["todo"]:

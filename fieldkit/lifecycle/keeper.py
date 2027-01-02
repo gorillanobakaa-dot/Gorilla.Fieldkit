@@ -3754,6 +3754,13 @@ def own_turn(ctx, name):
     return ctx.setdefault("chore", name) == name
 
 
+def _has_its_turn(cfg, st, ctx, name):
+    """True when this job of every `every_h` hours is due and no other chore has the round."""
+    last = float((st.get("done") or {}).get(f"{name}_at") or 0)
+    rests = last and ctx["now"] - last < float(cfg.get("every_h", 24)) * 3600
+    return not rests and own_turn(ctx, name)
+
+
 TIDY_FOLDERS = 2   # work folders read in one round: one `git status` is 0.4 s of a 2010 processor (measured 2026-12-31, 30 folders 11.3 s)
 
 
@@ -3837,11 +3844,7 @@ def rule_tidy(p, cfg, st, ctx):
 def rule_price_check(p, cfg, st, ctx):
     """P78: once a day compare the price table's dates with the 30-day limit (profiles.check_prices) and tell Zero once per
     finding, so it becomes a plan row. Reads only; a price is never changed here (a person re-reads the official page)."""
-    every_s = float(cfg.get("every_h", 24)) * 3600
-    last = float((st.get("done") or {}).get("price_check_at") or 0)
-    if last and (ctx["now"] - last) < every_s:
-        return []
-    if not own_turn(ctx, "price_check"):
+    if not _has_its_turn(cfg, st, ctx, "price_check"):
         return []
     st.setdefault("done", {})["price_check_at"] = ctx["now"]
     from . import profiles
@@ -3867,11 +3870,7 @@ def rule_price_check(p, cfg, st, ctx):
 def rule_inbox_clean(p, cfg, st, ctx):
     """Clean the link inbox, the done owner items and the room log once a day (peers/link_clean.py): read notes only,
     moved to an archive, never deleted; an unread note or an open owner item is never touched."""
-    every_s = float(cfg.get("every_h", 24)) * 3600
-    last = float((st.get("done") or {}).get("inbox_clean_at") or 0)
-    if last and (ctx["now"] - last) < every_s:
-        return []
-    if not own_turn(ctx, "inbox_clean"):
+    if not _has_its_turn(cfg, st, ctx, "inbox_clean"):
         return []
     st.setdefault("done", {})["inbox_clean_at"] = ctx["now"]
     from ..peers import link_clean

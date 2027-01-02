@@ -22,8 +22,8 @@
   swap: ['if is_due and not (is_due() and own_turn(ctx, "gaps")):', 'if is_due and not is_due():']
   why: the look for gaps meets the other daily jobs in one round
 - file: fieldkit/lifecycle/keeper.py
-  swap: ['    if not own_turn(ctx, "price_check"):', '    if False:']
-  why: the price check meets the other daily jobs in one round
+  swap: ['    return not rests and own_turn(ctx, name)', '    return not rests']
+  why: the prices and the inbox meet the other daily jobs in one round
 - file: fieldkit/lifecycle/keeper.py
   swap: ['    if got is None:                                      # folders are left', '    if False:                                      # folders are left']
   why: an unfinished walk counts as the work of the day
