@@ -96,6 +96,8 @@ def rule_milestone_aar(p, cfg, st, ctx, merges_since=None, write=None):
     """-> [act]. One draft for every milestone found in this pass; each key is recorded so it is never drafted twice."""
     from ..lifecycle import keeper
     from ..reports import fill
+    if ctx.get("chore") not in (None, "milestone_aar"):
+        return []                                     # another chore has this round; asked before anything is learned
     a = st.setdefault("aar", {"done": [], "main": "", "at": 0, "green_n": 0})
     first, led = not a.get("at"), ctx.get("led") or {}
     merges_since_default = merges_since is None
@@ -107,6 +109,7 @@ def rule_milestone_aar(p, cfg, st, ctx, merges_since=None, write=None):
         return []
     if ctx.get("dry") or _noted(a, keys, ctx["now"], led):
         return []
+    keeper.own_turn(ctx, "milestone_aar")
     stamp = time.strftime("%Y%m%d-%H%M", time.localtime(ctx["now"]))
     path = _dir(p) / f"aar-draft-{stamp}.md"
     try:

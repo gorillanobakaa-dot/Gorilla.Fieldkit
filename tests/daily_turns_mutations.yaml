@@ -1,0 +1,32 @@
+# One part of the daily look in a keeper round, and one daily job in a round: every guard must be CAUGHT.
+#   fieldkit mutate --plan tests/daily_turns_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_daily_looks_take_turns.py
+- file: fieldkit/gaps/turns.py
+  swap: ['    if not slotfill.in_round():', '    if True:']
+  why: the whole look runs in one round again, 25 processor seconds after the computer started
+- file: fieldkit/gaps/turns.py
+  swap: ['part["files"][:FILES_A_ROUND], part["files"][FILES_A_ROUND:]', 'part["files"], []']
+  why: every lock and switch file is read in one round
+- file: fieldkit/gaps/turns.py
+  swap: ['if k not in DEAR and k != "left-hold"]', 'if k != "left-hold"]']
+  why: the dear looks run with all the others, and twice
+- file: fieldkit/gaps/turns.py
+  swap: [' and 0 <= now - d["at"] < OLD_S:', ':']
+  why: what a look found last week is written as a row today
+- file: fieldkit/lifecycle/onewalk.py
+  swap: ['while todo and (most is None or n_read < most):', 'while todo:']
+  why: 19,500 folders are walked in one round
+- file: fieldkit/lifecycle/onewalk.py
+  swap: ['        w = _begun(root)', '        w = {"todo": [["", 0]], "out": []}']
+  why: the walk begins anew in every round and never ends
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['if is_due and not (is_due() and own_turn(ctx, "gaps")):', 'if is_due and not is_due():']
+  why: the look for gaps meets the other daily jobs in one round
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['    if not own_turn(ctx, "price_check"):', '    if False:']
+  why: the price check meets the other daily jobs in one round
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['    if got is None:                                      # folders are left', '    if False:                                      # folders are left']
+  why: an unfinished walk counts as the work of the day
+- file: fieldkit/lifecycle/aarwake.py
+  swap: ['    if ctx.get("chore") not in (None, "milestone_aar"):', '    if False:']
+  why: a draft review is written in a round another daily job has

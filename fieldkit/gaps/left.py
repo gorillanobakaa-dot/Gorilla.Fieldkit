@@ -87,13 +87,13 @@ def roots():
 def look(where=None, now=None, born=contain.ctime):
     """-> [(name, why)]: each hold or switch whose program is gone. `name` is the place below its root, forward slashes."""
     import time
+    now = time.time() if now is None else now
+    return sorted(x for root in (where if where is not None else roots()) for x in look_at(root, _files(root, now), now, born))
+
+
+def look_at(root, files, now, born=contain.ctime):
+    """-> [(name, why)] for these files below `root`: the daily look reads a part of them in each round (turns.py)."""
     if not contain.psutil:
         return []                                         # no process can be read: nothing is proven
-    now = time.time() if now is None else now
-    out = []
-    for root in where if where is not None else roots():
-        for f in _files(root, now):
-            why = _why(f, now, born)
-            if why:
-                out.append((f.relative_to(root).as_posix(), why))
-    return sorted(out)
+    found = ((f, _why(f, now, born)) for f in files)
+    return [(f.relative_to(root).as_posix(), why) for f, why in found if why]
