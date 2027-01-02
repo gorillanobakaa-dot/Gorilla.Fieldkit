@@ -96,6 +96,13 @@ try {
             $mine = Join-Path $before $name
             if (Test-Path -LiteralPath $mine) { Restore-Own $mine (Join-Path $folder $name) }
         }
+        # the way back of each tool that changed this computer stays with the person too
+        $old = (Get-Item -LiteralPath $before -Force).FullName
+        foreach ($undo in @(Get-ChildItem -LiteralPath (Join-Path $old 'toolbox') -Recurse -Force -Directory -Filter 'backups' -ErrorAction SilentlyContinue)) {
+            $to = Join-Path $folder $undo.FullName.Substring($old.Length + 1)
+            New-Item -ItemType Directory -Force -Path (Split-Path $to) | Out-Null
+            Restore-Own $undo.FullName $to
+        }
         Remove-Folder $before
     }
     New-Item -ItemType Directory -Force -Path $bin | Out-Null

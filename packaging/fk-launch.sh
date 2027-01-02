@@ -54,6 +54,10 @@ set_up() {
         fi
       fi
     done
+    # the way back of each tool that changed this computer stays with the person too
+    (cd "$home.before" && find toolbox -type d -name backups 2>/dev/null) | while IFS= read -r undo; do
+      mkdir -p "$home/$undo" && cp -Rn "$home.before/$undo/." "$home/$undo/" 2>/dev/null || true
+    done
     rm -rf "$home.before"
   fi
   say "Fieldkit is ready."

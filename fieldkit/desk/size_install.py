@@ -77,7 +77,17 @@ def remove():
                 gone.append(str(path))
     if sys.platform == "win32":
         _forget_windows(bindir)
+    elif payload != bindir:
+        _drop_empty(payload, payload.parent)
     return gone
+
+
+def _drop_empty(*folders):
+    for folder in folders:
+        try:
+            folder.rmdir()                              # only an empty folder goes
+        except OSError:
+            return
 
 
 def install_windows(bindir, trash):

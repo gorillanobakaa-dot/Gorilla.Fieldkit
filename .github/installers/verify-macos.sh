@@ -53,8 +53,8 @@ installer -pkg "$installer" -target CurrentUserHomeDirectory || stop "the second
 mkdir -p "$HOME/.claude"
 echo '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo my-own-hook"}]}]}}' > "$HOME/.claude/settings.json"
 clean FIELDKIT_EVERYTHING=1 fk --version || { cat "$own-setup.log"; stop "the start with everything failed"; }
-said="$(clean fk portable check --machine)"; echo "$said"
-case "$said" in *"PORTABLE: OK"*) ;; *) cat "$own-setup.log"; stop "a new user does not get everything: the lines with NO" ;; esac
+# its exit code says it: a long answer is shown in pages, and the last line is on the second one
+clean fk portable check --machine || { cat "$own-setup.log"; stop "a new user does not get everything: the lines with NO"; }
 clean fk portable prove || stop "a guard of a new user stays silent"
 echo "PASS everything a new user is promised is set up"
 

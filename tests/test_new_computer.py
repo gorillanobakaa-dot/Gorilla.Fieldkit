@@ -157,6 +157,14 @@ def test_a_timer_goes_also_when_its_system_does_not_answer(monkeypatch, tmp_path
     assert machine._timer_off({}) == (0, "was not there")
 
 
+def test_an_update_keeps_what_a_tool_wrote_down_to_undo_a_change():
+    from fieldkit.core import relupdate
+    way_back = "toolbox/windows-11-tweaks/modules/10-text-input-guard/backups"
+    assert relupdate._kept(way_back, ()) and relupdate._kept(f"{way_back}/state_1.json", ())
+    assert not relupdate._kept("toolbox/windows-11-tweaks/modules/10-text-input-guard/Restore.ps1", ())
+    assert not relupdate._kept("fieldkit/backups/x.py", ())
+
+
 def test_every_kind_of_gap_a_new_user_would_feel_is_asked_before_a_release():
     assert set(system.NEW_USER) <= {k.replace("-", "_") for k in gaps.LOOKS} | {"plugin"}
 

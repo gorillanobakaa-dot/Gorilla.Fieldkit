@@ -175,7 +175,8 @@ def remove_plan(platform=None, home=None, job=NET):
         d = home / ".config" / "systemd" / "user"
         return [("run", ["systemctl", "--user", "disable", "--now", f"{job['unit']}.timer"]),
                 ("rm", d / "timers.target.wants" / f"{job['unit']}.timer"),        # where systemd was not reached
-                ("rm", d / f"{job['unit']}.timer"), ("rm", d / f"{job['unit']}.service")]
+                ("rm", d / f"{job['unit']}.timer"), ("rm", d / f"{job['unit']}.service"),
+                ("rm", home / ".local" / "share" / "systemd" / "timers" / f"stamp-{job['unit']}.timer")]
     if platform == "darwin":
         return [("run", ["launchctl", "bootout", f"gui/{os.getuid()}/{job['label']}"]),
                 ("rm", home / "Library" / "LaunchAgents" / f"{job['label']}.plist")]
