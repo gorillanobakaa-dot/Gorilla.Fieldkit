@@ -24,6 +24,7 @@ by_design:
   left_hold:
     writer.lock: "the next writer of that build looks whether this PID runs and takes the lock over (fieldkit/migrate/guard.py)"
     ci/watch: "the system itself holds this lock now; the number in the file is from an older version and is not read"
+    relay-listen.pid: "a killed relay listener leaves it; the next listener or ear writes over it, once no program has that PID or it started after the file (fieldkit/peers/link_relay.py other_listener)"
     serve.pid: "the cable listener's last PID; start and stop both check that it is a listener before they use it"
   local_dir:
     "*": "local/ is the owner's own tools, git-ignored on purpose (AGENTS.md); a fresh install has none"

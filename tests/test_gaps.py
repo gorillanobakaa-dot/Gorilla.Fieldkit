@@ -271,3 +271,19 @@ def test_every_kind_a_look_can_report_has_its_look():
     import re
     kinds = set(re.findall(r'_gap\("([a-z_]+)"', inspect.getsource(gaps)))
     assert {k.replace("_", "-") for k in kinds} == set(gaps.LOOKS)
+
+
+def test_g11_45_a_killed_relay_listener_holds_nothing(tmp_path, monkeypatch):
+    from fieldkit.peers import link_relay
+    pid = 2_000_000_001
+    monkeypatch.setattr(link_relay, "pid_path", lambda: tmp_path / "relay-listen.pid")
+    link_relay.pid_path().write_text(str(pid))
+    written = link_relay.pid_path().stat().st_mtime
+    alive = lambda p: True
+    assert link_relay.other_listener(alive, born=lambda p: written + 3600) is None     # the number was given away
+    assert link_relay.other_listener(alive, born=lambda p: written - 5) == pid         # the writer still runs
+    assert link_relay.other_listener(alive, born=lambda p: None) == pid                # unreadable: not proven gone
+
+
+def test_g11_45_the_relay_pid_file_is_named_by_design():
+    assert gaps._ok("left_hold", "link/relay-listen.pid", gaps.by_design())
