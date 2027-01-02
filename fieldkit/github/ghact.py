@@ -60,7 +60,7 @@ def done_before(action, repo, head):
                     r = json.loads(x)
                 except ValueError:
                     continue
-                if r.get("action") == action and r.get("repo") == repo and r.get("head") == head and r.get("result") == "done":
+                if (r.get("action"), r.get("repo"), r.get("head"), r.get("result")) == (action, repo, head, "done"):
                     found = r                        # the last one in the file is the newest
     except OSError:
         return None
