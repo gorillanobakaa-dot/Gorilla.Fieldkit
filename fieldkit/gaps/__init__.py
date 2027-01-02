@@ -257,9 +257,13 @@ def scan_memory(home, bd):
 def scan_left(bd):
     """A lock, a hold or a switch whose program is gone: it was never let go (left.py)."""
     from . import left
+    return _left_gaps(left.look(), bd)
+
+
+def _left_gaps(found, bd):
     return [_gap("left_hold", name, f"`{name}` was never let go: {why}",
                  "make the tool that took it let go on proof that its program is gone, or name it in gaps.yaml by_design")
-            for name, why in left.look() if not _ok("left_hold", name, bd)]
+            for name, why in found if not _ok("left_hold", name, bd)]
 
 
 def scan(home=None, bd=None, home_only=False):
@@ -351,31 +355,45 @@ def close_repaired(state_dir, ids, home=None, looks=None):
     return sorted(gone)
 
 
+def due(state_dir, now=None, every_h=24):
+    """True when the once-a-day look has not ended in the last `every_h` hours. One small file is read."""
+    import time
+    now = time.time() if now is None else now
+    try:
+        last = json.loads((Path(state_dir) / "stamp.json").read_text(encoding="utf-8")).get("at", 0)
+        if now - last < every_h * 3600:
+            return False
+    except (OSError, ValueError):
+        pass
+    return True
+
+
 def daily(state_dir, now=None, every_h=24, home=None):
     """The keeper's once-a-day look: scan, and put each gap with no row yet in `state_dir`/rows/ (untracked, so a checkout
     stays clean; `fieldkit gaps rows --write` in a worktree turns them into tracked rows). Never deletes anything.
     A row file here whose gap the look no longer finds is moved to `state_dir`/closed/ (G18.113: such a file stayed an
     open plan row for good, and jobs were started on it though the gap was gone).
-    -> the ids written this time ([] when it ran less than every_h ago)."""
+    Inside a keeper round the looks go on over the rounds (turns.py); the rows are written in the round that ends them.
+    -> the ids written this time ([] when it ran less than every_h ago, or when looks are left for the next round)."""
     import time
+    from . import turns
     now = time.time() if now is None else now
+    if not due(state_dir, now, every_h):
+        return []
     d = Path(state_dir)
-    stamp = d / "stamp.json"
-    try:
-        if now - json.loads(stamp.read_text(encoding="utf-8")).get("at", 0) < every_h * 3600:
-            return []
-    except (OSError, ValueError):
-        pass
     d.mkdir(parents=True, exist_ok=True)
     (d / "rows").mkdir(exist_ok=True)
-    found = scan(home)
+    found = turns.look(d, now, home)
+    if found is None:
+        return []
     from . import roadblock                           # no look finds a roadblock: it stays until main tracks its row
     closed = close_gone(d, {g["id"] for g in found + roadblock.waiting(d / "rows")})
     new = [g for g in found if not (ROWS / f"{g['id']}.md").exists() and not (d / "rows" / f"{g['id']}.md").exists()
            and not _parked(g)]
     for g in new:
         (d / "rows" / f"{g['id']}.md").write_text(public_text(row_text(g), home), encoding="utf-8")   # a job copies it into git
-    stamp.write_text(json.dumps({"at": now, "gaps": len(new), "closed": closed}), encoding="utf-8")
+    (d / "stamp.json").write_text(json.dumps({"at": now, "gaps": len(new), "closed": closed}), encoding="utf-8")
+    turns.forget(d)
     return [g["id"] for g in new]
 
 

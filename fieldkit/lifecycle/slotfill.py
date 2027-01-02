@@ -1399,12 +1399,14 @@ def _state_word(r, m, ctx):
 
 
 ALARM_ROW = "G11.45-slots-unacted"      # the repair row of the empty-places alarm (keeper.write_unacted_row)
+PLACE_ROW = "G11.45-places-low"         # the repair row of a day with few job places used (keeper.rule_place_day)
 
 
 def without_alarm_row(rows):
     """2026-12-30: the alarm about empty places wrote itself down as an open row, counted that row as work nobody could
-    start, and so kept itself alive: six paid jobs over a finished plan. Its own row is never the work it asks for."""
-    return [r for r in rows if r["row"] != ALARM_ROW]
+    start, and so kept itself alive: six paid jobs over a finished plan. Its own row is never the work it asks for. 2027-01-02: the
+    daily count of used places did the same, and its row, every try used, rang the alarm over two repairs already sent."""
+    return [r for r in rows if r["row"] not in (ALARM_ROW, PLACE_ROW)]
 
 
 def idle_reasons(p, st, ctx):
