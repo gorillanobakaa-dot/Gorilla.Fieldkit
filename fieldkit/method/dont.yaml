@@ -79,6 +79,7 @@ design:
     - ["Does it read from a small file what a started program would only read from that file?", loop.read-the-file-before-starting-the-program]
     - ["Does it start nothing when nothing changed?", loop.a-part-with-the-same-input-starts-nothing]
     - ["Do its now-and-then parts take turns, one a round, and does a walk over many folders go on over the rounds?", loop.one-chore-a-round]
+    - ["Was the whole part measured, also in the first round after the computer started, with a cold disk?", loop.measure-the-whole-part-with-a-cold-disk]
     - ["Does a walk that is spread over the rounds end before it is due again, on the computer with the longest list?", loop.a-spread-walk-ends-before-it-is-due-again]
     - ["Is an answer that belongs to one commit or one version kept on disk until that changes?", loop.an-answer-about-a-commit-is-kept]
     - ["Is an answer worked out from files kept until one of those files changes?", loop.an-answer-stands-until-its-files-change]
@@ -238,6 +239,11 @@ rules:
     cost: "2026-12-31, on the slow clock: a round without a chore is about 4 processor seconds of a 2010 laptop; the plan count, the timers and the memory look met in one round (12.4 s), and `git status` in 30 work folders was 11.3 s in one round and ran into its 9 second limit, so that check never reached its end."
     do: "The first chore that is due has the round, another stays due for the next (`keeper.own_turn`). A walk over many folders reads two a round and keeps its place (`_tidy_walk`). Numbers nobody changes are counted once an hour (kpi.yaml idle_every_min)."
     proof: "tests/one_chore_mutations.yaml"
+  - id: loop.measure-the-whole-part-with-a-cold-disk
+    dont: "Say what a daily job costs from one of its parts, or from a run with the disk already warm."
+    cost: "2027-01-02: a release page said about 5 processor seconds of a 2010 laptop for the daily look for gaps. Its first real run, just after the computer started, took 25: eleven looks in one round, and a cold disk made each of them about 2.4 times dearer. Four other daily jobs ran in the same round: 76 seconds, where 5 are allowed."
+    do: "Measure the part the keeper calls, whole, and read its first real run after a start before a number is published. The looks go on over the rounds (`gaps/turns.py`, `onewalk.ready`), and every job of once a day asks `keeper.own_turn` first."
+    proof: "tests/daily_turns_mutations.yaml"
   - id: loop.a-spread-walk-ends-before-it-is-due-again
     dont: "Spread a walk over the rounds without working out how many rounds it takes on the computer with the longest list."
     cost: "2026-12-31: two `git status` a round over 358 work folders were 15 hours for a look that is due every two hours. It never rested: about one processor second of a 2010 laptop in every round, and the round went from 4.8 to 6.0 against a limit of 5."

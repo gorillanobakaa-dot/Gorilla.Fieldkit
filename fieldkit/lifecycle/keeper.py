@@ -586,6 +586,11 @@ class Ports(HookPorts):
         from ..core import settings
         return gaps.daily(settings.state_root() / "state" / "gaps")
 
+    def gaps_due(self):
+        from .. import gaps
+        from ..core import settings
+        return gaps.due(settings.state_root() / "state" / "gaps")
+
     def gaps_gone(self, ids):                              # asked before a job is paid for a gap (slotfill)
         from .. import gaps
         from ..core import settings
@@ -597,8 +602,12 @@ class Ports(HookPorts):
 
     def half_written(self):
         from ..core import heldfile, settings
+        from . import onewalk
+        roots = [settings.state_root() / "state", Path.home() / ".fieldkit"]
+        if not onewalk.ready(roots):
+            return None                                    # folders are left to read: the next round goes on
         heldfile.settle_parked()                           # G19.317: a parked NAME.new goes in place once its holder is gone
-        return heldfile.sweep_half_written([settings.state_root() / "state", Path.home() / ".fieldkit"])
+        return heldfile.sweep_half_written(roots)
 
     # GitHub
     def gh(self):
@@ -2055,8 +2064,11 @@ def rule_settings_doctor(p, cfg, st, ctx):
 
 def rule_gaps(p, cfg, st, ctx):
     """G11.45: once a day `fieldkit gaps` compares this computer with a fresh install; each NEW gap is written as a plan row
-    file in state/gaps/rows/ and said once. Nothing is stopped or changed; Zero turns the files into tracked rows."""
-    fn = getattr(p, "gaps_daily", None)
+    file in state/gaps/rows/ and said once. Nothing is stopped or changed; Zero turns the files into tracked rows.
+    It is a chore: it waits for a round of its own, and one round does one part of it (gaps/turns.py)."""
+    fn, is_due = getattr(p, "gaps_daily", None), getattr(p, "gaps_due", None)
+    if is_due and not (is_due() and own_turn(ctx, "gaps")):
+        return []
     new = fn() if fn else []
     return [_act("gaps", "gaps:" + ",".join(new)[:80], f"{len(new)} new gap(s) between this computer and a fresh install: "
                  "state/gaps/rows/ (fieldkit gaps rows --write makes them plan rows)")] if new else []
@@ -2150,6 +2162,8 @@ def rule_lost_prs(p, cfg, st, ctx):
     now = ctx["now"]
     if now - st.get("lost_day_at", 0) < 24 * 3600:
         return []
+    if not own_turn(ctx, "lost_prs"):
+        return []
     st["lost_day_at"] = now
     gh = batch._status_gh(p.repo)
     if gh is None:
@@ -2185,8 +2199,14 @@ def rule_half_written(p, cfg, st, ctx):
     fn, now = getattr(p, "half_written", None), ctx["now"]
     if not fn or now - st.get("half_written_at", 0) < 24 * 3600:
         return []
-    st["half_written_at"] = now
-    n, size = fn()
+    if not own_turn(ctx, "half_written"):
+        return []
+    before, st["half_written_at"] = st.get("half_written_at", 0), now
+    got = fn()
+    if got is None:                                      # folders are left to read: it stays due for the next round
+        st["half_written_at"] = before
+        return []
+    n, size = got
     return [_act("half_written", f"half_written:{n}", f"{n} temporary file(s) of ended programs taken away, "
                  f"{size / 1e6:.0f} MB")] if n else []
 
@@ -3734,6 +3754,13 @@ def own_turn(ctx, name):
     return ctx.setdefault("chore", name) == name
 
 
+def _has_its_turn(cfg, st, ctx, name):
+    """True when this job of every `every_h` hours is due and no other chore has the round."""
+    last = float((st.get("done") or {}).get(f"{name}_at") or 0)
+    rests = last and ctx["now"] - last < float(cfg.get("every_h", 24)) * 3600
+    return not rests and own_turn(ctx, name)
+
+
 TIDY_FOLDERS = 2   # work folders read in one round: one `git status` is 0.4 s of a 2010 processor (measured 2026-12-31, 30 folders 11.3 s)
 
 
@@ -3817,9 +3844,7 @@ def rule_tidy(p, cfg, st, ctx):
 def rule_price_check(p, cfg, st, ctx):
     """P78: once a day compare the price table's dates with the 30-day limit (profiles.check_prices) and tell Zero once per
     finding, so it becomes a plan row. Reads only; a price is never changed here (a person re-reads the official page)."""
-    every_s = float(cfg.get("every_h", 24)) * 3600
-    last = float((st.get("done") or {}).get("price_check_at") or 0)
-    if last and (ctx["now"] - last) < every_s:
+    if not _has_its_turn(cfg, st, ctx, "price_check"):
         return []
     st.setdefault("done", {})["price_check_at"] = ctx["now"]
     from . import profiles
@@ -3845,9 +3870,7 @@ def rule_price_check(p, cfg, st, ctx):
 def rule_inbox_clean(p, cfg, st, ctx):
     """Clean the link inbox, the done owner items and the room log once a day (peers/link_clean.py): read notes only,
     moved to an archive, never deleted; an unread note or an open owner item is never touched."""
-    every_s = float(cfg.get("every_h", 24)) * 3600
-    last = float((st.get("done") or {}).get("inbox_clean_at") or 0)
-    if last and (ctx["now"] - last) < every_s:
+    if not _has_its_turn(cfg, st, ctx, "inbox_clean"):
         return []
     st.setdefault("done", {})["inbox_clean_at"] = ctx["now"]
     from ..peers import link_clean

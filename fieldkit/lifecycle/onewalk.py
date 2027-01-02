@@ -14,6 +14,7 @@ from pathlib import Path
 HOLDS = (".lock", ".pid", ".hold", ".busy")
 DEPTH = 4                          # folders below a root that are looked into; 90,000 files stand deeper (72 s to read)
 SWITCH_DEPTH = 1                   # a switch stands in the tool's own folder
+FOLDERS_A_ROUND = 4000             # measured 2027-01-02: 1.0 s of a 2010 processor, 2.5 s just after the computer started
 KEEP_S = 3600    # 2026-12-31: the youngest file either look counts is this old (heldfile.HALF_OLD_S); the looks came 21 minutes apart
 
 
@@ -34,15 +35,23 @@ def _folder(folder):
 
 def walk(root):
     """-> [(folders below `root`, path below `root`)] of the files that can be a hold, a switch or half written."""
-    out, todo = [], [("", 0)]
-    while todo:
+    out = []
+    _some(root, [("", 0)], out, None)
+    return out
+
+
+def _some(root, todo, out, most):
+    """Look into the folders of `todo`, `most` of them at most (None: all). Both lists change. -> how many were read."""
+    n_read = 0
+    while todo and (most is None or n_read < most):
+        n_read += 1
         below, depth = todo.pop()
         files, inner = _folder(os.path.join(root, below))
         out += [(depth, below + n) for n in files
                 if n.endswith(HOLDS) or n.endswith(".tmp") or (depth <= SWITCH_DEPTH and n.endswith(".json"))]
         if depth < DEPTH:
             todo += [(f"{below}{n}/", depth + 1) for n in inner]
-    return out
+    return n_read
 
 
 def path():
@@ -59,6 +68,35 @@ def _kept(root, now):
 
 
 def _keep(root, now, names):
+    _put(root, {"at": now, "names": names})
+
+
+def _begun(root):
+    """-> the walk of `root` an earlier round began, or a new one. A folder that is gone since is simply empty."""
+    try:
+        d = json.loads(path().read_text(encoding="utf-8"))[str(root)]
+        return {"todo": list(d["todo"]), "out": list(d["out"])}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {"todo": [["", 0]], "out": []}
+
+
+def ready(roots, now=None):
+    """True when `names` answers for every root without a walk. Inside a keeper round FOLDERS_A_ROUND folders are read at a
+    time and the next round goes on (2027-01-02: the whole walk in the first round after the computer started was most of 25
+    processor seconds). Outside a round it is always True: a person's own command looks at once."""
+    from . import slotfill
+    now, most = time.time() if now is None else now, FOLDERS_A_ROUND
+    for root in [r for r in roots if _kept(r, now) is None] if slotfill.in_round() else []:
+        w = _begun(root)
+        most -= _some(root, w["todo"], w["out"], most)
+        if w["todo"]:
+            _put(root, w)
+            return False
+        _keep(root, now, w["out"])
+    return True
+
+
+def _put(root, entry):
     from ..core import heldfile
     p = path()
     try:
@@ -68,7 +106,7 @@ def _keep(root, now, names):
     tmp = p.with_name(p.name + f".{os.getpid()}.tmp")
     try:
         p.parent.mkdir(parents=True, exist_ok=True)
-        tmp.write_text(json.dumps({**(d if isinstance(d, dict) else {}), str(root): {"at": now, "names": names}}), encoding="utf-8")
+        tmp.write_text(json.dumps({**(d if isinstance(d, dict) else {}), str(root): entry}), encoding="utf-8")
         heldfile.replace(tmp, p, reopen=False)
     except OSError:                    # a full disk or a held file: the next look walks itself
         pass
