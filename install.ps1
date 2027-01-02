@@ -296,7 +296,7 @@ if ($havePy) { Write-Host "  ok  Python $($havePy.Version) ($($havePy.Path))" }
 if ($gitExe) { Write-Host "  ok  Git ($($gitExe.Source))" }
 Write-Host 'WILL DOWNLOAD'
 if ($isFile) { Write-Host '  Fieldkit: copied from a file on this computer, nothing downloaded' }
-else { Write-Host '  Fieldkit, about 29 MB, from GitHub (GitHub sees this computer''s address)' }
+else { Write-Host '  Fieldkit, about 33 MB, from GitHub (GitHub sees this computer''s address)' }
 Write-Host '  A few small Python packages from PyPI (PyPI sees the address and the package names)'
 Write-Host '  They go into a private environment in the folder, so they never clash with your own Python packages.'
 if (-not $havePy) {
