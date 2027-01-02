@@ -19,6 +19,7 @@
   "sums": ["05eeeb13a27c5c65", "0bd1a18b0a2b3e0a", "121e5fbdff19f9c0", "1294f9cc07dde4a9", "1487ec679e10c1e0", "14ed9e45c13ad0ae", "239eeaf8dada57ac", "247f2d8acdb46239", "269bbad79d2d8e59", "27d12bc488d04180", "29a4b4ad83efadfd", "2c5fe6ca7e00e851", "31ab2d836434de23", "34baae1f303678aa", "3dcf7f4045965554", "48069407260db586", "526459653470f0d3", "58e8cda9d5e93874", "6750bf63b5aa26d5", "67788a06127589b4", "6f96a5b12f67d312", "72e9579fa7d8abda", "7a3d4ccd562677b4", "7d419ee14c21987b", "8753ebcb26ac17ee", "88a5a9c8e4d51e60", "8e7658b393260f31", "9128facea9170a87", "97ae80094e190332", "99329d8797da8bc9", "99daaa1fbd2fcfd5", "9d3089d02cedfaaf", "9eca4e7f9d69c747", "a14ee7788f64d401", "ab42cd10d7815148", "afba5e73045cf7d3", "b0ff967556265a78", "b1fe00fc9442a94a", "bd2c92e3ed893ca8", "bfe8c3ba27a3c88c", "c08f09e0a3fd23b8", "c24b090d2ac764bc", "c30c909d9fcf9823", "c88ec679c1c38fa9", "cd9f3f5638b97ec1", "d79973835a0c628a", "def45423e81c7731", "e32a19b5def34e95", "e39bf8cbaa11377e", "eb6c52e5d271acba", "ebacbbaf5381674f", "ee55de5ee7314af2", "f28364b4e5d4f3b7", "f475321aee192788", "f60afe967fdf6f12", "fad453c812f45278"]
  },
  "collections_left_out": {
+  "code-review-toolkit": "its repository on GitHub is private (read 2 January 2027): it travels when its owner makes it public",
   "gorilla-size": "its two programs come ready; 16 MB of source would only be needed to build them again"
  }
 }
