@@ -178,6 +178,7 @@ groups:
       - filesig.py
       - front.py
       - gaps/roadblock.py
+      - gaps/system.py
       - ghpace.py
       - ghrepo.py
       - hung.py
@@ -213,6 +214,8 @@ groups:
       - plan_progress.py
       - planclose.py
       - planrows.py
+      - portable/machine.py
+      - portable/unhook.py
       - proc.py
       - readable.py
       - research_due.py

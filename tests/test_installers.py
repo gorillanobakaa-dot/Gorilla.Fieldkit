@@ -36,8 +36,8 @@ def _kit(tmp_path, version="1.2.3"):
     return kit
 
 
-def _fk(tmp_path, *words):
-    env = {"HOME": str(tmp_path / "person"), "PATH": os.environ["PATH"], "FIELDKIT_KIT": str(tmp_path / "a kit")}
+def _fk(tmp_path, *words, **more):
+    env = {"HOME": str(tmp_path / "person"), "PATH": os.environ["PATH"], "FIELDKIT_KIT": str(tmp_path / "a kit"), **more}
     (tmp_path / "person").mkdir(exist_ok=True)
     return subprocess.run([str(tmp_path / "a kit" / "fk"), *words], env=env, capture_output=True, text=True, timeout=60)
 
@@ -45,12 +45,28 @@ def _fk(tmp_path, *words):
 @POSIX
 def test_the_first_start_sets_up_once_without_a_download(tmp_path):
     kit = _kit(tmp_path)
-    r = _fk(tmp_path, "what", "shrink a video")
+    r = _fk(tmp_path, "what", "shrink a video")                # no keyboard: nobody is asked, only the menu
     assert (r.returncode, r.stdout) == (0, "fk 1.2.3 what shrink a video\n") and "No download" in r.stderr
     calls = (kit / "calls").read_text(encoding="utf-8")
     assert "--setup --no-rules" in calls and "index=1" in calls and "zip=file://" in calls and "a%20kit" in calls
     again = _fk(tmp_path)
     assert again.stderr == "" and (kit / "calls").read_text(encoding="utf-8") == calls
+
+
+@POSIX
+def test_a_yes_sets_up_everything_and_an_update_keeps_the_answer(tmp_path):
+    """Owner, 2 January 2027: a new user gets every watcher, timer, menu and hook this computer has."""
+    kit = _kit(tmp_path)
+    _fk(tmp_path, FIELDKIT_EVERYTHING="1")
+    assert "--setup --rules" in (kit / "calls").read_text(encoding="utf-8")
+    mark = tmp_path / "person" / ".fieldkit" / "portable.json"
+    for version, answered, want in (("1.3.0", True, "--rules"), ("1.4.0", False, "--no-rules")):
+        mark.parent.mkdir(exist_ok=True)
+        mark.write_text("{}", encoding="utf-8") if answered else mark.unlink()
+        (kit / "calls").unlink()
+        _kit(tmp_path, version)
+        _fk(tmp_path, FIELDKIT_EVERYTHING="1")
+        assert f"--setup {want} " in (kit / "calls").read_text(encoding="utf-8"), version
 
 
 @POSIX
@@ -122,6 +138,28 @@ def test_no_release_goes_out_without_the_three_installers():
             ("packaging/windows/fieldkit.iss", "packaging/linux/build-deb.sh", "packaging/macos/build-pkg.sh")]
     for name, text in zip(named, made):
         assert name.removesuffix(".exe") in text, name
+
+
+def test_every_installer_is_used_by_a_new_user_who_says_yes_to_everything():
+    """The check of everything runs on Windows, Linux and the Mac, with a whole package in a pull request too."""
+    jobs = yaml.safe_load((ROOT / ".github/workflows/installers.yml").read_text(encoding="utf-8"))["jobs"]
+    checks = {m["name"]: m["check"].split()[-1] for m in jobs["install"]["strategy"]["matrix"]["include"]}
+    for name in ("windows", "linux-everything", "macos"):
+        text = (ROOT / checks[name]).read_text(encoding="utf-8")
+        assert "portable check --machine" in text, name
+        assert "a new user does not get everything" in text and "my-own-hook" in text, name
+    assert "readybin pack" in str(jobs["whole"]["steps"]) and jobs["build"]["needs"] == "whole"
+
+
+def test_an_update_on_windows_ends_the_watchers_before_it_copies_a_file():
+    """The third install of a new computer ended with 5: a watcher still used the Python that was replaced."""
+    setup = (ROOT / "packaging/windows/fieldkit.iss").read_text(encoding="utf-8")
+    before = setup.split("function PrepareToInstall", 1)[1].split("\nend;", 1)[0]
+    assert "'-Rest') = 0" in before and "Nothing was changed" in before
+    assert setup.count('Name: "{app}\\python.old*"') == 2, 'the old Python is taken out later'
+    assert setup.split("[Files]\n", 1)[1].split("Source: ", 2)[1].startswith('"run-setup.ps1"')
+    used = (ROOT / ".github/installers/verify-windows.ps1").read_text(encoding="utf-8")
+    assert "an update ran over an open program" in used and "no watcher ran: this update proves nothing" in used
 
 
 def test_each_installer_check_proves_every_item_of_the_checklist():

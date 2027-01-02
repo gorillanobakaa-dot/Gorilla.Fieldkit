@@ -228,6 +228,36 @@ def install_explorer():
     return "Registered Fieldkit Take Ownership for files, folders and drives."
 
 
+KEYS = [VERB.format(t) for t in ("*", "Directory", "Drive")] + [VERB.format("Drive") + ".RecoverAccess"]
+
+
+def in_explorer():
+    """Is every right-click entry there? (Windows only; elsewhere there is none.)"""
+    if sys.platform != "win32":
+        return False
+    import winreg
+    try:
+        for name in KEYS:
+            winreg.CloseKey(winreg.OpenKey(winreg.HKEY_CURRENT_USER, name + r"\command"))
+    except OSError:
+        return False
+    return True
+
+
+def uninstall_explorer():
+    """Take the right-click entries out again."""
+    import winreg
+    gone = 0
+    for name in KEYS:
+        for key in (name + r"\command", name):
+            try:
+                winreg.DeleteKey(winreg.HKEY_CURRENT_USER, key)
+                gone += 1
+            except FileNotFoundError:
+                pass
+    return "Removed Fieldkit Take Ownership from the right-click menu." if gone else "Nothing to remove."
+
+
 def _install_helper(paths, drives):
     """One UAC prompt (a person is there): write the allow-list, pin its hash, create the elevated task."""
     from . import ownership_helper as helper
@@ -269,6 +299,7 @@ def main(argv=None):
     elev.add_argument("paths", nargs="*")
     elev.add_argument("--drive", action="append", default=[])
     sub.add_parser("install-explorer", help="register the current user's Take Ownership Explorer action")
+    sub.add_parser("uninstall-explorer", help="take the Take Ownership entries out of the right-click menu again")
     args = parser.parse_args(argv)
     click = _click(args)
     before = {k: os.environ.get(k) for k in click}
@@ -296,6 +327,9 @@ def _helper_actions(args):
         digest = helper.write_allow(args.paths, drives=args.drive)
         user = fkproc.run([str(_native()[0] / "whoami.exe")], capture_output=True, text=True, check=True).stdout.strip()
         return helper.create_task(digest, user)
+    if args.action == "uninstall-explorer":
+        print(uninstall_explorer())
+        return 0
     if args.action == "run-queue":
         from . import ownership_helper as helper
         done, refused = helper.drain(take, pinned=args.pin)

@@ -68,19 +68,251 @@ items:
   updated_by: never overwritten
   scope: home
   check: local_example
+# ---------------------------------------------------------------------------------------------------------------------
+# scope: machine = what is set up once for the computer, not in a home folder (`fieldkit portable apply --machine`).
+#   systems   where it exists; on a system that is not named it is neither set up nor missed (the reason stands in why_not)
+#   needs     a question of fieldkit/portable/machine.py: does it belong on THIS computer
+#   turn_on / turn_off  the Fieldkit command that switches it on or off (never the bare words: YAML reads them as true and
+#             false); without `turn_on`, the timer named in `timer` is written
+#   sources   the files that register something with the computer; tests/test_everything_is_listed.py fails when a file
+#             registers something and stands neither here nor in `left_out`
+- id: ready-programs
+  agent: all
+  what: "the ready programs and the tool collections"
+  template: fieldkit/desk/ready_programs.json
+  installed_by: they travel in the release's zip; a copy made with git takes them from the newest release
+  updated_by: the release's zip
+  scope: machine
+  systems: [win32, linux, darwin]
+  needs: ready_made
+  check: programs
+  turn_on: ["-m", "fieldkit.desk.readybin", bring]
+  sources: [fieldkit/desk/readybin.py]
+- id: size-and-trash
+  agent: none
+  what: "Gorilla Size and Gorilla Trash: the two commands, and Empty with Gorilla Trash on the Recycle Bin"
+  template: fieldkit/desk/size_install.py
+  installed_by: fieldkit size integrate
+  updated_by: idempotent
+  scope: machine
+  systems: [win32, linux]
+  why_not: gorilla-size has no build for the Mac
+  needs: size_made
+  check: size_menu
+  turn_on: ["-m", fieldkit, size, integrate, "--skip-preflight"]
+  turn_off: ["-m", fieldkit, size, integrate, "--remove"]
+  sources: [fieldkit/desk/size_install.py]
+- id: recycle-bin-menu
+  agent: none
+  what: "View with Fieldkit on the Recycle Bin"
+  template: fieldkit/desk/recyclebin.py
+  installed_by: fieldkit recyclebin install-explorer
+  updated_by: idempotent
+  scope: machine
+  systems: [win32]
+  why_not: a menu of the Windows file manager
+  check: bin_menu
+  turn_on: ["-m", fieldkit, recyclebin, install-explorer]
+  turn_off: ["-m", fieldkit, recyclebin, uninstall-explorer]
+  sources: [fieldkit/desk/recyclebin.py]
+- id: fix-icons-menu
+  agent: none
+  what: "Fix blurry icons in the right-click menu of the desktop, and a shortcut for it"
+  template: fieldkit/icons/iconkit.py (the fix button)
+  installed_by: fieldkit icons install-fix-button
+  updated_by: idempotent
+  scope: machine
+  systems: [win32]
+  why_not: a fault of the Windows icon cache
+  check: icons_menu
+  turn_on: ["-m", fieldkit, icons, install-fix-button]
+  turn_off: ["-m", fieldkit, icons, uninstall-fix-button]
+  sources: [fieldkit/icons/iconkit.py]
+- id: take-ownership-menu
+  agent: none
+  what: "Take Ownership in the right-click menu of files, folders and drives"
+  template: fieldkit/desk/ownership.py
+  installed_by: fieldkit ownership install-explorer
+  updated_by: idempotent
+  scope: machine
+  systems: [win32]
+  why_not: a menu of the Windows file manager
+  check: ownership_menu
+  turn_on: ["-m", fieldkit, ownership, install-explorer]
+  turn_off: ["-m", fieldkit, ownership, uninstall-explorer]
+  sources: [fieldkit/desk/ownership.py]
+- id: fast-hook
+  agent: claude-code
+  what: "the fast program that answers Claude Code's hooks without starting Python for each call"
+  template: rust/gorilla-hook
+  installed_by: fieldkit hookd ready
+  updated_by: the release's zip; the release proves it against the Python hooks first
+  scope: machine
+  systems: [win32, linux, darwin]
+  needs: claude
+  check: fast_hook
+  turn_on: ["-m", fieldkit, hookd, ready]
+  turn_off: ["-m", fieldkit, hookd, "on"]
+  sources: []
+- id: voice
+  agent: all
+  what: "the calm voice that says when an AI helper is done or needs you"
+  template: fieldkit/voice/hook.yaml (wiring)
+  installed_by: fieldkit voice wire --add
+  updated_by: fieldkit voice wire (every update)
+  scope: machine
+  systems: [win32, linux, darwin]
+  check: voice
+  turn_on: ["-m", fieldkit, voice, wire, "--add"]
+  sources: []
 - id: keeper-timer
   agent: all
-  what: "the 5-minute keeper timer (scheduled task, systemd user timer or launchd agent)"
+  what: "the keeper: every 5 minutes it moves open work on, without a model"
   template: fieldkit/lifecycle/keeper.py (_plan, install)
   installed_by: fieldkit keeper install (also by the first `task start`)
   updated_by: fieldkit keeper install is idempotent; keeper rule installed_sync keeps the code level
   scope: machine
-  check: keeper_timer
+  systems: [win32, linux, darwin]
+  check: timer
+  timer: fieldkit.lifecycle.keeper:JOB
+  turn_on: ["-m", fieldkit, keeper, install]
+  sources: [fieldkit/lifecycle/keeper.py, fieldkit/zero/schedule.py]
 - id: hog-timer
   agent: all
-  what: "the 5-minute hog watch (scheduled task, systemd user timer or launchd agent): finds runaway processes"
+  what: "the resource watch: every 5 minutes it looks for a program that runs away"
   template: fieldkit/hog/install.py (plan, scheduled)
-  installed_by: fieldkit hog install --apply (fieldkit portable apply --machine runs it; found by fk gaps, G11.45)
-  updated_by: idempotent; fieldkit portable apply --machine
+  installed_by: fieldkit hog install --apply
+  updated_by: fieldkit/zero/schedule.py follow_update
   scope: machine
-  check: hog_timer
+  systems: [win32, linux, darwin]
+  check: timer
+  timer: fieldkit.hog.install:JOB
+  turn_on: ["-m", fieldkit, hog, install, "--apply"]
+  sources: [fieldkit/hog/install.py]
+- id: net-timer
+  agent: all
+  what: "the check every 15 minutes that the AI helpers on this computer still hear each other"
+  template: fieldkit/zero/schedule.py (NET)
+  installed_by: fieldkit zero schedule --apply
+  updated_by: fieldkit/zero/schedule.py follow_update
+  scope: machine
+  systems: [win32, linux, darwin]
+  check: timer
+  timer: fieldkit.zero.schedule:NET
+  turn_on: ["-m", fieldkit, zero, schedule, "--apply"]
+  sources: [fieldkit/zero/schedule.py]
+- id: scorecard-timer
+  agent: all
+  what: "the weekly count of how often an AI model got a job right the first time"
+  template: fieldkit/lifecycle/scorecard.py (JOB)
+  installed_by: fieldkit models scorecard --schedule --apply
+  updated_by: fieldkit/zero/schedule.py follow_update
+  scope: machine
+  systems: [win32, linux, darwin]
+  check: timer
+  timer: fieldkit.lifecycle.scorecard:JOB
+  turn_on: ["-m", fieldkit, models, scorecard, "--schedule", "--apply"]
+  sources: [fieldkit/lifecycle/scorecard.py]
+- id: heat-guard
+  agent: all
+  what: "the heat guard: it slows heavy jobs down before the computer gets too hot"
+  template: fieldkit/thermal/keeper.py
+  installed_by: fieldkit thermal ensure --install
+  updated_by: fieldkit/zero/schedule.py follow_update
+  scope: machine
+  systems: [win32, linux]
+  why_not: a Mac cools itself in its firmware, and no heavy jobs run there
+  check: timer
+  timer: fieldkit.thermal.keeper:JOB
+  turn_on: ["-m", fieldkit, thermal, ensure, "--install"]
+  sources: [fieldkit/thermal/keeper.py]
+- id: heat-journal
+  agent: all
+  what: "the temperature journal: a line every 30 seconds, kept 7 days, so a crash has a record"
+  template: fieldkit/thermal/journal.py (JOB)
+  installed_by: fieldkit portable apply --machine
+  updated_by: fieldkit/zero/schedule.py move_timers; the journal ends when its code is old
+  scope: machine
+  systems: [win32]
+  why_not: Gorilla TPFanControl, whose temperatures it keeps, is a Windows program
+  needs: fan_control
+  check: timer
+  timer: fieldkit.thermal.journal:JOB
+  sources: [fieldkit/thermal/journal.py]
+- id: online-watchdog
+  agent: all
+  what: "the online watchdog: it joins the Wi-Fi again when the internet is gone, and says so when it cannot"
+  template: fieldkit/watchdog/install.py
+  installed_by: fieldkit watchdog install --apply
+  updated_by: fieldkit/zero/schedule.py move_timers; the watchdog ends when its code is old
+  scope: machine
+  systems: [win32, linux, darwin]
+  check: watchdog
+  timer: fieldkit.watchdog.install:JOB
+  task: gorilla-watchdog
+  turn_on: ["-m", fieldkit, watchdog, install, "--apply"]
+  turn_off: ["-m", fieldkit, watchdog, uninstall]
+  sources: [fieldkit/watchdog/install.py]
+- id: text-input-guard
+  agent: none
+  what: "the guard against the Windows 11 typing program that sometimes uses a whole processor core"
+  template: toolbox/windows-11-tweaks/modules/10-text-input-guard
+  installed_by: fieldkit win11 run text-input-guard apply
+  updated_by: the release's zip
+  scope: machine
+  systems: [win32]
+  why_not: a fault of Windows 11
+  needs: windows11
+  check: text_input_guard
+  turn_on: ["-m", fieldkit, win11, run, text-input-guard, apply]
+  turn_off: ["-m", fieldkit, win11, run, text-input-guard, undo]
+  sources: []
+- id: folder-windows
+  agent: none
+  what: "folder windows in their own process: when one crashes, the desktop and the taskbar stay"
+  template: fieldkit/win11/explorer-separate
+  installed_by: fieldkit win11 run explorer-separate apply
+  updated_by: idempotent
+  scope: machine
+  systems: [win32]
+  why_not: a setting of the Windows file manager
+  check: own_process
+  turn_on: ["-m", fieldkit, win11, run, explorer-separate, apply]
+  turn_off: ["-m", fieldkit, win11, run, explorer-separate, undo]
+  sources: []
+# What registers something with the computer and is NOT set up for everybody, with the plain reason. `task`: its name in
+# the system's list, so `fieldkit gaps` does not call it a gap. "Nobody thought of it" is no reason.
+# `timer`: the job when it is made with fieldkit/zero/schedule.py. A program that only reads or repairs what OTHER programs
+# registered stands here too, so that the test can tell it from a new one.
+left_out:
+- {source: fieldkit/zero/schedule.py, timer: fieldkit.zero.schedule:WATCH, task: Fieldkit task watch, why: "`fieldkit task start` looks after its jobs by itself; this timer is for a person who wants it as well"}
+- {source: fieldkit/autopilot/goal.py, task: [Fieldkit goal supervisor, fieldkit-goal], why: "works on a goal for days and spends money; a person gives the goal"}
+- {source: fieldkit/buildh/nightpack.py, task: gorilla-night-pack, why: "one night of approved builds; a person starts it and it ends by itself"}
+- {source: fieldkit/buildh/doors.py, why: "a setting for one test of a browser, taken out after the test"}
+- {source: fieldkit/desk/ownership_helper.py, task: FieldkitTakeOwnership, why: "runs with an administrator's rights, so a person asks for it by name"}
+- {source: fieldkit/aiclean/after.py, why: "switches off what AI programs registered; registers nothing of its own"}
+- {source: fieldkit/gaps/system.py, why: "only looks at the menus that are there"}
+- {source: fieldkit/aiclean/mapper.py, why: "reads what a cleaned program left in Windows; registers nothing"}
+- {source: fieldkit/aiclean/remove.py, why: "takes out what a removed program left in Windows; registers nothing"}
+- {source: fieldkit/orchestrate_session.py, why: "one worker of one job, started for that job; it ends with it"}
+- {source: fieldkit/desk/osparity.py, why: "only names the programs of each system for a comparison"}
+- {source: fieldkit/aiclean/cleaner.py, why: "repairs a setting of Windows while it cleans; registers nothing of its own"}
+- {source: fieldkit/leftovers/leftovers.py, why: "switches off dead entries of other programs; registers nothing of its own"}
+- {source: fieldkit/wintweak/engine.py, why: "settings of Windows; a person chooses each one"}
+- {source: kits/profilefix/profilefix.py, why: "repairs a broken Windows account; a person chooses it"}
+- {source: fieldkit/capture/switch.py, timer: fieldkit.capture.switch:CAPTURE_JOB, task: FieldkitCaptureScan, why: "records a lesson while a person teaches one; `fieldkit capture on` starts it and `capture off` ends it"}
+- {source: fieldkit/lifecycle/pool.py, why: "workers that wait for paid jobs; the person who pays starts them"}
+- {source: fieldkit/peers/ear_keep.py, task: fieldkit-ear, why: "listens for notes of a second computer; only after two computers were linked"}
+- {source: fieldkit/peers/link_keepalive.py, task: fieldkit-link, why: "keeps the cable between two computers alive; only after two computers were linked"}
+- {source: fieldkit/peers/link_watchdog.py, why: "the same link, on Linux"}
+- {source: fieldkit/peers/keepalive/link-keepalive-windows.ps1, why: "the same link, on Windows"}
+- {source: fieldkit/mandate/prereqs/telemetry-firewall-task.ps1, task: fieldkit-telemetry-firewall, why: "needs an administrator, and only a computer that builds with Microsoft's compiler has the program it blocks"}
+- {source: fieldkit/kits/hdmi_harness/install.py, why: "for a television as the only screen; asked for by name"}
+- {source: fieldkit/kits/hdmi_harness/win/hotspot.py, why: "the same, for its hotspot"}
+- {source: fieldkit/laptop/alerts.py, why: "a person chooses which warnings to see"}
+- {source: fieldkit/laptop/cpu.py, task: FieldkitCpuGuard, why: "changes how fast the processor runs; a person chooses that"}
+- {source: fieldkit/laptop/sound.py, why: "changes the sound settings; a person chooses that"}
+- {source: fieldkit/method/default_terminal.py, why: "install.ps1 sets it while Windows still decides; a choice the person made is kept"}
+- {source: fieldkit/method/appinstall.py, why: "installs a program a person asked for"}
+- {source: fieldkit/who/license.py, why: "records a license a person accepted"}
+- {source: fieldkit/winkb/fixes.py, why: "repairs of Windows faults; a person chooses one"}

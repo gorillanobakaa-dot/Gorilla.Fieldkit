@@ -115,6 +115,7 @@ SCRIPT_ASKS = re.compile(r"Read-Host|(?<![\w-])read(?![\w-])(?: -\w+)*(?: [A-Za-
 #: shell scripts that wait for a person, each with what it asks
 SCRIPTS = {
     "install.ps1": "Read-Typed: flushed, Enter asks again", "install.sh": "Enter asks again at a keyboard",
+    "packaging/fk-launch.sh": "Everything? [Y/n]: the first line of the first start, at a keyboard only; Enter is yes",
     "launchers/github-setup.sh": "press Enter to close: no question", "launchers/review.sh": "press Enter to close: no question",
     "launchers/github-setup.command": "press Enter to close: no question",
     "launchers/review.command": "press Enter to close: no question",

@@ -30,7 +30,7 @@ Take GitHub's zip of this branch instead of the newest published version (no rea
 Answer yes to every question (only for a run you have already read through).
 .PARAMETER Setup
 For the double-click installer (packaging/windows): yes to every step inside the folder, no to everything outside it.
--Setup -Rules also adds the rules for AI coding agents: the one thing the installer asks about.
+-Setup -Rules also sets up everything else: the rules and hooks for AI coding agents, the watchers and the menus.
 .PARAMETER Rules
 The AI agent rules are required: a no at step 5b is then exit 3. Without it a no just leaves them out.
 .PARAMETER NoRules
@@ -245,7 +245,7 @@ function Add-Detail([string]$Line) { $script:Record.Add($Line) }
 function Save-Record([string]$Outcome) {
     if (-not $script:RecordReady) { return }
     $removeLine = if ($script:RulesWritten) {
-        "To remove: first run $Target\.venv\Scripts\python.exe -m fieldkit rules uninstall (from $Target; it takes the rules out of the agents' files), then delete the folder $Target"
+        "To remove: first run $Target\.venv\Scripts\python.exe -m fieldkit portable remove, then $Target\.venv\Scripts\python.exe -m fieldkit rules uninstall (from $Target; they take the watchers, menus, hooks and rules out), then delete the folder $Target"
     } else {
         "To remove: delete the folder $Target (nothing outside it was changed; Python itself was already here)"
     }
@@ -484,9 +484,10 @@ for name in sys.argv[1:]:
     if (-not $NoRules -and (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\rules.py'))) {
         $rulesHome = if ($env:FIELDKIT_RULES_HOME) { $env:FIELDKIT_RULES_HOME } else { $HOME }
         Write-Host ''
-        Write-Host "5b. Add the Fieldkit rules to the AI coding agents found under $rulesHome (Claude Code, Codex, Gemini, Kiro, Gorilla OpenCode)"
-        Write-Host '    One short block of text in each agent''s own rules file, the guard hooks, the skills and the subagent settings. Your text and settings there stay, with a backup first. Nothing is downloaded.'
-        $addRules = ($Setup -and $Rules) -or (Read-Answer '    Add them?')
+        Write-Host "5b. Set up everything: this is one question for all of it."
+        Write-Host "    For the AI coding agents found under $rulesHome (Claude Code, Codex, Gemini, Kiro, Gorilla OpenCode): a short block of text in each agent's own rules file, the guard hooks, the skills and the subagent settings. Your text and settings there stay, with a backup first."
+        Write-Host '    For this computer: small watchers that keep work going, the heat down and the Wi-Fi up, and helpers in the right-click menu. Nothing is downloaded. Take it all out again: fieldkit portable remove'
+        $addRules = ($Setup -and $Rules) -or (Read-Answer '    Set it up?')
         if (-not $addRules -and $Rules) { Stop-Install 'at step 5b (your no): agent rules were not installed' }
     } else { $addRules = $false }
     if ($addRules) {
@@ -503,14 +504,14 @@ for name in sys.argv[1:]:
         } finally { Pop-Location }
         Add-Record "Agent rules, guard hooks, skills and subagent settings installed and checked under: $rulesHome (backups in state\rules-backup; fk portable checks them again)"
     }
-    # G11.32: the keeper timer (moves open work on every 5 minutes, no model); asked, never started without a yes
-    if ($addRules -and (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\lifecycle\keeper.py'))) {
-        Write-Host ''
-        Write-Host '5c. Start the Fieldkit keeper: a timer that wakes every 5 minutes, moves open work on and uses no model. Remove: fieldkit keeper remove'
-        if (Read-Answer '    Start it?') {
-            Push-Location -LiteralPath $Target
-            try { & $vpy -m fieldkit keeper install; Add-Record 'Keeper timer: Task Scheduler task "Fieldkit keeper" (remove: fieldkit keeper remove)' } finally { Pop-Location }
-        }
+    # The watchers, timers, menus and ready programs of fieldkit\portable\manifest.yaml: the yes of 5b was for them too.
+    # Not in a test (no packages) and not when the rules went to another home folder: these belong to this computer.
+    $wholeSet = $addRules -and $env:FIELDKIT_SKIP_PIP -ne '1' -and -not $env:FIELDKIT_RULES_HOME
+    if ($wholeSet) {
+        Push-Location -LiteralPath $Target
+        try { & $vpy -m fieldkit portable apply --machine; $set = $LASTEXITCODE } finally { Pop-Location }
+        Add-Record 'The watchers, timers, right-click entries and ready programs of this computer (see them: fieldkit portable check --machine; take them out: fieldkit portable remove)'
+        if ($set -ne 0) { Write-Host '   One of them is not in place yet (the line with NO above). Fieldkit works without it. Later: fieldkit portable apply --machine' }
     }
     Save-Record 'ready; doctor --lean passed'
     Write-Host ''
@@ -525,7 +526,7 @@ for name in sys.argv[1:]:
             Add-Content -LiteralPath (Join-Path $Target 'INSTALLED.txt') -Encoding UTF8 -Value "Added: the shortcut Find with Fieldkit (desktop, Start menu). Remove: $vpy -m fieldkit find --shortcut --remove (from $Target)"
         }
     }
-    if ((Test-Path -LiteralPath (Join-Path $Target 'fieldkit\desk\recyclebin.py')) -and $env:FIELDKIT_SKIP_PIP -ne '1' -and
+    if ((Test-Path -LiteralPath (Join-Path $Target 'fieldkit\desk\recyclebin.py')) -and $env:FIELDKIT_SKIP_PIP -ne '1' -and -not $wholeSet -and
         (Read-Answer 'Add "View with Fieldkit" to the Recycle Bin right-click menu (see, preview, copy out or restore chosen items)?')) {
         Push-Location -LiteralPath $Target
         try { & $vpy -m fieldkit recyclebin install-explorer | Out-Null; $menu = $LASTEXITCODE -eq 0 } finally { Pop-Location }
@@ -533,7 +534,7 @@ for name in sys.argv[1:]:
             Add-Content -LiteralPath (Join-Path $Target 'INSTALLED.txt') -Encoding UTF8 -Value "Added: View with Fieldkit on the Recycle Bin right-click menu (this user only). Remove: $vpy -m fieldkit recyclebin uninstall-explorer (from $Target)"
         }
     }
-    if ((Test-Path -LiteralPath (Join-Path $Target 'fieldkit\win11\explorer-separate\Set-ExplorerSeparate.ps1')) -and $env:FIELDKIT_SKIP_PIP -ne '1' -and
+    if ((Test-Path -LiteralPath (Join-Path $Target 'fieldkit\win11\explorer-separate\Set-ExplorerSeparate.ps1')) -and $env:FIELDKIT_SKIP_PIP -ne '1' -and -not $wholeSet -and
         (Read-Answer 'Open folder windows in their own process? If one folder window crashes, your desktop and taskbar then stay. One setting for you only, can be undone, starts at your next sign-in.')) {
         Push-Location -LiteralPath $Target
         try { & $vpy -m fieldkit win11 run explorer-separate apply; $sep = $LASTEXITCODE -eq 0 } finally { Pop-Location }
@@ -543,7 +544,7 @@ for name in sys.argv[1:]:
     }
     # Console windows open in Windows Terminal (tabs, Ctrl+click links, readable text). Only while Windows still
     # decides: a choice the user made is kept. Undo: fieldkit default-terminal undo
-    if (-not $Setup -and (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\method\default_terminal.py')) -and $env:FIELDKIT_SKIP_PIP -ne '1') {
+    if ((-not $Setup -or $Rules) -and (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\method\default_terminal.py')) -and $env:FIELDKIT_SKIP_PIP -ne '1') {
         Push-Location -LiteralPath $Target
         try { $said = & $vpy -m fieldkit.method.default_terminal set wt --if-unset; $wt = $LASTEXITCODE -eq 0 } finally { Pop-Location }
         if ($wt -and "$said" -like 'set to wt*') {

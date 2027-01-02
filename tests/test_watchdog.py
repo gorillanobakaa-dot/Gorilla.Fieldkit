@@ -59,11 +59,41 @@ def test_the_radio_check_runs_on_the_first_try_of_a_drop_not_on_each_retry(monke
     assert radios[0] is True and set(radios[1:]) == {False} and len(radios) >= 3
 
 
-def test_windows_autostart_is_not_touched():
-    out = wdinstall.plan(platform="win32")
-    assert out["status"] == "not-this-platform"
-    assert out["steps"] == []
-    assert "scheduled task" in out["why"]
+def test_windows_is_started_by_one_timer_of_ours_and_the_timer_goes_again(monkeypatch):
+    """Until 2 January 2027 it started only on the computer where the owner had set it up by hand."""
+    from fieldkit.zero import schedule
+    made = []
+    monkeypatch.setattr(schedule, "apply", lambda steps, **k: made.append(str(steps)) or 0)
+    monkeypatch.setattr(wdinstall.fkproc, "run", lambda *a, **k: None)
+    assert wdinstall.apply(platform="win32")["status"] == "running"
+    assert wdinstall.uninstall(platform="win32")["status"] == "removed"
+    assert all(wdinstall.JOB["task"] in m for m in made) and len(made) == 2
+
+
+def test_the_alarm_is_spoken_six_times_with_longer_gaps_and_then_rests():
+    now, last, said = 0.0, float("-inf"), []
+    for _ in range(12 * 60 * 8):                       # a laptop left offline for 8 hours, looked at every 5 s
+        if watchdog.alarm_due(now, last, len(said), 60):
+            said.append(now)
+            last = now
+        now += 5
+    assert [b - a for a, b in zip(said, said[1:])] == [60, 120, 240, 480, 960]
+
+
+def test_the_watchdog_ends_when_an_update_replaced_its_code(monkeypatch):
+    class Old:
+        def __init__(self, every):
+            pass
+
+        def goes_on(self, n):
+            return n < 2
+    for name in ("log", "speak"):
+        monkeypatch.setattr(watchdog, name, lambda *a, **k: None)
+    looks = []
+    monkeypatch.setattr(watchdog, "online", lambda *a, **k: looks.append(1) or True)
+    monkeypatch.setattr(watchdog, "current_ssid", lambda *a, **k: "Home")
+    monkeypatch.setattr(watchdog, "write_remembered_ssid", lambda *a, **k: None)
+    assert watchdog.loop(ssid="Home", _sleep=lambda s: None, _code=Old) is None and len(looks) == 2
 
 
 # ---------------------------------------------------------------------------

@@ -321,6 +321,9 @@ ownership install-helper-elevated:
 ownership run-queue:
   draft: true
   title: helper side - run the queued, allow-listed Take Ownership requests
+ownership uninstall-explorer:
+  draft: true
+  title: take the Take Ownership entries out of the right-click menu again
 peers:
   draft: true
   title: 'messages between AI sessions on this computer, in Gorilla OpenCode''s protocol: list, send, wait (fieldkit peers --help)'

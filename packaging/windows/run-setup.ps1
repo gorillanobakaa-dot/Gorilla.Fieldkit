@@ -1,9 +1,10 @@
 # What setup.exe runs after it copied its files: install.ps1 -Setup with the Python and the packages it brought.
 #   run-setup.ps1 -App DIR -Version V [-Rules]     make Fieldkit ready in DIR\Fieldkit; DIR\bin gets the word fk
+#   run-setup.ps1 -App DIR -Rest                   before setup.exe copies a file: our programs end, Python is free
 #   run-setup.ps1 -App DIR -Remove                 take it away; the person's own folders (state, local) stay
 # An update moves the old copy aside, makes the new one and moves the person's folders into it. When the new one cannot
 # be made, the old one goes back. Exit 0 ready, 1 not (DIR\setup.log says why).
-param([Parameter(Mandatory)][string]$App, [string]$Version = '', [switch]$Rules, [switch]$Remove)
+param([Parameter(Mandatory)][string]$App, [string]$Version = '', [switch]$Rules, [switch]$Rest, [switch]$Remove)
 $ErrorActionPreference = 'Stop'
 $folder = Join-Path $App 'Fieldkit'
 $before = Join-Path $App 'Fieldkit.before'
@@ -13,10 +14,36 @@ $own = @('state', 'local')
 
 function Write-Log([string]$Line) { Add-Content -LiteralPath (Join-Path $App 'setup.log') -Encoding UTF8 -Value $Line }
 function Remove-Folder([string]$Path) { if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Recurse -Force } }
+function Restore-Own([string]$Mine, [string]$Place) {
+    # The person's folder goes back. What this setup wrote there and the person has not goes with it: the program behind
+    # the "Fix blurry icons" entry was lost at the first update of a new computer (2 January 2027).
+    $made = "$Place.made"
+    if (Test-Path -LiteralPath $Place) { Move-Item -LiteralPath $Place -Destination $made }
+    Move-Item -LiteralPath $Mine -Destination $Place
+    if (-not (Test-Path -LiteralPath $made)) { return }
+    $root = (Get-Item -LiteralPath $made -Force).FullName
+    foreach ($file in @(Get-ChildItem -LiteralPath $root -Recurse -Force -File)) {
+        $to = Join-Path $Place $file.FullName.Substring($root.Length + 1)
+        if (Test-Path -LiteralPath $to) { continue }
+        New-Item -ItemType Directory -Force -Path (Split-Path $to) | Out-Null
+        Move-Item -LiteralPath $file.FullName -Destination $to
+    }
+    Remove-Folder $made
+}
 function Invoke-Fieldkit([string[]]$Words) {
     $ErrorActionPreference = 'Continue'      # in 5.1 a line on the error stream would stop the script
     Push-Location -LiteralPath $folder
     try { & $python -m fieldkit @Words 2>&1 | ForEach-Object { Write-Log "$_" } } finally { Pop-Location }
+}
+function Move-Free([string]$From, [string]$To) {
+    # Windows does not move a folder while a program works in it (one that only was started from it may go on), and a timer can start ours again at any moment. So: end
+    # them, move, and again when one came in between. Five times: a round of ours starts at most every 5 minutes.
+    for ($try = 1; ; $try++) {
+        if (Test-Path -LiteralPath $python) { Invoke-Fieldkit @('portable', 'rest') }
+        try { Move-Item -LiteralPath $From -Destination $To; return }
+        catch { Write-Log "try ${try}: $From is in use ($_)"; if ($try -ge 5) { throw } }
+        Start-Sleep -Seconds 1
+    }
 }
 function Set-UserPath([scriptblock]$Change) {
     # The text is read and written unexpanded, so another program's %NAME% in it stays as it is.
@@ -41,9 +68,21 @@ function Move-OlderAside {
     }
 }
 
+if ($Rest) {
+    # An update failed on a new computer because the watchers held the Python it replaces (2 January 2027).
+    $theirs = Join-Path $App 'python'
+    if (-not (Test-Path -LiteralPath $theirs)) { exit 0 }
+    # A window left open goes on with the old Python, beside the new one. The next setup or the uninstall takes it out.
+    try {
+        Get-ChildItem -LiteralPath $App -Directory -Filter 'python.old*' | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+        if (Test-Path -LiteralPath "$theirs.old") { Move-Item -LiteralPath "$theirs.old" -Destination "$theirs.old-$(Get-Date -Format yyyyMMddHHmmss)" }
+        Move-Free $theirs "$theirs.old"
+        exit 0
+    } catch { Write-Log "STOPPED: $_"; exit 1 }
+}
 if ($Remove) {
     if (Test-Path -LiteralPath $python) {
-        foreach ($undo in @(@('keeper', 'remove'), @('find', '--shortcut', '--remove'), @('rules', 'uninstall'))) { Invoke-Fieldkit $undo }
+        foreach ($undo in @(@('portable', 'remove'), @('find', '--shortcut', '--remove'), @('rules', 'uninstall'))) { Invoke-Fieldkit $undo }
     }
     Set-UserPath { param($dirs) $dirs | Where-Object { $_.TrimEnd('\') -ine $bin } }
     if (Test-Path -LiteralPath (Join-Path $folder 'fieldkit\core\doctor.py')) {
@@ -58,7 +97,9 @@ if ($Remove) {
 Set-Content -LiteralPath (Join-Path $App 'setup.log') -Encoding UTF8 -Value "Fieldkit $Version, $(Get-Date -Format s)"
 try {
     if (Test-Path -LiteralPath $before) { throw "$before is left from a setup that broke off. Your files are in it; move it away and start again" }
-    if (Test-Path -LiteralPath $folder) { Move-Item -LiteralPath $folder -Destination $before }
+    if (Test-Path -LiteralPath $folder) {
+        Move-Free $folder $before
+    }
     $env:FIELDKIT_PYTHON = Join-Path $App 'python\python.exe'
     $env:FIELDKIT_ZIP_URL = ([uri](Join-Path $App 'kit\fieldkit.zip')).AbsoluteUri
     $env:PIP_NO_INDEX = '1'
@@ -71,11 +112,18 @@ try {
     Remove-Item -LiteralPath $out, "$out.err" -ErrorAction SilentlyContinue
     if (-not (Test-Path -LiteralPath (Join-Path $folder '.venv\Scripts\fk.exe'))) { throw "install.ps1 ended with $($run.ExitCode)" }
     if ($run.ExitCode -ne 0 -and -not $Rules) { throw "install.ps1 ended with $($run.ExitCode)" }
-    if ($run.ExitCode -ne 0) { Write-Log 'Fieldkit is ready, but the safety rules are not in place yet. Later: fk rules install' }
+    if ($run.ExitCode -ne 0) { Write-Log 'Fieldkit is ready, but one part is not in place yet. Later: fk portable apply --machine' }
     if (Test-Path -LiteralPath $before) {
         foreach ($name in $own) {
             $mine = Join-Path $before $name
-            if (Test-Path -LiteralPath $mine) { Remove-Folder (Join-Path $folder $name); Move-Item -LiteralPath $mine -Destination (Join-Path $folder $name) }
+            if (Test-Path -LiteralPath $mine) { Restore-Own $mine (Join-Path $folder $name) }
+        }
+        # the way back of each tool that changed this computer stays with the person too
+        $old = (Get-Item -LiteralPath $before -Force).FullName
+        foreach ($undo in @(Get-ChildItem -LiteralPath (Join-Path $old 'toolbox') -Recurse -Force -Directory -Filter 'backups' -ErrorAction SilentlyContinue)) {
+            $to = Join-Path $folder $undo.FullName.Substring($old.Length + 1)
+            New-Item -ItemType Directory -Force -Path (Split-Path $to) | Out-Null
+            Restore-Own $undo.FullName $to
         }
         Remove-Folder $before
     }

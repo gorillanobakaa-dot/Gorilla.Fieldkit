@@ -205,6 +205,12 @@ items:
     reason: the fix recipes change Windows registry values and Windows service start types, which Linux does not have; search, get, fix list and fix preview run on
       both, apply, undo and verify say not-this-platform
     status: NATIVE-ONLY
+  module:fieldkit/desk/ownership.py:
+    reason: the Take Ownership entry of Explorer and the Windows security descriptors it changes exist only on Windows
+    status: NATIVE-ONLY
+  module:fieldkit/gaps/system.py:
+    reason: its look at the right-click menu reads the Windows registry, where Fieldkit has entries; timers, starters and programs are looked at on every system
+    status: NATIVE-ONLY
   module:fieldkit/desk/recyclebin.py:
     reason: the Windows Recycle Bin ($Recycle.Bin pairs, Shell undelete) exists only on Windows; Linux trash is a plain folder any file manager browses
     status: NATIVE-ONLY

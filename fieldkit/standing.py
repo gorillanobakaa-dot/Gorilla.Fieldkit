@@ -15,6 +15,8 @@ DOORS = {
     ("thermal", "journal"): ("thermal.journal", lambda m, rest: 0 if m.run() else 1),
     ("peers", "link", "serve"): ("peers.link", lambda m, rest: m.main(["serve", *rest])),
     ("peers", "link", "relay", "listen"): ("peers.link", lambda m, rest: m.main(["relay", "listen", *rest])),
+    # None = with options it goes the normal way (run() below hands that on)
+    ("watchdog", "run"): ("watchdog", lambda m, rest: None if rest else int(bool(m.loop()))),
     ("zero", "listen"): ("zero.listen", lambda m, rest: m.main(rest)),
     ("ship", "ci-wait"): ("method.train", lambda m, rest: m.main(["ci-wait", *rest], "fieldkit ship")),
 }

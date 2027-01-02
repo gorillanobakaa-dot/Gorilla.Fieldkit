@@ -315,7 +315,7 @@ def main(argv, prog="fieldkit size"):
         from .size_screen import main as screen
         return screen(argv[1:])
     if argv[:1] == ["integrate"]:
-        from .size_install import main as integrate
+        from .size_install import command as integrate
         return integrate(argv[1:], programs_dir())
     if argv[:1] == ["doctor"]:
         return doctor(install=_still_to_build("--install" in argv[1:]))

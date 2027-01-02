@@ -62,7 +62,7 @@ def main_checkout():
 def known_modules():
     """Command words of every hook a fresh install writes (from the installer's own constants)."""
     from ..autopilot import room
-    words = {"fieldkit.autopilot.toolrouter", "fieldkit.autopilot.room", "fieldkit.tokens.rotate", "fieldkit.zero.anchor"}
+    words = {"gorilla-hook", "fieldkit.autopilot.toolrouter", "fieldkit.autopilot.room", "fieldkit.tokens.rotate", "fieldkit.zero.anchor"}
     words |= {v[1] for v in room.EXTRA_HOOKS.values()}
     if _installers_wire_voice():
         words.add("voice hook --event")
@@ -203,22 +203,20 @@ def _tasks():
     if sys.platform == "darwin":
         d = Path.home() / "Library" / "LaunchAgents"
         return [p.name for p in d.glob("*.plist")] if d.is_dir() else []
-    r = fkproc.run(["systemctl", "--user", "list-unit-files", "--no-legend", "--type=timer"], capture_output=True, text=True, errors="replace") \
+    r = fkproc.run(["systemctl", "--user", "list-unit-files", "--no-legend", "--type=timer,service"], capture_output=True, text=True, errors="replace") \
         if shutil.which("systemctl") else None
     return [ln.split()[0] for ln in r.stdout.splitlines() if ln.split()] if r is not None and r.returncode == 0 else []
 
 
 def scan_tasks(bd):
-    from ..hog import install as hog
-    from ..lifecycle.keeper import JOB as keeper
-    fresh = (hog.TASK.lower(), hog.UNIT, hog.LABEL,          # what `fieldkit portable apply --machine` puts in
-             keeper["task"].lower(), keeper["unit"], keeper["label"])
+    from . import system
+    fresh = system.task_names()                              # what `fieldkit portable apply --machine` puts in
     out = []
     for t in sorted(set(_tasks())):
         if re.search(r"fieldkit|gorilla", t, re.I) \
-                and not any(f in t.lower() for f in fresh) and not _ok("task", t, bd):
-            out.append(_gap("task", t, f"scheduled task `{t}` exists here; a fresh install only gets the keeper timer",
-                            "make `fieldkit keeper` start what it does (a rule), or name it in gaps.yaml by_design"))
+                and not system.delivered_task(t, fresh) and not _ok("task", t, bd):
+            out.append(_gap("task", t, f"scheduled task `{t}` exists here; no new computer gets it",
+                            "set it up through an item of fieldkit/portable/manifest.yaml, or name it under its `left_out` with the reason"))
     return out
 
 
@@ -266,10 +264,15 @@ def _left_gaps(found, bd):
             for name, why in found if not _ok("left_hold", name, bd)]
 
 
+def _registered(bd):
+    from . import system
+    return system.scan_startup(bd) + system.scan_menus(bd) + system.scan_programs(bd)
+
+
 def scan(home=None, bd=None, home_only=False):
     home, bd = Path(home or Path.home()), bd if bd is not None else by_design()
     seen, out = set(), []
-    machine = [] if home_only else scan_local(bd) + scan_tasks(bd) + scan_git_hooks(bd) + scan_left(bd)
+    machine = [] if home_only else scan_local(bd) + scan_tasks(bd) + scan_git_hooks(bd) + scan_left(bd) + _registered(bd)
     for g in (scan_voice(home) + scan_hooks(home, bd) + scan_skills(home, bd) + scan_rules(home, bd) + scan_opencode(home, bd)
               + scan_memory(home, bd) + machine):
         if g["id"] not in seen:                       # the same fault twice is one row
@@ -338,7 +341,8 @@ LOOKS = {"voice": [lambda home, bd: scan_voice(home)], "hook": [scan_hooks, scan
          "skill": [scan_skills], "rules": [scan_rules], "memory": [scan_memory],
          "local-dir": [lambda home, bd: scan_local(bd)], "local-key": [lambda home, bd: scan_local(bd)],
          "task": [lambda home, bd: scan_tasks(bd)], "repo-hook": [lambda home, bd: scan_git_hooks(bd)],
-         "left-hold": [lambda home, bd: scan_left(bd)]}
+         "left-hold": [lambda home, bd: scan_left(bd)],
+         **dict.fromkeys(("startup", "menu", "program"), [lambda home, bd: _registered(bd)])}
 
 
 def close_repaired(state_dir, ids, home=None, looks=None):

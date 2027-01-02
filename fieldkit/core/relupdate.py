@@ -184,8 +184,13 @@ def _sha(b):
     return hashlib.sha256(b).hexdigest()
 
 
+#: what a tool collection wrote down to undo a change of this computer: the person's, not the package's (an update that
+#: took it left the Windows 11 typing guard without a way back: new-user test, 2 January 2027)
+UNDO_OF_A_TOOL = re.compile(r"toolbox/.+/backups(/|$)")
+
+
 def _kept(rel, keep):
-    return rel.split("/")[0] in keep
+    return rel.split("/")[0] in keep or bool(UNDO_OF_A_TOOL.match(rel))
 
 
 def _old_files(root, keep):

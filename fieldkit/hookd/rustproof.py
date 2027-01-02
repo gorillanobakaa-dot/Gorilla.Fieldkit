@@ -39,7 +39,10 @@ ISOLATED = ("FIELDKIT_COORDINATION_DIR", "FIELDKIT_LINK_HOME", "FIELDKIT_ROOM_DI
 
 
 def binary_path(root=ROOT):
-    return Path(root) / "rust" / "gorilla-hook" / "target" / "release" / ("gorilla-hook.exe" if os.name == "nt" else "gorilla-hook")
+    """The one built here, else the ready one that came with Fieldkit."""
+    from ..desk import readybin
+    built = Path(root) / "rust" / "gorilla-hook" / "target" / "release" / ("gorilla-hook.exe" if os.name == "nt" else "gorilla-hook")
+    return built if built.is_file() else readybin.program("gorilla-hook") or built
 
 
 def isolated_env(base, name, port=None):

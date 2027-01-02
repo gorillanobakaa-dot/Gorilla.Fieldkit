@@ -277,8 +277,10 @@ def test_macos_current_ssid_reads_ipconfig_summary():
     assert wdnet.tools_present(platform="darwin", which=lambda t: None) == ["networksetup"]
 
 
-def test_windows_install_plan_is_still_hands_off():
-    assert wdinstall.plan(platform="win32")["status"] == "not-this-platform"
+def test_windows_install_plan_is_one_timer(monkeypatch):
+    monkeypatch.setattr(wdinstall, "installed", lambda platform=None: False)
+    p = wdinstall.plan(platform="win32")
+    assert p["status"] == "plan" and [s["step"] for s in p["steps"]] == ["timer"]
 
 
 def test_macos_install_plan_is_a_launch_agent():

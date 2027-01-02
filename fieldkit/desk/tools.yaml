@@ -1086,7 +1086,7 @@ tools:
   safety: reversible
   output: own
   exits: {0: "clean", 3: "findings (duplicate, conflict, over budget, files differ, hook over its cap)"}
-  platforms: [windows, linux]
+  platforms: [windows, linux, darwin]
   e2e: {linux: e2e-rules-song-linux, windows: e2e-rules-song-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_rules_song.py"]
 
@@ -4944,7 +4944,8 @@ tools:
   safety: reversible
   output: own
   exits: {0: "every rules file passes (check) or the block is in (install)", 3: "a rules file fails the check", 2: "bad arguments"}
-  platforms: [windows, linux]
+  platforms: [windows, linux, darwin]
+  e2e: {linux: e2e-portable-linux, windows: e2e-portable-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_rules.py", "${FIELDKIT}/tests/test_rules_principles.py"]
 
 - id: plan
@@ -7643,7 +7644,7 @@ tools:
   safety: safe
   output: own
   exits: {0: "everything present and proven", 1: "it failed", 2: "bad usage", 3: "an item is missing or a guard is silent"}
-  platforms: [windows, linux]
+  platforms: [windows, linux, darwin]
   e2e: {linux: e2e-portable-linux, windows: e2e-portable-windows}
   skill: skills/fieldkit-tools/SKILL.md
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_portable.py"]

@@ -21,6 +21,75 @@ def path_has(directory, value):
                for entry in value.split(os.pathsep) if entry)
 
 
+def places():
+    """-> (the folder on the PATH, the folder that holds the two programs, their ending) for this person."""
+    if sys.platform == "win32":
+        bindir = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "Fieldkit" / "bin"
+        return bindir, bindir, ".exe"
+    return Path.home() / ".local" / "bin", Path.home() / ".local" / "share" / "fieldkit" / "gorilla-size", ""
+
+
+NAMES = ("gorilla-size", "gorilla-trash")
+
+
+def integrated():
+    """Both programs are in their place and, on Windows, the Recycle Bin has its entry."""
+    bindir, _payload, suffix = places()
+    if not all((bindir / f"{n}{suffix}").is_file() for n in NAMES):
+        return False
+    if sys.platform != "win32":
+        return True
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RECYCLE_BIN_VERB + r"\command") as key:
+            return bool(winreg.QueryValueEx(key, "")[0])
+    except OSError:
+        return False
+
+
+def _forget_windows(bindir):
+    """The Recycle Bin entry goes, and our folder leaves the person's PATH; every other entry of it stays as written."""
+    import winreg
+    for name in (RECYCLE_BIN_VERB + r"\command", RECYCLE_BIN_VERB):
+        try:
+            winreg.DeleteKey(winreg.HKEY_CURRENT_USER, name)
+        except FileNotFoundError:
+            pass
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, "Environment") as key:
+        try:
+            current, kind = winreg.QueryValueEx(key, "Path")
+        except FileNotFoundError:
+            return
+        kept = os.pathsep.join(e for e in current.split(os.pathsep) if not path_has(bindir, e))
+        if kept != current:
+            winreg.SetValueEx(key, "Path", 0, kind, kept)
+
+
+def remove():
+    """Take the two programs, their PATH entry and the Recycle Bin entry out again. -> the files removed"""
+    bindir, payload, suffix = places()
+    gone = []
+    for name in NAMES:
+        for path in dict.fromkeys((bindir / f"{name}{suffix}", payload / f"{name}{suffix}")):
+            ours = path.parent == payload or (path.is_symlink() and path.readlink() == payload / path.name)
+            if ours and os.path.lexists(path):
+                path.unlink()
+                gone.append(str(path))
+    if sys.platform == "win32":
+        _forget_windows(bindir)
+    elif payload != bindir:
+        _drop_empty(payload, payload.parent)
+    return gone
+
+
+def _drop_empty(*folders):
+    for folder in folders:
+        try:
+            folder.rmdir()                              # only an empty folder goes
+        except OSError:
+            return
+
+
 def install_windows(bindir, trash):
     import ctypes
     from ctypes import wintypes
@@ -54,6 +123,14 @@ def install_windows(bindir, trash):
                        wintypes.UINT, wintypes.UINT, ctypes.POINTER(ctypes.c_size_t)]
     notify.restype = wintypes.LPARAM
     notify(0xFFFF, 0x001A, 0, "Environment", 0x0002, 1000, ctypes.byref(ctypes.c_size_t()))
+
+
+def command(argv, default_source):
+    """`fieldkit size integrate`: with --remove both programs and the Recycle Bin entry go again, else they are installed."""
+    if "--remove" in argv and sys.platform in ("win32", "linux"):
+        print("removed: " + (", ".join(remove()) or "nothing was there"))
+        return 0
+    return main(argv, default_source)
 
 
 def main(argv, default_source):

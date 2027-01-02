@@ -338,6 +338,19 @@ def install_explorer() -> str:
     return "Registered View with Fieldkit on the Recycle Bin and its items."
 
 
+def in_explorer() -> bool:
+    """Is the right-click entry there? (Windows only.)"""
+    if sys.platform != "win32":
+        return False
+    import winreg
+    try:
+        for name in KEYS:
+            winreg.CloseKey(winreg.OpenKey(winreg.HKEY_CURRENT_USER, name + r"\command"))
+    except OSError:
+        return False
+    return True
+
+
 def uninstall_explorer() -> str:
     import winreg
 

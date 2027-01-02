@@ -15,7 +15,8 @@ mkdir -p "$bin"; printf '#!/bin/sh\necho old\n' > "$bin/fk"; chmod 755 "$bin/fk"
 installer -pkg "$installer" -target CurrentUserHomeDirectory -verbose || { tail -30 /var/log/install.log; stop "the install failed"; }
 
 # The computer this is for has no Python and no network.
-clean() { env -i HOME="$HOME" USER="$USER" HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 PATH="$bin:/usr/bin:/bin:/usr/sbin:/sbin" "$@"; }
+# outside this checkout: `fk` takes the code of the folder it stands in
+clean() { (cd / && env -i HOME="$HOME" USER="$USER" HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 PATH="$bin:/usr/bin:/bin:/usr/sbin:/sbin" "$@"); }
 start=$SECONDS
 said="$(clean fk --version)" || { cat "$own-setup.log"; stop "the first start failed"; }
 echo "first start: $((SECONDS - start)) s; package $(($(stat -f %z "$installer") / 1048576)) MB; on the disk $(du -sm "$own" "$APP" | awk '{n += $1} END {print n}') MB"
@@ -43,11 +44,29 @@ sed -i '' 's/^__version__.*/__version__ = "0.0.1"/' "$own/fieldkit/__init__.py"
 case "$(clean fk --version)" in *"$version"*) ;; *) stop "a newer package did not move the copy forward" ;; esac
 [ "$(cat "$own/local/mine.txt")" = mine ] || stop "an update lost the file of the person"
 
+# A new user who says yes gets everything (owner, 2 January 2027): every program, watcher, timer and hook that
+# fieldkit/portable/manifest.yaml promises a Mac. Here the person starts from nothing.
 "$bin/fk-uninstall"
+[ -f "$own/local/mine.txt" ] || stop "the removal deleted the file of the person"
+rm -r "$own"
+installer -pkg "$installer" -target CurrentUserHomeDirectory || stop "the second install failed"
+mkdir -p "$HOME/.claude"
+echo '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo my-own-hook"}]}]}}' > "$HOME/.claude/settings.json"
+clean FIELDKIT_EVERYTHING=1 fk --version || { cat "$own-setup.log"; stop "the start with everything failed"; }
+# its exit code says it: a long answer is shown in pages, and the last line is on the second one
+clean fk portable check --machine || { cat "$own-setup.log"; stop "a new user does not get everything: the lines with NO"; }
+clean fk portable prove || stop "a guard of a new user stays silent"
+echo "PASS everything a new user is promised is set up"
+
+mkdir -p "$own/local"; echo mine > "$own/local/mine.txt"
+"$bin/fk-uninstall"
+grep -q my-own-hook "$HOME/.claude/settings.json" || stop "the removal took out a hook of the person"
 [ -f "$own/local/mine.txt" ] || stop "the removal deleted the file of the person"
 removed() {
   local left
-  left="$(ls -d "$APP" "$bin/fk" "$bin/fieldkit" "$bin/fk-uninstall" "$HOME/Desktop/Fieldkit" 2>/dev/null; find "$own" -type f ! -path "$own/local/*" ! -path "$own/state/*"; grep -l 'added by Fieldkit' "$HOME/.zprofile" "$HOME/.bash_profile" 2>/dev/null)"
+  left="$(ls -d "$APP" "$bin/fk" "$bin/fieldkit" "$bin/fk-uninstall" "$HOME/Desktop/Fieldkit" 2>/dev/null; find "$own" -type f ! -path "$own/local/*" ! -path "$own/state/*"; grep -l 'added by Fieldkit' "$HOME/.zprofile" "$HOME/.bash_profile" 2>/dev/null
+    launchctl list | grep -iE 'fieldkit|gorilla'; ls "$HOME/Library/LaunchAgents" 2>/dev/null | grep -iE 'fieldkit|gorilla'
+    grep -liE 'fieldkit|gorilla' "$HOME/.claude/settings.json")"
   [ -z "$left" ] || { echo "$left" | head; return 1; }
 }
 check uninstall_clean "something is left after the uninstall" removed

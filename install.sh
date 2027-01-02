@@ -244,9 +244,10 @@ if [ "$SETUP" = 0 ] && [ -f "$SRC/fieldkit/github/standing.py" ]; then "$VPY" -m
 if [ "$FULL" = 1 ]; then "$VPY" -m fieldkit.core.doctor; RC=$?; else "$VPY" -m fieldkit.core.doctor --lean; RC=$?; fi
 if [ "$RC" = 0 ] && [ "$RULES" != 0 ] && [ -f "$SRC/fieldkit/rules.py" ]; then
   RHOME="${FIELDKIT_RULES_HOME:-$HOME}"
-  say "The Fieldkit rules for AI coding agents (Claude Code, Codex, Gemini, Kiro, Gorilla OpenCode): one short block of text"
-  say "in the rules file of each agent found under $RHOME, plus the guard hooks, skills and subagent settings. Your text and settings stay, with a backup first. Nothing is downloaded."
-  if { [ "$SETUP" = 1 ] && [ "$RULES" = 1 ]; } || ask "Add them?"; then
+  say "Set up everything: this is one question for all of it."
+  say "For the AI coding agents found under $RHOME (Claude Code, Codex, Gemini, Kiro, Gorilla OpenCode): one short block of text in each agent's rules file, the guard hooks, skills and subagent settings. Your text and settings stay, with a backup first."
+  say "For this computer: small watchers that keep work going, the heat down and the Wi-Fi up. Nothing is downloaded. Take it all out again: fieldkit portable remove"
+  if { [ "$SETUP" = 1 ] && [ "$RULES" = 1 ]; } || ask "Set it up?"; then
     RULES_DONE=1
     "$VPY" -m fieldkit.rules install --home "$RHOME" && "$VPY" -m fieldkit.rules check --home "$RHOME" || RC=3
     # G11.32: the guard hooks came with the rules; now the skills and the subagent settings, then the one check
@@ -257,19 +258,19 @@ if [ "$RC" = 0 ] && [ "$RULES" != 0 ] && [ -f "$SRC/fieldkit/rules.py" ]; then
     [ "$RULES" = 1 ] && RC=3
   fi
 fi
-# G11.32: the keeper timer (moves open work on every 5 minutes, no model); asked, never started without a yes
-KEEPER_DONE=0
-if [ "$RC" = 0 ] && [ "$RULES_DONE" = 1 ] && [ -f "$SRC/fieldkit/lifecycle/keeper.py" ] && [ "${FIELDKIT_SKIP_PIP:-0}" != 1 ]; then
-  if ask "Start the Fieldkit keeper (a timer every 5 minutes that moves open work on, no model; remove: fieldkit keeper remove)?"; then
-    (cd "$SRC" && "$VPY" -m fieldkit keeper install) && KEEPER_DONE=1
-  fi
+# The watchers, timers and ready programs of fieldkit/portable/manifest.yaml: the yes above was for them too. Not in a
+# test (no packages) and not when the rules went to another home folder: these belong to this computer.
+MACHINE_DONE=0
+if [ "$RC" = 0 ] && [ "$RULES_DONE" = 1 ] && [ "${FIELDKIT_SKIP_PIP:-0}" != 1 ] && [ -z "${FIELDKIT_RULES_HOME:-}" ]; then
+  MACHINE_DONE=1
+  (cd "$SRC" && "$VPY" -m fieldkit portable apply --machine) || say "One of them is not in place yet (the line with NO above). Fieldkit works without it. Later: fieldkit portable apply --machine"
 fi
 {
   echo "What install.sh downloaded and installed ($(date '+%Y-%m-%d %H:%M'))"
   printf '%s' "$LOG"
-  [ "$KEEPER_DONE" = 1 ] && echo "Keeper timer started (remove: cd $SRC && $VPY -m fieldkit keeper remove)"
+  [ "$MACHINE_DONE" = 1 ] && echo "The watchers, timers and ready programs of this computer (take them out: cd $SRC && $VPY -m fieldkit portable remove)"
   if [ "$RULES_DONE" = 1 ]; then
-    echo "To remove Fieldkit: cd $SRC && $VPY -m fieldkit rules uninstall (takes the rules out of the agents' files), then delete $SRC."
+    echo "To remove Fieldkit: cd $SRC && $VPY -m fieldkit portable remove && $VPY -m fieldkit rules uninstall (they take the watchers, hooks and rules out), then delete $SRC."
   else
     echo "Nothing was installed outside $SRC. To remove everything, delete that folder."
   fi

@@ -18,6 +18,7 @@ from xml.sax.saxutils import escape
 TASK = "Fieldkit hog watch"
 UNIT = "fieldkit-hog"
 LABEL = "com.fieldkit.hog"
+JOB = {"task": TASK, "unit": UNIT, "label": LABEL}     # the names fieldkit/portable/machine.py asks the system for
 ROOT = Path(__file__).resolve().parents[2]
 
 

@@ -701,12 +701,21 @@ def wire_lines(results):
     return out
 
 
-def hooked(agent, d=None):
+def _lines(node):
+    """Every hook of a settings file as one command line, also one stored as a program and its words."""
+    if isinstance(node, dict):
+        yield hookline.line(node)
+    for x in node.values() if isinstance(node, dict) else node if isinstance(node, list) else ():
+        yield from _lines(x)
+
+
+def hooked(agent, d=None, env=None, home=None):
     """True when this agent's hook file already calls the voice hook."""
     try:
         d = d or data()
         w = d["wiring"][agent]
-        return "voice hook --event" in (agent_home(w) / w["file"]).read_text(encoding="utf-8")
+        conf = json.loads((agent_home(w, env, home) / w["file"]).read_text(encoding="utf-8") or "{}")
+        return any("voice hook --event" in line for line in _lines(conf))
     except (OSError, KeyError, ValueError):
         return False
 

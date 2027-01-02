@@ -32,6 +32,7 @@ items:
   - {name: session-ear,      kind: listener, match: ["peers", "link", "relay", "listen", "--as"], station: session, starts: "a session's background command", ends: "when its session ends (parent gone)"}
   - {name: link-listener,    kind: listener, match: ["fieldkit", "peers", "link", "relay"], station: machine, starts: "link keepalive", ends: "link restart or stop"}
   - {name: thermal-governor, kind: loop,     match: ["fieldkit", "thermal"], station: machine, starts: "fieldkit thermal ensure (keeper)", ends: "thermal stop"}
+  - {name: online-watchdog,  kind: loop,     match: ["fieldkit", "watchdog"], station: machine, starts: "timer, systemd or launchd (fieldkit portable apply --machine)", ends: "when an update replaced its code, or watchdog uninstall"}
   - {name: task-keeper,      kind: loop,     match: ["fieldkit", "task", "watch"], station: machine, starts: "scheduled pass / Zero", ends: "when no jobs remain or stop"}
   - {name: hog-watch,        kind: loop,     match: ["fieldkit", "hog", "watch"], station: machine, starts: "scheduled task", ends: "stop"}
   - {name: job-folders,      kind: loop,     match: ["worktrees.reap_pass"], station: machine, starts: "keeper rule job_folders, detached", ends: "after one pass; rests as long as it and its git children cost (loop 'job folders')"}

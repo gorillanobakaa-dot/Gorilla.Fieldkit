@@ -11,6 +11,7 @@
   5. ci         GitHub's CI for the commit is green, with a job for every system in the repository's mandate ci_os
   6. left-red   no workflow GitHub does not wait for (an install proof) was left red since the last release (redleft.py)
   7. parity     Fieldkit's OS parity records and generated docs agree at the candidate commit
+  8. new-user   Fieldkit only: this computer has no program, timer, hook or menu that a new user would not get
 
 Git, gh and the page check are injected, so the tests touch no network. Exit 0 ready, 3 not ready.
 """
@@ -128,6 +129,15 @@ def parity_row(repo, commit):
 PARITY_FIX = "fieldkit parity os --check; fix the records and run fieldkit parity os --write, then commit through a PR"
 
 
+def new_user_row(repo, commit):
+    """Fieldkit only: whatever this computer has and a new one would not get stops the release (owner, 2 January 2027:
+    "every time we're publishing a new version the user will get everything")."""
+    if not _show(repo, commit, "fieldkit/portable/manifest.yaml"):
+        return None
+    from ..gaps import system
+    return system.release_row()
+
+
 def installer_row(repo, commit):
     """The installer release rule: the tagged tree declares a valid installer policy (releasecandidate.py)."""
     from . import releasecandidate as rc
@@ -146,6 +156,12 @@ def _slug_of(repo):
         return sync._slug(repo) or ""
     except Exception:
         return ""
+
+
+def _add(row, name, result, fix):
+    """A check that not every project has: None = it has no such thing."""
+    if result is not None:
+        row(name, *result, fix)
 
 
 def check(repo, tag, dry_run=False, ci_os=None, ci=None, page=None, run=fkproc.run):
@@ -194,6 +210,8 @@ def check(repo, tag, dry_run=False, ci_os=None, ci=None, page=None, run=fkproc.r
     parity = parity_row(repo, commit)
     if parity is not None:
         row("parity", *parity, PARITY_FIX)
+    _add(row, "new-user", new_user_row(repo, commit), "add each one to fieldkit/portable/manifest.yaml (or ready_programs.json), "
+         "or write there why it is left out; then: fieldkit gaps")
     from ..mandate import proofs
     ok, say = (ci or proofs.ci_green)(repo, commit, {"ci_os": ci_os_of(repo) if ci_os is None else ci_os}, run=run)
     row("ci", ok, say, "wait for CI on that commit (fieldkit ship ci-wait PR) or fix what is red; the tag goes on a green commit")

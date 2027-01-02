@@ -45,9 +45,10 @@ WelcomeLabel1=Fieldkit
 WelcomeLabel2=A menu that finds the right tool for what you want to do.%n%nIt goes into its own folder, for you only. Nothing is downloaded.%n%nYou get an icon on the Desktop and in the Start menu, and the word fk in any terminal.%n%nRemove it at any time in Settings, Apps.
 
 [Files]
+; first, because setup takes it out before it copies anything
+Source: "run-setup.ps1"; DestDir: "{app}\kit"; Flags: ignoreversion
 Source: "{#Python}\*"; DestDir: "{app}\python"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Kit}\*"; DestDir: "{app}\kit"; Excludes: "*.sh"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "run-setup.ps1"; DestDir: "{app}\kit"; Flags: ignoreversion
 Source: "..\icons\fieldkit.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 
@@ -55,6 +56,7 @@ Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignor
 ; packages and Python files of the version before
 Type: filesandordirs; Name: "{app}\kit"
 Type: filesandordirs; Name: "{app}\python"
+Type: filesandordirs; Name: "{app}\python.old*"
 
 [Icons]
 Name: "{userprograms}\Fieldkit"; Filename: "{app}\bin\fk.exe"; WorkingDir: "{%USERPROFILE}"; IconFilename: "{app}\fieldkit.ico"; Comment: "A menu that finds the right tool for what you want to do"
@@ -64,6 +66,7 @@ Name: "{userdesktop}\Fieldkit"; Filename: "{app}\bin\fk.exe"; WorkingDir: "{%USE
 Type: filesandordirs; Name: "{app}\bin"
 Type: filesandordirs; Name: "{app}\kit"
 Type: filesandordirs; Name: "{app}\python"
+Type: filesandordirs; Name: "{app}\python.old*"
 Type: files; Name: "{app}\setup.log"
 Type: dirifempty; Name: "{app}"
 
@@ -71,24 +74,52 @@ Type: dirifempty; Name: "{app}"
 var
   RulesPage: TInputOptionWizardPage;
   Failed: Boolean;
+  Rested: string;
 
 procedure InitializeWizard;
 begin
-  RulesPage := CreateInputOptionPage(wpWelcome, 'AI helpers', 'Do you use an AI helper that writes code, such as Claude Code or Codex?',
-    'Fieldkit can add its safety rules to it. Your own text and settings stay, with a copy first.', True, False);
-  RulesPage.Add('No, or not now');
-  RulesPage.Add('Yes, add the safety rules');
-  RulesPage.SelectedValueIndex := 0;
+  RulesPage := CreateInputOptionPage(wpWelcome, 'How much of Fieldkit?', 'One question, and you can change it later.',
+    'Everything: small watchers that keep work going, the heat down and the Wi-Fi up, helpers in the right-click menu, and safety rules for the AI helpers you have. Your own text and settings stay, with a copy first.', True, False);
+  RulesPage.Add('Everything (recommended)');
+  RulesPage.Add('Only the menu, for now');
+  { an install that nobody watches sets up only the menu, unless it is told to (/EVERYTHING=1) or this person has it already }
+  if WizardSilent and (ExpandConstant('{param:EVERYTHING|0}') <> '1') and not FileExists(ExpandConstant('{%USERPROFILE}\.fieldkit\portable.json')) then
+    RulesPage.SelectedValueIndex := 1
+  else
+    RulesPage.SelectedValueIndex := 0;
 end;
 
-function RunKit(What: string): Integer;
+function RunScript(Script, What: string): Integer;
 var
   Code: Integer;
 begin
   if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
-    '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\kit\run-setup.ps1') + '" -App "' + ExpandConstant('{app}') + '" ' + What,
+    '-NoProfile -ExecutionPolicy Bypass -File "' + Script + '" -App "' + ExpandConstant('{app}') + '" ' + What,
     ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code) then Code := 1;
   Result := Code;
+end;
+
+function RunKit(What: string): Integer;
+begin
+  Result := RunScript(ExpandConstant('{app}\kit\run-setup.ps1'), What);
+end;
+
+{ An update: the watchers use the Python that is replaced, so they end before the first file is copied. }
+function PrepareToInstall(var NeedsRestart: Boolean): string;
+begin
+  Result := '';
+  if not DirExists(ExpandConstant('{app}\python')) then exit;
+  ExtractTemporaryFile('run-setup.ps1');
+  if RunScript(ExpandConstant('{tmp}\run-setup.ps1'), '-Rest') = 0 then
+    Rested := ExpandConstant('{app}\python')
+  else
+    Result := 'Fieldkit is still open. Close its window, then start this again.' + #13#10 + 'Nothing was changed.';
+end;
+
+{ A setup that ends before it copied the new Python puts the old one back. }
+procedure DeinitializeSetup;
+begin
+  if (Rested <> '') and not DirExists(Rested) then RenameFile(Rested + '.old', Rested);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -99,7 +130,7 @@ begin
   WizardForm.StatusLabel.Caption := 'Getting Fieldkit ready. One to five minutes.';
   WizardForm.ProgressGauge.Style := npbstMarquee;
   What := '-Version {#AppVersion}';
-  if RulesPage.SelectedValueIndex = 1 then What := What + ' -Rules';
+  if RulesPage.SelectedValueIndex = 0 then What := What + ' -Rules';
   Failed := RunKit(What) <> 0;
 end;
 
