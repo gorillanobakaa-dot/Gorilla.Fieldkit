@@ -3982,7 +3982,7 @@ def rule_enforcement(p, cfg, st, ctx):
     rules = cfg_rules(cfg)
     res = audit.kept(rules)
     enabled = {k for k, v in rules.items() if not isinstance(v, dict) or v.get("enabled", True)}
-    ctx["wake"] += watch.findings(watch.tail(state_dir() / "keeper.jsonl"), res, enabled)
+    ctx["wake"] += watch.findings(watch.tail(state_dir() / "keeper.jsonl"), res, enabled, st.get("rule_fails"))
     return []
 
 
