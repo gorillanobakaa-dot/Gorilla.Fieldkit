@@ -34,7 +34,8 @@ def binary():
     for p in ([Path(env)] if env else []) + [ROOT / "rust" / "agy-tools" / "target" / "release" / exe]:
         if p.is_file():
             return p
-    return None
+    from ..desk import readybin
+    return readybin.program("agy-tools")
 
 
 def run_tool(argv):

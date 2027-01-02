@@ -34,3 +34,5 @@ launchers/*.command text eol=lf
 fieldkit/desk/find_bin/*/* binary
 # the ready-made audit programs (fieldkit/desk/auditbin.py)
 fieldkit/desk/audit_bin/*/* binary
+# every other ready program (fieldkit/desk/readybin.py)
+fieldkit/desk/ready_bin/*/* binary

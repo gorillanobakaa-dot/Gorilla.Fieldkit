@@ -559,7 +559,8 @@ ON_STATES = ("Up", "Disconnected")           # the radio is on (Disconnected = o
 def _paths():
     from pathlib import Path as _P
     here = _P(__file__).resolve().parent
-    return (_P(ELEVATE) if ELEVATE else here.parent / "Elevate" / "elevate.py",
+    own = here.parent / "Elevate" / "elevate.py"                  # the owner's kit folder; else the one Fieldkit ships
+    return (_P(ELEVATE) if ELEVATE else own if own.is_file() else here / "elevate.py",
             _P(RESULTS) if RESULTS else here / "results")
 
 

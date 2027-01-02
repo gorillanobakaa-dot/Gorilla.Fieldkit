@@ -31,10 +31,13 @@ def _fake(tmp_path, body_rc=0):
 
 def test_integrate_dispatches_without_building(tmp_path, monkeypatch):
     monkeypatch.setattr(size, "source_dir", lambda: tmp_path)
+    monkeypatch.setattr(size, "ready", lambda: None)
     seen = []
     monkeypatch.setattr(size_install, "main", lambda args, default: seen.append((args, default)) or 0)
     assert size.main(["integrate", "--from-dir", "release"]) == 0
     assert seen == [(["--from-dir", "release"], tmp_path / "target" / "release")]
+    monkeypatch.setattr(size, "ready", lambda: tmp_path / "came" / size.EXE)      # a new computer: the ready pair
+    assert size.main(["integrate"]) == 0 and seen[-1] == ([], tmp_path / "came")
 
 
 def test_integrate_runs_only_safe_binary_probes_and_installs_both(tmp_path, monkeypatch):
@@ -74,12 +77,27 @@ def test_missing_program_is_said_with_the_fix(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("FIELDKIT_GORILLA_SIZE", raising=False)
     monkeypatch.setattr(size, "bin_dir", lambda: tmp_path / "nobin")
     monkeypatch.setattr(size.shutil, "which", lambda n: None)
+    monkeypatch.setattr(size, "ready", lambda: None)
     assert size.locate() is None
     assert size.main(["."]) == 2
     assert "doctor --install" in capsys.readouterr().err
     lines = []
     assert size.doctor(out=lines.append) == 1
     assert lines[0].startswith("MISSING") and any("fieldkit gather --only gorilla-size" in x for x in lines)
+
+
+def test_install_takes_the_ready_program_before_it_builds_one(monkeypatch):
+    from fieldkit.desk import readybin
+    came = []
+    monkeypatch.setattr(size, "locate", lambda: None)
+    monkeypatch.setattr(size, "ready", lambda: came[0] if came else None)
+    monkeypatch.setattr(readybin, "bring", lambda say: came.append("here"))
+    assert size._still_to_build(True, print) is False and came == ["here"]
+    monkeypatch.setattr(readybin, "bring", lambda say: (_ for _ in ()).throw(OSError("no network")))
+    came.clear()
+    said = []
+    assert size._still_to_build(True, said.append) is True and "no network" in said[0]
+    assert size._still_to_build(False, print) is False
 
 
 def test_doctor_and_passthrough_use_the_program_found(tmp_path, monkeypatch):

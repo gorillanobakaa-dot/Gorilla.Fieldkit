@@ -54,10 +54,11 @@ def binary():
     for folder in folders:
         if (folder / name).is_file():
             return str(folder / name)
-    found = shutil.which(name)
+    from ..desk import readybin
+    found = readybin.program("gorilla-tidy") or shutil.which(name)
     if not found:
-        raise Unverified("binary missing; NEXT: fieldkit emerge run gorilla-tidy")
-    return found
+        raise Unverified("binary missing; NEXT: python -m fieldkit.desk.readybin bring")
+    return str(found)
 
 
 def proof(repo, reference=None, claims=None):

@@ -323,6 +323,7 @@ def test_ctypes_is_never_dropped_and_imported_again():
     import sys
 
     import ctypes                                            # noqa: F401 - the module under test
+    sys.modules.pop("colorsys", None)                        # an earlier test of this worker may have loaded it
     base = {n for n in sys.modules if n.split(".")[0] != "ctypes"}
     import colorsys                                          # noqa: F401 - a plain stranger: still dropped
     try:

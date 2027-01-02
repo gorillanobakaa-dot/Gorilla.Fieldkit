@@ -1,0 +1,20 @@
+# A new computer gets every program and collection: every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/readybin_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_readybin.py
+- file: fieldkit/desk/readybin.py
+  swap: ["        if want and path.is_file() and findbin.sha256(path) == want:", "        if want and path.is_file():"]
+  why: a changed program is still run
+- file: fieldkit/desk/readybin.py
+  swap: ["    if lost:\n        raise SystemExit(f\"ready programs: missing", "    if False:\n        raise SystemExit(f\"ready programs: missing"]
+  why: a release goes on without one of the programs
+- file: fieldkit/desk/readybin.py
+  swap: ["        bad += [f\"collection {s['name']}\" for s in collections() if", "        bad += [f\"collection {s['name']}\" for s in [] if"]
+  why: a zip without a collection is published
+- file: fieldkit/desk/readybin.py
+  swap: ["            if told not in seen:", "            if False:"]
+  why: a personal line nobody has looked at is packed
+- file: fieldkit/desk/readybin.py
+  swap: ["        if not data or hashlib.sha256(data).hexdigest() != known.get(file):", "        if not data:"]
+  why: a program that differs from the release's own list is kept
+- file: fieldkit/desk/readybin.py
+  swap: ["gather.load_manifest(private=False)", "gather.load_manifest()"]
+  why: a person's private collection goes into the public package

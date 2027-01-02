@@ -218,15 +218,15 @@ def runner_text(todo, root=None, action="apply", marker="PREREQS: done"):
 
 
 def _elevate_py():
-    p = _root() / "local" / "kits" / "Elevate" / "elevate.py"
-    return p if p.is_file() else None
+    own, shipped = _root() / "local" / "kits" / "Elevate" / "elevate.py", Path(__file__).parents[1] / "kits" / "elevate.py"
+    return next((p for p in (own, shipped) if p.is_file()), None)
 
 
 def elevated(todo, action="apply", timeout_min=10, run=fkproc.run, say=print):
     """Write the runner, put ONE UAC prompt on screen through the elevate kit, wait for it. -> (ok, why)."""
     el = _elevate_py()
     if not el:
-        return False, "the elevate kit (local/kits/Elevate/elevate.py) is not on this machine"
+        return False, "the elevate kit (fieldkit/kits/elevate.py) is not on this machine"
     stamp = time.strftime("%Y%m%d-%H%M%S")
     script = _state() / f"runner-{stamp}.ps1"
     log = _state() / f"runner-{stamp}.log"

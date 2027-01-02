@@ -141,7 +141,7 @@ def test_the_release_builds_the_programs_and_packs_the_tree_that_holds_them():
     flows = ROOT / ".github" / "workflows"
     jobs = yaml.safe_load((flows / "release.yml").read_text(encoding="utf-8"))["jobs"]
     assert jobs["audit-programs"]["uses"] == "./.github/workflows/audit-binaries.yml"
-    assert jobs["archive"]["needs"] == "audit-programs" and "archive" in jobs["candidate"]["needs"]
+    assert "audit-programs" in jobs["archive"]["needs"] and "archive" in jobs["candidate"]["needs"]
     packing = next(s["run"] for s in jobs["archive"]["steps"] if "git archive" in s.get("run", ""))
     assert packing.index("fieldkit.desk.auditbin built") < packing.index('"$tree"')
     called = yaml.safe_load((flows / "audit-binaries.yml").read_text(encoding="utf-8"))

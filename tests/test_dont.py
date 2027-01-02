@@ -129,7 +129,7 @@ def test_a_brief_gets_the_rules_its_words_call_for():
 def test_a_new_program_starts_from_the_causes_already_paid_for(tmp_path):
     """Owner 2026-12-30: when a new program or harness is designed, what we found is a list of things to do and not to do."""
     rows = mistakes.design()
-    assert {g for g, *_ in rows} == {"memory", "processor", "disk", "months"} and all(r for *_, r in rows)
+    assert {g for g, *_ in rows} == {"memory", "processor", "disk", "months", "a new computer"} and all(r for *_, r in rows)
     shown = "\n".join(mistakes.dont_lines(["design"]))
     assert all(q in shown and i in shown and r["do"] in shown for _, q, i, r in rows)
     for brief in ("Build a new harness for printers", "Add a new command that reads the plan"):

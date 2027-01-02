@@ -94,6 +94,8 @@ design:
   disk:
     - ["Does it write only what changed?", loop.an-update-writes-only-what-changed]
     - ["Does it borrow a work folder for a short job and leave none behind?", loop.a-short-job-borrows-its-folder]
+  a new computer:
+    - ["Does a person who installs Fieldkit today get it, with nothing copied by hand?", tool.a-new-computer-gets-what-the-page-promises]
   months:
     - ["Do forty rounds in a test show that round 40 holds and writes no more than round 10?", loop.a-round-is-one-of-thousands]
     - ["Does a time limit end only the waiting, never the work?", loop.a-time-limit-ends-only-the-waiter]
@@ -3556,3 +3558,8 @@ rules:
     cost: "2026-12-31 09:11: `fk rsi` got the line repairs, its manual page did not. The pull request was green because test_man.py was not among its tests; main went red on both systems after the merge."
     do: "Record the page again (python -m fieldkit.man --record NAME) in the same change, and tie the file that holds the list to tests/test_man.py in tests/testmap.yaml, so the pull request itself goes red."
     proof: "tests/test_man.py"
+  - id: tool.a-new-computer-gets-what-the-page-promises
+    dont: "Add a program, a tool collection or a helper that works here because it was built or copied here, and name it on a page."
+    cost: "2 January 2027: a friend installed Fieldkit 0.12.10 and Gorilla Trash was not there. Six compiled programs and 13 public tool collections had never been in the package, and four administrator steps looked only into the owner's private folder. Every test was green, because every test ran on a folder that had them or skipped."
+    do: "Put it on the one list (fieldkit/desk/ready_programs.json) with its reason. A test turns red when a program in rust/ or a source in imports.yaml stands on no line; the release opens its finished zip and stops when one line is missing."
+    proof: "tests/test_readybin.py"
