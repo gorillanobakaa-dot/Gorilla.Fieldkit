@@ -3561,7 +3561,7 @@ rules:
   - id: tool.a-setup-ends-its-programs-before-it-copies
     dont: "Let an installer copy files first and end our own running programs afterwards."
     cost: "2 January 2027: on a new computer with every watcher on, the next update broke off half way, because a watcher still used the Python that was being replaced. It had worked one run earlier, by luck of the timers."
-    do: "End our programs, then prove the folder is free by renaming it, and try again when a timer came in between. If something else holds it, stop with a plain sentence before anything is changed. Test the update with every timer started at that moment, and once with a program left open."
+    do: "End our programs, then move the old folder aside (Windows allows it even while a window of it is open) and try again when a timer came in between. When it cannot move, stop with a plain sentence before anything is changed. Test the update with every timer started at that moment, and once with a program left open."
     proof: "tests/test_installers.py"
   - id: tool.a-new-computer-gets-what-the-page-promises
     dont: "Add a program, a tool collection or a helper that works here because it was built or copied here, and name it on a page."

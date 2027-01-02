@@ -88,8 +88,8 @@ if ($said -notmatch 'PORTABLE: OK') { Get-Content $log | Out-Host; throw 'a new 
 if ($LASTEXITCODE) { throw 'a guard of a new user stays silent' }
 Pop-Location
 Write-Host 'PASS everything a new user is promised is set up'
-# Fieldkit still open: the update says so and changes nothing.
-$open = Start-Process -FilePath "$dir\python\python.exe" -ArgumentList '-c "import time; time.sleep(600)"' -PassThru
+# A program works in the very folder that is replaced: the update says so and changes nothing.
+$open = Start-Process -FilePath "$dir\python\python.exe" -ArgumentList '-c "import time; time.sleep(600)"' -WorkingDirectory "$dir\python" -PassThru
 $setup = Start-Process -FilePath $env:FIELDKIT_INSTALLER -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
 if (-not $setup.ExitCode) { throw 'an update ran over an open program' }
 if ($open.HasExited) { throw 'an update ended a program it did not start' }
@@ -97,11 +97,18 @@ Stop-Process -Id $open.Id; $open.WaitForExit()
 & $fk --version | Out-Null
 if ($LASTEXITCODE) { throw 'a refused update broke the copy that was there' }
 Write-Host 'PASS an update waits for an open program and changes nothing'
-# Every watcher at work at the same moment: the update ends them, and what was set up stays, though nobody was asked.
+# A window left open and every watcher at work at the same moment: the window goes on, the watchers end for a moment, and
+# what was set up stays, though nobody was asked.
+$open = Start-Process -FilePath "$dir\python\python.exe" -ArgumentList '-c "import time; time.sleep(900)"' -PassThru
 (schtasks.exe /query /fo csv /nh) -match 'fieldkit' | ForEach-Object { schtasks.exe /run /tn (($_ -split '","')[0].Trim('"')) | Out-Null }
 Start-Sleep -Seconds 2
 if (-not (@(Ours) -match '^program')) { throw 'no watcher ran: this update proves nothing' }
 Install
+if ($open.HasExited) { throw 'an update ended a program it did not start' }
+Stop-Process -Id $open.Id; $open.WaitForExit()
+& $fk --version | Out-Null
+if ($LASTEXITCODE) { throw 'the updated copy does not start' }
+Write-Host 'PASS an update while a window is open and every watcher works'
 if (-not (@(Ours) -match 'keeper')) { throw 'an update took the watchers out' }
 if ((Get-Content $mine) -ne 'mine') { throw 'an update lost the file of the person' }
 if (Test-Path "$dir\Fieldkit.before") { throw 'an update left the old copy' }

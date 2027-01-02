@@ -36,7 +36,7 @@ function Invoke-Fieldkit([string[]]$Words) {
     try { & $python -m fieldkit @Words 2>&1 | ForEach-Object { Write-Log "$_" } } finally { Pop-Location }
 }
 function Move-Free([string]$From, [string]$To) {
-    # Windows does not move a folder while a program runs in it, and a timer can start ours again at any moment. So: end
+    # Windows does not move a folder while a program works in it (one that only was started from it may go on), and a timer can start ours again at any moment. So: end
     # them, move, and again when one came in between. Five times: a round of ours starts at most every 5 minutes.
     for ($try = 1; ; $try++) {
         if (Test-Path -LiteralPath $python) { Invoke-Fieldkit @('portable', 'rest') }
@@ -72,7 +72,13 @@ if ($Rest) {
     # An update failed on a new computer because the watchers held the Python it replaces (2 January 2027).
     $theirs = Join-Path $App 'python'
     if (-not (Test-Path -LiteralPath $theirs)) { exit 0 }
-    try { Remove-Folder "$theirs.old"; Move-Free $theirs "$theirs.old"; exit 0 } catch { exit 1 }
+    # A window left open goes on with the old Python, beside the new one. The next setup or the uninstall takes it out.
+    try {
+        Get-ChildItem -LiteralPath $App -Directory -Filter 'python.old*' | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+        if (Test-Path -LiteralPath "$theirs.old") { Move-Item -LiteralPath "$theirs.old" -Destination "$theirs.old-$(Get-Date -Format yyyyMMddHHmmss)" }
+        Move-Free $theirs "$theirs.old"
+        exit 0
+    } catch { Write-Log "STOPPED: $_"; exit 1 }
 }
 if ($Remove) {
     if (Test-Path -LiteralPath $python) {

@@ -156,6 +156,7 @@ def test_an_update_on_windows_ends_the_watchers_before_it_copies_a_file():
     setup = (ROOT / "packaging/windows/fieldkit.iss").read_text(encoding="utf-8")
     before = setup.split("function PrepareToInstall", 1)[1].split("\nend;", 1)[0]
     assert "'-Rest') = 0" in before and "Nothing was changed" in before
+    assert setup.count('Name: "{app}\\python.old*"') == 2, 'the old Python is taken out later'
     assert setup.split("[Files]\n", 1)[1].split("Source: ", 2)[1].startswith('"run-setup.ps1"')
     used = (ROOT / ".github/installers/verify-windows.ps1").read_text(encoding="utf-8")
     assert "an update ran over an open program" in used and "no watcher ran: this update proves nothing" in used

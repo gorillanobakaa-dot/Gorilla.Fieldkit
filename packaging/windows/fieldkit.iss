@@ -56,7 +56,7 @@ Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignor
 ; packages and Python files of the version before
 Type: filesandordirs; Name: "{app}\kit"
 Type: filesandordirs; Name: "{app}\python"
-Type: filesandordirs; Name: "{app}\python.old"
+Type: filesandordirs; Name: "{app}\python.old*"
 
 [Icons]
 Name: "{userprograms}\Fieldkit"; Filename: "{app}\bin\fk.exe"; WorkingDir: "{%USERPROFILE}"; IconFilename: "{app}\fieldkit.ico"; Comment: "A menu that finds the right tool for what you want to do"
@@ -66,6 +66,7 @@ Name: "{userdesktop}\Fieldkit"; Filename: "{app}\bin\fk.exe"; WorkingDir: "{%USE
 Type: filesandordirs; Name: "{app}\bin"
 Type: filesandordirs; Name: "{app}\kit"
 Type: filesandordirs; Name: "{app}\python"
+Type: filesandordirs; Name: "{app}\python.old*"
 Type: files; Name: "{app}\setup.log"
 Type: dirifempty; Name: "{app}"
 
