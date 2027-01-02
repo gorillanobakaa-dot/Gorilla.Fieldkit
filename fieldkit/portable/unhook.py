@@ -25,13 +25,17 @@ def without(node):
         return [x for x in map(without, node) if x is not GONE]
     if not isinstance(node, dict):
         return node
-    if _ours(node):
-        return GONE
-    out = {}
-    for key, value in node.items():
-        kept = without(value)
-        if kept is not GONE and (kept or not isinstance(value, (list, dict)) or not value):
-            out[key] = kept                                       # what the person had, an empty list of theirs too
+    return GONE if _ours(node) else _rest_of(node)
+
+
+def _emptied(value, kept):
+    """Did this hold something, and only ours? An empty list that the person had stays."""
+    return kept is GONE or (isinstance(value, (list, dict)) and bool(value) and not kept)
+
+
+def _rest_of(node):
+    both = {key: (value, without(value)) for key, value in node.items()}
+    out = {key: kept for key, (value, kept) in both.items() if not _emptied(value, kept)}
     emptied = "hooks" in node and "hooks" not in out and set(out) <= {"matcher"}
     return GONE if emptied else out
 
@@ -47,22 +51,28 @@ def files(home, env=None):
     return [p for p in dict.fromkeys(found) if p.is_file()]
 
 
+def _left(path):
+    """-> (the settings without our hooks, or None when none was there; why the file could not be read)"""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8") or "{}")
+    except (OSError, ValueError) as e:
+        return None, f"not read: {e}"
+    kept = without(data)
+    kept = {} if kept is GONE else kept
+    return (None if kept == data else kept), ""
+
+
 def run(home=None, apply=True):
     """-> [(file, a reason when it could not be read)] of the files that held hooks of ours."""
     from ..method import undo
     home = Path(home or Path.home())
     changes, out = {}, []
     for p in files(home, None if home == Path.home() else {}):
-        try:
-            data = json.loads(p.read_text(encoding="utf-8") or "{}")
-        except (OSError, ValueError) as e:
-            out.append((str(p), f"not read: {e}"))
-            continue
-        kept = without(data)
-        kept = {} if kept is GONE else kept
-        if kept != data:
+        kept, why = _left(p)
+        if kept is not None:
             changes[p] = kept
-            out.append((str(p), ""))
+        if why or p in changes:
+            out.append((str(p), why))
     if apply and changes:
         with undo.record("setting", list(changes), what="Fieldkit's hooks in the AI helpers' settings"):
             for p, data in changes.items():

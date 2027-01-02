@@ -115,16 +115,16 @@ def install_windows(bindir, trash):
     notify(0xFFFF, 0x001A, 0, "Environment", 0x0002, 1000, ctypes.byref(ctypes.c_size_t()))
 
 
-def main(argv, default_source):
-    """`--remove` (take both programs and the Recycle Bin entry out again), else install them."""
+def command(argv, default_source):
+    """`fieldkit size integrate`: with --remove both programs and the Recycle Bin entry go again, else they are installed."""
     if "--remove" in argv and sys.platform in ("win32", "linux"):
         print("removed: " + (", ".join(remove()) or "nothing was there"))
         return 0
-    return _install(argv, default_source)
+    return main(argv, default_source)
 
 
-def _install(argv, default_source):
-    parser = argparse.ArgumentParser(prog="fieldkit size integrate", epilog="--remove takes both programs out again")
+def main(argv, default_source):
+    parser = argparse.ArgumentParser(prog="fieldkit size integrate")
     parser.add_argument("--from-dir", type=Path, default=default_source,
                         help="directory containing both already-built native programs")
     parser.add_argument("--skip-preflight", action="store_true",
