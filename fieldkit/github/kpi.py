@@ -534,9 +534,21 @@ def keeper_due(cfg, now):
             pass
     from ..lifecycle import jobpid
     lock = home() / "pass.lock"                        # a pass that still runs (its PID, proven) is never started twice
-    if lock.exists() and not jobpid.lock_left(lock):
-        return False
+    if lock.exists():
+        if not jobpid.lock_left(lock):
+            return False
+        lock.unlink(missing_ok=True)                   # G11.45: its program is proven gone, so the lock is let go
     return now - newest >= float(cfg["every_min"]) * 60
+
+
+def let_go():
+    """G11.45: a pass that ends removes its own lock (the parent's PID too: a Windows venv starts Python through a stub)."""
+    lock = home() / "pass.lock"
+    try:
+        if lock.read_text(encoding="ascii").strip() in (str(os.getpid()), str(os.getppid())):
+            lock.unlink()
+    except (OSError, ValueError):
+        pass
 
 
 def spawn(repo):
@@ -617,5 +629,6 @@ def main(argv=None):
         if a.compute:
             from . import traffic
             traffic.copy_days()                           # G16.8: the keeper's pass also copies the traffic days, daily
+            let_go()
     print(json.dumps(res, default=str) if a.json else line(res) if a.line else render(res))
     return 3 if any(r["status"] == "alarm" for r in res["kpis"]) else 0
