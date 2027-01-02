@@ -57,15 +57,18 @@ def ready():
     return program("gorilla-size")
 
 
-def _fetched(out):
-    """A copy made with git takes the ready program from the newest release. -> True when it is here now."""
+def _still_to_build(asked, out=print):
+    """doctor --install on a computer without the program (a copy made with git) takes the ready one from the newest
+    release first. -> True when it must still be built here."""
     from ..core import relupdate
     from . import readybin
+    if not asked or locate():
+        return asked
     try:
         readybin.bring(say=out)
     except (relupdate.Refused, OSError) as e:
         out(f"        the ready program could not be fetched: {str(e)[:150]}")
-    return bool(ready())
+    return not ready()
 
 
 def programs_dir():
@@ -129,8 +132,6 @@ def doctor(install=False, out=print):
             out(f"BROKEN  {exe} does not answer --version: {err}")
     else:
         out("MISSING gorilla-size is not on this computer")
-        if install and _fetched(out):
-            return doctor(out=out)
     src = source_dir()
     if not (src / "Cargo.toml").is_file():
         out(f"        no source at {src}: run `fieldkit gather --only gorilla-size` first")
@@ -317,7 +318,7 @@ def main(argv, prog="fieldkit size"):
         from .size_install import main as integrate
         return integrate(argv[1:], programs_dir())
     if argv[:1] == ["doctor"]:
-        return doctor(install="--install" in argv[1:])
+        return doctor(install=_still_to_build("--install" in argv[1:]))
     if argv[:1] == ["where"]:
         exe = locate()
         print(exe if exe else "not here: fieldkit size doctor --install")

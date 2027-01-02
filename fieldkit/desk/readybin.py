@@ -221,32 +221,35 @@ def _put_collection(root: Path, name: str, files: dict) -> bool:
     return bool(mine)
 
 
+def _built(on: str, target: str, out: str) -> list[str]:
+    print("\n".join(build(on, target, Path(out))))
+    if on == "macos-x64":                     # does not start on an arm64 Mac without Rosetta: GitHub's machine has none
+        return []
+    old = start_each(Path(out), on, ("qemu-x86_64", "-cpu", "Nehalem")) if on == "linux-x64" else []
+    return start_each(Path(out), on) + old
+
+
+def _brought_here() -> list[str]:
+    from fieldkit.core import relupdate
+    try:
+        print("added: " + (", ".join(bring()) or "nothing, all of it is here"))
+    except (relupdate.Refused, OSError) as e:
+        return [str(e)[:300]]
+    return []
+
+
+#: verb -> (the fewest words after it, the most, what it does; a list it returns is what is missing)
+VERBS = {"build": (3, 3, _built), "gather": (0, 0, _gathered), "bring": (0, 0, _brought_here),
+         "pack": (1, 2, lambda built, about="": pack(Path(built), about=about)), "check": (1, 1, lambda z: missing(Path(z)))}
+
+
 def main(argv: list[str]) -> int:
     verb, *rest = argv or [""]
-    if verb == "build" and len(rest) == 3:
-        on, target, out = rest
-        print("\n".join(build(on, target, Path(out))))
-        # an x64 program does not start on an arm64 Mac without Rosetta: GitHub's machine has none
-        bad = [] if on == "macos-x64" else start_each(Path(out), on)
-        bad += start_each(Path(out), on, ("qemu-x86_64", "-cpu", "Nehalem")) if on == "linux-x64" else []
-    elif verb == "pack" and rest:
-        pack(Path(rest[0]), about=" ".join(rest[1:]))
-        bad = []
-    elif verb == "gather" and not rest:
-        _gathered()
-        bad = []
-    elif verb == "check" and len(rest) == 1:
-        bad = missing(Path(rest[0]))
-    elif verb == "bring" and not rest:
-        from fieldkit.core import relupdate
-        try:
-            print("added: " + (", ".join(bring()) or "nothing, all of it is here"))
-            bad = []
-        except (relupdate.Refused, OSError) as e:
-            bad = [str(e)[:300]]
-    else:
+    fewest, most, do = VERBS.get(verb, (1, 0, None))
+    if not fewest <= len(rest) <= most:
         print(__doc__)
         return 2
+    bad = do(*rest) or []
     for line in bad:
         print(f"MISSING {line}")
     return 3 if bad else 0

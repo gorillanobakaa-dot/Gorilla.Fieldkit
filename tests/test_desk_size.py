@@ -86,6 +86,20 @@ def test_missing_program_is_said_with_the_fix(tmp_path, monkeypatch, capsys):
     assert lines[0].startswith("MISSING") and any("fieldkit gather --only gorilla-size" in x for x in lines)
 
 
+def test_install_takes_the_ready_program_before_it_builds_one(monkeypatch):
+    from fieldkit.desk import readybin
+    came = []
+    monkeypatch.setattr(size, "locate", lambda: None)
+    monkeypatch.setattr(size, "ready", lambda: came[0] if came else None)
+    monkeypatch.setattr(readybin, "bring", lambda say: came.append("here"))
+    assert size._still_to_build(True, print) is False and came == ["here"]
+    monkeypatch.setattr(readybin, "bring", lambda say: (_ for _ in ()).throw(OSError("no network")))
+    came.clear()
+    said = []
+    assert size._still_to_build(True, said.append) is True and "no network" in said[0]
+    assert size._still_to_build(False, print) is False
+
+
 def test_doctor_and_passthrough_use_the_program_found(tmp_path, monkeypatch):
     exe = _fake(tmp_path, body_rc=3)
     monkeypatch.setenv("FIELDKIT_GORILLA_SIZE", str(exe))
