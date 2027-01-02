@@ -57,9 +57,9 @@
   why: the guard polls once a second and waits longer than needed
 - file: fieldkit/github/kpi.py
   swap:
-  - '    if lock.exists() and not jobpid.lock_left(lock):'
-  - '    if False:'
-  why: a KPI pass that runs longer than 15 minutes is started a second time
+  - '        if not jobpid.lock_left(lock):'
+  - '        if True:'
+  why: the lock of a KPI pass that still runs is removed and a second pass starts
 - file: fieldkit/lifecycle/prwake.py
   swap:
   - 'if station and gone is not None and not gone(station, sid):'

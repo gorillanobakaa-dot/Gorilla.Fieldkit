@@ -1407,5 +1407,5 @@ procedures:
   - id: a-pass-lock-outlives-its-program
     title: "fk gaps says a lock of a detached pass was never let go"
     steps:
-      - {id: K1, does: "Read which file and PID the gap names. The detached program removes its own lock when it ends (kpi.let_go), and the next look removes one whose program is proven gone (jobpid.lock_left); a new detached pass does both",
+      - {id: K1, does: "Read which file and PID the gap names, then make its program remove its own lock when it ends (kpi.let_go) and the next look remove one whose program is proven gone (jobpid.lock_left)",
          run: "fieldkit gaps", check: "fieldkit gaps", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_kpi.py]}
