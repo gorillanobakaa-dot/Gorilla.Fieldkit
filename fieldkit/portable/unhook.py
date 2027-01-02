@@ -64,7 +64,6 @@ def _left(path):
 
 def run(home=None, apply=True):
     """-> [(file, a reason when it could not be read)] of the files that held hooks of ours."""
-    from ..method import undo
     home = Path(home or Path.home())
     changes, out = {}, []
     for p in files(home, None if home == Path.home() else {}):
@@ -74,7 +73,12 @@ def run(home=None, apply=True):
         if why or p in changes:
             out.append((str(p), why))
     if apply and changes:
-        with undo.record("setting", list(changes), what="Fieldkit's hooks in the AI helpers' settings"):
-            for p, data in changes.items():
-                p.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        _write(changes)
     return out
+
+
+def _write(changes):
+    from ..method import undo
+    with undo.record("setting", list(changes), what="Fieldkit's hooks in the AI helpers' settings"):
+        for p, data in changes.items():
+            p.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
