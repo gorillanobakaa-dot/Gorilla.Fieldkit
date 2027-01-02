@@ -3558,6 +3558,11 @@ rules:
     cost: "2026-12-31 09:11: `fk rsi` got the line repairs, its manual page did not. The pull request was green because test_man.py was not among its tests; main went red on both systems after the merge."
     do: "Record the page again (python -m fieldkit.man --record NAME) in the same change, and tie the file that holds the list to tests/test_man.py in tests/testmap.yaml, so the pull request itself goes red."
     proof: "tests/test_man.py"
+  - id: tool.a-setup-ends-its-programs-before-it-copies
+    dont: "Let an installer copy files first and end our own running programs afterwards."
+    cost: "2 January 2027: on a new computer with every watcher on, the next update broke off half way, because a watcher still used the Python that was being replaced. It had worked one run earlier, by luck of the timers."
+    do: "End our programs, then prove the folder is free by renaming it, and try again when a timer came in between. If something else holds it, stop with a plain sentence before anything is changed. Test the update with every timer started at that moment, and once with a program left open."
+    proof: "tests/test_installers.py"
   - id: tool.a-new-computer-gets-what-the-page-promises
     dont: "Add a program, a tool collection or a helper that works here because it was built or copied here, and name it on a page."
     cost: "2 January 2027: a friend installed Fieldkit 0.12.10 and Gorilla Trash was not there. Six compiled programs and 13 public tool collections had never been in the package, and four administrator steps looked only into the owner's private folder. Every test was green, because every test ran on a folder that had them or skipped. Five watchers and timers, the voice and four menus were switched on by hand on one computer; the list of gaps called each of them by design."

@@ -151,6 +151,16 @@ def test_every_installer_is_used_by_a_new_user_who_says_yes_to_everything():
     assert "readybin pack" in str(jobs["whole"]["steps"]) and jobs["build"]["needs"] == "whole"
 
 
+def test_an_update_on_windows_ends_the_watchers_before_it_copies_a_file():
+    """The third install of a new computer ended with 5: a watcher still used the Python that was replaced."""
+    setup = (ROOT / "packaging/windows/fieldkit.iss").read_text(encoding="utf-8")
+    before = setup.split("function PrepareToInstall", 1)[1].split("\nend;", 1)[0]
+    assert "'-Rest') = 0" in before and "Nothing was changed" in before
+    assert setup.split("[Files]\n", 1)[1].split("Source: ", 2)[1].startswith('"run-setup.ps1"')
+    used = (ROOT / ".github/installers/verify-windows.ps1").read_text(encoding="utf-8")
+    assert "an update ran over an open program" in used and "no watcher ran: this update proves nothing" in used
+
+
 def test_each_installer_check_proves_every_item_of_the_checklist():
     kinds = yaml.safe_load((ROOT / "fieldkit/method/installer_checklist.yaml").read_text(encoding="utf-8"))["kinds"]
     for kind, script in (("windows", "verify-windows.ps1"), ("deb", "verify-debian.sh"), ("macos", "verify-macos.sh")):

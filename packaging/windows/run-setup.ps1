@@ -1,9 +1,10 @@
 # What setup.exe runs after it copied its files: install.ps1 -Setup with the Python and the packages it brought.
 #   run-setup.ps1 -App DIR -Version V [-Rules]     make Fieldkit ready in DIR\Fieldkit; DIR\bin gets the word fk
+#   run-setup.ps1 -App DIR -Rest                   before setup.exe copies a file: our programs end, Python is free
 #   run-setup.ps1 -App DIR -Remove                 take it away; the person's own folders (state, local) stay
 # An update moves the old copy aside, makes the new one and moves the person's folders into it. When the new one cannot
 # be made, the old one goes back. Exit 0 ready, 1 not (DIR\setup.log says why).
-param([Parameter(Mandatory)][string]$App, [string]$Version = '', [switch]$Rules, [switch]$Remove)
+param([Parameter(Mandatory)][string]$App, [string]$Version = '', [switch]$Rules, [switch]$Rest, [switch]$Remove)
 $ErrorActionPreference = 'Stop'
 $folder = Join-Path $App 'Fieldkit'
 $before = Join-Path $App 'Fieldkit.before'
@@ -34,6 +35,16 @@ function Invoke-Fieldkit([string[]]$Words) {
     Push-Location -LiteralPath $folder
     try { & $python -m fieldkit @Words 2>&1 | ForEach-Object { Write-Log "$_" } } finally { Pop-Location }
 }
+function Move-Free([string]$From, [string]$To) {
+    # Windows does not move a folder while a program runs in it, and a timer can start ours again at any moment. So: end
+    # them, move, and again when one came in between. Five times: a round of ours starts at most every 5 minutes.
+    for ($try = 1; ; $try++) {
+        if (Test-Path -LiteralPath $python) { Invoke-Fieldkit @('portable', 'rest') }
+        try { Move-Item -LiteralPath $From -Destination $To; return }
+        catch { Write-Log "try ${try}: $From is in use ($_)"; if ($try -ge 5) { throw } }
+        Start-Sleep -Seconds 1
+    }
+}
 function Set-UserPath([scriptblock]$Change) {
     # The text is read and written unexpanded, so another program's %NAME% in it stays as it is.
     $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
@@ -57,6 +68,12 @@ function Move-OlderAside {
     }
 }
 
+if ($Rest) {
+    # An update failed on a new computer because the watchers held the Python it replaces (2 January 2027).
+    $theirs = Join-Path $App 'python'
+    if (-not (Test-Path -LiteralPath $theirs)) { exit 0 }
+    try { Remove-Folder "$theirs.old"; Move-Free $theirs "$theirs.old"; exit 0 } catch { exit 1 }
+}
 if ($Remove) {
     if (Test-Path -LiteralPath $python) {
         foreach ($undo in @(@('portable', 'remove'), @('find', '--shortcut', '--remove'), @('rules', 'uninstall'))) { Invoke-Fieldkit $undo }
@@ -75,8 +92,7 @@ Set-Content -LiteralPath (Join-Path $App 'setup.log') -Encoding UTF8 -Value "Fie
 try {
     if (Test-Path -LiteralPath $before) { throw "$before is left from a setup that broke off. Your files are in it; move it away and start again" }
     if (Test-Path -LiteralPath $folder) {
-        if (Test-Path -LiteralPath $python) { Invoke-Fieldkit @('portable', 'rest') }      # a folder with a running program in it does not move
-        Move-Item -LiteralPath $folder -Destination $before
+        Move-Free $folder $before
     }
     $env:FIELDKIT_PYTHON = Join-Path $App 'python\python.exe'
     $env:FIELDKIT_ZIP_URL = ([uri](Join-Path $App 'kit\fieldkit.zip')).AbsoluteUri

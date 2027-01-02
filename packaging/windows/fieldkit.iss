@@ -45,9 +45,10 @@ WelcomeLabel1=Fieldkit
 WelcomeLabel2=A menu that finds the right tool for what you want to do.%n%nIt goes into its own folder, for you only. Nothing is downloaded.%n%nYou get an icon on the Desktop and in the Start menu, and the word fk in any terminal.%n%nRemove it at any time in Settings, Apps.
 
 [Files]
+; first, because setup takes it out before it copies anything
+Source: "run-setup.ps1"; DestDir: "{app}\kit"; Flags: ignoreversion
 Source: "{#Python}\*"; DestDir: "{app}\python"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Kit}\*"; DestDir: "{app}\kit"; Excludes: "*.sh"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "run-setup.ps1"; DestDir: "{app}\kit"; Flags: ignoreversion
 Source: "..\icons\fieldkit.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 
@@ -55,6 +56,7 @@ Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignor
 ; packages and Python files of the version before
 Type: filesandordirs; Name: "{app}\kit"
 Type: filesandordirs; Name: "{app}\python"
+Type: filesandordirs; Name: "{app}\python.old"
 
 [Icons]
 Name: "{userprograms}\Fieldkit"; Filename: "{app}\bin\fk.exe"; WorkingDir: "{%USERPROFILE}"; IconFilename: "{app}\fieldkit.ico"; Comment: "A menu that finds the right tool for what you want to do"
@@ -71,6 +73,7 @@ Type: dirifempty; Name: "{app}"
 var
   RulesPage: TInputOptionWizardPage;
   Failed: Boolean;
+  Rested: string;
 
 procedure InitializeWizard;
 begin
@@ -85,14 +88,37 @@ begin
     RulesPage.SelectedValueIndex := 0;
 end;
 
-function RunKit(What: string): Integer;
+function RunScript(Script, What: string): Integer;
 var
   Code: Integer;
 begin
   if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
-    '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\kit\run-setup.ps1') + '" -App "' + ExpandConstant('{app}') + '" ' + What,
+    '-NoProfile -ExecutionPolicy Bypass -File "' + Script + '" -App "' + ExpandConstant('{app}') + '" ' + What,
     ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code) then Code := 1;
   Result := Code;
+end;
+
+function RunKit(What: string): Integer;
+begin
+  Result := RunScript(ExpandConstant('{app}\kit\run-setup.ps1'), What);
+end;
+
+{ An update: the watchers use the Python that is replaced, so they end before the first file is copied. }
+function PrepareToInstall(var NeedsRestart: Boolean): string;
+begin
+  Result := '';
+  if not DirExists(ExpandConstant('{app}\python')) then exit;
+  ExtractTemporaryFile('run-setup.ps1');
+  if RunScript(ExpandConstant('{tmp}\run-setup.ps1'), '-Rest') = 0 then
+    Rested := ExpandConstant('{app}\python')
+  else
+    Result := 'Fieldkit is still open. Close its window, then start this again.' + #13#10 + 'Nothing was changed.';
+end;
+
+{ A setup that ends before it copied the new Python puts the old one back. }
+procedure DeinitializeSetup;
+begin
+  if (Rested <> '') and not DirExists(Rested) then RenameFile(Rested + '.old', Rested);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

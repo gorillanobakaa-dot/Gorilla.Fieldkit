@@ -1,4 +1,4 @@
-# python -m fieldkit mutate --plan tests/new_computer_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_new_computer.py tests/test_everything_is_listed.py tests/test_watchdog.py tests/test_portable.py
+# python -m fieldkit mutate --plan tests/new_computer_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_new_computer.py tests/test_everything_is_listed.py tests/test_watchdog.py tests/test_portable.py tests/test_installers.py
 - file: fieldkit/portable/machine.py
   swap: ["    return set(was.get(\"removed\", ())) | set(was.get(\"offered\", ()) if only_new else ()) if not names else set()", "    return set(was.get(\"offered\", ()) if only_new else ()) if not names else set()"]
   count: 1
@@ -39,3 +39,7 @@
   swap: ["    if not binary or not knows(binary):", "    if not binary:"]
   count: 1
   why: "a hook program that does not know every hook is not taken"
+- file: packaging/windows/fieldkit.iss
+  swap: ["'-Rest') = 0 then", "'') = 0 then"]
+  count: 1
+  why: "an update ends the watchers before it replaces the Python they use"

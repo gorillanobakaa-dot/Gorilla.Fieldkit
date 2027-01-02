@@ -1396,6 +1396,7 @@ entries:
   - id: tool.a-new-computer-gets-what-the-page-promises
     seen:
     - '2027-01-02 a friend of the owner installed 0.12.10: Gorilla Trash was not there; the audit then found 16 programs, the program collections, the watchers and the administrator helpers missing'
+    - '2027-01-02 the update of a new Windows computer with every watcher on broke off: a watcher used the Python that was replaced'
     what_happened: 'Things were built and switched on by hand on the computer of the owner. The package never carried them, no list named them, and no check installed the package as a new person would.'
     cost: 'every new user since the first release got less than the page promises; one day of auditing by the owner and Zero'
     rule_that_existed: 'docs/INTEGRATION.md says built in means it reaches the user'
