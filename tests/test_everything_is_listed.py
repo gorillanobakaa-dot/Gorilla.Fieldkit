@@ -58,8 +58,9 @@ def test_every_timer_of_ours_is_set_up_for_everybody_or_left_out_with_a_reason()
 
 @pytest.mark.parametrize("it", ROWS, ids=lambda it: it["id"])
 def test_every_item_of_a_computer_says_all_that_is_needed(it):
+    assert all(isinstance(k, str) for k in it), "a bare on or off is read as true or false"
     assert it["check"] in machine.CHECK and set(it["systems"]) <= {"win32", "linux", "darwin"}
-    assert it.get("on") or it.get("timer")
+    assert it.get("turn_on") or it.get("timer")
     assert len(it["systems"]) == 3 or len(it["why_not"].split()) >= 4, "a system is left out: say why in why_not"
     assert not it.get("needs") or it["needs"] in machine.NEEDS
     assert all((ROOT / s).is_file() for s in it["sources"])

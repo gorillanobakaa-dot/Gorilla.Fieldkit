@@ -220,12 +220,12 @@ def rest(items):
 
 
 def switch_on(item, home):
-    return command(item["on"], home) if item.get("on") else _timer_on(item)
+    return command(item["turn_on"], home) if item.get("turn_on") else _timer_on(item)
 
 
 def switch_off(item, home):
-    if item.get("off"):
-        return command(item["off"], home)
+    if item.get("turn_off"):
+        return command(item["turn_off"], home)
     return _timer_off(item) if item.get("timer") else (0, "nothing to take out")
 
 

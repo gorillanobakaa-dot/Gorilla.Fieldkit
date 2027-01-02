@@ -23,16 +23,8 @@ said="$(as_ana fk --version)" || { sudo cat "$home/.local/share/Fieldkit-setup.l
 echo "first start with everything: $((SECONDS - start)) s"
 [[ "$said" == *"$version"* ]] || stop "the installed program says '$said'"
 
-# Without the version's own zip (a pull request) the programs that only the release builds cannot be here.
-later=" ready-programs size-and-trash fast-hook "; [ -n "${FIELDKIT_WHOLE:-}" ] && later=" "
 said="$(as_ana fk portable check --machine)"; echo "$said"
-case "$said" in
-  *"PORTABLE: OK"*) missing="" ;;
-  *"missing or silent ("*) missing="$(sed -n 's/.*missing or silent (\([^)]*\)).*/\1/p' <<<"$said" | tr -d ',')" ;;
-  *) stop "the check of everything did not answer" ;;
-esac
-lost=""; for one in $missing; do [[ "$later" == *" $one "* ]] || lost+=" $one"; done
-[ -z "$lost" ] || { sudo cat "$home/.local/share/Fieldkit-setup.log"; stop "a new user does not get:$lost"; }
+[[ "$said" == *"PORTABLE: OK"* ]] || { sudo cat "$home/.local/share/Fieldkit-setup.log"; stop "a new user does not get everything: the lines with NO"; }
 as_ana fk portable prove || stop "a guard of a new user stays silent"
 echo "PASS everything a new user is promised is set up"
 

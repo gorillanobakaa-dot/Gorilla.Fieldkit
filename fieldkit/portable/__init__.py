@@ -288,6 +288,10 @@ def table():
             f"updated by: {it['updated_by']}" for it in items()]
 
 
+def _wide(bad):
+    return " --machine" if any(r["scope"] == "machine" for r in bad) else ""
+
+
 def _show(rows, as_json):
     if as_json:
         print(json.dumps(rows, indent=1))
@@ -297,7 +301,7 @@ def _show(rows, as_json):
     bad = [r for r in rows if not r["ok"]]
     print("PORTABLE: OK" if not bad else f"PORTABLE: {len(bad)} missing or silent ({', '.join(r['id'] for r in bad)})")
     if bad:
-        print("NEXT: fieldkit portable apply" + (" --machine" if any(r["scope"] == "machine" for r in bad) else ""))
+        print("NEXT: fieldkit portable apply" + _wide(bad))
     return 3 if bad else 0
 
 
@@ -308,9 +312,31 @@ def _steps(done):
     return sum(1 for _name, rc, _tail in done if rc)
 
 
+def _apply(home, a):
+    if a.names:
+        return 3 if _steps(one_by_one(home, a.names)) else 0
+    bad = _steps(apply(home, a.profile, a.machine))
+    return _show(settled(home, a.machine), a.json) or (3 if bad else 0)
+
+
+def _rest(home, a):
+    print("ended: " + (", ".join(computer.rest(machine_items())) or "nothing was running"))
+    return 0
+
+
+def _table(home, a):
+    print("\n".join(table()))
+    return 0
+
+
+DO = {"check": lambda home, a: _show(check(home, a.machine), a.json), "table": _table, "apply": _apply,
+      "prove": lambda home, a: _show(prove(home), a.json), "rest": _rest,
+      "remove": lambda home, a: 3 if _steps(remove(home, a.names)) else 0}
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
-    cmd = argv.pop(0) if argv and argv[0] in ("check", "table", "apply", "prove", "remove", "rest") else "check"
+    cmd = argv.pop(0) if argv and argv[0] in DO else "check"
     ap = argparse.ArgumentParser(prog="fieldkit portable")
     if cmd in ("remove", "apply"):
         ap.add_argument("names", nargs="*", metavar="ID", help="only these items (fieldkit portable check --machine names them)")
@@ -320,22 +346,7 @@ def main(argv=None):
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     home = Path(a.home) if a.home else Path.home()
-    if cmd == "table":
-        print("\n".join(table()))
-        return 0
-    if cmd == "rest":
-        print("ended: " + (", ".join(computer.rest(machine_items())) or "nothing was running"))
-        return 0
-    if cmd == "remove":
-        return 3 if _steps(remove(home, a.names)) else 0
-    if cmd == "apply" and a.names:
-        return 3 if _steps(one_by_one(home, a.names)) else 0
-    if cmd == "apply":
-        bad = _steps(apply(home, a.profile, a.machine))
-        return _show(settled(home, a.machine), a.json) or (3 if bad else 0)
-    if cmd == "prove":
-        return _show(prove(home), a.json)
-    return _show(check(home, a.machine), a.json)
+    return DO[cmd](home, a)
 
 
 if __name__ == "__main__":

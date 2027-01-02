@@ -116,19 +116,23 @@ def install_windows(bindir, trash):
 
 
 def main(argv, default_source):
-    parser = argparse.ArgumentParser(prog="fieldkit size integrate")
+    """`--remove` (take both programs and the Recycle Bin entry out again), else install them."""
+    if "--remove" in argv and sys.platform in ("win32", "linux"):
+        print("removed: " + (", ".join(remove()) or "nothing was there"))
+        return 0
+    return _install(argv, default_source)
+
+
+def _install(argv, default_source):
+    parser = argparse.ArgumentParser(prog="fieldkit size integrate", epilog="--remove takes both programs out again")
     parser.add_argument("--from-dir", type=Path, default=default_source,
                         help="directory containing both already-built native programs")
     parser.add_argument("--skip-preflight", action="store_true",
                         help="skip the read-only installer preflight check")
-    parser.add_argument("--remove", action="store_true", help="take both programs and the Recycle Bin entry out again")
     args = parser.parse_args(argv)
     if sys.platform not in ("win32", "linux"):
         print("Gorilla Size integration supports Windows and Linux", file=sys.stderr)
         return 2
-    if args.remove:
-        print("removed: " + (", ".join(remove()) or "nothing was there"))
-        return 0
 
     if not args.skip_preflight:
         from . import install_preflight

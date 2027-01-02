@@ -11,7 +11,7 @@ from fieldkit.gaps import system
 from fieldkit.portable import machine, unhook
 
 ITEMS = [{"id": n, "what": n, "scope": "machine", "systems": ["win32", "linux", "darwin"], "check": "fake",
-          "on": ["on", n], "off": ["off", n]} for n in ("one", "two")]
+          "turn_on": ["on", n], "turn_off": ["off", n]} for n in ("one", "two")]
 
 
 @pytest.fixture

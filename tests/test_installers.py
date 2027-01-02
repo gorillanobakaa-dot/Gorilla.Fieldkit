@@ -141,15 +141,14 @@ def test_no_release_goes_out_without_the_three_installers():
 
 
 def test_every_installer_is_used_by_a_new_user_who_says_yes_to_everything():
-    """The check of everything runs on Windows, Linux and the Mac; what may be missing is named, and only in a pull request."""
-    flow = yaml.safe_load((ROOT / ".github/workflows/installers.yml").read_text(encoding="utf-8"))["jobs"]["install"]
-    checks = {m["name"]: m["check"].split()[-1] for m in flow["strategy"]["matrix"]["include"]}
+    """The check of everything runs on Windows, Linux and the Mac, with a whole package in a pull request too."""
+    jobs = yaml.safe_load((ROOT / ".github/workflows/installers.yml").read_text(encoding="utf-8"))["jobs"]
+    checks = {m["name"]: m["check"].split()[-1] for m in jobs["install"]["strategy"]["matrix"]["include"]}
     for name in ("windows", "linux-everything", "macos"):
         text = (ROOT / checks[name]).read_text(encoding="utf-8")
         assert "portable check --machine" in text, name
-        assert "a new user does not get" in text and "my-own-hook" in text and "FIELDKIT_WHOLE" in text, name
-        assert re.search(r"ready-programs\W+size-and-trash\W+fast-hook\W", text), name
-    assert flow["steps"][-1]["env"]["FIELDKIT_WHOLE"] == "${{ inputs.archive }}"
+        assert "a new user does not get everything" in text and "my-own-hook" in text, name
+    assert "readybin pack" in str(jobs["whole"]["steps"]) and jobs["build"]["needs"] == "whole"
 
 
 def test_each_installer_check_proves_every_item_of_the_checklist():

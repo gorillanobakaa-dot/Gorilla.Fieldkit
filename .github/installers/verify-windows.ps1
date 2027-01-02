@@ -75,18 +75,14 @@ Set-Content $mine 'mine'
 if (@(Ours)) { throw "an install that asked nobody set up more than the menu: $(Ours)" }
 
 # A new user who says yes gets everything (owner, 2 January 2027): every program, watcher, timer, menu entry and hook of
-# fieldkit/portable/manifest.yaml, in this very file. Without the version's own zip (a pull request) the programs that only
-# the release builds cannot be here; then exactly these three may be missing.
+# fieldkit/portable/manifest.yaml, in this very file.
 $settings = Join-Path $HOME '.claude\settings.json'
 New-Item -ItemType Directory -Force (Split-Path $settings) | Out-Null
 Set-Content $settings '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo my-own-hook"}]}]}}'
 Install '/EVERYTHING=1'
 $said = & $fk portable check --machine | Out-String
 Write-Host $said
-$lost = if ($said -match 'missing or silent \(([^)]*)\)') { $Matches[1] -split ', ' } elseif ($said -match 'PORTABLE: OK') { @() } else { throw 'the check of everything did not answer' }
-$later = if ($env:FIELDKIT_WHOLE) { @() } else { 'ready-programs', 'size-and-trash', 'fast-hook' }
-$lost = @($lost | Where-Object { $later -notcontains $_ })
-if ($lost) { Get-Content $log | Out-Host; throw "a new user does not get: $($lost -join ', ')" }
+if ($said -notmatch 'PORTABLE: OK') { Get-Content $log | Out-Host; throw 'a new user does not get everything: the lines with NO' }
 & $fk portable prove | Out-Host
 if ($LASTEXITCODE) { throw 'a guard of a new user stays silent' }
 Write-Host 'PASS everything a new user is promised is set up'

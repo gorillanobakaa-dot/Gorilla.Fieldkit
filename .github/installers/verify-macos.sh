@@ -53,13 +53,7 @@ mkdir -p "$HOME/.claude"
 echo '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo my-own-hook"}]}]}}' > "$HOME/.claude/settings.json"
 clean FIELDKIT_EVERYTHING=1 fk --version || { cat "$own-setup.log"; stop "the start with everything failed"; }
 said="$(clean fk portable check --machine)"; echo "$said"
-case "$said" in
-  *"PORTABLE: OK"*) missing="" ;;
-  *"missing or silent ("*) missing="$(printf '%s' "$said" | sed -n 's/.*missing or silent (\([^)]*\)).*/\1/p' | tr -d ',')" ;;
-  *) stop "the check of everything did not answer" ;;
-esac
-later=" ready-programs size-and-trash fast-hook "; [ -n "${FIELDKIT_WHOLE:-}" ] && later=" "
-for one in $missing; do case "$later" in *" $one "*) ;; *) cat "$own-setup.log"; stop "a new user does not get: $missing" ;; esac; done
+case "$said" in *"PORTABLE: OK"*) ;; *) cat "$own-setup.log"; stop "a new user does not get everything: the lines with NO" ;; esac
 echo "PASS everything a new user is promised is set up"
 
 mkdir -p "$own/local"; echo mine > "$own/local/mine.txt"

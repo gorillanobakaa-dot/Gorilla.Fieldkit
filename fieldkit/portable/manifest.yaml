@@ -72,7 +72,8 @@ items:
 # scope: machine = what is set up once for the computer, not in a home folder (`fieldkit portable apply --machine`).
 #   systems   where it exists; on a system that is not named it is neither set up nor missed (the reason stands in why_not)
 #   needs     a question of fieldkit/portable/machine.py: does it belong on THIS computer
-#   on / off  the Fieldkit command that switches it on or off; without `on`, the timer named in `timer` is written
+#   turn_on / turn_off  the Fieldkit command that switches it on or off (never the bare words: YAML reads them as true and
+#             false); without `turn_on`, the timer named in `timer` is written
 #   sources   the files that register something with the computer; tests/test_everything_is_listed.py fails when a file
 #             registers something and stands neither here nor in `left_out`
 - id: ready-programs
@@ -85,7 +86,7 @@ items:
   systems: [win32, linux, darwin]
   needs: ready_made
   check: programs
-  on: ["-m", "fieldkit.desk.readybin", bring]
+  turn_on: ["-m", "fieldkit.desk.readybin", bring]
   sources: [fieldkit/desk/readybin.py]
 - id: size-and-trash
   agent: none
@@ -98,8 +99,8 @@ items:
   why_not: gorilla-size has no build for the Mac
   needs: size_made
   check: size_menu
-  on: ["-m", fieldkit, size, integrate, "--skip-preflight"]
-  off: ["-m", fieldkit, size, integrate, "--remove"]
+  turn_on: ["-m", fieldkit, size, integrate, "--skip-preflight"]
+  turn_off: ["-m", fieldkit, size, integrate, "--remove"]
   sources: [fieldkit/desk/size_install.py]
 - id: recycle-bin-menu
   agent: none
@@ -111,8 +112,8 @@ items:
   systems: [win32]
   why_not: a menu of the Windows file manager
   check: bin_menu
-  on: ["-m", fieldkit, recyclebin, install-explorer]
-  off: ["-m", fieldkit, recyclebin, uninstall-explorer]
+  turn_on: ["-m", fieldkit, recyclebin, install-explorer]
+  turn_off: ["-m", fieldkit, recyclebin, uninstall-explorer]
   sources: [fieldkit/desk/recyclebin.py]
 - id: fix-icons-menu
   agent: none
@@ -124,8 +125,8 @@ items:
   systems: [win32]
   why_not: a fault of the Windows icon cache
   check: icons_menu
-  on: ["-m", fieldkit, icons, install-fix-button]
-  off: ["-m", fieldkit, icons, uninstall-fix-button]
+  turn_on: ["-m", fieldkit, icons, install-fix-button]
+  turn_off: ["-m", fieldkit, icons, uninstall-fix-button]
   sources: [fieldkit/icons/iconkit.py]
 - id: take-ownership-menu
   agent: none
@@ -137,8 +138,8 @@ items:
   systems: [win32]
   why_not: a menu of the Windows file manager
   check: ownership_menu
-  on: ["-m", fieldkit, ownership, install-explorer]
-  off: ["-m", fieldkit, ownership, uninstall-explorer]
+  turn_on: ["-m", fieldkit, ownership, install-explorer]
+  turn_off: ["-m", fieldkit, ownership, uninstall-explorer]
   sources: [fieldkit/desk/ownership.py]
 - id: fast-hook
   agent: claude-code
@@ -150,8 +151,8 @@ items:
   systems: [win32, linux, darwin]
   needs: claude
   check: fast_hook
-  on: ["-m", fieldkit, hookd, ready]
-  off: ["-m", fieldkit, hookd, "on"]
+  turn_on: ["-m", fieldkit, hookd, ready]
+  turn_off: ["-m", fieldkit, hookd, "on"]
   sources: []
 - id: voice
   agent: all
@@ -162,7 +163,7 @@ items:
   scope: machine
   systems: [win32, linux, darwin]
   check: voice
-  on: ["-m", fieldkit, voice, wire, "--add"]
+  turn_on: ["-m", fieldkit, voice, wire, "--add"]
   sources: []
 - id: keeper-timer
   agent: all
@@ -174,7 +175,7 @@ items:
   systems: [win32, linux, darwin]
   check: timer
   timer: fieldkit.lifecycle.keeper:JOB
-  on: ["-m", fieldkit, keeper, install]
+  turn_on: ["-m", fieldkit, keeper, install]
   sources: [fieldkit/lifecycle/keeper.py, fieldkit/zero/schedule.py]
 - id: hog-timer
   agent: all
@@ -186,7 +187,7 @@ items:
   systems: [win32, linux, darwin]
   check: timer
   timer: fieldkit.hog.install:JOB
-  on: ["-m", fieldkit, hog, install, "--apply"]
+  turn_on: ["-m", fieldkit, hog, install, "--apply"]
   sources: [fieldkit/hog/install.py]
 - id: net-timer
   agent: all
@@ -198,7 +199,7 @@ items:
   systems: [win32, linux, darwin]
   check: timer
   timer: fieldkit.zero.schedule:NET
-  on: ["-m", fieldkit, zero, schedule, "--apply"]
+  turn_on: ["-m", fieldkit, zero, schedule, "--apply"]
   sources: [fieldkit/zero/schedule.py]
 - id: scorecard-timer
   agent: all
@@ -210,7 +211,7 @@ items:
   systems: [win32, linux, darwin]
   check: timer
   timer: fieldkit.lifecycle.scorecard:JOB
-  on: ["-m", fieldkit, models, scorecard, "--schedule", "--apply"]
+  turn_on: ["-m", fieldkit, models, scorecard, "--schedule", "--apply"]
   sources: [fieldkit/lifecycle/scorecard.py]
 - id: heat-guard
   agent: all
@@ -223,7 +224,7 @@ items:
   why_not: a Mac cools itself in its firmware, and no heavy jobs run there
   check: timer
   timer: fieldkit.thermal.keeper:JOB
-  on: ["-m", fieldkit, thermal, ensure, "--install"]
+  turn_on: ["-m", fieldkit, thermal, ensure, "--install"]
   sources: [fieldkit/thermal/keeper.py]
 - id: heat-journal
   agent: all
@@ -249,8 +250,8 @@ items:
   check: watchdog
   timer: fieldkit.watchdog.install:JOB
   task: gorilla-watchdog
-  on: ["-m", fieldkit, watchdog, install, "--apply"]
-  off: ["-m", fieldkit, watchdog, uninstall]
+  turn_on: ["-m", fieldkit, watchdog, install, "--apply"]
+  turn_off: ["-m", fieldkit, watchdog, uninstall]
   sources: [fieldkit/watchdog/install.py]
 - id: text-input-guard
   agent: none
@@ -263,8 +264,8 @@ items:
   why_not: a fault of Windows 11
   needs: windows11
   check: text_input_guard
-  on: ["-m", fieldkit, win11, run, text-input-guard, apply]
-  off: ["-m", fieldkit, win11, run, text-input-guard, undo]
+  turn_on: ["-m", fieldkit, win11, run, text-input-guard, apply]
+  turn_off: ["-m", fieldkit, win11, run, text-input-guard, undo]
   sources: []
 - id: folder-windows
   agent: none
@@ -276,8 +277,8 @@ items:
   systems: [win32]
   why_not: a setting of the Windows file manager
   check: own_process
-  on: ["-m", fieldkit, win11, run, explorer-separate, apply]
-  off: ["-m", fieldkit, win11, run, explorer-separate, undo]
+  turn_on: ["-m", fieldkit, win11, run, explorer-separate, apply]
+  turn_off: ["-m", fieldkit, win11, run, explorer-separate, undo]
   sources: []
 # What registers something with the computer and is NOT set up for everybody, with the plain reason. `task`: its name in
 # the system's list, so `fieldkit gaps` does not call it a gap. "Nobody thought of it" is no reason.
