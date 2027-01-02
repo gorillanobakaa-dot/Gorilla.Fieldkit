@@ -48,7 +48,7 @@ from . import link
 from . import peers as local_peers
 
 POLL = 2.0
-REUSE_SLACK_S = 120                              # a program born this long after the PID file is not its writer
+REUSE_SLACK_S = 120                              # the slack of gaps/left.py SLACK_S (G11.45): born this long after the file = not its writer
 ROOT = Path(__file__).resolve().parents[2]       # the Fieldkit checkout this code runs from (has the link code)
 QUIET = {"checkin", "ack", "time"}               # net kinds that only renew a lease or confirm: no session reads them
 
