@@ -16,7 +16,20 @@ usable() {
   real="$(readlink -f "$home/.venv/bin/python")"           # a system that moved to another Python: make the copy again
   [ -d "$home/.venv/lib/${real##*/}" ]
 }
+everything() {
+  # One question, at a keyboard only. FIELDKIT_EVERYTHING=1 or 0 answers it. An update keeps the first answer.
+  [ -f "$HOME/.fieldkit/portable.json" ] && return 0
+  [ -d "$home" ] && return 1
+  case "${FIELDKIT_EVERYTHING:-}" in 1) return 0 ;; 0) return 1 ;; esac
+  [ -t 0 ] && [ -t 2 ] || return 1
+  say "Set up everything (recommended), or only the menu?"
+  say "Everything: small watchers that keep work going, the heat down and the Wi-Fi up, and safety rules for the AI helpers you have. Your own text and settings stay, with a copy first. Later: fk portable remove"
+  printf 'Everything? [Y/n] ' >&2
+  read -r a || return 1
+  case "$a" in n|N|no|No|NO) return 1 ;; *) return 0 ;; esac
+}
 set_up() {
+  how=--no-rules; if everything; then how=--rules; fi
   say "Setting up Fieldkit for you. No download. This takes one to five minutes, once."
   log="$HOME/.local/share/Fieldkit-setup.log"
   mkdir -p "$HOME/.local/share"
@@ -24,7 +37,7 @@ set_up() {
   [ -d "$home" ] && mv "$home" "$home.before"
   python=""; [ -x "$kit/python/bin/python3" ] && python="$kit/python/bin/python3"
   if ! FIELDKIT_PYTHON="$python" FIELDKIT_ZIP_URL="file://$(printf '%s' "$kit/fieldkit.zip" | sed 's/ /%20/g')" PIP_NO_INDEX=1 PIP_FIND_LINKS="$kit/wheels" \
-      sh "$kit/install.sh" --setup --no-rules "$home" >"$log" 2>&1 </dev/null; then
+      sh "$kit/install.sh" --setup $how "$home" >"$log" 2>&1 </dev/null; then
     [ -d "$home" ] && mv "$home" "$home.broken-$(date +%Y%m%d%H%M%S)"
     [ -d "$home.before" ] && mv "$home.before" "$home"
     say "Fieldkit could not be set up. Nothing of yours changed. What happened: $log"; tail -5 "$log" >&2

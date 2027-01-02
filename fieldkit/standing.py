@@ -15,6 +15,7 @@ DOORS = {
     ("thermal", "journal"): ("thermal.journal", lambda m, rest: 0 if m.run() else 1),
     ("peers", "link", "serve"): ("peers.link", lambda m, rest: m.main(["serve", *rest])),
     ("peers", "link", "relay", "listen"): ("peers.link", lambda m, rest: m.main(["relay", "listen", *rest])),
+    ("watchdog", "run"): ("watchdog", lambda m, rest: int(bool(m.loop()))),
     ("zero", "listen"): ("zero.listen", lambda m, rest: m.main(rest)),
     ("ship", "ci-wait"): ("method.train", lambda m, rest: m.main(["ci-wait", *rest], "fieldkit ship")),
 }
@@ -34,6 +35,8 @@ def door(args):
         if tuple(args[:len(words)]) == words:
             rest = list(args[len(words):])
             if words[0] == "thermal" and rest and not (len(rest) == 2 and rest[0] == "--target" and words[1] == "watch"):
+                return None
+            if words[0] == "watchdog" and rest:
                 return None
             return module, call, rest
     return None

@@ -65,11 +65,13 @@ WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_EX_TOOLWINDOW, WS_EX_LAYERED = 0x8, 0x20, 0
 
 
 def elevate_candidates():
-    """Where the elevate kit lives: this checkout's local/, then the owner's main Fieldkit, then the old place."""
+    """Where the elevate kit lives: this checkout's local/, then the owner's main Fieldkit, then the old place, and last
+    the one that ships with Fieldkit: the only one a new computer has."""
     home = Path.home()
     return [HERE.parents[1] / "local" / "kits" / "Elevate" / "elevate.py",
             home / "Documents" / "Scripts" / "Fieldkit" / "local" / "kits" / "Elevate" / "elevate.py",
-            home / "Documents" / "Scripts" / "Elevate" / "elevate.py"]
+            home / "Documents" / "Scripts" / "Elevate" / "elevate.py",
+            HERE.parents[1] / "fieldkit" / "kits" / "elevate.py"]
 
 
 def find_elevate(candidates=None):
@@ -714,7 +716,7 @@ def cmd_opensnoop(a):
         return 2
     elevate = find_elevate()
     if not elevate:
-        emit({}, a.json, [], "NOT READY: the elevate kit (local/kits/Elevate/elevate.py) is not on this machine",
+        emit({}, a.json, [], "NOT READY: the elevate kit (fieldkit/kits/elevate.py) is not on this machine",
              "wintrace doctor")
         return 1
     name = f"wintrace-opensnoop-{os.getpid()}"

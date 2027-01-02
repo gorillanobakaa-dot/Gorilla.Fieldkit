@@ -79,6 +79,17 @@ def test_an_agent_folder_the_rules_make_gets_its_skills_in_the_same_run(home, mo
     assert ran == ["install_skills.py", "rules", "agent-models"]
 
 
+def test_the_check_after_apply_waits_for_a_slow_service_manager(tmp_path, monkeypatch):
+    answers, slept = [[{"ok": False}], [{"ok": False}], [{"ok": True}]], []
+    monkeypatch.setattr(portable, "check", lambda home, machine=False: answers.pop(0))
+    assert portable.settled(tmp_path, True, sleep=slept.append) == [{"ok": True}] and len(slept) == 2
+    answers[:] = [[{"ok": False}]] * 3
+    assert portable.settled(tmp_path, True, tries=2, sleep=slept.append) == [{"ok": False}] and len(slept) == 3
+    answers[:] = [[{"ok": False}]]
+    portable.settled(tmp_path, False, sleep=slept.append)
+    assert len(slept) == 3, "a home folder answers at once"
+
+
 def test_prove_is_silent_where_no_hook_is_wired(home):
     rows = by_id(portable.prove(home))
     assert not rows["hooks-run"]["ok"] and "no fieldkit hook" in rows["hooks-run"]["why"]

@@ -19,9 +19,17 @@ function Test-Shortcut($path) {
   $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut($path)
   return ($lnk.TargetPath -ieq $fk) -and (($lnk.IconLocation -split ',')[0] -ieq $ico)
 }
-function Install {
+function Ours {      # what Fieldkit registered with this computer and where its programs run: nothing may be left after the uninstall
+  (schtasks.exe /query /fo csv /nh) -match 'fieldkit|TextInputHost guard' | ForEach-Object { "timer $_" }
+  foreach ($key in '*\shell\Fieldkit.TakeOwnership', 'Directory\shell\Fieldkit.TakeOwnership', 'DesktopBackground\shell\GorillaFixIcons',
+    'CLSID\{645FF040-5081-101B-9F08-00AA002F954E}\shell\Fieldkit.RecycleBinViewer', 'CLSID\{645FF040-5081-101B-9F08-00AA002F954E}\shell\Fieldkit.GorillaTrash') {
+    if (Test-Path -LiteralPath "HKCU:\Software\Classes\$key") { "menu $key" }
+  }
+  Get-CimInstance Win32_Process | Where-Object { "$($_.ExecutablePath) $($_.CommandLine)" -like "*$dir\Fieldkit*" -and $_.ProcessId -ne $PID } | ForEach-Object { "program $($_.CommandLine)" }
+}
+function Install($more = '') {
   $clock = [Diagnostics.Stopwatch]::StartNew()
-  $setup = Start-Process -FilePath $env:FIELDKIT_INSTALLER -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+  $setup = Start-Process -FilePath $env:FIELDKIT_INSTALLER -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART $more" -Wait -PassThru
   if ($setup.ExitCode) { if (Test-Path $log) { Get-Content $log | Out-Host }; throw "the installer ended with $($setup.ExitCode)" }
   Write-Host ("installed in {0:N0} s" -f $clock.Elapsed.TotalSeconds)
 }
@@ -31,7 +39,7 @@ if (Test-Path -LiteralPath $dir) { throw "$dir exists before the install: this m
 $old = Join-Path $env:RUNNER_TEMP 'old-copy'
 New-Item -ItemType Directory $old | Out-Null
 Set-Content (Join-Path $old 'fk.exe') 'old'
-$env:Path = "$old;$env:SystemRoot\System32;$env:SystemRoot"
+$env:Path = "$old;$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
 foreach ($name in 'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY') { Set-Item "env:$name" 'http://127.0.0.1:9' }
 $profileBefore = @(Get-ChildItem -LiteralPath $HOME -Force -Name)
 
@@ -64,7 +72,26 @@ Mark 'pin_hint' (($hint -match 'Pin to taskbar') -and ($iss -match 'InfoAfterFil
 $mine = Join-Path $dir 'Fieldkit\local\mine.txt'
 New-Item -ItemType Directory -Force (Split-Path $mine) | Out-Null
 Set-Content $mine 'mine'
-Install
+if (@(Ours)) { throw "an install that asked nobody set up more than the menu: $(Ours)" }
+
+# A new user who says yes gets everything (owner, 2 January 2027): every program, watcher, timer, menu entry and hook of
+# fieldkit/portable/manifest.yaml, in this very file. Without the version's own zip (a pull request) the programs that only
+# the release builds cannot be here; then exactly these three may be missing.
+$settings = Join-Path $HOME '.claude\settings.json'
+New-Item -ItemType Directory -Force (Split-Path $settings) | Out-Null
+Set-Content $settings '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo my-own-hook"}]}]}}'
+Install '/EVERYTHING=1'
+$said = & $fk portable check --machine | Out-String
+Write-Host $said
+$lost = if ($said -match 'missing or silent \(([^)]*)\)') { $Matches[1] -split ', ' } elseif ($said -match 'PORTABLE: OK') { @() } else { throw 'the check of everything did not answer' }
+$later = if ($env:FIELDKIT_WHOLE) { @() } else { 'ready-programs', 'size-and-trash', 'fast-hook' }
+$lost = @($lost | Where-Object { $later -notcontains $_ })
+if ($lost) { Get-Content $log | Out-Host; throw "a new user does not get: $($lost -join ', ')" }
+& $fk portable prove | Out-Host
+if ($LASTEXITCODE) { throw 'a guard of a new user stays silent' }
+Write-Host 'PASS everything a new user is promised is set up'
+Install      # an update while the watchers run, and nobody asked: what was set up stays
+if (-not (@(Ours) -match 'keeper')) { throw 'an update took the watchers out' }
 if ((Get-Content $mine) -ne 'mine') { throw 'an update lost the file of the person' }
 if (Test-Path "$dir\Fieldkit.before") { throw 'an update left the old copy' }
 
@@ -74,6 +101,9 @@ Start-Sleep -Seconds 3
 if (-not (Test-Path $mine)) { throw 'the uninstaller deleted the file of the person' }
 $left = @($startLnk, $deskLnk, $uninstKey) | Where-Object { Test-Path -LiteralPath $_ }
 $left += @(Get-ChildItem -LiteralPath $dir -Recurse -Force -File | Where-Object { $_.FullName -notlike "$dir\Fieldkit\local\*" -and $_.FullName -notlike "$dir\Fieldkit\state\*" } | ForEach-Object FullName)
+$left += @(Ours)
+if ((Get-Content -Raw $settings) -notmatch 'my-own-hook') { throw 'the uninstaller took out a hook of the person' }
+if ((Get-Content -Raw $settings) -match 'fieldkit|gorilla') { $left += "hooks in $settings" }
 $onPath = ((UserPath) -split ';') -contains "$dir\bin"
 Mark 'uninstall_clean' (($un.ExitCode -eq 0) -and -not $left -and -not $onPath) "left: $(($left | Select-Object -First 10) -join ', '); on PATH: $onPath"
 if ($env:FIELDKIT_CHECKS) { $checks | ConvertTo-Json -Compress | Set-Content -LiteralPath $env:FIELDKIT_CHECKS -Encoding ascii }

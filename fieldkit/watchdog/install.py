@@ -1,9 +1,9 @@
 """Start the watchdog at login.
 
 Linux: a systemd USER unit. No root, no sudo, and `systemctl --user` is enough.
-Windows: deliberately not handled here. The existing scheduled task set up on
-2026-10-09 already does it, it works, and the owner's instruction on 2026-10-13
-was to leave Windows alone. This reports that rather than changing anything.
+Windows: a timer of the person's own, like the other Fieldkit timers (zero/schedule.py). It looks every 5 minutes and
+starts nothing while the watchdog runs. Until 2027-01-02 this said "not on Windows": the one computer that had it was
+set up by hand, so no new user ever got it.
 """
 import shutil
 import subprocess
@@ -22,7 +22,7 @@ After=network.target
 [Service]
 Type=simple
 ExecStart={python} -m fieldkit watchdog run
-Restart=on-failure
+Restart=always
 RestartSec=30
 
 [Install]
@@ -54,6 +54,36 @@ PLIST_BODY = """<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
+#: Windows: the timer that starts it, and starts it again when it is gone
+JOB = {"task": "Fieldkit online watchdog", "unit": "fieldkit-online-watchdog", "label": PLIST_LABEL,
+       "args": ["-m", "fieldkit", "watchdog", "run"], "every": 5, "limit": 0,
+       "what": "fieldkit watchdog run: rejoins the Wi-Fi when the internet is gone, and says so when it cannot"}
+
+
+def _windows_plan():
+    from ..capture.switch import python_exe
+    from ..core import settings
+    from ..zero import schedule
+    root = settings.state_root()
+    return schedule.plan("win32", python_exe(), root, state=root / "state" / "coordination", job=JOB)
+
+
+def _windows(steps, done):
+    from ..zero import schedule
+    bad = schedule.apply(steps, say=lambda *_: None)
+    return {"platform": "windows", "status": "failed" if bad else done, "done": [JOB["task"]],
+            "stop_with": "fieldkit watchdog uninstall"}
+
+
+def installed(platform=None):
+    """Does it start with this computer?"""
+    plat = (platform or sys.platform).lower()
+    if plat in ("win32", "windows"):
+        from ..zero import schedule
+        return schedule.scheduled(job=JOB)[0]
+    return (PLIST if plat in ("darwin", "macos") else UNIT).exists()
+
+
 def _run(args, timeout=60):
     try:
         r = fkproc.run(args, capture_output=True, text=True, timeout=timeout)
@@ -65,10 +95,9 @@ def _run(args, timeout=60):
 def plan(platform=None, python=None):
     plat = (platform or sys.platform).lower()
     if plat in ("win32", "windows"):
-        return {"platform": "windows", "status": "not-this-platform",
-                "why": "the existing scheduled task from 2026-10-09 already starts it at sign-in, "
-                       "it works, and Windows is deliberately left alone",
-                "steps": []}
+        return {"platform": "windows", "status": "plan",
+                "steps": [{"step": "timer", "detail": JOB["task"], "done": installed("win32")}],
+                "needs_root": False, "next": "fieldkit watchdog install --apply"}
     py = python or sys.executable
     if plat in ("darwin", "macos"):
         return {"platform": "darwin", "status": "plan",
@@ -93,7 +122,7 @@ def plan(platform=None, python=None):
 def apply(platform=None, python=None, run=None):
     plat = (platform or sys.platform).lower()
     if plat in ("win32", "windows"):
-        return plan(platform)
+        return _windows(_windows_plan(), "running")
     r = run or _run
     py = python or sys.executable
     if plat in ("darwin", "macos"):
@@ -132,7 +161,9 @@ def uninstall(platform=None, run=None):
     """Leave no trace. A tool that cannot be removed is a tool nobody will try."""
     plat = (platform or sys.platform).lower()
     if plat in ("win32", "windows"):
-        return {"platform": "windows", "status": "not-this-platform"}
+        from ..zero import schedule
+        fkproc.run(["schtasks", "/End", "/TN", JOB["task"]], capture_output=True, text=True)
+        return _windows(schedule.remove_plan("win32", job=JOB), "removed")
     r = run or _run
     if plat in ("darwin", "macos"):
         r(["launchctl", "unload", "-w", str(PLIST)])

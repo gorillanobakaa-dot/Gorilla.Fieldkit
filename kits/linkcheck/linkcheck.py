@@ -51,12 +51,13 @@ CHUNK = 1 << 20                                   # 1 MiB per send: enough to fi
 MAX_SECONDS = 60                                  # a throughput leg never runs longer than this
 ECHO_FMT = "!IQ"                                  # sequence number, sender's perf_counter_ns
 ROOT = Path(__file__).resolve().parents[2]        # the Fieldkit folder (kits/linkcheck/linkcheck.py)
-ELEVATE = os.environ.get("LINKCHECK_ELEVATE")     # default: <Fieldkit>/local/kits/Elevate/elevate.py
+ELEVATE = os.environ.get("LINKCHECK_ELEVATE")     # default: the owner's kit, else the one that ships
 RESULTS = os.environ.get("LINKCHECK_RESULTS")     # default: <Fieldkit>/state/linkcheck
 
 
 def _paths():
-    return (Path(ELEVATE) if ELEVATE else ROOT / "local" / "kits" / "Elevate" / "elevate.py",
+    own = ROOT / "local" / "kits" / "Elevate" / "elevate.py"
+    return (Path(ELEVATE) if ELEVATE else own if own.is_file() else ROOT / "fieldkit" / "kits" / "elevate.py",
             Path(RESULTS) if RESULTS else ROOT / "state" / "linkcheck")
 
 

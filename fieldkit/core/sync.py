@@ -632,6 +632,20 @@ def rules_row(root=ROOT, home=None, run=fkproc.run):
             "why": ", ".join(new) if new else "every agent has the current rules"}
 
 
+def _machine_news(portable, home):
+    """The hooks and skills are in place: the watchers, timers and menus an update brought that are new here (2027-01-02).
+    Nothing for a home folder that is not this person's own."""
+    fine = {"repo": "portable items", "ok": True, "verdict": "OK", "why": "every hook, skill and setting is in place"}
+    if home != Path.home() or portable.computer.mark() and not portable.new_items():
+        return fine                                            # most updates: one small file is read, nothing started
+    if not published(ROOT, "fieldkit", "skills", "rules"):
+        return fine
+    done, hint = portable.news(home)
+    bad = [d for d in done if "NOT set up" in d]
+    return dict(fine, ok=not bad, verdict="ERROR" if bad else "WRITTEN" if done else "OK",
+                why="; ".join(filter(None, [f"set up: {', '.join(done)}" if done else fine["why"], hint])))
+
+
 def portable_row(home=None):
     """G11.32: where the rules are carried, every other item of `fieldkit portable` (guard hooks, skills, subagent
     settings) is checked after an update and put back when missing, never over the user's own settings (merge, backup).
@@ -642,7 +656,7 @@ def portable_row(home=None):
     home = Path(home or Path.home())
     bad = [r["id"] for r in portable.check(home) if not r["ok"]]
     if not bad:
-        return {"repo": "portable items", "ok": True, "verdict": "OK", "why": "every hook, skill and setting is in place"}
+        return _machine_news(portable, home)
     if not published(ROOT, "fieldkit", "skills", "rules"):
         return {"repo": "portable items", "ok": True, "verdict": "SKIPPED", "why": "this checkout is not origin/main's"}
     portable.apply(home)

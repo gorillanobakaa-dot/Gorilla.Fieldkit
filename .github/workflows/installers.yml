@@ -4,7 +4,7 @@
 name: installers
 on:
   pull_request:
-    paths: ['packaging/**', 'install.sh', 'install.ps1', '.github/installers/**', '.github/workflows/installers.yml', 'fieldkit/core/requirements.json', 'fieldkit/core/editable.py', 'fieldkit/core/generated.py', 'fieldkit/core/doctor.py', 'fieldkit/desk/install_preflight.py']
+    paths: ['packaging/**', 'fieldkit/portable/**', 'install.sh', 'install.ps1', '.github/installers/**', '.github/workflows/installers.yml', 'fieldkit/core/requirements.json', 'fieldkit/core/editable.py', 'fieldkit/core/generated.py', 'fieldkit/core/doctor.py', 'fieldkit/desk/install_preflight.py']
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -85,6 +85,8 @@ jobs:
           - {name: debian, target: debian, os: ubuntu-latest, container: 'debian:stable', check: 'bash .github/installers/verify-debian.sh'}
           - {name: ubuntu, target: debian, os: ubuntu-latest, container: 'ubuntu:latest', check: 'bash .github/installers/verify-debian.sh'}
           - {name: macos, target: macos, os: macos-15-intel, check: 'bash .github/installers/verify-macos.sh'}
+          # a whole Linux computer, not a container: the watchers are timers of systemd
+          - {name: linux-everything, target: debian, os: ubuntu-latest, check: 'bash .github/installers/verify-everything-linux.sh'}
     runs-on: ${{ matrix.os }}
     container: ${{ matrix.container || null }}
     timeout-minutes: 30
@@ -104,6 +106,7 @@ jobs:
       - name: Install, use, update, remove and check
         env:
           CHECK: ${{ matrix.check }}
+          FIELDKIT_WHOLE: ${{ inputs.archive }}      # the version's own zip: then not one promised thing may be missing
         run: |
           files=(candidate/*)
           export FIELDKIT_INSTALLER="$PWD/${files[0]}" FIELDKIT_CHECKS="$PWD/checks.json"

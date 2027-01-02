@@ -859,7 +859,7 @@ harness) and `debian-kernel`. Triage knows Firefox on Windows, the Debian kernel
 packaging failures. New failures are added as data, in `fieldkit/build/signatures/`.
 
 `fieldkit gather` copies these repositories into `toolbox/` and records the commit and
-sha256 of every file: pfind, searchfox-tools, model-eval, code-review-toolkit,
+sha256 of every file: pfind, searchfox-tools, model-eval,
 dual-track-doc-generator, debian-kernel, sensors-gorilla, speaker-loudness-fix,
 black-gorilla-theme, apple-superdrive-enabler, respect-your-llms and the HDMI harness.
 `fieldkit gather --test` runs each one's own tests.

@@ -1,9 +1,11 @@
-"""python -m fieldkit.hookd.switch on|off|status|rust|proof|noshell|shell [--settings FILE] [--binary PATH]: point Claude Code's
+"""python -m fieldkit.hookd.switch on|off|status|rust|proof|ready|noshell|shell [--settings FILE] [--binary PATH]: point Claude Code's
 hooks (client.HOOKS) at the thin client, or back to `-m`. Only those commands change; the file before the
 change is kept beside it.
   rust   the same hooks through the Rust client (rust/gorilla-hook), only after the proof passes: every call of the
          corpus gives the same verdict through the Python hook and the Rust client (the Python client stays its fallback)
   proof  run that proof alone (fieldkit/hookd/rustproof.py); exit 3 on any difference
+  ready  the same switch with the program that came with Fieldkit: the release ran the proof on it, and only the listed
+         SHA-256 is taken, so the computer does not run it again (98 s on a 2022 laptop, 2027-01-02)
   noshell  every Fieldkit hook is stored as a program and its argument list, so Claude Code starts it itself and no
          shell is started for it (two programs fewer per hook call; hookline.py). Only on a Claude Code version it was
          proven on; `shell` puts the command lines back"""
@@ -113,8 +115,22 @@ def noshell(settings, on, version=None):
     print("NEXT: undo with: python -m fieldkit.hookd.switch shell" if on else "NEXT: nothing to do")
     return 0
 
+def ready(settings, client=CLIENT):
+    """Point the hooks at the ready program that came with Fieldkit. Nothing changes when there is none for this kind of
+    computer, when it does not start here or when it does not know every hook."""
+    from ..desk import readybin
+    binary = readybin.program("gorilla-hook")
+    if not binary or not knows(binary):
+        print("nothing changed: no ready hook program runs on this computer; the hooks go on as they are")
+        return 3
+    print(f"{apply(settings, True, client, binary)} hook command(s) changed in {settings}")
+    print("NEXT: undo with: fieldkit hookd on")
+    return 0
+
 def noshell_or_usage(settings, argv):
-    """The two verbs main does not know itself, else the usage text and exit 2."""
+    """The verbs main does not know itself, else the usage text and exit 2."""
+    if argv == ["ready"]:
+        return ready(settings)
     if argv in (["noshell"], ["shell"]):
         return noshell(settings, argv == ["noshell"])
     print(__doc__)

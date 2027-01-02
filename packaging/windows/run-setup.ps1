@@ -43,7 +43,7 @@ function Move-OlderAside {
 
 if ($Remove) {
     if (Test-Path -LiteralPath $python) {
-        foreach ($undo in @(@('keeper', 'remove'), @('find', '--shortcut', '--remove'), @('rules', 'uninstall'))) { Invoke-Fieldkit $undo }
+        foreach ($undo in @(@('portable', 'remove'), @('find', '--shortcut', '--remove'), @('rules', 'uninstall'))) { Invoke-Fieldkit $undo }
     }
     Set-UserPath { param($dirs) $dirs | Where-Object { $_.TrimEnd('\') -ine $bin } }
     if (Test-Path -LiteralPath (Join-Path $folder 'fieldkit\core\doctor.py')) {
@@ -58,7 +58,10 @@ if ($Remove) {
 Set-Content -LiteralPath (Join-Path $App 'setup.log') -Encoding UTF8 -Value "Fieldkit $Version, $(Get-Date -Format s)"
 try {
     if (Test-Path -LiteralPath $before) { throw "$before is left from a setup that broke off. Your files are in it; move it away and start again" }
-    if (Test-Path -LiteralPath $folder) { Move-Item -LiteralPath $folder -Destination $before }
+    if (Test-Path -LiteralPath $folder) {
+        if (Test-Path -LiteralPath $python) { Invoke-Fieldkit @('portable', 'rest') }      # a folder with a running program in it does not move
+        Move-Item -LiteralPath $folder -Destination $before
+    }
     $env:FIELDKIT_PYTHON = Join-Path $App 'python\python.exe'
     $env:FIELDKIT_ZIP_URL = ([uri](Join-Path $App 'kit\fieldkit.zip')).AbsoluteUri
     $env:PIP_NO_INDEX = '1'
@@ -71,7 +74,7 @@ try {
     Remove-Item -LiteralPath $out, "$out.err" -ErrorAction SilentlyContinue
     if (-not (Test-Path -LiteralPath (Join-Path $folder '.venv\Scripts\fk.exe'))) { throw "install.ps1 ended with $($run.ExitCode)" }
     if ($run.ExitCode -ne 0 -and -not $Rules) { throw "install.ps1 ended with $($run.ExitCode)" }
-    if ($run.ExitCode -ne 0) { Write-Log 'Fieldkit is ready, but the safety rules are not in place yet. Later: fk rules install' }
+    if ($run.ExitCode -ne 0) { Write-Log 'Fieldkit is ready, but one part is not in place yet. Later: fk portable apply --machine' }
     if (Test-Path -LiteralPath $before) {
         foreach ($name in $own) {
             $mine = Join-Path $before $name

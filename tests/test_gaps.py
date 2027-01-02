@@ -31,9 +31,11 @@ def test_an_own_hook_is_a_gap_and_a_shipped_one_is_not(tmp_path):
 
 
 def test_by_design_entry_with_a_reason_silences_the_gap(tmp_path):
-    h = _home(tmp_path, _hook('"C:/x/gorilla-hook.exe" --stop'))
-    assert gaps.scan_hooks(h, gaps.by_design()) == []
+    h = _home(tmp_path, _hook('"py" -m somebody.else --stop'))
+    assert gaps.scan_hooks(h, {"hook": {"somebody.else": "a program of this person alone"}}) == []
     assert gaps.scan_hooks(h, {}) != []
+    fast = _home(tmp_path / "b", _hook('"C:/x/gorilla-hook.exe" --stop'))       # every new computer gets this one
+    assert gaps.scan_hooks(fast, {}) == []
 
 
 def test_every_by_design_entry_has_a_plain_reason():
@@ -52,9 +54,9 @@ def test_the_two_skills_found_by_the_first_scan_ship_in_the_repository():
 
 
 def test_the_hog_timer_is_a_portable_item_so_its_task_is_not_a_gap():
-    from fieldkit import portable
-    assert "hog-timer" in {i["id"] for i in portable.items()}
-    assert hasattr(portable, "hog_timer")
+    from fieldkit.gaps import system
+    from fieldkit.hog import install
+    assert {install.TASK.lower(), install.UNIT} <= system.task_names()
 
 
 def test_rows_are_written_once_and_never_overwritten(tmp_path, monkeypatch):
@@ -113,7 +115,7 @@ def test_what_a_dead_program_left_taken_or_switched_on_is_found(tmp_path, name, 
 def test_a_left_hold_is_a_gap_unless_named_by_design(monkeypatch):
     monkeypatch.setattr(left, "look", lambda: [("a/x.lock", "gone"), ("b/writer.lock", "gone")])
     assert [g["key"] for g in gaps.scan_left({"left_hold": {"writer.lock": "why"}})] == ["a/x.lock"]
-    for name in ("scan_local", "scan_tasks", "scan_git_hooks"):
+    for name in ("scan_local", "scan_tasks", "scan_git_hooks", "_registered"):
         monkeypatch.setattr(gaps, name, lambda bd: [])
     assert "a/x.lock" in [g["key"] for g in gaps.scan(bd={})]
 
@@ -269,7 +271,8 @@ def test_only_the_looks_of_the_waiting_kinds_run_and_only_a_repaired_gap_is_clos
 def test_every_kind_a_look_can_report_has_its_look():
     import inspect
     import re
-    kinds = set(re.findall(r'_gap\("([a-z_]+)"', inspect.getsource(gaps)))
+    from fieldkit.gaps import system
+    kinds = set(re.findall(r'_gap\("([a-z_]+)"', inspect.getsource(gaps) + inspect.getsource(system)))
     assert {k.replace("_", "-") for k in kinds} == set(gaps.LOOKS)
 
 

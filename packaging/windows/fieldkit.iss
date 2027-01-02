@@ -74,11 +74,15 @@ var
 
 procedure InitializeWizard;
 begin
-  RulesPage := CreateInputOptionPage(wpWelcome, 'AI helpers', 'Do you use an AI helper that writes code, such as Claude Code or Codex?',
-    'Fieldkit can add its safety rules to it. Your own text and settings stay, with a copy first.', True, False);
-  RulesPage.Add('No, or not now');
-  RulesPage.Add('Yes, add the safety rules');
-  RulesPage.SelectedValueIndex := 0;
+  RulesPage := CreateInputOptionPage(wpWelcome, 'How much of Fieldkit?', 'One question, and you can change it later.',
+    'Everything: small watchers that keep work going, the heat down and the Wi-Fi up, helpers in the right-click menu, and safety rules for the AI helpers you have. Your own text and settings stay, with a copy first.', True, False);
+  RulesPage.Add('Everything (recommended)');
+  RulesPage.Add('Only the menu, for now');
+  { an install that nobody watches sets up only the menu, unless it is told to (/EVERYTHING=1) or this person has it already }
+  if WizardSilent and (ExpandConstant('{param:EVERYTHING|0}') <> '1') and not FileExists(ExpandConstant('{%USERPROFILE}\.fieldkit\portable.json')) then
+    RulesPage.SelectedValueIndex := 1
+  else
+    RulesPage.SelectedValueIndex := 0;
 end;
 
 function RunKit(What: string): Integer;
@@ -99,7 +103,7 @@ begin
   WizardForm.StatusLabel.Caption := 'Getting Fieldkit ready. One to five minutes.';
   WizardForm.ProgressGauge.Style := npbstMarquee;
   What := '-Version {#AppVersion}';
-  if RulesPage.SelectedValueIndex = 1 then What := What + ' -Rules';
+  if RulesPage.SelectedValueIndex = 0 then What := What + ' -Rules';
   Failed := RunKit(What) <> 0;
 end;
 

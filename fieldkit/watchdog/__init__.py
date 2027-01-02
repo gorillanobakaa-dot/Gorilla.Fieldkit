@@ -40,6 +40,7 @@ import socket
 import sys
 import time
 
+from .. import standing
 from .net import (
     current_ssid,
     fallback_saved_ssid,
@@ -185,12 +186,24 @@ def _reconnect_target(remembered, tries, saved, platform, forever):
     return remembered, saved
 
 
+#: the alarm is spoken this often in one offline time, each gap twice the last (1, 2, 4, 8, 16 minutes). It was spoken
+#: every minute without an end: a laptop left offline overnight would speak 480 times (2027-01-02, before new users got it).
+SPOKEN_AT_MOST = 6
+
+
+def alarm_due(now, last, spoken, repeat):
+    """-> True when the alarm is spoken now; `spoken`: how often it was already spoken in this offline time."""
+    return spoken < SPOKEN_AT_MOST and now - last >= repeat * 2 ** max(spoken - 1, 0)
+
+
 ONLINE_EVERY_S = 30     # while online the link is checked this often; while offline, every `interval` (G19.49)
 
 
 def loop(interval=5, reconnect_after=20, alarm_after=90, repeat=60, ssid="",
-         platform=None, forever=True, _now=time.time, _sleep=time.sleep, online_interval=ONLINE_EVERY_S):
-    """The watchdog itself. `forever=False` runs one pass, which is what tests use."""
+         platform=None, forever=True, _now=time.time, _sleep=time.sleep, online_interval=ONLINE_EVERY_S,
+         _code=standing.Code):
+    """The watchdog itself. `forever=False` runs one pass, which is what tests use. It ends when an update replaced its
+    code: what started it (the timer, systemd, launchd) starts it again on the new one."""
     log(f"watchdog started (pid {os.getpid()}), reconnect after {reconnect_after} s, "
         f"alarm after {alarm_after} s", platform)
     remembered = ssid or (read_remembered_ssid(platform) if forever else "")
@@ -200,7 +213,9 @@ def loop(interval=5, reconnect_after=20, alarm_after=90, repeat=60, ssid="",
     alarmed = False
     ssid_read = None
     saved = None                       # the saved profile names, read once per offline episode
-    while True:
+    code, n = _code(120), 0             # looks about once an hour; not measured, one stat of each loaded file
+    while code.goes_on(n):
+        n += 1
         is_online = online()
         if is_online:
             saved = None
@@ -233,9 +248,11 @@ def loop(interval=5, reconnect_after=20, alarm_after=90, repeat=60, ssid="",
                     target, saved = _reconnect_target(remembered, tries, saved, platform, forever)
                     tries += 1
                     reconnect(target, platform, log=lambda s: log(s, platform), radio=tries == 1)   # tries was just counted
-            if down >= alarm_after and now - last_alarm >= repeat and not paused(platform):
-                last_alarm, alarmed = now, True
+            if down >= alarm_after and alarm_due(now, last_alarm, alarmed, repeat) and not paused(platform):
+                last_alarm, alarmed = now, alarmed + 1
                 speak(ALARM, platform)
         if not forever:
-            return {"offline_since": offline_since, "remembered": remembered, "alarmed": alarmed}
+            return {"offline_since": offline_since, "remembered": remembered, "alarmed": bool(alarmed)}
         _sleep(online_interval if is_online else interval)
+    log("Fieldkit was updated: this watchdog ends, the next start runs the new code", platform)
+    return None

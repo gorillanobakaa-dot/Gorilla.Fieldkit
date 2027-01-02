@@ -5,8 +5,10 @@ set -u
 home="${1:-$HOME/.local/share/Fieldkit}"
 [ -f "$home/fieldkit/core/doctor.py" ] || exit 0           # not Fieldkit's folder: nothing is touched
 py="$home/.venv/bin/python"
+# The removal of a package starts this as the person, outside their session: systemd is reached through this folder.
+run="/run/user/$(id -u)"; [ -z "${XDG_RUNTIME_DIR:-}" ] && [ -d "$run" ] && export XDG_RUNTIME_DIR="$run"
 if [ -x "$py" ]; then
-  for undo in "keeper remove" "find --shortcut --remove" "rules uninstall"; do
+  for undo in "portable remove" "find --shortcut --remove" "rules uninstall"; do
     (cd "$home" && "$py" -m fieldkit $undo) >/dev/null 2>&1 </dev/null || true
   done
 fi

@@ -65,7 +65,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 
 ## Beyond cards: pipelines, skills, workflows, hooks, modules
 
-62 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 45 native-only.
+64 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 47 native-only.
 
 | Id | Present on | Missing on | Status | Action | Target / reason | Effort | # | Evidence |
 |---|---|---|---|---|---|---|---|---|
@@ -93,8 +93,10 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `module:fieldkit/core/editable.py` | windows | linux | NATIVE-ONLY | CREATE | only Windows refuses to overwrite a running .exe (a sharing violation); Linux replaces a… | M |  | fieldkit/core/editable.py |
 | `module:fieldkit/core/longpath.py` | windows | linux | NATIVE-ONLY | CREATE | the Windows 260-character path limit and its registry switch have no Linux twin; Linux PA… | M |  | fieldkit/core/longpath.py |
 | `module:fieldkit/core/nowindow.py` | windows | linux | NATIVE-ONLY | CREATE | pythonw.exe, a launcher with no console and AttachConsole exist only on Windows; on Linux… | M |  | fieldkit/core/nowindow.py |
+| `module:fieldkit/desk/ownership.py` | windows | linux | NATIVE-ONLY | CREATE | the Take Ownership entry of Explorer and the Windows security descriptors it changes exis… | M |  | fieldkit/desk/ownership.py |
 | `module:fieldkit/desk/recyclebin.py` | windows | linux | NATIVE-ONLY | CREATE | the Windows Recycle Bin ($Recycle.Bin pairs, Shell undelete) exists only on Windows; Linu… | M |  | fieldkit/desk/recyclebin.py |
 | `module:fieldkit/desk/saferemove.py` | windows | linux | NATIVE-ONLY | CREATE | only the Explorer-restart note is Windows-only (Linux has no desktop shell that restarts… | M |  | fieldkit/desk/saferemove.py |
+| `module:fieldkit/gaps/system.py` | windows | linux | NATIVE-ONLY | CREATE | its look at the right-click menu reads the Windows registry, where Fieldkit has entries;… | M |  | fieldkit/gaps/system.py |
 | `module:fieldkit/hog/consoles.py` | windows | linux | NATIVE-ONLY | CREATE | console hosts (conhost, OpenConsole, Windows Terminal) and the desktop heap they fill exi… | M |  | fieldkit/hog/consoles.py |
 | `module:fieldkit/hog/flash.py` | windows | linux | NATIVE-ONLY | CREATE | only Windows gives a program without a console a new window on the screen; on Linux a chi… | M |  | fieldkit/hog/flash.py |
 | `module:fieldkit/kits/agent_sandbox/agent_sandbox.py` | windows | linux | NATIVE-ONLY | CREATE | it writes a Windows Sandbox configuration; Windows Sandbox exists only on Windows | M |  | fieldkit/kits/agent_sandbox/agent_sandbox.py |

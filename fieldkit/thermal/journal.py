@@ -18,6 +18,10 @@ from pathlib import Path
 INTERVAL_S = 30
 KEEP_DAYS = 7
 NAME = re.compile(r"^journal-(\d{4}-\d{2}-\d{2})\.csv$")
+#: the timer that keeps it running (fieldkit/portable/manifest.yaml): a start is refused while it runs
+JOB = {"task": "Fieldkit thermal journal", "unit": "fieldkit-thermal-journal", "label": "com.fieldkit.thermal-journal",
+       "args": ["-m", "fieldkit", "thermal", "journal"], "every": 5, "limit": 0,
+       "what": "fieldkit thermal journal: the processor temperature on disk every 30 s, so a crash has a record"}
 HEADER = "time,cpu_c,max_c,load_pct,fan,rpm,mode\n"
 
 
@@ -70,6 +74,11 @@ def _fresh(max_age_s=60):
         return False
 
 
+def _has_timer():
+    from ..zero import schedule
+    return schedule.scheduled(job=JOB)[0]
+
+
 def run(d=None, interval=INTERVAL_S, read=None, sleep=time.sleep, ticks=None, code=None):
     from .. import standing
     from .buildguard import read_status
@@ -83,5 +92,6 @@ def run(d=None, interval=INTERVAL_S, read=None, sleep=time.sleep, ticks=None, co
         n += 1
         if ticks is None or n < ticks:
             sleep(interval)
-    code.hand_over()
+    if not _has_timer():                               # a timer starts the next one by itself: never two journals
+        code.hand_over()
     return n

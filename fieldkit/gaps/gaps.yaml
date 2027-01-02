@@ -2,11 +2,11 @@
 # `fieldkit gaps` (fk gaps) compares the machine with a fresh install; anything not named here is a GAP and becomes a
 # plan row by itself (`fk gaps rows`). An entry here needs a plain reason: "the owner's own choice" is a reason, "later" is not.
 # Keys: hook = a word of the hook command, skill = folder name, local_key = top-level key of fieldkit.local.json,
-# local_dir = entry of local/, task = scheduled-task name word, repo_hook = hook file name in .git/hooks.
+# local_dir = entry of local/, startup, menu, program = a name of system.py, task = scheduled-task name word (a timer that is
+# left out on purpose stands in fieldkit/portable/manifest.yaml `left_out` instead), repo_hook = hook file name in .git/hooks.
 by_design:
   hook:
     "capture hook": "put in by `fieldkit capture on --lesson WHY` for one stated lesson and taken out by `capture off` (owner 2026-11-08: capture only while teaching)"
-    gorilla-hook: "the Rust fast path of the same router hook, switched on by `fieldkit hookd switch` on the owner's machines; a stranger runs the Python hook (docs/PORTABLE-INSTALL-GAP.md)"
   skill:
     synced: "scratch folder of the desktop app's own skill sync, not a skill"
     .trash: "the desktop app's own trash folder for removed skills, not a skill"
@@ -15,12 +15,15 @@ by_design:
     icon-kit: "drives the owner's own local/kits/IconKit, which is git-ignored; the skill is useless without it"
   task:
     ZeroKeeper: "an old script of the owner, switched off since 2026-11-10; `fieldkit keeper` does its work"
-    "Fieldkit thermal keeper": "put in by `fieldkit thermal ensure --install`, for a computer that runs heavy builds; without it `fieldkit guard` starts the same program when a heavy job begins"
-    FieldkitCaptureScan: "the capture scan, put in by `fieldkit capture on` and removed by `capture off`"
-    "Fieldkit net comms check": "the owner's two-computer comms check; needs the cable-linked second computer"
-    "Fieldkit scorecard audit": "the weekly first-try count per model, an opt-in timer (`fk scorecard --schedule --apply`) for a machine that runs paid models; a fresh install has no spend to count"
-    fieldkit-telemetry-firewall: "a machine prerequisite of the owner-wide mandate (telemetry-firewall-task): a Windows SYSTEM task that blocks every vctip.exe at the firewall, put in by the mandate's one yes and needed only by a computer that builds with MSVC; a fresh install has no such build"
-    fieldkit-link: "the cable listener of the household's second computer (`fieldkit peers link setup`)"
+  startup:
+    "Gorilla TPFanControl": "a program of its own, with its own releases (ThinkPad fans); Fieldkit only reads the temperatures it writes"
+  program:
+    gorilla-opencode: "Gorilla OpenCode is a program of its own, with its own releases"
+    gorilla-web: "Gorilla.Web is a program of its own, with its own releases"
+    gorilla-web-window: "the window of Gorilla.Web, a program of its own"
+    "sensors-gorilla-l15": "Gorilla Sensors L15 is made for one laptop model and has its own releases"
+    gorilla-trash-menu: "the short Windows 11 menu needs a certificate that only an administrator can trust; the same entry stands under Show more options for everybody"
+    gorilla-trash-folder: "the helper of that short Windows 11 menu"
   left_hold:
     writer.lock: "the next writer of that build looks whether this PID runs and takes the lock over (fieldkit/migrate/guard.py)"
     ci/watch: "the system itself holds this lock now; the number in the file is from an older version and is not read"

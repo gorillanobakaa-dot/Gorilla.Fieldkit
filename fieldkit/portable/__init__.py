@@ -4,6 +4,12 @@
     fieldkit portable [check] [--home DIR] [--machine] [--json]   every item of manifest.yaml against DIR (default: your home)
     fieldkit portable table                                         the items: source, installer, updater (the gap table)
     fieldkit portable apply [--home DIR] [--profile public|full]    put every missing item in, through the installer named
+    fieldkit portable apply --machine                               and the watchers, timers, menus and ready programs
+    fieldkit portable apply ID ...                                  only these items, also one you took out before
+    fieldkit portable remove [ID ...]                               take them out again, or only those named, and the hook
+                                                                    lines and skills of every AI helper (`fk undo` works)
+    fieldkit portable rest                                          end what the timers started, before the folder is moved;
+                                                                    each timer starts it again at its next time
     fieldkit portable prove [--home DIR]                            fire the guards once, with DIR as the home: the tool
                                                                     router refuses a push by hand and a permanent delete;
                                                                     every hook command in settings.json runs and answers;
@@ -27,6 +33,10 @@ from pathlib import Path
 from .. import proc as fkproc
 from fieldkit.core.settings import load_yaml
 from fieldkit.hookd import hookline
+from . import machine as computer
+from .machine import row as _row
+# the checks of the machine items, by the name the manifest gives them
+from .machine import bin_menu, fast_hook, icons_menu, own_process, ownership_menu, programs, size_menu, text_input_guard, timer, voice, watchdog  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = Path(__file__).with_name("manifest.yaml")
@@ -50,10 +60,6 @@ def _run(args, home, cwd=None, stdin=None, timeout=300):
                           env=_env(home), cwd=str(cwd or ROOT), input=stdin, timeout=timeout, moving=True)
     except subprocess.TimeoutExpired:                  # this step failed; the steps after it still run
         return subprocess.CompletedProcess(argv, 124, "", f"no progress for {timeout} s")
-
-
-def _row(item, ok, why):
-    return {"id": item["id"], "ok": ok, "why": why, "scope": item["scope"]}
 
 
 def claude_hooks(item, home):
@@ -117,25 +123,31 @@ def local_example(item, home):
     return _row(item, ok, "fieldkit.local.example.json is in the repository" if ok else "the example file is missing")
 
 
-def keeper_timer(item, home):
-    from ..lifecycle import keeper
-    from ..zero import schedule
-    ok, why = schedule.scheduled(job=dict(keeper.JOB))
-    return _row(item, ok, why)
+def settled(home, machine, tries=10, pause=1.0, sleep=time.sleep):
+    """The check after `apply`, asked again for a few seconds: a service manager answers a moment after it was told."""
+    for n in range(tries):
+        rows = check(home, machine)
+        if not machine or all(r["ok"] for r in rows) or n == tries - 1:
+            return rows
+        sleep(pause)
 
 
-def hog_timer(item, home):
-    from ..hog import install
-    ok, why = install.scheduled()
-    return _row(item, ok, " ".join(why) if isinstance(why, list) else str(why))
+def _skipped(it, home, machine, out_by_hand):
+    """-> why an item is not looked at now, or ""."""
+    if it["scope"] != "machine":
+        return ""
+    if not machine:
+        return "machine item: looked at only with --machine"
+    return "you took it out; back in: fieldkit portable apply " + it["id"] if it["id"] in out_by_hand else computer.not_here(it, home)
 
 
 def check(home=None, machine=False):
     home = Path(home or Path.home())
-    out = []
+    out, out_by_hand = [], computer.mark().get("removed", ()) if machine else ()
     for it in items():
-        if it["scope"] == "machine" and not machine:
-            out.append(dict(_row(it, True, "machine item: looked at only with --machine"), skipped=True))
+        why = _skipped(it, home, machine, out_by_hand)
+        if why:
+            out.append(dict(_row(it, True, why), skipped=True))
             continue
         try:
             out.append(globals()[it["check"]](it, home))
@@ -171,15 +183,55 @@ def apply(home=None, profile=None, machine=False):
                 native.append((f"{agent} native hook", 0, "Zero inbox hook written"))
             except (OSError, ValueError) as e:
                 native.append((f"{agent} native hook", 1, str(e)[:140]))
-    if machine:                                          # the hog timer changes this computer, not the home folder
-        steps.append(("hog timer", ["-m", "fieldkit", "hog", "install", "--apply"]))
     out, before = [], _agent_folders(home)
     for name, args in steps:
         r = _run(args, home)
         tail = ((r.stdout or r.stderr).strip().splitlines() or [""])[-1][:140]
         out.append((name, r.returncode, tail))
     _late_skills(home, before)
-    return out + native
+    return out + native + (computer.apply(machine_items(), home, say=print) if machine else [])
+
+
+def machine_items():
+    return [it for it in items() if it["scope"] == "machine"]
+
+
+def _wrong(names):
+    known = sorted(it["id"] for it in machine_items())
+    return [(n, 2, f"no such item; there are: {', '.join(known)}") for n in names if n not in known]
+
+
+def one_by_one(home, names):
+    """`apply ID ...`: only these, also when the person took them out before."""
+    return _wrong(names) or computer.apply(machine_items(), home, say=print, names=names)
+
+
+def remove(home=None, names=()):
+    """Take out what `apply` put in: the machine items (or only those named), then the hooks and the skills.
+    The rules files have their own way out (`fieldkit rules uninstall`). -> [(step, returncode, last line)]"""
+    from . import unhook
+    home = Path(home or Path.home())
+    out = _wrong(names) or computer.remove(machine_items(), home, names)
+    if names:
+        return out
+    out += [(f"hooks in {p}", 1 if why else 0, why or "taken out") for p, why in unhook.run(home)]
+    r = _run([str(ROOT / "install_skills.py"), "--remove"], home)
+    out.append(("skills", r.returncode, ((r.stdout or r.stderr).strip().splitlines() or [""])[-1][:140]))
+    return out + [(name, 0, "ended") for name in computer.stop_ours()]
+
+
+def new_items():
+    """The machine items an update brought that this computer was never offered."""
+    known = computer.mark().get("offered", ())
+    return [it["id"] for it in machine_items() if it["id"] not in known]
+
+
+def news(home=None):
+    """An update: set up the new machine items. -> (their names, a hint when this computer was never asked)"""
+    if not computer.mark():
+        return [], "the watchers, timers and menus are not set up here: fieldkit portable apply --machine"
+    return [f"{name}{'' if rc == 0 else ' NOT set up: ' + why}"
+            for name, rc, why in computer.apply(machine_items(), home, only_new=True)], ""
 
 
 def _hook_commands(home):
@@ -245,14 +297,23 @@ def _show(rows, as_json):
     bad = [r for r in rows if not r["ok"]]
     print("PORTABLE: OK" if not bad else f"PORTABLE: {len(bad)} missing or silent ({', '.join(r['id'] for r in bad)})")
     if bad:
-        print("NEXT: fieldkit portable apply")
+        print("NEXT: fieldkit portable apply" + (" --machine" if any(r["scope"] == "machine" for r in bad) else ""))
     return 3 if bad else 0
+
+
+def _steps(done):
+    """Print each step. -> how many failed."""
+    for name, rc, tail in done:
+        print(f"  [{'ok' if rc == 0 else 'NO'}] {name}: {tail}")
+    return sum(1 for _name, rc, _tail in done if rc)
 
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
-    cmd = argv.pop(0) if argv and argv[0] in ("check", "table", "apply", "prove") else "check"
+    cmd = argv.pop(0) if argv and argv[0] in ("check", "table", "apply", "prove", "remove", "rest") else "check"
     ap = argparse.ArgumentParser(prog="fieldkit portable")
+    if cmd in ("remove", "apply"):
+        ap.add_argument("names", nargs="*", metavar="ID", help="only these items (fieldkit portable check --machine names them)")
     ap.add_argument("--home")
     ap.add_argument("--machine", action="store_true")
     ap.add_argument("--profile", choices=["public", "full"])
@@ -262,12 +323,16 @@ def main(argv=None):
     if cmd == "table":
         print("\n".join(table()))
         return 0
+    if cmd == "rest":
+        print("ended: " + (", ".join(computer.rest(machine_items())) or "nothing was running"))
+        return 0
+    if cmd == "remove":
+        return 3 if _steps(remove(home, a.names)) else 0
+    if cmd == "apply" and a.names:
+        return 3 if _steps(one_by_one(home, a.names)) else 0
     if cmd == "apply":
-        bad = 0
-        for name, rc, tail in apply(home, a.profile, a.machine):
-            print(f"  [{'ok' if rc == 0 else 'NO'}] {name}: {tail}")
-            bad += rc != 0
-        return _show(check(home, a.machine), a.json) or (3 if bad else 0)
+        bad = _steps(apply(home, a.profile, a.machine))
+        return _show(settled(home, a.machine), a.json) or (3 if bad else 0)
     if cmd == "prove":
         return _show(prove(home), a.json)
     return _show(check(home, a.machine), a.json)

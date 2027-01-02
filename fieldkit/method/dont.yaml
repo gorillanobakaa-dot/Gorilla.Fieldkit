@@ -3560,6 +3560,6 @@ rules:
     proof: "tests/test_man.py"
   - id: tool.a-new-computer-gets-what-the-page-promises
     dont: "Add a program, a tool collection or a helper that works here because it was built or copied here, and name it on a page."
-    cost: "2 January 2027: a friend installed Fieldkit 0.12.10 and Gorilla Trash was not there. Six compiled programs and 13 public tool collections had never been in the package, and four administrator steps looked only into the owner's private folder. Every test was green, because every test ran on a folder that had them or skipped."
-    do: "Put it on the one list (fieldkit/desk/ready_programs.json) with its reason. A test turns red when a program in rust/ or a source in imports.yaml stands on no line; the release opens its finished zip and stops when one line is missing."
-    proof: "tests/test_readybin.py"
+    cost: "2 January 2027: a friend installed Fieldkit 0.12.10 and Gorilla Trash was not there. Six compiled programs and 13 public tool collections had never been in the package, and four administrator steps looked only into the owner's private folder. Every test was green, because every test ran on a folder that had them or skipped. Five watchers and timers, the voice and four menus were switched on by hand on one computer; the list of gaps called each of them by design."
+    do: "Put it on the one list (fieldkit/desk/ready_programs.json) with its reason. A watcher, timer, menu or hook goes into fieldkit/portable/manifest.yaml, or under its left_out with a plain reason. Tests turn red when something stands on no line; the release opens its finished zip, installs it as a new user on three systems, and asks the publishing computer what only it has."
+    proof: "tests/test_everything_is_listed.py"

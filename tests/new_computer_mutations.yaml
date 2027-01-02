@@ -1,0 +1,41 @@
+# python -m fieldkit mutate --plan tests/new_computer_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_new_computer.py tests/test_everything_is_listed.py tests/test_watchdog.py tests/test_portable.py
+- file: fieldkit/portable/machine.py
+  swap: ["    return set(was.get(\"removed\", ())) | set(was.get(\"offered\", ()) if only_new else ()) if not names else set()", "    return set(was.get(\"offered\", ()) if only_new else ()) if not names else set()"]
+  count: 1
+  why: "what a person took out by name must not come back by itself"
+- file: fieldkit/portable/machine.py
+  swap: ["        if \"fieldkit\" not in \" \".join(p.cmdline()):", "        if \"fieldkit\" in \"\":"]
+  count: 1
+  why: "a process number given to another program since: only a program of ours is ended"
+- file: fieldkit/portable/__init__.py
+  swap: ["    if not computer.mark():\n        return [], ", "    if False:\n        return [], "]
+  count: 1
+  why: "an update sets nothing up on a computer whose owner was never asked"
+- file: fieldkit/portable/__init__.py
+  swap: ["        sleep(pause)", "        return rows"]
+  count: 1
+  why: "a service manager answers a moment after it was told"
+- file: fieldkit/portable/unhook.py
+  swap: ["    return GONE if emptied else out", "    return out"]
+  count: 1
+  why: "the group that held only our hook goes with it"
+- file: fieldkit/gaps/system.py
+  swap: ["    if lost:\n        return False, \"a new user", "    if False:\n        return False, \"a new user"]
+  count: 1
+  why: "the release stops for what a new user would not get"
+- file: fieldkit/gaps/system.py
+  swap: ["        runs = re.sub(re.escape(home), \"\", str(runs), flags=re.I)", "        runs = str(runs)"]
+  count: 1
+  why: "a person's folder called gorilla-fan made every program look like ours"
+- file: fieldkit/portable/manifest.yaml
+  swap: ["  sources: [fieldkit/watchdog/install.py]", "  sources: []"]
+  count: 1
+  why: "code that starts something by itself stands on the list"
+- file: fieldkit/watchdog/__init__.py
+  swap: ["    return spoken < SPOKEN_AT_MOST and now - last >= repeat * 2 ** max(spoken - 1, 0)", "    return now - last >= repeat"]
+  count: 1
+  why: "a laptop left offline overnight must not speak 480 times"
+- file: fieldkit/hookd/switch.py
+  swap: ["    if not binary or not knows(binary):", "    if not binary:"]
+  count: 1
+  why: "a hook program that does not know every hook is not taken"

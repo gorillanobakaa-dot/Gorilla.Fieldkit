@@ -263,7 +263,8 @@ pages:
     - args:
       - alarms
       - --show
-      out: 'alarms = alarms raised, acted on and ignored by the AI, since a time (reads the diary only) (full command: fieldkit kpi alarms)'
+      out: 'alarms = alarms raised, acted on and ignored by the AI, since a time (reads the diary only) (full command:
+        fieldkit kpi alarms)'
     errors:
     - when: 'ALARMS: 0 raised'
       next: fk kpi
@@ -277,7 +278,7 @@ pages:
       - --show
       out: 'alarm-chain = walk the alarm diary; a removed or changed line is named (full command: fieldkit kpi chain)'
     errors:
-    - when: 'CHAIN BROKEN'
+    - when: CHAIN BROKEN
       next: fk alarms
     see:
     - fk alarms
@@ -322,7 +323,8 @@ pages:
     - args:
       - park
       - --show
-      out: 'park = today or park: is the switch on that stops new jobs (fk park on|off is the owner''s) (full command: fieldkit ideas park)'
+      out: 'park = today or park: is the switch on that stops new jobs (fk park on|off is the owner''s) (full command:
+        fieldkit ideas park)'
     errors:
     - when: an AI shell types fk park on
       next: fk man park
@@ -984,8 +986,8 @@ pages:
     - args:
       - asked-admin
       - --show
-      out: 'asked-admin = which program asked Windows for administrator rights, who started it, and with which command line
-        (full command: fieldkit who asked-admin)'
+      out: 'asked-admin = which program asked Windows for administrator rights, who started it, and with which command
+        line (full command: fieldkit who asked-admin)'
     errors:
     - when: it says NOT CHECKED (exit 3)
       next: fk who-tools (Sysmon) or fieldkit power audit (the Security record); then ask again
@@ -1318,8 +1320,8 @@ pages:
     - args:
       - ai-map
       - --show
-      out: 'ai-map = map every AI tool on this computer: where each keeps its files (read-only; --preview lists the
-        83 known tools) (full command: fieldkit aiclean map)'
+      out: 'ai-map = map every AI tool on this computer: where each keeps its files (read-only; --preview lists
+        the 83 known tools) (full command: fieldkit aiclean map)'
     errors:
     - when: the catalog lists tools but a scan found none on this computer.
       next: fk ai-map --help
@@ -1344,8 +1346,8 @@ pages:
     - args:
       - ai-slate
       - --show
-      out: 'ai-slate = clean slate for every AI tool (--preview shows the list; --only ID cleans one tool alone) (full
-        command: fieldkit aiclean slate)'
+      out: 'ai-slate = clean slate for every AI tool (--preview shows the list; --only ID cleans one tool alone)
+        (full command: fieldkit aiclean slate)'
     errors:
     - when: a tool is running, so what it touched today stays where it is.
       next: fk ai-slate --preview
@@ -1384,7 +1386,8 @@ pages:
     - args:
       - ai-proof
       - --show
-      out: 'ai-proof = proof that a clean took what its preview named: record before, check after (reads only) (full command: fieldkit aiclean proof)'
+      out: 'ai-proof = proof that a clean took what its preview named: record before, check after (reads only) (full
+        command: fieldkit aiclean proof)'
     errors:
     - when: no preview list is found.
       next: fk ai-slate --only ID --preview
@@ -2195,7 +2198,8 @@ pages:
     - args:
       - why-held
       - --show
-      out: 'why-held = why a job on GitHub is held or still waiting, and when it ends by itself (reads only; never cancels) (full command: fieldkit gh why)'
+      out: 'why-held = why a job on GitHub is held or still waiting, and when it ends by itself (reads only; never
+        cancels) (full command: fieldkit gh why)'
     errors:
     - when: GitHub could not be read
       next: fk gh limits
@@ -2239,12 +2243,37 @@ pages:
         \ (write_templates)\n                         installed by: fieldkit agent-models doctor --install; the\
         \ installers run it (G11.32); updated by: fieldkit portable --apply (and the doctor)\nlocal-settings   home\
         \    source: fieldkit.local.example.json\n                         installed by: INSTALL.md step 3 (a person\
-        \ copies it; nothing is needed before the first edit); updated by: never overwritten\nkeeper-timer     machine\
-        \ source: fieldkit/lifecycle/keeper.py (_plan, install)\n                         installed by: fieldkit\
-        \ keeper install (also by the first `task start`); updated by: fieldkit keeper install is idempotent; keeper\
-        \ rule installed_sync keeps the code level\nhog-timer        machine source: fieldkit/hog/install.py (plan,\
-        \ scheduled)\n                         installed by: fieldkit hog install --apply (fieldkit portable apply\
-        \ --machine runs it; found by fk gaps, G11.45); updated by: idempotent; fieldkit portable apply --machine"
+        \ copies it; nothing is needed before the first edit); updated by: never overwritten\nready-programs   machine\
+        \ source: fieldkit/desk/ready_programs.json\n                         installed by: they travel in the release's\
+        \ zip; a copy made with git takes them from the newest release; updated by: the release's zip\nsize-and-trash\
+        \   machine source: fieldkit/desk/size_install.py\n                         installed by: fieldkit size\
+        \ integrate; updated by: idempotent\nrecycle-bin-menu machine source: fieldkit/desk/recyclebin.py\n    \
+        \                     installed by: fieldkit recyclebin install-explorer; updated by: idempotent\nfix-icons-menu\
+        \   machine source: fieldkit/icons/iconkit.py (the fix button)\n                         installed by: fieldkit\
+        \ icons install-fix-button; updated by: idempotent\ntake-ownership-menu machine source: fieldkit/desk/ownership.py\n\
+        \                         installed by: fieldkit ownership install-explorer; updated by: idempotent\nfast-hook\
+        \        machine source: rust/gorilla-hook\n                         installed by: fieldkit hookd ready;\
+        \ updated by: the release's zip; the release proves it against the Python hooks first\nvoice           \
+        \ machine source: fieldkit/voice/hook.yaml (wiring)\n                         installed by: fieldkit voice\
+        \ wire --add; updated by: fieldkit voice wire (every update)\nkeeper-timer     machine source: fieldkit/lifecycle/keeper.py\
+        \ (_plan, install)\n                         installed by: fieldkit keeper install (also by the first `task\
+        \ start`); updated by: fieldkit keeper install is idempotent; keeper rule installed_sync keeps the code\
+        \ level\nhog-timer        machine source: fieldkit/hog/install.py (plan, scheduled)\n                  \
+        \       installed by: fieldkit hog install --apply; updated by: fieldkit/zero/schedule.py follow_update\n\
+        net-timer        machine source: fieldkit/zero/schedule.py (NET)\n                         installed by:\
+        \ fieldkit zero schedule --apply; updated by: fieldkit/zero/schedule.py follow_update\nscorecard-timer \
+        \ machine source: fieldkit/lifecycle/scorecard.py (JOB)\n                         installed by: fieldkit\
+        \ models scorecard --schedule --apply; updated by: fieldkit/zero/schedule.py follow_update\nheat-guard \
+        \      machine source: fieldkit/thermal/keeper.py\n                         installed by: fieldkit thermal\
+        \ ensure --install; updated by: fieldkit/zero/schedule.py follow_update\nheat-journal     machine source:\
+        \ fieldkit/thermal/journal.py (JOB)\n                         installed by: fieldkit portable apply --machine;\
+        \ updated by: fieldkit/zero/schedule.py move_timers; the journal ends when its code is old\nonline-watchdog\
+        \  machine source: fieldkit/watchdog/install.py\n                         installed by: fieldkit watchdog\
+        \ install --apply; updated by: fieldkit/zero/schedule.py move_timers; the watchdog ends when its code is\
+        \ old\ntext-input-guard machine source: toolbox/windows-11-tweaks/modules/10-text-input-guard\n        \
+        \                 installed by: fieldkit win11 run text-input-guard apply; updated by: the release's zip\n\
+        folder-windows   machine source: fieldkit/win11/explorer-separate\n                         installed by:\
+        \ fieldkit win11 run explorer-separate apply; updated by: idempotent"
     errors:
     - when: an item is missing in the home folder
       next: fieldkit portable apply
