@@ -54,7 +54,7 @@ def done_before(action, repo, head):
     try:
         with open(log_file(), encoding="utf-8", errors="replace") as fh:
             for x in fh:                             # one line held at a time; parse only lines that name this head
-                if head and str(head) not in x:
+                if str(head or "") not in x:
                     continue
                 try:
                     r = json.loads(x)
