@@ -44,13 +44,18 @@ def tail(path, n=TAIL):
         return []
 
 
-def findings(journal_lines, audit_result, enabled=None):
-    """-> wake findings (key, state, line, next) for a failed audit and for every rule whose last run failed."""
+def findings(journal_lines, audit_result, enabled=None, failing=None):
+    """-> wake findings (key, state, line, next) for a failed audit and for every rule whose last run failed.
+    `failing`: the keeper's own count of rules whose last run failed (st["rule_fails"]). A run that passes with nothing
+    to do writes no journal line, so the old failure stays the last line: a rule not counted there has passed since
+    (2026-12-31: one dropped connection in main_red started a paid job two days later). None = no count kept."""
     out = []
     for p in (audit_result.get("problems") or [])[:5]:
         out.append({"key": "enforcement:audit:" + re.sub(r"[^A-Za-z0-9]+", "-", p)[:60], "state": "UNHANDLED",
                     "line": f"a procedure step is not enforced: {p}", "next": "fieldkit cookbook audit   (then build the hook, loop or gate it names)"})
     for r, why in failing_rules(journal_lines, enabled).items():
+        if failing is not None and r not in failing:
+            continue
         out.append({"key": f"enforcement:loop:{r}", "state": "UNHANDLED",
                     "line": f"the keeper rule {r} ran and failed, so what it enforces did not happen: {why}",
                     "next": f"fieldkit keeper tick --dry   (find why rule {r} fails, fix it in the source with a test)"})

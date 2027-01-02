@@ -160,3 +160,17 @@ def test_keeper_rule_given_only_its_own_block_still_knows_every_rule(tmp_path, m
     keys = [w["key"] for w in ctx["wake"]]
     assert "enforcement:loop:batch_join" in keys
     assert not any("is-not-a-rule" in k for k in keys), keys
+
+
+def test_a_rule_that_passed_since_with_no_line_is_not_reported(tmp_path, monkeypatch):
+    """A quiet pass writes no journal line: the keeper's count of failing rules says the rule recovered."""
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
+    (tmp_path / "keeper.jsonl").write_text(j("main_red", False, "rule failed: RuntimeError: no net") + "\n", encoding="utf-8")
+    st, ctx = {}, {"wake": []}
+    keeper.note_rule_run(st, ctx, "main_red", "RuntimeError: no net")
+    keeper.rule_enforcement(None, keeper.load(), st, ctx)
+    assert any(w["key"] == "enforcement:loop:main_red" for w in ctx["wake"])   # still failing: said
+    keeper.note_rule_run(st, ctx, "main_red", "")
+    ctx = {"wake": []}
+    keeper.rule_enforcement(None, keeper.load(), st, ctx)
+    assert not any(w["key"] == "enforcement:loop:main_red" for w in ctx["wake"])

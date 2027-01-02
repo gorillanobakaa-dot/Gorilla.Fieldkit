@@ -308,6 +308,11 @@ rules:
     cost: "2026-12-31: enforcement:loop:job_truth woke a paid job for a rule that had not failed, and 10 done jobs refused by the limit were never asked about again."
     do: "Mark a waiting line (capped, waits) and leave it out of the failed-rule finding (cookbook/watch.py). A refused start is queued until the limit's window rolls, never marked done."
     proof: tests/test_job_truth.py
+  - id: loop.a-pass-that-writes-nothing-clears-no-old-failure
+    dont: "Take a rule's last journal line as its last result: a run that passes with nothing to do writes no line, so one old failure stays current for ever."
+    cost: "2026-12-31: one dropped connection in main_red; the rule passed afterwards and a paid job was woken for it two days later."
+    do: "Ask the keeper's own count (st rule_fails): a rule not counted there has passed since, and its old line is no finding (cookbook/watch.findings)."
+    proof: tests/test_cookbook_audit.py
   - id: loop.a-wait-has-someone-who-ends-it
     dont: "Let a brief wait under a limit with no count of how many wait, or swallow the error of a start that failed and try it again at every sweep."
     cost: "costguard.start_pending (audit G19.231, W78 W96): 6 fresh jobs a day, the rest waited, and a failing start left no line."
