@@ -1410,3 +1410,8 @@ procedures:
          run: "fieldkit keeper status", check: "fieldkit plan row G19.521", systems: [linux, windows], next: M3, enforced_by: [ci:test_who_footprint.py]}
       - {id: M3, does: "Give a command that stands all day its own door in fieldkit/standing.py, so it loads its own module only and starts again when an update replaced its code.",
          run: "fieldkit who memory", check: "fieldkit who memory --json", systems: [linux, windows], next: null, enforced_by: [ci:test_standing.py]}
+  - id: a-pass-lock-outlives-its-program
+    title: "fk gaps says a lock of a detached pass was never let go"
+    steps:
+      - {id: K1, does: "Read which file and PID the gap names, then make its program remove its own lock when it ends (kpi.let_go) and the next look remove one whose program is proven gone (jobpid.lock_left)",
+         run: "fieldkit gaps", check: "fieldkit gaps", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_kpi.py]}

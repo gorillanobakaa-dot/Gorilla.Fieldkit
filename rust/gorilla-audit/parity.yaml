@@ -7053,6 +7053,13 @@ commands:
       wave: 2
       why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
         and judges facts it is given
+    - id: kpi:fn:kpi.let_go
+      kind: routine
+      what: fieldkit/github/kpi.py::let_go
+      status: keep-python
+      wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.limit
       kind: routine
       what: fieldkit/github/kpi.py::limit
