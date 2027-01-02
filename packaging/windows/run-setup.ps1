@@ -13,6 +13,22 @@ $own = @('state', 'local')
 
 function Write-Log([string]$Line) { Add-Content -LiteralPath (Join-Path $App 'setup.log') -Encoding UTF8 -Value $Line }
 function Remove-Folder([string]$Path) { if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Recurse -Force } }
+function Restore-Own([string]$Mine, [string]$Place) {
+    # The person's folder goes back. What this setup wrote there and the person has not goes with it: the program behind
+    # the "Fix blurry icons" entry was lost at the first update of a new computer (2 January 2027).
+    $made = "$Place.made"
+    if (Test-Path -LiteralPath $Place) { Move-Item -LiteralPath $Place -Destination $made }
+    Move-Item -LiteralPath $Mine -Destination $Place
+    if (-not (Test-Path -LiteralPath $made)) { return }
+    $root = (Get-Item -LiteralPath $made -Force).FullName
+    foreach ($file in @(Get-ChildItem -LiteralPath $root -Recurse -Force -File)) {
+        $to = Join-Path $Place $file.FullName.Substring($root.Length + 1)
+        if (Test-Path -LiteralPath $to) { continue }
+        New-Item -ItemType Directory -Force -Path (Split-Path $to) | Out-Null
+        Move-Item -LiteralPath $file.FullName -Destination $to
+    }
+    Remove-Folder $made
+}
 function Invoke-Fieldkit([string[]]$Words) {
     $ErrorActionPreference = 'Continue'      # in 5.1 a line on the error stream would stop the script
     Push-Location -LiteralPath $folder
@@ -78,7 +94,7 @@ try {
     if (Test-Path -LiteralPath $before) {
         foreach ($name in $own) {
             $mine = Join-Path $before $name
-            if (Test-Path -LiteralPath $mine) { Remove-Folder (Join-Path $folder $name); Move-Item -LiteralPath $mine -Destination (Join-Path $folder $name) }
+            if (Test-Path -LiteralPath $mine) { Restore-Own $mine (Join-Path $folder $name) }
         }
         Remove-Folder $before
     }

@@ -48,7 +48,10 @@ set_up() {
       if [ -d "$home.before/$own" ]; then
         [ -d "$home/$own" ] && mv "$home/$own" "$home/$own.new"
         mv "$home.before/$own" "$home/$own" || exit 3      # the old copy stays when a folder of the person cannot move
-        [ -d "$home/$own.new" ] && rm -rf "$home/$own.new"
+        if [ -d "$home/$own.new" ]; then                     # what this setup wrote and the person has not stays too
+          cp -Rn "$home/$own.new/." "$home/$own/" 2>/dev/null || true
+          rm -rf "$home/$own.new"
+        fi
       fi
     done
     rm -rf "$home.before"

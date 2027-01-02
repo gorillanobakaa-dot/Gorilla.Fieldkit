@@ -201,10 +201,12 @@ def _timer_off(item):
     """The timer goes, and the round it started ends with it: the person asked for it to be gone."""
     from ..zero import schedule
     job = job_of(item)
-    if not schedule.scheduled(job=job)[0]:
+    plan = schedule.remove_plan(job=job)
+    written = any(step[0] == "rm" and step[1].exists() for step in plan)     # also when the system does not answer
+    if not written and not schedule.scheduled(job=job)[0]:
         return 0, "was not there"
     _end_round(job)
-    return schedule.apply(schedule.remove_plan(job=job), say=lambda *_: None), "timer removed"
+    return schedule.apply(plan, say=lambda *_: None), "timer removed"
 
 
 def rest(items):

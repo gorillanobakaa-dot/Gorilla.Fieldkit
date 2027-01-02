@@ -15,7 +15,8 @@ mkdir -p "$bin"; printf '#!/bin/sh\necho old\n' > "$bin/fk"; chmod 755 "$bin/fk"
 installer -pkg "$installer" -target CurrentUserHomeDirectory -verbose || { tail -30 /var/log/install.log; stop "the install failed"; }
 
 # The computer this is for has no Python and no network.
-clean() { env -i HOME="$HOME" USER="$USER" HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 PATH="$bin:/usr/bin:/bin:/usr/sbin:/sbin" "$@"; }
+# outside this checkout: `fk` takes the code of the folder it stands in
+clean() { (cd / && env -i HOME="$HOME" USER="$USER" HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 PATH="$bin:/usr/bin:/bin:/usr/sbin:/sbin" "$@"); }
 start=$SECONDS
 said="$(clean fk --version)" || { cat "$own-setup.log"; stop "the first start failed"; }
 echo "first start: $((SECONDS - start)) s; package $(($(stat -f %z "$installer") / 1048576)) MB; on the disk $(du -sm "$own" "$APP" | awk '{n += $1} END {print n}') MB"

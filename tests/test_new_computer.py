@@ -144,6 +144,19 @@ def test_a_release_stops_for_what_a_new_user_misses_and_not_for_a_fault_of_this_
     assert tagguard.new_user_row("r", "c") is None, "another project has no such list"
 
 
+def test_a_timer_goes_also_when_its_system_does_not_answer(monkeypatch, tmp_path):
+    """The removal of the Linux package asked systemd of the wrong person, heard "not installed" and left every timer."""
+    from fieldkit.zero import schedule
+    unit = tmp_path / "fieldkit-x.timer"
+    unit.write_text("", encoding="utf-8")
+    monkeypatch.setattr(machine, "job_of", lambda item: {})
+    monkeypatch.setattr(machine, "_end_round", lambda job: None)
+    monkeypatch.setattr(schedule, "scheduled", lambda job=None: (False, "no answer"))
+    monkeypatch.setattr(schedule, "remove_plan", lambda job=None: [("rm", unit)])
+    assert machine._timer_off({}) == (0, "timer removed") and not unit.exists()
+    assert machine._timer_off({}) == (0, "was not there")
+
+
 def test_every_kind_of_gap_a_new_user_would_feel_is_asked_before_a_release():
     assert set(system.NEW_USER) <= {k.replace("-", "_") for k in gaps.LOOKS} | {"plugin"}
 
@@ -173,14 +186,14 @@ def test_an_entry_with_an_expandable_text_is_read():
 
 def test_the_voice_is_found_in_a_hook_stored_as_a_program_and_its_words(tmp_path):
     from fieldkit.voice import hook
-    w = hook.data()["wiring"]["claude-code"]
+    w = hook.data()["wiring"]["claude"]
     f = hook.agent_home(w, {}, tmp_path) / w["file"]
     f.parent.mkdir(parents=True)
     f.write_text(json.dumps({"hooks": {"Stop": [{"hooks": [
         {"type": "command", "command": "py", "args": ["-m", "fieldkit", "voice", "hook", "--event", "stop"]}]}]}}), encoding="utf-8")
-    assert hook.hooked("claude-code", None, {}, tmp_path)
+    assert hook.hooked("claude", None, {}, tmp_path)
     f.write_text("{}", encoding="utf-8")
-    assert not hook.hooked("claude-code", None, {}, tmp_path)
+    assert not hook.hooked("claude", None, {}, tmp_path)
 
 
 def test_the_ready_hook_program_is_taken_only_when_it_knows_every_hook(tmp_path, monkeypatch, capsys):

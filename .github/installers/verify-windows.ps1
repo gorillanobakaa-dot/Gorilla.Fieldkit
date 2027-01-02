@@ -80,11 +80,13 @@ $settings = Join-Path $HOME '.claude\settings.json'
 New-Item -ItemType Directory -Force (Split-Path $settings) | Out-Null
 Set-Content $settings '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo my-own-hook"}]}]}}'
 Install '/EVERYTHING=1'
+Push-Location $env:SystemRoot      # outside this checkout: fk takes the code of the folder it stands in
 $said = & $fk portable check --machine | Out-String
 Write-Host $said
 if ($said -notmatch 'PORTABLE: OK') { Get-Content $log | Out-Host; throw 'a new user does not get everything: the lines with NO' }
 & $fk portable prove | Out-Host
 if ($LASTEXITCODE) { throw 'a guard of a new user stays silent' }
+Pop-Location
 Write-Host 'PASS everything a new user is promised is set up'
 Install      # an update while the watchers run, and nobody asked: what was set up stays
 if (-not (@(Ours) -match 'keeper')) { throw 'an update took the watchers out' }
