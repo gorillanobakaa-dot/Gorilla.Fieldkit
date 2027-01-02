@@ -28,7 +28,7 @@
   swap: ['[01]\d|2[0-3]', '[0-2]\d']
   why: hour 24 is an hour
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ['return [r for r in rows if r["row"] != ALARM_ROW]', 'return rows']
+  swap: ['return [r for r in rows if r["row"] not in (ALARM_ROW, PLACE_ROW)]', 'return rows']
   why: the alarm counts its own row as work and keeps itself alive
 - file: fieldkit/lifecycle/keeper.py
   swap: ["        alarm_row_over()\n        return\n", "        return\n"]
