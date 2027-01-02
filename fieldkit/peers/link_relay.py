@@ -48,6 +48,7 @@ from . import link
 from . import peers as local_peers
 
 POLL = 2.0
+REUSE_SLACK_S = 120                              # the slack of gaps/left.py SLACK_S (G11.45): born this long after the file = not its writer
 ROOT = Path(__file__).resolve().parents[2]       # the Fieldkit checkout this code runs from (has the link code)
 QUIET = {"checkin", "ack", "time"}               # net kinds that only renew a lease or confirm: no session reads them
 
@@ -111,12 +112,19 @@ def numbers():
     return out
 
 
-def other_listener(alive=local_peers.pid_alive):
+def other_listener(alive=local_peers.pid_alive, born=None):
+    """-> the PID of the listener that holds relay-listen.pid, or None. A listener that was killed leaves the file: it is
+    let go on proof only (no such program, or the number now belongs to a program born after the file was written)."""
+    from ..core import contain
     try:
         pid = int(pid_path().read_text().strip())
+        written = pid_path().stat().st_mtime
     except (OSError, ValueError):
         return None
-    return pid if pid != os.getpid() and alive(pid) else None
+    if pid == os.getpid() or not alive(pid):
+        return None
+    start = (born or contain.ctime)(pid)                    # None: the start cannot be read, so nothing is proven
+    return None if start is not None and start > written + REUSE_SLACK_S else pid
 
 
 def quiet(note):

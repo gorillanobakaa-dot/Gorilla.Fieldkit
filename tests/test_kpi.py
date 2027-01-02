@@ -1,4 +1,5 @@
 """G12.2: the KPIs of the 2000-merges goal. Fake ports only: no network, no real Zero."""
+import os
 import json
 
 import pytest
@@ -261,3 +262,16 @@ def test_main_red_reuses_the_runs_speed_listed():
     assert kpi.main_red_from_speed(speed, ["o/a", "o/b"], lambda rest: asked.append(rest) or 99) == 99
     assert asked == [["o/b"]]
     assert kpi.main_red_from_speed(None, ["o/c"], lambda rest: 7) == 7
+
+
+def test_g11_45_the_pass_lock_is_let_go(tmp_path, monkeypatch):
+    monkeypatch.setattr(kpi, "home", lambda: tmp_path)
+    lock = tmp_path / "pass.lock"
+    lock.write_text("99999999", encoding="ascii")             # another program's lock is not ours to remove
+    kpi.let_go()
+    assert lock.exists()
+    assert kpi.keeper_due({"every_min": 15}, NOW * 10) and not lock.exists()      # proven gone: removed
+    for pid in (os.getpid(), os.getppid()):
+        lock.write_text(str(pid), encoding="ascii")
+        kpi.let_go()
+        assert not lock.exists()

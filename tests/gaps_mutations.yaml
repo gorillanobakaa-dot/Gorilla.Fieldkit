@@ -60,3 +60,9 @@
   - "    gone = known - live"
   - "    gone = set(ids) - live"
   why: a gap nobody can look for would be closed as repaired
+- file: fieldkit/peers/link_relay.py
+  swap: ["return None if start is not None and start > written + REUSE_SLACK_S else pid", "return pid"]
+  why: a reused number keeps a new relay listener out for as long as that program runs
+- file: fieldkit/gaps/gaps.yaml
+  swap: ["    relay-listen.pid: ", "    relay-listen-old.pid: "]
+  why: the dead listener's file is reported as a gap again

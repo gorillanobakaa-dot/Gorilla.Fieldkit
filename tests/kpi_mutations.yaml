@@ -32,3 +32,9 @@
 - file: fieldkit/github/kpi.py
   swap: ['now, keeper.load_state())', 'now)']
   why: the alarm never sees what the starter found and counts the rows itself again
+- file: fieldkit/github/kpi.py
+  swap: ['lock.unlink(missing_ok=True)', 'pass']
+  why: a lock whose program is gone is never let go (G11.45)
+- file: fieldkit/github/kpi.py
+  swap: ['            lock.unlink()', '            pass']
+  why: a pass that ends keeps its lock (G11.45)
