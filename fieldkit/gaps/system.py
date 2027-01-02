@@ -60,6 +60,14 @@ def starters():
     return [(e["name"], e["runs"]) for e in found]
 
 
+def entry_runs(key):
+    """-> what a right-click entry of this person starts; OSError when there is none. Not winreg.QueryValue: it refuses an
+    expandable text, so an entry that was there read as missing on the first new Windows (2 January 2027)."""
+    import winreg
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key + r"\command") as k:
+        return winreg.QueryValueEx(k, "")[0]
+
+
 def menu_entries():
     """-> [(name, command)] of every right-click entry this person has (Windows; elsewhere there is none of ours)."""
     if sys.platform != "win32":
@@ -70,7 +78,7 @@ def menu_entries():
         top = rf"Software\Classes\{kind}\shell"
         for name in _keys(winreg, top):
             try:
-                out.append((name, winreg.QueryValue(winreg.HKEY_CURRENT_USER, rf"{top}\{name}\command")))
+                out.append((name, entry_runs(rf"{top}\{name}")))
             except OSError:
                 out.append((name, ""))
     return out

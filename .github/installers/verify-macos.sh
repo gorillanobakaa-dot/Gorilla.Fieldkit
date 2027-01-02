@@ -54,6 +54,7 @@ echo '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo my-own-hook"
 clean FIELDKIT_EVERYTHING=1 fk --version || { cat "$own-setup.log"; stop "the start with everything failed"; }
 said="$(clean fk portable check --machine)"; echo "$said"
 case "$said" in *"PORTABLE: OK"*) ;; *) cat "$own-setup.log"; stop "a new user does not get everything: the lines with NO" ;; esac
+clean fk portable prove || stop "a guard of a new user stays silent"
 echo "PASS everything a new user is promised is set up"
 
 mkdir -p "$own/local"; echo mine > "$own/local/mine.txt"

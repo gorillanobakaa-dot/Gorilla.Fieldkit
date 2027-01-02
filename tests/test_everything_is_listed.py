@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from fieldkit.core import crossos
 from fieldkit.gaps import system
 from fieldkit.portable import machine
 
@@ -67,6 +68,19 @@ def test_every_item_of_a_computer_says_all_that_is_needed(it):
     if it.get("timer"):
         module, name = it["timer"].split(":")
         assert {"task", "unit", "label"} <= set(getattr(importlib.import_module(module), name))
+
+
+OS_NAME = {"win32": "windows", "linux": "linux", "darwin": "macos"}
+
+
+@pytest.mark.parametrize("here", OS_NAME)
+def test_every_command_of_the_list_runs_on_each_system_it_names(here):
+    """The first new Mac got nothing: the card of `portable` named two systems, so the command politely did nothing."""
+    asked = [["portable", v] for v in ("check", "apply", "remove", "prove", "rest")] + [["rules", "install"], ["rules", "check"]]
+    asked += [it[k][2:] for it in ROWS if here in it["systems"] for k in ("turn_on", "turn_off")
+              if it.get(k) and it[k][1] == "fieldkit"]
+    refused = [" ".join(c) for c in asked if crossos.decide(c, here=OS_NAME[here])["action"] != "run"]
+    assert not refused, f"{refused}: the card in fieldkit/desk/tools.yaml does not name {here}"
 
 
 def test_every_line_that_is_left_out_has_a_file_and_a_plain_reason():

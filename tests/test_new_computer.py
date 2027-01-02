@@ -1,7 +1,8 @@
 """A new computer gets every watcher, timer, menu, hook and ready program (owner, 2 January 2027): the switch for them,
 the way out again, and the look that stops a release when this computer has something a new user would not get.
-Nothing here writes a timer, a registry key or the real home folder."""
+Nothing here writes a timer or the real home folder; one test makes a registry key of its own and takes it out again."""
 import json
+import os
 import sys
 
 import pytest
@@ -149,13 +150,25 @@ def test_every_kind_of_gap_a_new_user_would_feel_is_asked_before_a_release():
 
 @pytest.mark.skipif(sys.platform != "win32", reason="the right-click menu of Windows")
 def test_a_menu_entry_whose_program_is_gone_is_missing(monkeypatch, tmp_path):
-    import winreg
     cmd = tmp_path / "Fix-blurry-icons.cmd"
-    monkeypatch.setattr(winreg, "QueryValue", lambda key, name: f'cmd /c "{cmd}"')
+    monkeypatch.setattr(system, "entry_runs", lambda key: f'cmd /c "{cmd}"')
     it = {"id": "x", "scope": "machine"}
     assert machine.icons_menu(it, tmp_path)["ok"] is False
     cmd.write_text("", encoding="utf-8")
     assert machine.icons_menu(it, tmp_path)["ok"] is True
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the registry of Windows")
+def test_an_entry_with_an_expandable_text_is_read():
+    import winreg
+    key = rf"Software\Fieldkit-test-{os.getpid()}"
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key + r"\command") as k:
+        winreg.SetValueEx(k, "", 0, winreg.REG_EXPAND_SZ, r"%SystemRoot%\x.cmd")
+    try:
+        assert system.entry_runs(key) == r"%SystemRoot%\x.cmd"
+    finally:
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, key + r"\command")
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, key)
 
 
 def test_the_voice_is_found_in_a_hook_stored_as_a_program_and_its_words(tmp_path):

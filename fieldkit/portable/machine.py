@@ -103,10 +103,9 @@ def bin_menu(item, home):
 
 def icons_menu(item, home):
     """The entry counts only when the program it starts exists: one that pointed to a folder long gone looked fine."""
-    import winreg
-    from ..gaps.system import FIX_ICONS
+    from ..gaps import system
     try:
-        runs = winreg.QueryValue(winreg.HKEY_CURRENT_USER, FIX_ICONS + r"\command")
+        runs = system.entry_runs(system.FIX_ICONS)
     except OSError:
         return row(item, False, "the right-click entry is missing")
     ok = any(Path(p).is_file() for p in runs.split('"') if p.lower().endswith(".cmd"))
