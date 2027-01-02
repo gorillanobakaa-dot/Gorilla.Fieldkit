@@ -1128,6 +1128,12 @@ procedures:
       - {id: P1, does: "Read the line the keeper prints while it rests; it names the programs the last round started most often, and that call is the one to take out or to ask once for all rows.", say: {es: "Read the line the keeper prints while it rests; it names the programs the last round started most often, and that call is the one to take out or to ask once for all rows.", it: "Read the line the keeper prints while it rests; it names the programs the last round started most often, and that call is the one to take out or to ask once for all rows.", pt: "Read the line the keeper prints while it rests; it names the programs the last round started most often, and that call is the one to take out or to ask once for all rows.", ro: "Read the line the keeper prints while it rests; it names the programs the last round started most often, and that call is the one to take out or to ask once for all rows."},
          run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_starts_what.py]}
 
+  - id: a-rule-is-called-failing-after-it-passed
+    title: "A job is woken for a keeper rule that failed once and has passed since"
+    steps:
+      - {id: Q1, does: "Read whether the rule still fails now, because a pass with nothing to do writes no journal line; the keeper's own count of failing rules decides, not the last line.", say: {es: "Read whether the rule still fails now, because a pass with nothing to do writes no journal line; the keeper's own count of failing rules decides, not the last line.", it: "Read whether the rule still fails now, because a pass with nothing to do writes no journal line; the keeper's own count of failing rules decides, not the last line.", pt: "Read whether the rule still fails now, because a pass with nothing to do writes no journal line; the keeper's own count of failing rules decides, not the last line.", ro: "Read whether the rule still fails now, because a pass with nothing to do writes no journal line; the keeper's own count of failing rules decides, not the last line."},
+         run: "fieldkit keeper status", check: "fieldkit keeper status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cookbook_audit.py]}
+
   - id: the-train-stops-on-a-rule-whose-proof-moved
     title: "The merge train stops with push-refused: a rule's proof is not a file here"
     steps:
