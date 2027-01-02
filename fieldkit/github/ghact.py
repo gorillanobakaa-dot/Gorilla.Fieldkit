@@ -50,20 +50,21 @@ def log_file():
 
 
 def done_before(action, repo, head):
+    found = None
     try:
-        lines = log_file().read_text(encoding="utf-8").splitlines()
+        with open(log_file(), encoding="utf-8", errors="replace") as fh:
+            for x in fh:                             # one line held at a time; parse only lines that name this head
+                if str(head or "") not in x:
+                    continue
+                try:
+                    r = json.loads(x)
+                except ValueError:
+                    continue
+                if (r.get("action"), r.get("repo"), r.get("head"), r.get("result")) == (action, repo, head, "done"):
+                    found = r                        # the last one in the file is the newest
     except OSError:
         return None
-    for x in reversed(lines):                    # newest first; parse only lines that name this head
-        if head and str(head) not in x:
-            continue
-        try:
-            r = json.loads(x)
-        except ValueError:
-            continue
-        if r.get("action") == action and r.get("repo") == repo and r.get("head") == head and r.get("result") == "done":
-            return r
-    return None
+    return found
 
 
 def record(row):

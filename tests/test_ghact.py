@@ -233,6 +233,18 @@ def test_done_before_skips_other_heads_and_bad_lines(state):
     assert ghact.done_before("rerun", "a/b", "h2") is None
 
 
+def test_done_before_finds_the_newest_match_without_reading_the_whole_log(state, monkeypatch):
+    row = {"action": "rerun", "repo": "a/b", "head": "h1", "result": "done"}
+    other = json.dumps({**row, "head": "h9"}) + "\n"
+    (state / "actions.jsonl").write_text(
+        json.dumps({**row, "at": 1}) + "\n" + json.dumps({**row, "at": 2}) + "\n" + other * 5000, encoding="utf-8")
+
+    def whole(*a, **k):
+        raise AssertionError("the whole log was read")
+    monkeypatch.setattr(type(state), "read_text", whole)
+    assert ghact.done_before("rerun", "a/b", "h1")["at"] == 2
+
+
 def test_supersede_asks_for_one_compare_when_the_newest_run_contains_the_commit(state):
     calls = []
     inner = sup(main_run(100), [main_run(101 + i, "queued", f"b{i}", f"2026-12-13T0{6 + i}:00:00Z") for i in range(3)])
