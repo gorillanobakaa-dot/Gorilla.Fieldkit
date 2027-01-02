@@ -2076,13 +2076,13 @@ def rule_place_day(p, cfg, st, ctx):
     live = {i for i, t in led.items() if id(t) in held}
     used, offered = place_use(led, now, cap, 24.0, live)
     pct = round(100 * used / offered) if offered else 0
-    rows = len(slotfill.startable_today(p.plan_rows(), now)) if getattr(p, "plan_rows", None) else 0
+    rows = len(slotfill.without_alarm_row(slotfill.startable_today(p.plan_rows(), now))) if getattr(p, "plan_rows", None) else 0
     st["place_days"] = (st.get("place_days") or []) + [{"at": now, "pct": pct, "rows": rows, "used": used, "offered": offered}]
     st["place_days"] = st["place_days"][-30:]
     if pct >= PLACE_TARGET or not rows:
         return []
     why = slotfill.idle_reasons(p, st, ctx)
-    write_gap_row("G11.45-places-low", "OPEN (job places used below target, NOT started)",
+    write_gap_row(slotfill.PLACE_ROW, "OPEN (job places used below target, NOT started)",
                   f"Job places used over 24 h: {pct} % (target {PLACE_TARGET} %) with {rows} open row(s). Reasons rows wait: {why}")
     return [_act("place_day", f"place_day:{int(now // 86400)}", f"job places used {pct} % over 24 h with {rows} open row(s): repair row written")]
 

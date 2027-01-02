@@ -3458,7 +3458,7 @@ rules:
   - id: loop.an-alarm-is-no-work
     dont: "Let an alarm write a job for itself and then count that job as open work."
     cost: "2026-12-29 and 30: the alarm about empty places wrote its own row, counted it as a row nobody could start, and stood over a finished plan: six paid jobs, and the person was warned that work was slowing down."
-    do: "Leave the alarm's own row out of every count the alarm reads, and take the row away when the alarm ends."
+    do: "Leave the alarm's own row out of every count the alarm reads, and take the row away when the alarm ends. One function does it for every alarm (`slotfill.without_alarm_row`). A test gives the rows in the shape the plan reader gives them: a made-up key passed a repair that changed nothing (2027-01-02)."
     proof: "tests/test_alarm_is_no_work.py"
   - id: loop.a-round-asks-the-web-itself
     dont: "Start a program for each short web question of a loop that comes back every few minutes."
