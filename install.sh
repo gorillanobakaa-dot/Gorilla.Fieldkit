@@ -12,7 +12,7 @@
 # the first Mac the harness met, where "git clone" could not work. What it does, asking before each step that
 # downloads or installs (--yes answers yes):
 #   1 finds a Python 3.11 or newer, also where python.org hides it (/usr/local/bin is missing from ssh's PATH)
-#   2 downloads the newest published version with curl (29 MB on 2026-12-24: the ready programs are in it), compares
+#   2 downloads the newest published version with curl (33 MB on 2027-01-02: the ready programs are in it), compares
 #     it with the version's own SHA256SUMS and unzips it into FOLDER (default ./Fieldkit); --branch NAME takes
 #     GitHub's zip of that branch instead (20 MB, no ready audit program in it, no sums to compare with);
 #     never into a folder that already has files in it
@@ -90,7 +90,7 @@ say "ALREADY ON THIS COMPUTER (not downloaded again)"
 say "  ok  Python $("$PY" -c 'import sys; print(sys.version.split()[0])') ($PY)"
 command -v git >/dev/null 2>&1 && say "  ok  Git ($(command -v git))"
 say "WILL DOWNLOAD"
-say "  Fieldkit, about 29 MB, from GitHub (GitHub sees this computer's address)"
+say "  Fieldkit, about 33 MB, from GitHub (GitHub sees this computer's address)"
 say "  A few small Python packages from PyPI (PyPI sees the address and the package names)"
 say "  They go into a private environment in the folder, so they never clash with your own Python packages."
 if [ "$YES" = 1 ] || [ "$SETUP" = 1 ] || [ "${FIELDKIT_SUMMARY:-0}" = 1 ] || ( : </dev/tty ) 2>/dev/null; then
@@ -120,7 +120,7 @@ else
     say "STOP: $DEST already has files in it. Choose an empty or new folder: sh install.sh /path/to/new-folder"
     exit 3
   fi
-  WANT=""; WHICH="the newest published version, about 29 MB"
+  WANT=""; WHICH="the newest published version, about 33 MB"
   if [ -n "${FIELDKIT_ZIP_URL:-}" ]; then URL="$FIELDKIT_ZIP_URL"; WHICH="from $URL"
   elif [ -n "$BRANCH" ]; then URL="$REPO_ZIP/$BRANCH.zip"; WHICH="branch $BRANCH, about 20 MB"
   else URL="$RELEASES/latest"; fi

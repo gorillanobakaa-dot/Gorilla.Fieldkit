@@ -86,7 +86,7 @@ def bring(folder: Path | None = None, now=time.time, say=print) -> tuple[Path | 
         if have and manifest(folder).get("version") == new["version"]:       # nothing newer is out: ask again in an hour
             tried.write_text("this is the newest release", encoding="utf-8")
             return have, ""
-        say("Fetching the ready program of the newest Fieldkit release, once (about 29 MB) ...")
+        say("Fetching the ready program of the newest Fieldkit release, once (about 33 MB) ...")
         _keep(folder, name, _from_release(relupdate, new, name), new["version"])
         tried.unlink(missing_ok=True)
         return folder / name, ""
